@@ -620,15 +620,35 @@ theorem decodeRawMessage_encode (m : RawMessage) (rest : List UInt8) (hw : m.wf)
 abbrev Bundle := List Header
 
 /-- The follow-on flag is true exactly on nonfinal elements of a nonempty bundle. -/
-@[req "REQ-29244-7.2.1A-003"]
 def Bundle.followOnValid : Bundle → Bool
   | [] => true
   | [h] => !h.followOn
   | h :: t => h.followOn && Bundle.followOnValid t
 
+/-- Set the FO flag of every message of a bundle except the last one, on which it is
+cleared. -/
+@[req "REQ-29244-7.2.1A-003"]
+def setFollowOn : List RawMessage → List RawMessage
+  | [] => []
+  | [m] => [{ m with header := { m.header with followOn := false } }]
+  | m :: rest => { m with header := { m.header with followOn := true } } :: setFollowOn rest
+
+/-- The flags set by `setFollowOn` are the ones the receiver requires. -/
+theorem followOnValid_setFollowOn (msgs : List RawMessage) :
+    Bundle.followOnValid ((setFollowOn msgs).map (·.header)) = true := by
+  induction msgs with
+  | nil => rfl
+  | cons m ms ih =>
+    cases ms with
+    | nil => rfl
+    | cons m2 ms2 =>
+      cases ms2 with
+      | nil => rfl
+      | cons _ _ => exact ih
+
 /-- Split a bundled UDP payload using each message's wire length field; FO must
 be set iff another message follows. -/
-@[req "REQ-29244-7.2.1A-001" "REQ-29244-7.2.1A-002" "REQ-29244-7.2.1A-003"]
+@[req "REQ-29244-7.2.1A-001" "REQ-29244-7.2.1A-002"]
 def splitBundle : List UInt8 → Option (List (List UInt8))
   | [] => some []
   | bs =>
@@ -1071,7 +1091,6 @@ theorem decodeIEs_encodeIEs (ies : List IE) (hw : ∀ ie ∈ ies, ie.wf) :
     simp [hih]
 
 /-- Encode the nested children of a grouped IE as concatenated TLV IEs. -/
-@[req "REQ-29244-7.2.3.3-001"]
 def groupedContent (children : List IE) : List UInt8 := encodeIEs children
 
 /-! ## Nested grouped information elements (clause 7.2.3.3) -/
