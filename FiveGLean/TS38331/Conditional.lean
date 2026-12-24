@@ -247,12 +247,14 @@ def isPair (e : Entry) : Bool :=
   | .pcell _ (some _) => true
   | _ => false
 
-/-- Select the entry to execute: a PCell/PSCell pair when one is triggered,
-otherwise any triggered cell. `pick` is the implementation's choice. -/
+/-- Select the entry to execute among the triggered ones: the PCell/PSCell
+pairs when there is one, otherwise the triggered cells. A single candidate is
+selected; among several, `choice` is the implementation's choice. -/
 @[req "REQ-38331-5.3.5.13.5-002" "REQ-38331-5.3.5.13.5-003" "REQ-38331-5.3.5.13.5-004"
   "REQ-38331-5.3.5.13.5-005"]
-def select (pick : List Entry → Option Entry) (l : List Entry) : Option Entry :=
-  if (l.filter isPair).isEmpty then pick l else pick (l.filter isPair)
+def select (choice : Nat) (l : List Entry) : Option Entry :=
+  let candidates := if (l.filter isPair).isEmpty then l else l.filter isPair
+  candidates[choice % candidates.length]?
 
 /-- How the selected entry is executed. -/
 inductive Execution where
@@ -269,25 +271,37 @@ otherwise. -/
 def execute (e : Entry) : Execution :=
   if e.subsequent then .subsequentCpac e.id else .applyStored e.id
 
-/-- The selection is one of the triggered entries, when the choice is. -/
-theorem select_mem (pick : List Entry → Option Entry)
-    (hp : ∀ l e, pick l = some e → e ∈ l) (l : List Entry) (e : Entry)
-    (h : select pick l = some e) : e ∈ l := by
+/-- The selection is one of the triggered entries. -/
+theorem select_mem (choice : Nat) (l : List Entry) (e : Entry) (h : select choice l = some e) :
+    e ∈ l := by
   unfold select at h
-  split at h
-  · exact hp _ _ h
-  · exact (List.mem_filter.mp (hp _ _ h)).1
+  have := List.mem_of_getElem? h
+  split at this
+  · exact this
+  · exact (List.mem_filter.mp this).1
+
+/-- Some triggered entry is always selected. -/
+theorem select_some (choice : Nat) (l : List Entry) (h : l ≠ []) : (select choice l).isSome := by
+  have key : ∀ c : List Entry, c ≠ [] → (c[choice % c.length]?).isSome := by
+    intro c hc
+    have : choice % c.length < c.length := Nat.mod_lt _ (List.length_pos_iff.mpr hc)
+    rw [List.getElem?_eq_getElem this]; rfl
+  unfold select
+  refine key _ ?_
+  split
+  · exact h
+  · rename_i hn
+    exact fun he => hn (by rw [he]; rfl)
 
 /-- A pair is preferred over a single cell. -/
-theorem select_prefers_pair (pick : List Entry → Option Entry)
-    (hp : ∀ l e, pick l = some e → e ∈ l) (l : List Entry) (e p : Entry) (hpl : p ∈ l)
-    (hpair : isPair p = true) (h : select pick l = some e) : isPair e = true := by
+theorem select_prefers_pair (choice : Nat) (l : List Entry) (e p : Entry) (hpl : p ∈ l)
+    (hpair : isPair p = true) (h : select choice l = some e) : isPair e = true := by
   unfold select at h
   have : (l.filter isPair).isEmpty = false := by
     rw [List.isEmpty_eq_false_iff_exists_mem]
     exact ⟨p, List.mem_filter.mpr ⟨hpl, hpair⟩⟩
   rw [this] at h
-  exact (List.mem_filter.mp (hp _ _ h)).2
+  exact (List.mem_filter.mp (List.mem_of_getElem? h)).2
 
 /-! ## Two variables and the E-UTRA trigger condition -/
 
@@ -338,7 +352,7 @@ def exVar : Var :=
     { id := 2, measIds := some [5, 6], target := some (.pcell 8 (some 9)) }
 
 #guard (evaluate [4, 5, 6] none none exVar).map (·.id) = [1, 2]
-#guard (select List.head? (evaluate [4, 5, 6] none none exVar)).map (·.id) = some 2
+#guard (select 0 (evaluate [4, 5, 6] none none exVar)).map (·.id) = some 2
 #guard (evaluate [4, 5] none none exVar).map (·.id) = [1]
 #guard (remove [1] exVar).entries.map (·.id) = [2]
 
