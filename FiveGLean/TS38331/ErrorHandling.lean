@@ -69,7 +69,7 @@ inductive Treatment (α : Type) where
 
 /-- A field value the UE does not comprehend: the default if there is one,
 else the field is treated as absent. -/
-@[req "REQ-38331-10.3-002" "REQ-38331-10.3-003" "REQ-38331-10.3-004"]
+@[req "REQ-38331-10.3-002"]
 def notComprehendedValue {α : Type} (default? : Option α) (optional : Bool) : Treatment α :=
   match default? with
   | some d => .useDefault d
@@ -271,6 +271,34 @@ theorem received_is_fixed_point (ch : LogicalChannel) (m c : Field)
   · simp [hn] at h
   · simp only [hn, ite_true, Option.some.injEq] at h ⊢
     exact clean_stable m c h
+
+/-! ## Not comprehended values without a default (10.3) -/
+
+/-- What the UE holds for an optional field whose value it does not comprehend
+and that has no default value: the field is handled as absent, so its need code
+applies (`specified` is what the field description asks for under Need S). The
+outer `none` is another case of 10.3: a default value or a mandatory field. -/
+@[req "REQ-38331-10.3-003"]
+def heldAfterNotComprehended {α : Type} (origin : Framework.Origin) (need : Framework.Need)
+    (default? held specified : Option α) (optional : Bool) : Option (Option α) :=
+  match notComprehendedValue default? optional with
+  | .asAbsent => some (Framework.onAbsent origin need held specified)
+  | _ => none
+
+#guard heldAfterNotComprehended .dedicated .m none (some 1) none true == some (some 1)
+#guard heldAfterNotComprehended .dedicated .r none (some 1) none true == some (none : Option Nat)
+#guard heldAfterNotComprehended .dedicated .r (some 0) (some 1) none true == none
+
+/-- A mandatory field whose value the UE does not comprehend and that has no
+default value is handled as absent by the rules of 10.4: it is a missing
+mandatory member of its sequence. The result is that of `received`. -/
+@[req "REQ-38331-10.3-004"]
+def receivedWithNotComprehended (channel : LogicalChannel)
+    (before after : List (Presence × Field)) : Option (Option Field) :=
+  received channel (.seq (before ++ (.mandatory, .leaf false) :: after))
+
+#guard (receivedWithNotComprehended .bcch [] []).map Option.isNone == some true
+#guard (receivedWithNotComprehended .dcch [] []).isNone
 
 /-- A list is treated as if the entry missing a mandatory field was absent. -/
 @[req "REQ-38331-10.4-002"]
