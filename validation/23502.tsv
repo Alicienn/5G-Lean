@@ -4340,3 +4340,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.3.2-001	FiveGLean.TS23502.EpsWi
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.2-002	FiveGLean.TS23502.EpsWithoutN26.hSmfReleaseUpdate	dabd485d10a17152	4226eb79524970ea	4130f48fc8ec2e2f	⟨movedToOtherSystem⟩
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.3.2-002	FiveGLean.TS23502.EpsWithoutN26.sendsReleaseCommand	b1d94a550b0cb303	c07ba21c69b76751	a623ba4a45b0af0f	!update.ueNotToBeNotified
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.2-003	FiveGLean.TS23502.EpsWithoutN26.sendsReleaseCommand	b1d94a550b0cb303	c07ba21c69b76751	a623ba4a45b0af0f	!update.ueNotToBeNotified
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.3.2-003	FiveGLean.TS23502.EpsWithoutN26.deletesSmPolicy	abebdd8e2c756a42	1c2fd5480e8ad9f0	d1694b9ba1a5dfd7	Bool := !movedToOtherSystem
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.2-004	FiveGLean.TS23502.EpsWithoutN26.deletesSmPolicy	abebdd8e2c756a42	1c2fd5480e8ad9f0	d1694b9ba1a5dfd7	Bool := !movedToOtherSystem
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.3.3-002	FiveGLean.TS23502.EpsWithoutN26.ikeSessionId	0a2511ca7aa95778	530b3226d2791a2a	f52d3c725054e6ab	if capable5gcNas && allocate then some (used.foldl max 0 + 1) else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.3.3-003	FiveGLean.TS23502.EpsWithoutN26.epdgSelectGateway	13038fe87c03671d	c6d14ba034b2f42c	c9b81a7a6e8b5c9b	some (EpsGeneral.selectGateway
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.3.6-001	FiveGLean.TS23502.EpsWithoutN26.lboUsesN10	9acc86c6d3ddde7d	ff974dc1edc4af4c	fe97d0c7011d08ab	if followUdm then udmSupportsFeature else otherwise
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.5.2-001	FiveGLean.TS23502.EpsWithoutN26.identificationRequest	ebc3cc0eb758b76c	8f4f0179d6dd0063	fefb14bc891d21ef	if initialRegistration && perform then some ⟨attach⟩ else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.5.9-004	FiveGLean.TS23502.EpsWithoutN26.parseUpdateFlag	94f8439d9188c9bd	47082fea248ca192	9e488731c706dc37	| "increase" => some .increase
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.5.9-005	FiveGLean.TS23502.EpsWithoutN26.countingKey	3b1d4e8544b1cd49	ab3ab62b92d426b7	f8674a51034cdc07	(ue, if policyUsesAccessType then some access else none)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.5.9-007	FiveGLean.TS23502.EpsWithoutN26.countOtherNf	5479fc9acf429308	87ed67e6c0ffafa7	975b2ffacdeb9cd7	(if addNf then ⟨nf :: e.nfIds⟩ else e, count)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.5.9-010	FiveGLean.TS23502.EpsWithoutN26.validNsacfAssignment	1621315b777ab557	72e75d8735a8e908	4936e37fca8dd42f	option != 2 || uesNsacf == sessionsNsacf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.5.9-012	FiveGLean.TS23502.EpsWithoutN26.indicationsToPrimary	d6c8fe962c33553d	b5fadd4dd583c86c	ea6459d7e181adc7	if option2 && include_ then exceededIndications ues sessions else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.6.1-004	FiveGLean.TS23502.EpsWithoutN26.cnTypeSubscribe	4f59478b48274dde	fa1454b41c3520f2	a05d6c7ef26cbc87	⟨ue, receivedDuration⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.6.3-002	FiveGLean.TS23502.EpsWithoutN26.epcMonitoringPath	84733e11d67b922d	2aff449066ec7669	92ca5f7bad9de9b7	if separateHssAndUdm then .hssServices else .internal
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.3.1-002	FiveGLean.TS23502.Exposure.unreachable	4caea5512cdf69f4	a8e232d23fa35d0b	cd7bbcb868f488ab	m.maxDetectionTime.any (· < silentFor)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.3.2.2-003	FiveGLean.TS23502.Exposure.groupSubscriptions	e985566c639d9be3	d8534a527e048423	bf1c7cca2a92752f	amfs.map fun a => (a, e)
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.15.1-003	FiveGLean.TS23502.Exposure.expiryAnswer	4276bce33791ec40	2ef3e5b239888c8f	5dfe5b4925fa180f	the sentence is the consumer suggesting an expiry time to the producer, the code is the producer's answer and builds nothing the consumer sends
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.1-004	FiveGLean.TS23502.Exposure.renewal	6f766210e71cf9f6	3de30e6a4e83a373	6ef247c11ed113b7	if keepReceiving && !active s now then some { s with expiry := fresh } else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.1-007	FiveGLean.TS23502.Exposure.sampleNewUe	163c46f73b6eb244	e8117fdee8714129	b68b3ba5b71e61cb	if drawn then selected ++ [ue] else selected
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.1-008	FiveGLean.TS23502.Exposure.usesPartitioning	f383113c5a6ed447	7edd8ea8304a9802	4f7741bb8b220753	| .group _ | .anyUe => true
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.1-009	FiveGLean.TS23502.Exposure.guardAdvised	5049ce46b2c9e2c4	4d1e38729014e1b6	efe4e46484d7596f	Bool := guard < maxDuration
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.1-012	FiveGLean.TS23502.Exposure.dynamicsNotify	0963f51d976913d5	260a86f78cfc0b23	805c2b0245aca8af	| some p => granularity.all fun describes => !describes p current
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.1-013	FiveGLean.TS23502.Exposure.reportedEvents	7bfc70a37d91857c	9323d15b1cb097c5	e0cb8e8e84e8f56f	current.filter fun e => (old.lookup e.1).any (· != e.2)⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.3.1-001	FiveGLean.TS23502.Exposure.nefGivesAccess	efd228494caee177	ad84d35012222e54	bc536dcc6c993843	required.all offeredByNef.contains
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.3.1-004	FiveGLean.TS23502.Exposure.idleStatusAsked	5e6e1f6d5a6162d7	2de8006f3bce8bd7	9fddf7a65665566f	afAsks && (kind == .reachability || kind == .availabilityAfterDdnFailure)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.15.3.1-005	FiveGLean.TS23502.Exposure.idleStatusAsked	3a24fd09e5cc98f2	2de8006f3bce8bd7	9fddf7a65665566f	afAsks && (kind == .reachability || kind == .availabilityAfterDdnFailure)
