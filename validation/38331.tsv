@@ -5701,3 +5701,28 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-050	FiveGLean.TS38331.Ltm
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-051	FiveGLean.TS38331.LtmSwitch.updateTaId	ff51cebcd29d4d9a	3294c23c51d1e2df	3daa587a1c4dcf5b	else (some v, candidates.map fun (c, id) => (c, id == some v))
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-053	FiveGLean.TS38331.LtmSwitch.applyCandidate	5111b4d87f671603	2a42fa305ea746c3	52aa2ba8594b048f	(messages (if byLowerLayers then indicated else selected)).map fun m => Reception.receive c m d
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-054	FiveGLean.TS38331.LtmSwitch.applyCandidate	4ca0bb2db9285db3	2a42fa305ea746c3	52aa2ba8594b048f	(messages (if byLowerLayers then indicated else selected)).map fun m => Reception.receive c m d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.2-002	FiveGLean.TS38331.MeasCfg.removeMeasIds	0cd930f878782780	a081151b0737a765	ca36c7d789b0bdeb	s.dropWhere fun m => ids.contains m.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.2-003	FiveGLean.TS38331.MeasCfg.removeMeasIds	81fa28abd0684d1b	a081151b0737a765	ca36c7d789b0bdeb	s.dropWhere fun m => ids.contains m.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.2-004	FiveGLean.TS38331.MeasCfg.removeMeasIds	6ff51b2c5a2c35bd	a081151b0737a765	ca36c7d789b0bdeb	s.dropWhere fun m => ids.contains m.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.2-005	FiveGLean.TS38331.MeasCfg.scellReportingToDisable	aa79a2824d88f033	a91a2667680e0c23	2b739138d0cc7707	r.id == m.report && r.type == .onScellActivation
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.4-002	FiveGLean.TS38331.MeasCfg.removeObjects	6d10a2672f8b321c	c8b7c75cd17f9ce5	cfe756fc41c427ef	objects := s.objects.filter fun o => !ids.contains o.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.4-003	FiveGLean.TS38331.MeasCfg.removeObjects	9bde8b60488f81dd	c8b7c75cd17f9ce5	cfe756fc41c427ef	s.dropWhere (fun m => ids.contains m.obj)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.4-004	FiveGLean.TS38331.MeasCfg.removeObjects	81fa28abd0684d1b	c8b7c75cd17f9ce5	cfe756fc41c427ef	s.dropWhere (fun m => ids.contains m.obj)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.4-005	FiveGLean.TS38331.MeasCfg.removeObjects	eafab5dea5fd4877	c8b7c75cd17f9ce5	cfe756fc41c427ef	s.dropWhere (fun m => ids.contains m.obj)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.6-002	FiveGLean.TS38331.MeasCfg.removeReports	fdb83aedf218ebd7	83cefd3355ae4ca0	576eec48648bd723	reports := s.reports.filter fun r => !ids.contains r.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.6-003	FiveGLean.TS38331.MeasCfg.removeReports	0d06b7a2344c3dc0	83cefd3355ae4ca0	576eec48648bd723	s.dropWhere (fun m => ids.contains m.report)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.6-004	FiveGLean.TS38331.MeasCfg.removeReports	81fa28abd0684d1b	83cefd3355ae4ca0	576eec48648bd723	s.dropWhere (fun m => ids.contains m.report)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.6-005	FiveGLean.TS38331.MeasCfg.removeReports	6ff51b2c5a2c35bd	83cefd3355ae4ca0	576eec48648bd723	s.dropWhere (fun m => ids.contains m.report)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.3-002	FiveGLean.TS38331.MeasCfg.addModMeasId	442c50e2e9a8040c	36745e0265afe1cb	bd0fec5add82968f	measIds := upsert (·.id) m s.measIds
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.3-003	FiveGLean.TS38331.MeasCfg.addModMeasId	41b620aef0e3c301	36745e0265afe1cb	bd0fec5add82968f	measIds := upsert (·.id) m s.measIds
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.3-004	FiveGLean.TS38331.MeasCfg.addModMeasId	81fa28abd0684d1b	36745e0265afe1cb	bd0fec5add82968f	{ s.forget [m.id] with
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.3-005	FiveGLean.TS38331.MeasCfg.addModMeasId	0fcfcd54bd7455c0	36745e0265afe1cb	bd0fec5add82968f	{ s.forget [m.id] with
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.5-003	FiveGLean.TS38331.MeasCfg.applyList	9dd99aafaa71de45	cbaacd470dbcc067	2f6a93eb472f214b	l.filter fun e => !u.remove.contains e.1
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.5-004	FiveGLean.TS38331.MeasCfg.applyList	0050b5447ea16714	cbaacd470dbcc067	2f6a93eb472f214b	u.addMod.foldl (fun acc e => upsert (·.1) e acc)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.5-005	FiveGLean.TS38331.MeasCfg.applyList	a807a17690e87b54	cbaacd470dbcc067	2f6a93eb472f214b	u.addMod.foldl (fun acc e => upsert (·.1) e acc)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.7-002	FiveGLean.TS38331.MeasCfg.addModReport	d537eb6e3af5ca70	7ec70f3f613bd25d	9bb3ab4620e5d05b	reports := upsert (·.id) r s.reports
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.7-003	FiveGLean.TS38331.MeasCfg.addModReport	81fa28abd0684d1b	7ec70f3f613bd25d	9bb3ab4620e5d05b	let s' := s.forget (s.idsWhere fun m => m.report == r.id)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.7-004	FiveGLean.TS38331.MeasCfg.addModReport	0fcfcd54bd7455c0	7ec70f3f613bd25d	9bb3ab4620e5d05b	let s' := s.forget (s.idsWhere fun m => m.report == r.id)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.7-005	FiveGLean.TS38331.MeasCfg.addModReport	e481a15c2ebf24dc	7ec70f3f613bd25d	9bb3ab4620e5d05b	reports := upsert (·.id) r s.reports
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.8-002	FiveGLean.TS38331.MeasCfg.applyQuantityConfig	08e462b6f2d3baeb	c4ce9c78b6eec765	34ae9f5e3d749723	nr := q.nr <|> s.quantityConfig.nr
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.8-003	FiveGLean.TS38331.MeasCfg.applyQuantityConfig	81fa28abd0684d1b	c4ce9c78b6eec765	34ae9f5e3d749723	{ s.forget (s.measIds.map (·.id)) with
