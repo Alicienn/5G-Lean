@@ -1069,3 +1069,28 @@ link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.2.2-001	FiveGLean.TS29501.ex
 link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.7.2.2-003	FiveGLean.TS29501.acceptHeader	6ac236a67e3191b4	e3ce7bb175327b7f	02b99c036ad27a4b	The media type application/3gppHalForms+json is inside the constant halFormsMediaType and not stated.
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.3-002	FiveGLean.TS29501.groupLinks	0a96b38683fb74fd	65938ea1dc8ca731	31209739691c1c87	else acc ++ [(rel, [l])]) []
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.3-003	FiveGLean.TS29501.withSelf	b81c7ad5639fe28e	650f03b1f93856d5	8896abd3b1d2a00f	if furtherActions && !links.any (fun e => e.1 == "self") then ("self", [{ href := selfUri }]) :: links
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.4-001	FiveGLean.TS29501.linksFor	b6fc643fb6c7adf8	69619180e9c8a658	6e549b469e144fab	(d.links.lookup rel).getD []
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.4-002	FiveGLean.TS29501.linksFor_uri_independent	dec8b84f98e37cd1	06152ef396eabcb1	b15a373271d4d59b	linksFor { d with links := d.links.map (fun e => (e.1, e.2.map f)) } rel =
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.5.1-003	FiveGLean.TS29501.chooseRelType	f42ff32fdbde710e	875ce9a8ed455091	7a3a177c5f6f5baf	| some n => .registered n
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.5.1-004	FiveGLean.TS29501.chooseRelType	d7d7bdee43f1e13c	875ce9a8ed455091	7a3a177c5f6f5baf	| none => .extension extensionName
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.5.3-001	FiveGLean.TS29501.chooseRelType	849aef024fcb24dc	875ce9a8ed455091	7a3a177c5f6f5baf	| none => .extension extensionName
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-002	FiveGLean.TS29501.titleStable	1f87817d3952d9bb	ccac053de70300be	9a63e9347d34009b	titlesOfSameProblemType.all (fun t => t == titlesOfSameProblemType.headD t)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-004	FiveGLean.TS29501.errorInfoRecommended	00991ae215245367	f8cce7d1552495e3	864abd19f3d187cb	(match availableCause with | some c => e.cause == some c | none => true)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-006	FiveGLean.TS29501.errorInfoRecommended	58c2052638730577	f8cce7d1552495e3	864abd19f3d187cb	rejectedParams.all (fun p => e.invalidParams.contains p)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-005	FiveGLean.TS29501.isUpperWithUnderscore	c32a11162e089425	eb592c4ade924611	a19dd790f282b36f	!s.isEmpty && s.toList.all (fun c => (c.isUpper) || c.isDigit || c == '_')
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-011	FiveGLean.TS29501.errorContentType	23b5dd057130ea43	00dcea4a4c5b3633	928b3303db61c923	| .problemDetails | .extendedProblemDetails => "application/problem+json"
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-012	FiveGLean.TS29501.errorContentType	3105e7cb536994c2	00dcea4a4c5b3633	928b3303db61c923	| .problemDetails | .extendedProblemDetails => "application/problem+json"
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.2-013	FiveGLean.TS29501.errorContentType	fd22f39647a52c58	00dcea4a4c5b3633	928b3303db61c923	| .applicationSpecific => "application/json"
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.8.3-002	FiveGLean.TS29501.errorContentType	079d84f46ce3e01a	00dcea4a4c5b3633	928b3303db61c923	| .problemDetails | .extendedProblemDetails => "application/problem+json"
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-002	FiveGLean.TS29501.partialList	b1914666a9698224	611e07b535b03439	d5785b6caec2552f	{ self := page.1
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-003	FiveGLean.TS29501.partialList	573d17165b8d609d	611e07b535b03439	d5785b6caec2552f	next := (pages[i + 1]?).map (·.1)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-004	FiveGLean.TS29501.partialList	1ba6a4c91dd31ce4	611e07b535b03439	d5785b6caec2552f	previous := if i = 0 then none else (pages[i - 1]?).map (·.1)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-005	FiveGLean.TS29501.partialList	36b8d7a530d97f4f	611e07b535b03439	d5785b6caec2552f	child := embedChildren page.2 })
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-006	FiveGLean.TS29501.embedChildren	9e0b704a5e956bfa	1153475a670c5ddb	79ba64390229d5af	resources.map (fun r => { self := r.1, repr := r.2 })
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.9.3-007	FiveGLean.TS29501.embedChildren	c47ba382b89e3fb0	1153475a670c5ddb	79ba64390229d5af	The member name _links is not in the declaration: the object only has a self field.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-008	FiveGLean.TS29501.embedChildren	9c9e816dcfdc36ad	1153475a670c5ddb	79ba64390229d5af	{ self := r.1, repr := r.2 }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.3-011	FiveGLean.TS29501.nextRequest	8e62fd6f3c5bbad8	4c6a50960fc1682b	bc26891a27f7e5ab	p.next.map (fun u => (.get, u))
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-002	FiveGLean.TS29501.linkListOk	36c0bda607b1234b	62432b001cb701fb	6dd60589398d1f33	l.item.map (·.href) == requested
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-003	FiveGLean.TS29501.linkListOk	576d4f1ed63593e6	62432b001cb701fb	6dd60589398d1f33	l.item.map (·.href) == requested
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-004	FiveGLean.TS29501.linkListOk	917850912502f2cf	62432b001cb701fb	6dd60589398d1f33	l.self == returnedUri
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-005	FiveGLean.TS29501.requestsFromLinks	21e783cb2f568cee	2d12c9c568d95d98	591df79a2bfc8283	l.item.map (fun x => (.get, x.href))
