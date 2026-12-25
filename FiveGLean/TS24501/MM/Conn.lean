@@ -1219,7 +1219,7 @@ def lowerThreeGpp (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) (i : Lower) :
   | .idleSuspend => ({ s with m3 := onIdleSuspend s.m3 }, [], [])
   | .resumeFallback =>
     ({ s with m3 := onResumeFallback s.m3, pend := none }, [],
-     if s.m3 == .idleSuspend then s.pendOut ++ [.requestEstablish] else [])
+     if s.m3 == .idleSuspend then s.pendOut else [])
   | .resumeFailed susp restartRequired =>
     ({ s with m3 := onResumeFailed susp s.m3 }, [],
      if s.m3 == .idleSuspend && restartRequired then [.restartProcedure] else [])
