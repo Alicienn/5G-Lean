@@ -877,7 +877,6 @@ theorem initTypeVars_twoStep_base (cfg : RaConfig) (v : RaVars) (trig : RaTrigge
 /-- The `msgA-TransMax` applied by 2-step RA: the one of `cfra-TwoStep` for
 reconfiguration with sync or SCG activation with `cfra-TwoStep` configured,
 else the one of `RACH-ConfigCommonTwoStepRA` (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-025" "REQ-38321-5.1.1-026"]
 theorem initTypeVars_twoStep_msgATransMax (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (ht : v.raType = .twoStep) :
     (∀ own, ded = true → cfg.cfraTwoStep = some own →
@@ -941,7 +940,6 @@ theorem initTypeVars_twoStep_bfrPrio (cfg : RaConfig) (v : RaVars) (trig : RaTri
 
 /-- Else 2-step RA for reconfiguration with sync or SCG activation takes the
 prioritization of `rach-ConfigDedicated`, when configured (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-029" "REQ-38321-5.1.1-030"]
 theorem initTypeVars_twoStep_dedicatedPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (q : RaPrio)
     (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false) (hded : ded = true)
@@ -956,7 +954,6 @@ theorem initTypeVars_twoStep_dedicatedPrio (cfg : RaConfig) (v : RaVars) (trig :
 /-- Else, with both slicing and Access Identity prioritization and
 `enableRA-PrioritizationForSlicing` true, 2-step RA takes the slicing one (clause
 5.1.1a). -/
-@[req "REQ-38321-5.1.1-031" "REQ-38321-5.1.1-032"]
 theorem initTypeVars_twoStep_bothSlicing (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (sl ai : RaPrio)
     (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
@@ -973,7 +970,6 @@ theorem initTypeVars_twoStep_bothSlicing (cfg : RaConfig) (v : RaVars) (trig : R
 /-- Else, with both slicing and Access Identity prioritization and
 `enableRA-PrioritizationForSlicing` false, 2-step RA takes the Access Identity one (clause
 5.1.1a). -/
-@[req "REQ-38321-5.1.1-033" "REQ-38321-5.1.1-034"]
 theorem initTypeVars_twoStep_bothAi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (sl ai : RaPrio)
     (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
@@ -988,7 +984,6 @@ theorem initTypeVars_twoStep_bothAi (cfg : RaConfig) (v : RaVars) (trig : RaTrig
   exact ⟨rfl, rfl⟩
 
 /-- Else, with only slicing prioritization, 2-step RA takes it (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-035" "REQ-38321-5.1.1-036"]
 theorem initTypeVars_twoStep_slicingPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (q : RaPrio)
     (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
@@ -1002,7 +997,6 @@ theorem initTypeVars_twoStep_slicingPrio (cfg : RaConfig) (v : RaVars) (trig : R
   exact ⟨rfl, rfl⟩
 
 /-- Else, with only Access Identity prioritization, 2-step RA takes it (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-037" "REQ-38321-5.1.1-038"]
 theorem initTypeVars_twoStep_accessIdentityPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (q : RaPrio)
     (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
@@ -1029,7 +1023,6 @@ theorem initTypeVars_fourStep_bfrPrio (cfg : RaConfig) (v : RaVars) (trig : RaTr
 
 /-- Else 4-step RA for reconfiguration with sync or SCG activation takes the
 prioritization of `rach-ConfigDedicated`, when configured (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-047" "REQ-38321-5.1.1-048"]
 theorem initTypeVars_fourStep_dedicatedPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (q : RaPrio)
     (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false) (hded : ded = true)
@@ -1044,7 +1037,6 @@ theorem initTypeVars_fourStep_dedicatedPrio (cfg : RaConfig) (v : RaVars) (trig 
 /-- Else, with both slicing and Access Identity prioritization and
 `enableRA-PrioritizationForSlicing` true, 4-step RA takes the slicing one (clause
 5.1.1a). -/
-@[req "REQ-38321-5.1.1-049" "REQ-38321-5.1.1-050"]
 theorem initTypeVars_fourStep_bothSlicing (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (sl ai : RaPrio)
     (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
@@ -1061,7 +1053,6 @@ theorem initTypeVars_fourStep_bothSlicing (cfg : RaConfig) (v : RaVars) (trig : 
 /-- Else, with both slicing and Access Identity prioritization and
 `enableRA-PrioritizationForSlicing` false, 4-step RA takes the Access Identity one (clause
 5.1.1a). -/
-@[req "REQ-38321-5.1.1-051" "REQ-38321-5.1.1-052"]
 theorem initTypeVars_fourStep_bothAi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (sl ai : RaPrio)
     (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
@@ -1076,7 +1067,6 @@ theorem initTypeVars_fourStep_bothAi (cfg : RaConfig) (v : RaVars) (trig : RaTri
   cases sw <;> exact ⟨rfl, rfl⟩
 
 /-- Else, with only slicing prioritization, 4-step RA takes it (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-053" "REQ-38321-5.1.1-054"]
 theorem initTypeVars_fourStep_slicingPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (q : RaPrio)
     (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
@@ -1090,7 +1080,6 @@ theorem initTypeVars_fourStep_slicingPrio (cfg : RaConfig) (v : RaVars) (trig : 
   cases sw <;> exact ⟨rfl, rfl⟩
 
 /-- Else, with only Access Identity prioritization, 4-step RA takes it (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-055" "REQ-38321-5.1.1-056"]
 theorem initTypeVars_fourStep_accessIdentityPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
     (sw bfrCfg ded : Bool) (q : RaPrio)
     (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
@@ -1553,7 +1542,6 @@ def select4Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
 
 /-- Random Access Resource selection for 4-step RA type (clause 5.1.2): the
 first matching case of the specification decides how the preamble is chosen. -/
-@[req "REQ-38321-5.1.2-002" "REQ-38321-5.1.2-003" "REQ-38321-5.1.2-004"]
 def select4 (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts) : RaSelection :=
   match trig, f.bfrCandidate with
   | .spCellBfr, some rs =>
@@ -1596,7 +1584,7 @@ where
 /-- For an SI request with resources provided by RRC, and no LTM or dedicated
 resources taking precedence, the SSB above the threshold (else any SSB) and its
 preamble from the configured start index are selected (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-013" "REQ-38321-5.1.2-014" "REQ-38321-5.1.2-015" "REQ-38321-5.1.2-016"]
+@[req "REQ-38321-5.1.2-016"]
 theorem select4_siRequest (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
     (hl : f.ltmCfra = none)
     (hd : f.ltmExcludesDedicated = true ∨ (f.dedicatedSsb = none ∧ f.dedicatedCsi = none))
@@ -1616,7 +1604,7 @@ theorem select4_siRequest (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
 /-- For an SIB1 request with resources provided by RRC, and no LTM or dedicated
 resources taking precedence, the SSB above the threshold (else any SSB) and its
 preamble from the configured start index are selected (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-017" "REQ-38321-5.1.2-018" "REQ-38321-5.1.2-019" "REQ-38321-5.1.2-020"]
+@[req "REQ-38321-5.1.2-020"]
 theorem select4_sib1Request (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
     (hl : f.ltmCfra = none)
     (hd : f.ltmExcludesDedicated = true ∨ (f.dedicatedSsb = none ∧ f.dedicatedCsi = none))
@@ -1669,7 +1657,6 @@ theorem select4_pdcchOrder (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f :
 
 /-- Else contention-free resources of an (Enhanced) LTM Cell Switch Command MAC CE, whose
 SSB is above the threshold, give the preamble and the SSB it signals (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-007" "REQ-38321-5.1.2-008"]
 theorem select4_ltmCfra (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
     (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
     (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
@@ -1683,7 +1670,6 @@ theorem select4_ltmCfra (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : Ra
 
 /-- Else dedicated SSB resources of `rach-ConfigDedicated`, outside LTM recovery, give the
 selected SSB and its `ra-PreambleIndex` (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-009" "REQ-38321-5.1.2-010"]
 theorem select4_dedicatedSsb (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
     (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
     (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
@@ -1699,7 +1685,6 @@ theorem select4_dedicatedSsb (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f
 
 /-- Else dedicated CSI-RS resources of `rach-ConfigDedicated`, outside LTM recovery, give the
 selected CSI-RS and its `ra-PreambleIndex` (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-011" "REQ-38321-5.1.2-012"]
 theorem select4_dedicatedCsi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
     (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
     (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
@@ -1715,7 +1700,7 @@ theorem select4_dedicatedCsi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f
 
 /-- Else, for contention-based selection, the SSB above the threshold (else any SSB) is
 taken and the preamble is drawn from the pool of the selected group (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-021" "REQ-38321-5.1.2-022" "REQ-38321-5.1.2-030" "REQ-38321-5.1.2-031"]
+@[req "REQ-38321-5.1.2-031"]
 theorem select4_contentionBased (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
     (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
     (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
@@ -1782,7 +1767,7 @@ theorem select2_dedicatedSsb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) (ltm
 /-- Without applicable contention-free 2-step resources, the SSB above the threshold (else
 any SSB) is taken and the preamble is drawn from the pool of the selected group
 (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-042" "REQ-38321-5.1.2-043" "REQ-38321-5.1.2-050" "REQ-38321-5.1.2-051"]
+@[req "REQ-38321-5.1.2-051"]
 theorem select2_contentionBased (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
     (hd : f.ltmExcludesDedicated = true ∨ f.dedicatedSsb = none) :
     (select2 cfg v f).ssb = some (f.ssbAbove.getD f.anySsb) ∧

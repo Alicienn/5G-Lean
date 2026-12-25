@@ -1182,7 +1182,7 @@ Random Access resources associated with Msg1 repetition, the first occasion of
 the next available set of occasions for its repetition number; otherwise the
 next available occasion. Occasions of `rach-ConfigAdapt` that are not
 applicable are not candidates. `none` when no occasion is available. -/
-@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-037"]
+@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033"]
 def chooseOccasion (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep) (setRepNum : Option Nat)
     (ssb csi : Option Nat) (o : OccFacts) : Option PrachOcc :=
   let c := occasionConstraint trig ro ssb csi o
@@ -1270,7 +1270,7 @@ and its HARQ information from it); otherwise in the occasion mapped to the
 preamble and PRACH occasion, using the PUSCH configuration of the selected
 group; the grant is delivered only when the pair is mapped to a valid PUSCH
 occasion (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057" "REQ-38321-5.1.2-053" "REQ-38321-5.1.2-056"]
+@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057" "REQ-38321-5.1.2-056"]
 def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
     (preamble prachSlot : Nat) : Option MsgAGrant :=
   if contentionBased then

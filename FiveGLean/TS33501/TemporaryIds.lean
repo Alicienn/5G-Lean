@@ -97,19 +97,20 @@ theorem amf_assigns_guti (guami : Guami) (inUse : List UInt32) (entropy : Nat �
       t ∉ inUse :=
   ⟨by simp [amfAssignGuti, h], allocateTmsi_fresh inUse entropy fuel t h⟩
 
-/-- A reallocation replaces the 5G-GUTI of the UE with another one. -/
+/-- A reallocation replaces the 5G-GUTI of the UE with another one, whenever a free 5G-TMSI
+other than the old one is found. -/
 @[req "REQ-33501-5.5.3-003"]
-theorem amf_reallocates_guti (guami : Guami) (old new : FiveGGuti) (inUse : List UInt32)
-    (entropy : Nat → UInt32) (fuel : Nat)
-    (h : amfAssignGuti guami (some old) inUse entropy fuel = some new) : new ≠ old := by
-  obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.mp h
-  intro e
-  have fresh := allocateTmsi_fresh _ _ _ _ ht
-  simp only [Option.elim] at fresh
-  have hv : t.toNat = old.tmsi.val := congrArg (fun g : FiveGGuti => g.tmsi.val) e
-  apply fresh
-  rw [← hv, UInt32.ofNat_toNat]
-  exact List.mem_cons_self
+theorem amf_reallocates_guti (guami : Guami) (old : FiveGGuti) (inUse : List UInt32)
+    (entropy : Nat → UInt32) (fuel : Nat) (t : UInt32)
+    (h : allocateTmsi (UInt32.ofNat old.tmsi.val :: inUse) entropy fuel = some t) :
+    ∃ new, amfAssignGuti guami (some old) inUse entropy fuel = some new ∧ new ≠ old := by
+  refine ⟨⟨guami, ⟨t.toNat, t.toNat_lt⟩⟩, ?_, fun e => ?_⟩
+  · simp only [amfAssignGuti, Option.elim, h, Option.map_some]
+  · have fresh := allocateTmsi_fresh _ _ _ _ h
+    have hv : t.toNat = old.tmsi.val := congrArg (fun g : FiveGGuti => g.tmsi.val) e
+    apply fresh
+    rw [← hv, UInt32.ofNat_toNat]
+    exact List.mem_cons_self
 
 #guard allocateTmsi [1, 2] (fun n => UInt32.ofNat (n + 1)) 10 == some 3
 #guard allocateTmsi [1, 2] (fun _ => 1) 10 == none

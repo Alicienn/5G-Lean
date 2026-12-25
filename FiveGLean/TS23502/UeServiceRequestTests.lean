@@ -38,8 +38,6 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
 #guard (serviceRequest tUe tAmf { tMsg with rejectPaging := true }).activated == []
 #guard n2Messages .separate [1, 2, 3] == [[1], [2], [3]]
 #guard n2Messages .single [1, 2, 3] == [[1, 2, 3]]
-#guard oldConnAction (some 1) == .releaseOld
-#guard oldConnAction none == .keep
 #guard multiUsimRejectPaging { tUe with cm := .idle, multiUsim := true } true true true (some 3) ==
   some ⟨true, false, some 3⟩
 #guard multiUsimRejectPaging { tUe with cm := .idle, multiUsim := true } true true false

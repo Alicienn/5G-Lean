@@ -162,14 +162,14 @@ theorem nasc_count_never_reused (k m : Octets) (c : NasCount) :
 
 /-- The NAS MAC of a NAS Container: the 32-bit output of the selected algorithm `nia` on
 these inputs. -/
-@[req "REQ-33501-6.9.2.3.3-018" "REQ-33501-6.9.2.3.3-021"]
+@[req "REQ-33501-6.9.2.3.3-018"]
 def nascMac (nia : NascMacInput → BitVec 32) (kNasInt content : Octets) : BitVec 32 :=
   nia (nascMacInput kNasInt content)
 
 /-- The inputs to the NAS 128-bit integrity algorithm for the NAS MAC of a NAS Container:
 K_NASint as key, COUNT `2^32 - 1`, DIRECTION 1, the 3GPP connection identifier as BEARER and the
 content of the container as message. -/
-@[req "REQ-33501-6.9.2.3.3-017"]
+@[req "REQ-33501-6.9.2.3.3-017" "REQ-33501-6.9.2.3.3-021"]
 theorem nasc_mac_inputs (nia : NascMacInput → BitVec 32) (kNasInt content : Octets) :
     nascMac nia kNasInt content =
       nia { key := kNasInt, count := BitVec.allOnes 32, direction := true,
@@ -251,7 +251,7 @@ theorem target_amf_counts_container (m : CreateUeContext) (algs : ChosenAlgs)
 /-- With a change indication the target AMF hands the received {NH, NCC} with the
 NSCI to the gNB, then moves to NCC 1; otherwise it stores and forwards the pair
 unchanged. -/
-@[req "REQ-33501-6.9.2.3.3-027" "REQ-33501-6.9.2.3.3-028" "REQ-33501-6.9.2.3.3-029"]
+@[req "REQ-33501-6.9.2.3.3-027"]
 def targetAmfHandoverRequest (m : CreateUeContext) : PathSwitchKeys × Chain :=
   ({ pair := m.pair, nsci := m.keyAmfChangeInd },
    if m.keyAmfChangeInd then m.pair.next m.kamf else m.pair)
@@ -261,6 +261,20 @@ sends that pair to the target node. The result is what it stores and what it sen
 @[req "REQ-33501-6.9.2.3.3-030"]
 def targetAmfSameKey (m : CreateUeContext) : Option ((Octets × Chain) × Chain) :=
   if m.keyAmfChangeInd then none else some ((m.kamf, m.pair), m.pair)
+
+/-- When the request of the source AMF carries keyAmfChangeInd, the pair that the target AMF
+computes and stores has NCC 1, and its NH follows the received one as in Annex A.10. -/
+@[req "REQ-33501-6.9.2.3.3-028" "REQ-33501-6.9.2.3.3-029"]
+theorem target_amf_stores_ncc_one (s : SourceAmf) (horizontal : Bool)
+    (h : (sourceHandoverRequired s horizontal).1.keyAmfChangeInd = true) :
+    let m := (sourceHandoverRequired s horizontal).1
+    (targetAmfHandoverRequest m).2.ncc = 1 ∧
+      (targetAmfHandoverRequest m).2.key = nextHop m.kamf m.pair.key := by
+  cases horizontal
+  · cases hs : s.kamfNotInSync
+    · simp [sourceHandoverRequired, hs] at h
+    · simp [sourceHandoverRequired, targetAmfHandoverRequest, hs, Chain.next, initialChain]
+  · simp [sourceHandoverRequired, targetAmfHandoverRequest, Chain.next, initialChain]
 
 theorem change_indication_gives_ncc_one (s : SourceAmf) :
     (targetAmfHandoverRequest (sourceHandoverRequired s true).1).2.ncc = 1 := by
@@ -310,7 +324,7 @@ structure UeNas where
 ngKSI of the NASC, derives K_AMF' when asked, verifies the MAC with the new keys, and only
 then installs them; a failure aborts the handover and keeps the old context. `valid` is the
 MAC check. -/
-@[req "REQ-33501-6.9.2.3.4-004" "REQ-33501-6.9.2.3.4-005" "REQ-33501-6.9.2.3.4-010" "REQ-33501-6.9.2.3.4-012"]
+@[req "REQ-33501-6.9.2.3.4-004" "REQ-33501-6.9.2.3.4-005" "REQ-33501-6.9.2.3.4-012"]
 def ueOnNasc (valid : Octets → Nasc → Bool) (n : Nasc) (s : UeNas) : Option UeNas :=
   if s.seen.contains n.dlCount || n.ngKsi != s.ksi then none
   else
@@ -358,6 +372,25 @@ theorem ueOnNasc_verifies_mac (nia : NascMacInput → BitVec 32)
   simp only [valid, beq_iff_eq]
   split <;> rfl
 
+/-- Without a K_AMF change the UE also verifies the NAS MAC: it takes the container into use
+exactly when the MAC in it is the one that the integrity algorithm `nia` gives, with the
+K_NASint of its K_AMF, over the content of the container (`encode`). -/
+@[req "REQ-33501-6.9.2.3.4-010"]
+theorem ueOnNasc_verifies_mac_same_kamf (nia : NascMacInput → BitVec 32)
+    (encode : Bool → UInt32 → Ksi → ChosenAlgs → Octets) (n : Nasc) (s : UeNas)
+    (hf : s.seen.contains n.dlCount = false) (hk : n.ngKsi = s.ksi)
+    (h : n.kamfChangeFlag = false) :
+    let valid := fun (kamf : Octets) (c : Nasc) =>
+      nascMac nia (algKey kamf .nasInt (UInt8.ofNat c.algs.integrity.val) 128)
+        (encode c.kamfChangeFlag c.dlCount c.ngKsi c.algs) == c.mac
+    (ueOnNasc valid n s).isSome = true ↔
+      nascMac nia (algKey s.kamf .nasInt (UInt8.ofNat n.algs.integrity.val) 128)
+        (encode n.kamfChangeFlag n.dlCount n.ngKsi n.algs) = n.mac := by
+  intro valid
+  have fresh : n.dlCount ∉ s.seen := by simpa using hf
+  simp only [ueOnNasc, valid, h, hk]
+  simp [fresh]
+
 /-- A verified container without a K_AMF change takes the received algorithms and downlink
 COUNT and keeps the uplink COUNT. -/
 @[req "REQ-33501-6.9.2.3.4-009" "REQ-33501-6.9.2.3.4-011"]
@@ -373,11 +406,21 @@ theorem ueOnNasc_same_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeN
   · simp only [Option.some.injEq] at e; subst e; simp
   · simp at e
 
-/-- A downlink COUNT already accepted with this K_AMF is refused. -/
+/-- Once a container without a K_AMF change is accepted, its downlink COUNT and every COUNT
+accepted before it are refused: no value is accepted twice with this K_AMF. -/
 @[req "REQ-33501-6.9.2.3.3-025"]
-theorem seen_count_refused (v : Octets → Nasc → Bool) (n : Nasc) (s : UeNas)
-    (h : n.dlCount ∈ s.seen) : ueOnNasc v n s = none := by
-  simp [ueOnNasc, h]
+theorem accepted_count_refused (v : Octets → Nasc → Bool) (n m : Nasc) (s s' : UeNas)
+    (h : n.kamfChangeFlag = false) (e : ueOnNasc v n s = some s')
+    (hm : m.dlCount = n.dlCount ∨ m.dlCount ∈ s.seen) : ueOnNasc v m s' = none := by
+  have mem : m.dlCount ∈ s'.seen := by
+    unfold ueOnNasc at e
+    split at e
+    · simp at e
+    simp only [h, Bool.false_eq_true, ite_false] at e
+    split at e
+    · simp only [Option.some.injEq] at e; subst e; simpa using hm
+    · simp at e
+  simp [ueOnNasc, mem]
 
 /-- The temporary K_gNB exists only when the Handover Command has
 keySetChangeIndicator true (otherwise the UE derives from the NCC alone). With a
