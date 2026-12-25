@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Non3gpp
+import FiveGLean.TS29573.Types
 
 /-!
 # TS 33.501 clauses 13.1 to 13.2.3: transport security of the service based
@@ -489,12 +490,42 @@ inductive RiHopProtection where
 
 /-- With PRINS the hop to an RI also has NDS/IP or a mutually authenticated TLS
 VPN. -/
-@[req "REQ-33501-13.1.2-015" "REQ-33501-13.1.2-016"]
 def riHopOk : N32Security → RiHopProtection → Bool
   | .prins, .ndsIp => true
   | .prins, .tlsVpn mutualAuth => mutualAuth
   | .prins, .none => false
   | .tls, _ => true
+
+/-- With PRINS, a message leaves for a Roaming Intermediary over the transport protection of the
+hop; a hop without the required protection is not used. -/
+def sendToRi (hop : RiHopProtection) (message : List UInt8) :
+    Option (RiHopProtection × List UInt8) :=
+  if riHopOk .prins hop then some (hop, message) else none
+
+/-- What is sent to a Roaming Intermediary went over NDS/IP or a mutually authenticated TLS
+VPN. -/
+@[req "REQ-33501-13.1.2-015"]
+theorem sent_to_ri_uses_additional_protection (hop used : RiHopProtection)
+    (message sent : List UInt8) (h : sendToRi hop message = some (used, sent)) :
+    used = .ndsIp ∨ used = .tlsVpn (mutualAuth := true) := by
+  unfold sendToRi at h
+  split at h
+  · rename_i ok
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj h)
+    cases hop with
+    | ndsIp => exact Or.inl rfl
+    | tlsVpn mutualAuth =>
+      cases mutualAuth with
+      | false => simp [riHopOk] at ok
+      | true => exact Or.inr rfl
+    | none => simp [riHopOk] at ok
+  · simp at h
+
+/-- NDS/IP is one of the methods over which the SEPP sends to a Roaming Intermediary. -/
+@[req "REQ-33501-13.1.2-016"]
+theorem sends_to_ri_over_nds_ip (message : List UInt8) :
+    sendToRi .ndsIp message = some (.ndsIp, message) :=
+  rfl
 
 /-- The selected anchor is one of the SEPP's anchors and lists one of the
 identifiers of the certificate. -/
@@ -843,9 +874,26 @@ structure ExchangeResponse where
 
 /-- The initiator sends its cipher suites in its order of priority, and its
 policies. -/
-@[req "REQ-33501-13.2.2.2-002" "REQ-33501-13.2.2.2-003" "REQ-33501-13.2.2.2-010"]
 def buildRequest (c : SeppConfig) : ExchangeRequest :=
   ⟨c.cipherSuites, c.contextId, c.policy, c.riInfo⟩
+
+/-- The request carries the initiator's cipher suites in the order of its configuration, which
+is its order of priority. -/
+@[req "REQ-33501-13.2.2.2-002" "REQ-33501-13.2.2.2-003"]
+theorem request_carries_cipher_suites_in_priority_order (c : SeppConfig) :
+    (buildRequest c).cipherSuites = c.cipherSuites :=
+  rfl
+
+/-- The request carries the data-type encryption policies and the modification policies of the
+initiator. -/
+@[req "REQ-33501-13.2.2.2-010"]
+theorem request_carries_protection_policies (c : SeppConfig) (encryption : EncryptionPolicy)
+    (modification : List ModificationPolicy)
+    (configured : c.policy =
+      some (.complete { encryption := encryption, modification := modification })) :
+    (buildRequest c).policy =
+      some (.complete { encryption := encryption, modification := modification }) :=
+  configured
 
 /-- The responder picks among the suites both support, by local policy (by
 default the initiator's highest priority). -/
@@ -983,9 +1031,17 @@ structure N32cSession where
 /-- To send over N32-c a SEPP uses a session in which it is the client, and sets
 up a new mutually authenticated one if it has none: the responder for its first
 reverse traffic, either SEPP after a teardown. -/
-@[req "REQ-33501-13.2.2.2-020" "REQ-33501-13.2.2.2-021"]
+@[req "REQ-33501-13.2.2.2-021"]
 def openN32c (sessions : List N32cSession) (sender : SeppRole) : List N32cSession :=
   if sessions.any (·.client == sender) then sessions else ⟨sender, true⟩ :: sessions
+
+/-- A responder with no session of its own sets up a second, mutually authenticated one. -/
+@[req "REQ-33501-13.2.2.2-020"]
+theorem responder_sets_up_mutually_authenticated_connection (sessions : List N32cSession)
+    (none_yet : sessions.any (·.client == .responder) = false) :
+    openN32c sessions .responder =
+      { client := .responder, mutualTls := true } :: sessions := by
+  simp only [openN32c, none_yet, Bool.false_eq_true, ite_false]
 
 theorem responder_opens_second :
     openN32c [⟨.initiator, true⟩] .responder = [⟨.responder, true⟩, ⟨.initiator, true⟩] := by
@@ -1004,9 +1060,49 @@ structure N32Error where
   deriving DecidableEq, Repr
 
 /-- The error is mapped to a cause code, carried in a message to the peer SEPP. -/
-@[req "REQ-33501-13.2.2.3-001" "REQ-33501-13.2.2.3-002"]
 def errorMessage {ε : Type} (causeOf : ε → String) (e : ε) (messageIds : List UInt64) :
     N32Error := ⟨causeOf e, messageIds⟩
+
+/-- What can go wrong when a SEPP processes N32-f messages. -/
+inductive N32Fault where
+  | integrityCheck
+  | modificationIntegrityCheck
+  | modificationInstructions
+  | deciphering
+  | messageReconstruction
+  | unknownContext
+  | expiredIntegrityKey
+  | expiredEncryptionKey
+  | policyMismatch
+  deriving DecidableEq, Repr
+
+/-- The cause code (`N32fErrorType` of TS 29.573) of each error. -/
+@[req "REQ-33501-13.2.2.3-001"]
+def n32CauseCode : N32Fault → FiveGLean.TS29573.N32fErrorType
+  | .integrityCheck => .integrityCheckFailed
+  | .modificationIntegrityCheck => .integrityCheckOnModificationsFailed
+  | .modificationInstructions => .modificationsInstructionsFailed
+  | .deciphering => .decipheringFailed
+  | .messageReconstruction => .messageReconstructionFailed
+  | .unknownContext => .contextNotFound
+  | .expiredIntegrityKey => .integrityKeyExpired
+  | .expiredEncryptionKey => .encryptionKeyExpired
+  | .policyMismatch => .policyMismatch
+
+/-- The signalling message that informs the peer SEPP of an error. -/
+structure N32ErrorSignal where
+  cause : FiveGLean.TS29573.N32fErrorType
+  messageIds : List UInt64
+  deriving DecidableEq, Repr
+
+def n32ErrorSignal (fault : N32Fault) (messageIds : List UInt64) : N32ErrorSignal :=
+  { cause := n32CauseCode fault, messageIds := messageIds }
+
+/-- The message to the peer SEPP has the cause code of the error among its parameters. -/
+@[req "REQ-33501-13.2.2.3-002"]
+theorem error_signal_carries_cause_code (fault : N32Fault) (messageIds : List UInt64) :
+    (n32ErrorSignal fault messageIds).cause = n32CauseCode fault :=
+  rfl
 
 inductive Channel where
   | n32c
