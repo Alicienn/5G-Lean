@@ -6995,3 +6995,29 @@ link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.2-006	FiveGLean.TS38321.onTacM
 link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.2-007	FiveGLean.TS38321.taHandle_rar_twoTags_cfra	ca4c977663f62191	8d05bfbd6fa84446	4bcf60f8e63dc3b7	[.applyTimingAdvance g cmd]
 link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.2-008	FiveGLean.TS38321.taHandle_rar_twoTags_cfra	b2afbcb86c7aa72a	8d05bfbd6fa84446	4bcf60f8e63dc3b7	({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
 link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.2-009	FiveGLean.TS38321.taHandle_rar_twoTags_cb	c20a9c1923b44ff9	d3dbbbeaabd90a53	10da37e9b6520e13	else ({ s with lastCommand := some (g, cmd), pendingCbTag := some g }, [tatStart cfg g],
+batch	38321-3a6bbde1-3a4865.a.k.f.c	aud-3a6bbde1	2026-12-25
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-010	FiveGLean.TS38321.taHandle_rar_twoTags_cb	534085517ed52362	d3dbbbeaabd90a53	10da37e9b6520e13	[tatStart cfg g],
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-012	FiveGLean.TS38321.taHandle_rar_twoTags_cb	0737416a6bfb9641	d3dbbbeaabd90a53	10da37e9b6520e13	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-011	FiveGLean.TS38321.taHandle_rar_twoTags_cr_failed	35b28d56047ef250	e26a8e90cbef2fd1	30b1c91bf7e9645b	(.input .contentionResolutionFailed)).2.1 = [.stop (.timeAlignmentTimer g)]
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-013	FiveGLean.TS38321.taHandle_rar_oneTag_cfra	c20a9c1923b44ff9	4ab1dd01ec169bdc	c342647f35945faf	[.applyTimingAdvance g cmd]
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-014	FiveGLean.TS38321.taHandle_rar_oneTag_cfra	5958191c219e241b	4ab1dd01ec169bdc	c342647f35945faf	({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-015	FiveGLean.TS38321.taHandle_rar_oneTag_cb	c20a9c1923b44ff9	32559748174dcd01	fdacc89ca05bfdf3	[.applyTimingAdvance g cmd]
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-016	FiveGLean.TS38321.taHandle_rar_oneTag_cb	534085517ed52362	32559748174dcd01	fdacc89ca05bfdf3	[tatStart cfg g],
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-023	FiveGLean.TS38321.taHandle_rar_oneTag_cb	0737416a6bfb9641	32559748174dcd01	fdacc89ca05bfdf3	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-017	FiveGLean.TS38321.taHandle_cr_stops_timer	c397406c86203482	14822d16be4d032c	3ab0b8571d7b2443	(taHandle cfg ctx s (.input .contentionResolutionSiHarqSent)).2.1
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-018	FiveGLean.TS38321.onCrFailed	82e6885b57285b8a	128eb86aa5620328	281eed93e3141d53	onCrFailedRestoreNta cfg s g
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-019	FiveGLean.TS38321.taHandle_cr_succeeded	44ba276bb9489dcc	c6e297e1d713000a	175652392627435b	(s.cgSdtOngoing = true → TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈ cmds
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-020	FiveGLean.TS38321.taHandle_cr_succeeded	518d886919f49c57	c6e297e1d713000a	175652392627435b	TimerCmd.start TaTimer.cgSdtTimeAlignmentTimer cfg.cgSdtValue ∈ cmds
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-021	FiveGLean.TS38321.taHandle_cr_succeeded	888404f6457d97b6	c6e297e1d713000a	175652392627435b	TimerCmd.start TaTimer.inactivePosSrsValidityAreaTat cfg.posValidityValue ∈ cmds
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-022	FiveGLean.TS38321.taHandle_cr_succeeded	be436ab9b8377ae2	c6e297e1d713000a	175652392627435b	TimerCmd.start TaTimer.inactivePosSrsTimeAlignmentTimer cfg.posSrsValue ∈ cmds
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-024	FiveGLean.TS38321.taHandle_absTac_twoTags	2aa3948a2ab8227a	e12f063041dfb292	f236f82503f7cfef	[.applyTimingAdvance g cmd]
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-025	FiveGLean.TS38321.taHandle_absTac_twoTags	fba64d17720b78f6	e12f063041dfb292	f236f82503f7cfef	({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-026	FiveGLean.TS38321.taHandle_absTac_oneTag	36346a7461f228b6	7e25e6b6c9ab58ac	38efc1fbccb09fa3	[.applyTimingAdvance g cmd]
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-027	FiveGLean.TS38321.taHandle_absTac_oneTag	8c97205245898de5	7e25e6b6c9ab58ac	38efc1fbccb09fa3	.start .inactivePosSrsValidityAreaTat cfg.posValidityValue
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-028	FiveGLean.TS38321.taHandle_absTac_oneTag	3c83987996e75b12	7e25e6b6c9ab58ac	38efc1fbccb09fa3	else .start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue]
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-029	FiveGLean.TS38321.onAbsoluteTac	f18fc5f2795cc4a9	82a483c9460ad7f7	ee09ee6cbbf6e9ab	(s', posCmds ++ [tacCgSdtOrTatTimer cfg s g], outs)
+link	38321-3a6bbde1-3a4865.a.k.f.c	hollow	REQ-38321-5.2-030	FiveGLean.TS38321.onAbsoluteTac	c84695b48d5c6139	82a483c9460ad7f7	ee09ee6cbbf6e9ab	the timer of the input TAG g is started, nothing says that g is the PTAG
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-031	FiveGLean.TS38321.onRachLessHandover	183d57ff53e915bf	72f286a4261cab69	28309ee8df81c61b	(s, [tatStart cfg ptag], [.setNta ptag targetNta])
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-032	FiveGLean.TS38321.onRachLessHandover	b3d657d45dda5647	72f286a4261cab69	28309ee8df81c61b	(s, [tatStart cfg ptag], [.setNta ptag targetNta])
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-033	FiveGLean.TS38321.onPosSrsTimerInstruction	6151f3cc85fdbc76	ea0cad420039fe47	7471a4f97c1ae51b	else (s, [.stop .inactivePosSrsTimeAlignmentTimer], [])
+link	38321-3a6bbde1-3a4865.a.k.f.c	ok	REQ-38321-5.2-034	FiveGLean.TS38321.onPosSrsTimerInstruction	1dc9ed5e621a2537	ea0cad420039fe47	7471a4f97c1ae51b	if start then (s, [.start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue], [])

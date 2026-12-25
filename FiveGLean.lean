@@ -1384,6 +1384,7 @@ import FiveGLean.TS38321.RaSelectMeasured
 import FiveGLean.TS38321.RaLbtFailure
 import FiveGLean.TS38321.RaResponseFacts
 import FiveGLean.TS38321.RaContention
+import FiveGLean.TS38321.TaAbsolute
 import FiveGLean.TS38321.TimingAdvance
 import FiveGLean.TS38321.DlSch
 import FiveGLean.TS38321.Bwp
