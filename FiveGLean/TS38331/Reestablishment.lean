@@ -593,7 +593,7 @@ theorem daps_source_released (d : Config) (h : d.mcg.bearers.any (·.daps) = tru
 
 /-- For each DAPS bearer the source RLC entity and logical channel are released
 and PDCP leaves DAPS. -/
-@[req "REQ-38331-5.3.7.2-057" "REQ-38331-5.3.7.2-058"]
+@[req "REQ-38331-5.3.7.2-058"]
 theorem daps_bearers_released (d : Config) (b : CellGroup.RlcBearer) (hb : b ∈ d.mcg.bearers)
     (h : b.daps = true) :
     .reception (.releaseSourceRlc b.lcid) ∈ (releaseDapsSource d).2 ∧
