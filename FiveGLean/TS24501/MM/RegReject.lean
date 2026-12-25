@@ -637,10 +637,10 @@ identities and the list of equivalent PLMNs, reset the counter, store the PLMN i
 the forbidden PLMN list, start T3245 if configured, enter PLMN-SEARCH (3GPP) or
 LIMITED-SERVICE (non-3GPP) and select a PLMN or a network. -/
 @[req "REQ-24501-5.5.1.2.5-062" "REQ-24501-5.5.1.2.5-063" "REQ-24501-5.5.1.2.5-064"
-  "REQ-24501-5.5.1.2.5-065" "REQ-24501-5.5.1.2.5-066" "REQ-24501-5.5.1.2.5-067"
+  "REQ-24501-5.5.1.2.5-065" "REQ-24501-5.5.1.2.5-066"
   "REQ-24501-5.5.1.3.5-082" "REQ-24501-5.5.1.3.5-083"
   "REQ-24501-5.5.1.3.5-084" "REQ-24501-5.5.1.3.5-085"
-  "REQ-24501-5.5.1.3.5-086" "REQ-24501-5.5.1.3.5-088"]
+  "REQ-24501-5.5.1.3.5-086"]
 def cause11 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if f.cellSnpn && snpnMode u then abnormal u
   else
@@ -962,9 +962,8 @@ in SNPN access operation mode, otherwise abnormal. 5U3, delete identities and
 the list of equivalent SNPNs, reset the counter, store the SNPN in the
 temporarily forbidden lists, select an SNPN, and set the SNPN-specific attempt
 counters for both accesses to the maximum for an integrity checked message. -/
-@[req "REQ-24501-5.5.1.2.5-175" "REQ-24501-5.5.1.2.5-181" "REQ-24501-5.5.1.2.5-182"
-  "REQ-24501-5.5.1.3.5-209" "REQ-24501-5.5.1.3.5-215"
-  "REQ-24501-5.5.1.3.5-216"]
+@[req "REQ-24501-5.5.1.2.5-175" "REQ-24501-5.5.1.2.5-181"
+  "REQ-24501-5.5.1.3.5-209" "REQ-24501-5.5.1.3.5-215"]
 def cause74 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if !(f.cellSnpn && snpnMode u) then abnormal u
   else
@@ -977,9 +976,8 @@ def cause74 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
 /-- Cause #75 (Permanently not authorized for this SNPN): as #74 with the
 permanently forbidden lists, only from an SNPN cell with a globally-unique SNPN
 identity in SNPN access operation mode, otherwise abnormal. -/
-@[req "REQ-24501-5.5.1.2.5-183" "REQ-24501-5.5.1.2.5-189"
-  "REQ-24501-5.5.1.3.5-217" "REQ-24501-5.5.1.3.5-223"
-  "REQ-24501-5.5.1.3.5-224"]
+@[req "REQ-24501-5.5.1.2.5-183"
+  "REQ-24501-5.5.1.3.5-217" "REQ-24501-5.5.1.3.5-223"]
 def cause75 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if !(f.cellSnpn && snpnMode u && f.snpnGloballyUnique) then abnormal u
   else

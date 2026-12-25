@@ -279,7 +279,7 @@ def cause10 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
 
 /-- Cause #11 (PLMN not allowed): as in clause 5.5.1.2.5, with the Disaster return wait range. -/
 @[req "REQ-24501-5.6.1.5-073" "REQ-24501-5.6.1.5-074" "REQ-24501-5.6.1.5-075"
-  "REQ-24501-5.6.1.5-076" "REQ-24501-5.6.1.5-077" "REQ-24501-5.6.1.5-078"
+  "REQ-24501-5.6.1.5-076" "REQ-24501-5.6.1.5-077"
   "REQ-24501-5.6.1.5-079"]
 def cause11 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause11 cfg.upd f.upd u)
@@ -397,14 +397,14 @@ def cause73 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
 /-- Cause #74 (Temporarily not authorized for this SNPN): as in clause 5.5.1.2.5. -/
 @[req "REQ-24501-5.6.1.5-163" "REQ-24501-5.6.1.5-164" "REQ-24501-5.6.1.5-165"
   "REQ-24501-5.6.1.5-166" "REQ-24501-5.6.1.5-167" "REQ-24501-5.6.1.5-168"
-  "REQ-24501-5.6.1.5-169" "REQ-24501-5.6.1.5-170"]
+  "REQ-24501-5.6.1.5-169"]
 def cause74 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause74 cfg.upd f.upd u)
 
 /-- Cause #75 (Permanently not authorized for this SNPN): as in clause 5.5.1.2.5. -/
 @[req "REQ-24501-5.6.1.5-171" "REQ-24501-5.6.1.5-172" "REQ-24501-5.6.1.5-173"
   "REQ-24501-5.6.1.5-174" "REQ-24501-5.6.1.5-175" "REQ-24501-5.6.1.5-176"
-  "REQ-24501-5.6.1.5-177" "REQ-24501-5.6.1.5-178"]
+  "REQ-24501-5.6.1.5-177"]
 def cause75 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause75 cfg.upd f.upd u)
 
