@@ -108,11 +108,22 @@ def bfrAcOctet (ci doInclude : Bool) : Bool := ci && doInclude
 exactly when beam failure is detected (for the SCell, or for at least one BFD-RS set) and
 the candidate beam evaluation has been completed, and only then may the UE include the AC
 octet(s) (`doInclude`). -/
-@[req "REQ-38321-6.1.3.23-002" "REQ-38321-6.1.3.43-002" "REQ-38321-6.1.3.43-003"]
+@[req "REQ-38321-6.1.3.23-002" "REQ-38321-6.1.3.43-003"]
 def bfrCiAndAcOctet (detectedPerBfdSet : List Bool) (evaluationCompleted doInclude : Bool) :
     Bool × Bool :=
   let ci := bfrCi detectedPerBfdSet evaluationCompleted
   (ci, bfrAcOctet ci doInclude)
+
+/-- The SP field of a Truncated Enhanced BFR MAC CE for an SpCell configured with two BFD-RS sets,
+and whether the octet(s) with the AC field of the SpCell are present. SP is 1 exactly when beam
+failure is detected for at least one of the two sets and the evaluation of the candidate beams of
+TS 38.133 has been completed, and 0 otherwise; only when SP is 1 may the AC octet(s) be included
+(`doInclude`). -/
+@[req "REQ-38321-6.1.3.43-002"]
+def truncatedBfrSpTwoSets (set0Failed set1Failed evaluationCompleted doInclude : Bool) :
+    Bool × Bool :=
+  let sp := (set0Failed || set1Failed) && evaluationCompleted
+  (sp, sp && doInclude)
 
 theorem bfrAcOctet_present_ci (ci doInclude : Bool) (h : bfrAcOctet ci doInclude = true) : ci = true := by
   revert h; cases ci <;> simp [bfrAcOctet]
