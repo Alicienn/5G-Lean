@@ -263,10 +263,13 @@ structure Request where
   urcida : Bool
   deriving DecidableEq, Repr
 
-/-- A RACS UE sets the bit and reports an applicable ID. -/
+/-- RACS is in use by a side that supports it, and never in NB-S1 mode. -/
+def racsInUse (supports wbS1 : Bool) : Bool := supports && wbS1
+
+/-- A RACS UE in WB-S1 mode sets the bit and reports an applicable ID. -/
 @[req "REQ-24301-5.3.20-001", req "REQ-24301-5.3.20-002", req "REQ-24301-5.3.20-003"]
-def request (racs applicableId : Bool) (_p : Procedure) : Request :=
-  ⟨racs, racs && applicableId, false, false⟩
+def request (racs wbS1 applicableId : Bool) (_p : Procedure) : Request :=
+  ⟨racsInUse racs wbS1, racsInUse racs wbS1 && applicableId, false, false⟩
 
 /-- A procedure the UE initiates, with what it puts in the request. -/
 structure Initiation where
@@ -277,21 +280,30 @@ structure Initiation where
 /-- A new radio configuration of a RACS UE: a tracking area update saying so, with availability if
 there is an applicable ID for it. -/
 @[req "REQ-24301-5.3.20-005", req "REQ-24301-5.3.20-006"]
-def onNewConfiguration (racs changed applicableId : Bool) : Option Initiation :=
-  if racs && changed then some ⟨.tau, ⟨true, applicableId, true, applicableId⟩⟩ else none
+def onNewConfiguration (racs wbS1 changed applicableId : Bool) : Option Initiation :=
+  if racsInUse racs wbS1 && changed then some ⟨.tau, ⟨true, applicableId, true, applicableId⟩⟩ else none
 
-/-- The ID is sent in SECURITY MODE COMPLETE when the network asks. -/
+/-- A RACS UE in WB-S1 mode sends the ID in SECURITY MODE COMPLETE when the network asks. -/
 @[req "REQ-24301-5.3.20-004"]
-def inSecurityModeComplete (requested : Bool) (id : Option Nat) : Option Nat :=
-  if requested then id else none
+def inSecurityModeComplete (racs wbS1 requested : Bool) (id : Option Nat) : Option Nat :=
+  if racsInUse racs wbS1 && requested then id else none
 
 /-- A stored assignment: PLMN, radio configuration and ID. -/
 abbrev Entry := Nat × Nat × Nat
 
 /-- Store at least the last 16 assignments with their PLMN and configuration. -/
-@[req "REQ-24301-5.3.20-007", req "REQ-24301-5.3.20-008"]
+@[req "REQ-24301-5.3.20-008"]
 def store (l : List Entry) (plmn config id : Nat) : List Entry :=
   ((plmn, config, id) :: l.filter fun e => !(e.1 = plmn && e.2.1 = config)).take 16
+
+/-- A RACS UE in WB-S1 mode stores a received network-assigned ID for the serving PLMN and the
+current radio configuration. -/
+@[req "REQ-24301-5.3.20-007"]
+def onAssigned (racs wbS1 : Bool) (l : List Entry) (plmn config : Nat) (received : Option Nat) :
+    List Entry :=
+  match received with
+  | some id => if racsInUse racs wbS1 then store l plmn config id else l
+  | none => l
 
 /-- An assigned ID is used only in the assigning PLMN, never in an equivalent one. -/
 @[req "REQ-24301-5.3.20-009"]
@@ -308,15 +320,16 @@ inductive Carrier where
 /-- A received deletion indication removes the serving network's network-assigned IDs and starts a
 tracking area update, which reports an applicable manufacturer-assigned ID. -/
 @[req "REQ-24301-5.3.20-010", req "REQ-24301-5.3.20-011"]
-def onDeletion (indicated : Bool) (_c : Carrier) (l : List Entry) (plmn : Nat)
+def onDeletion (racs wbS1 indicated : Bool) (_c : Carrier) (l : List Entry) (plmn : Nat)
     (manufacturerId : Bool) : List Entry × Option Initiation :=
-  if indicated then
+  if racsInUse racs wbS1 && indicated then
     (l.filter fun e => e.1 ≠ plmn, some ⟨.tau, ⟨true, manufacturerId, false, false⟩⟩)
   else (l, none)
 
 /-- A network supporting RACS may ask for the deletion in any of the carrying messages. -/
 @[req "REQ-24301-5.3.20-016"]
-def netDeletionIndication (netRacs wanted : Bool) (_c : Carrier) : Bool := netRacs && wanted
+def netDeletionIndication (netRacs wbS1 wanted : Bool) (_c : Carrier) : Bool :=
+  racsInUse netRacs wbS1 && wanted
 
 /-- What the network does with a request. -/
 inductive NetAction where
@@ -327,16 +340,18 @@ inductive NetAction where
 
 /-- Retrieval by security mode control, by a network supporting RACS. -/
 @[req "REQ-24301-5.3.20-012", req "REQ-24301-5.3.20-013", req "REQ-24301-5.3.20-014"]
-def netRetrieval (netRacs : Bool) (p : Procedure) (r : Request) (idInContext : Bool) : NetAction :=
-  if !netRacs || !r.available then .nothing
+def netRetrieval (netRacs wbS1 : Bool) (p : Procedure) (r : Request) (idInContext : Bool) :
+    NetAction :=
+  if !racsInUse netRacs wbS1 || !r.available then .nothing
   else match p with
     | .attach => .mustRetrieve
     | .tau => if r.urcida && !idInContext then .mustRetrieve else .mayRetrieve
 
-/-- A network supporting RACS may assign an ID to a RACS UE, in any of the carrying messages. -/
+/-- A network supporting RACS may assign an ID to a RACS UE in WB-S1 mode, in any of the carrying
+messages; it need not. -/
 @[req "REQ-24301-5.3.20-015"]
-def assign (netRacs ueRacs : Bool) (id : Nat) (_c : Carrier) : Option Nat :=
-  if netRacs && ueRacs then some id else none
+def assign (netRacs ueRacs wbS1 : Bool) (wanted : Option Nat) (_c : Carrier) : Option Nat :=
+  if racsInUse netRacs wbS1 && ueRacs then wanted else none
 
 /-! ## Access technology restriction -/
 
