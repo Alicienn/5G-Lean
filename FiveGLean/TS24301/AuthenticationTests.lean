@@ -30,9 +30,12 @@ namespace FiveGLean.TS24301.Auth
 #guard rejectResetsCounter true false (some .serviceRequest) == some .serviceRequestAttempts
 #guard rejectUsimInvalid true false false false false && !rejectUsimInvalid true false true false false
 #guard rejectCounters true false ⟨some 1, none⟩ 8 9 == ⟨some 8, none⟩
-#guard (rejectDelegation true false).length == 10 && (rejectDelegation false true).length == 6
-#guard startsT3247 false true false false false false == some (30, 60)
-#guard startsT3247 true true false false false false == none
+#guard (rejectDelegation true false true false).length == 10
+#guard (rejectDelegation false true false true).length == 6
+#guard rejectDelegation false false true true == []
+#guard startsT3247 false true false false false false 0 == some 30
+#guard startsT3247 false true false false false false 30 == some 60
+#guard startsT3247 true true false false false false 0 == none
 #guard (rejectActions true [3410, 3411]).map (·.stoppedTimers) == some [3410]
 #guard (mmeAfterReject true true false).map (·.deactivatesNonEmergencyAt) == some .authenticationCompletion
 #guard failureForMacOrSeparation .macInvalid == some (20, 'c')

@@ -214,11 +214,13 @@ inductive OtherSystemParameter where
   | fiveGmmState | fiveGsUpdateStatus | fiveGGuti | lastVisitedRegisteredTai | taiList | ngKsi
   deriving DecidableEq, Repr
 
-/-- GMM and MM parameters when A/Gb or Iu mode is supported; 5GMM parameters in
-single-registration mode. -/
+/-- On a reject that passes the integrity check, or with T3245 configured: GMM and MM parameters
+when A/Gb or Iu mode is supported; 5GMM parameters in single-registration mode. -/
 @[req "REQ-24301-5.4.2.5-011" "REQ-24301-5.4.2.5-012"]
-def rejectDelegation (aGbOrIu singleRegistration : Bool) : List OtherSystemParameter :=
-  (if aGbOrIu then
+def rejectDelegation (integrity t3245Configured aGbOrIu singleRegistration : Bool) :
+    List OtherSystemParameter :=
+  if !(integrity || t3245Configured) then []
+  else (if aGbOrIu then
     [.gmmState, .gprsUpdateStatus, .pTmsi, .pTmsiSignature, .rai, .gprsCksn,
      .mmUpdateStatus, .tmsi, .lai, .cksn]
   else []) ++
@@ -227,12 +229,12 @@ def rejectDelegation (aGbOrIu singleRegistration : Bool) : List OtherSystemParam
   else [])
 
 /-- Without integrity protection, with T3416, T3418 or T3420 running and no T3245 configured, T3247
-starts if not running, with a value drawn from the range of minutes returned. -/
+starts if not running, with a random value between 30 and 60 minutes. -/
 @[req "REQ-24301-5.4.2.5-013"]
-def startsT3247 (integrity t3416 t3418 t3420 t3245Configured t3247Running : Bool) :
-    Option (Nat × Nat) :=
+def startsT3247 (integrity t3416 t3418 t3420 t3245Configured t3247Running : Bool)
+    (random : Nat) : Option Nat :=
   if !integrity && (t3416 || t3418 || t3420) && !t3245Configured && !t3247Running then
-    some (30, 60)
+    some (30 + random % 31)
   else none
 
 /-- What the UE does at once on an AUTHENTICATION REJECT. -/
