@@ -7806,3 +7806,28 @@ link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.13-002	FiveGLean.TS29244.Ie.
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.13-003	FiveGLean.TS29244.Ie.volumeThreshold_uplink	44942919d0c5242a	69327c9b9ebf0bc4	71e1e8a8fffb9dc7	v.isSome = bitAt vs 0 2
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.13-004	FiveGLean.TS29244.Ie.volumeThreshold_downlink	2bc7de494409bce5	f15324bf860e798f	10f7a549787b035b	v.isSome = bitAt vs 0 3
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.13-006	FiveGLean.TS29244.Ie.volumeThreshold_several_bits	ebfffd18a6f65088	1bd47b4e7668772b	59ef60ef889d02b7	volumeThreshold.wf [some (.num 7), some (.num 1), some (.num 2), some (.num 3)] = true
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.13-007	FiveGLean.TS29244.Ie.volumeThreshold	2a2afffa0912f346	4fc2769c7d779d89	5c1b41c9a74279d3	layout := [flags 0x07, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3],
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.14-001	FiveGLean.TS29244.Ie.timeThreshold	720a5ae8fe169a8d	a1348d8f7182f69b	e3c1b9c3f6bf721b	def timeThreshold : IeDef := uintIe 32 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.14-002	FiveGLean.TS29244.Ie.timeThreshold	4a5b847741733872	a1348d8f7182f69b	e3c1b9c3f6bf721b	uintIe 32 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.15-001	FiveGLean.TS29244.Ie.monitoringTime	c97384f9a4296bb4	70090799bd0aa12e	663c7c8339534fa3	def monitoringTime : IeDef := uintIe 33 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-001	FiveGLean.TS29244.Ie.subsequentVolumeThreshold	81373ba45f06dd41	5809487fbb0e639e	c8da5bfe3d244c8f	layout := [flags 0x07, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3],
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-005	FiveGLean.TS29244.Ie.subsequentVolumeThreshold	8c71d14043974b07	5809487fbb0e639e	c8da5bfe3d244c8f	valid := fun vs => numAt vs 0 != 0
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-007	FiveGLean.TS29244.Ie.subsequentVolumeThreshold	2a2afffa0912f346	5809487fbb0e639e	c8da5bfe3d244c8f	(uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-002	FiveGLean.TS29244.Ie.subsequentVolumeThreshold_total	4e7950caf7ea0bd5	33107e27da33e8f0	0e21d5d36b0f896f	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-003	FiveGLean.TS29244.Ie.subsequentVolumeThreshold_uplink	44942919d0c5242a	9b9dd247397e7c68	660de71b421cc833	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-004	FiveGLean.TS29244.Ie.subsequentVolumeThreshold_downlink	2bc7de494409bce5	123348863e65d91f	a83a878d90985b07	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.16-006	FiveGLean.TS29244.Ie.subsequentVolumeThreshold_several_bits	ebfffd18a6f65088	8884dc0e5a4dde2e	aa1bae84a954d723	subsequentVolumeThreshold.wf [some (.num 7), some (.num 1), some (.num 2), some (.num 3)] = true
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.17-001	FiveGLean.TS29244.Ie.subsequentTimeThreshold	37e3394f1555ce97	aca1cd5ec5e37d56	5251fac543bbe483	def subsequentTimeThreshold : IeDef := uintIe 35 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.17-002	FiveGLean.TS29244.Ie.subsequentTimeThreshold	0900e0c212825d96	aca1cd5ec5e37d56	5251fac543bbe483	uintIe 35 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.18-001	FiveGLean.TS29244.Ie.inactivityDetectionTime	b18dfdd3e8c1f575	a467d2e8b5167986	aa4000b722984def	def inactivityDetectionTime : IeDef := uintIe 36 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.18-002	FiveGLean.TS29244.Ie.inactivityDetectionTime	17edd6551b8aa94a	a467d2e8b5167986	aa4000b722984def	uintIe 36 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.19-001	FiveGLean.TS29244.Ie.reportingTriggers	2ff9962b57828c81	8c2d77b16cc72731	1b100e50697b3ecb	def reportingTriggers : IeDef := bitmap 37 2 anyBit
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.19-025	FiveGLean.TS29244.Ie.reportingTriggers	8c71d14043974b07	8c2d77b16cc72731	1b100e50697b3ecb	bitmap 37 2 anyBit
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.19-026	FiveGLean.TS29244.Ie.reportingTriggers_several_bits	ebfffd18a6f65088	818ba4587bbec146	c0ad512128ad2def	reportingTriggers.wf [some (.bytes [0xFF, 0xFF, 0x03])] = true
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.20-002	FiveGLean.TS29244.Ie.redirectInformation	ef7d09436ffb47ec	4b7e8a5c89beb99a	d767736c0eb10c73	(sized 2).when (fun e => redirectHasAddress (numAt e 0)),
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.20-005	FiveGLean.TS29244.Ie.redirectTypeAllowed	8b7be7309cee91d6	6c39a9258316fa6c	90687909c96e6fef	!redirectHasPort t || ratpSupported
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.21-001	FiveGLean.TS29244.Ie.reportType	6e769f504da07d03	c506db04cb0a1a6f	36bc1d397307d74b	def reportType : IeDef := bitmap 39 1 anyBit
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.21-011	FiveGLean.TS29244.Ie.reportType	8c71d14043974b07	c506db04cb0a1a6f	36bc1d397307d74b	bitmap 39 1 anyBit
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.21-012	FiveGLean.TS29244.Ie.reportType_several_bits	ebfffd18a6f65088	f04e7fc86dc0ab88	2562807b1e810847	reportType.wf [some (.bytes [0x7F])] = true
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.23-001	FiveGLean.TS29244.Ie.forwardingPolicy	a9ec915fa410d6ea	aaeb2bf0a8c588c3	fe9645975cc186b7	{ type := 41, layout := [sized 1] }
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.23-002	FiveGLean.TS29244.Ie.forwardingPolicy	2495026eed548eab	aaeb2bf0a8c588c3	fe9645975cc186b7	layout := [sized 1]
