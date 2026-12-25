@@ -274,7 +274,7 @@ def snSrbs (st : Stored) (srbs : List Nat) : List Nat :=
 
 /-- With a new counter the SRB takes the keys of the secondary key and its PDCP
 entity is re-established. -/
-@[req "REQ-38331-5.3.5.13.8-043" "REQ-38331-5.3.5.13.8-044" "REQ-38331-5.3.5.13.8-045"]
+@[req "REQ-38331-5.3.5.13.8-045"]
 def snSrbRekey (newCounter : Bool) (srb : Nat) : List Action :=
   if newCounter then [.setSrbKeys srb, .reestablishSrbPdcp srb] else []
 

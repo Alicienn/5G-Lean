@@ -316,4 +316,24 @@ def selectSkCounterAndUpdateKey (set : Option Nat) (s : SubsequentCpac.SkState) 
 #guard (selectSkCounterAndUpdateKey (some 2) { lists := [(2, [7])] }).2 =
   KeyUpdate.secondaryUpdate 7
 
+/-- What the PDCP entity of an SRB is configured to apply with the keys of the
+secondary key (`S-KgNB`). -/
+inductive SrbProtection where
+  /-- The integrity protection algorithm and `KRRCint`. -/
+  | integrity (srb : Nat)
+  /-- The ciphering algorithm and `KRRCenc`. -/
+  | ciphering (srb : Nat)
+  deriving Repr, DecidableEq
+
+/-- With a new `sk-Counter` value, SRB3 and SRB5 of an MCG entry apply the
+integrity protection and the ciphering of the secondary key (5.3.5.13.8). -/
+@[req "REQ-38331-5.3.5.13.8-043" "REQ-38331-5.3.5.13.8-044"]
+def snSrbProtection (st : SubsequentCpac.Stored) (newCounter : Bool) (srbs : List Nat) :
+    List SrbProtection :=
+  if newCounter then
+    (SubsequentCpac.snSrbs st srbs).flatMap fun i => [.integrity i, .ciphering i]
+  else []
+
+#guard snSrbProtection .mcg true [1, 3] = [.integrity 3, .ciphering 3]
+
 end FiveGLean.TS38331.ReconfigSteps
