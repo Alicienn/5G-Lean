@@ -885,7 +885,7 @@ def oldAmfUpdateAnalytics (s : RegOldAmfState) (takeOver : Bool)
   else { s with analyticsSubIds := s.analyticsSubIds.filter fun id => !unneededIds.contains id }
 
 /-- Old AMF step 14d: react to `Nudm_UECM_DeregistrationNotification`. -/
-@[req "REQ-23502-4.2.2.2.2-083" "REQ-23502-4.2.2.2.2-084" "REQ-23502-4.2.2.2.2-086"]
+@[req "REQ-23502-4.2.2.2.2-086"]
 def oldAmfDeregNotification (s : RegOldAmfState) (isInitialReg : Bool)
     (timerExpired : Bool) : RegOldAmfState :=
   let removeCtx := !s.guardTimerRunning || timerExpired

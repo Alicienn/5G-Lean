@@ -48,6 +48,14 @@ def analyticsRecreated (old : RegOldAmfState) (createsNew : Bool) (notNeeded : L
     (notNeeded, if unsubscribes then oldAmfUpdateAnalytics old false notNeeded else old)
   else ([], old)
 
+/-- On the deregistration notification the old AMF may remove the UE context of the access:
+at once when the timer of step 5 is not running, otherwise when that timer expires. -/
+@[req "REQ-23502-4.2.2.2.2-083" "REQ-23502-4.2.2.2.2-084"]
+def oldAmfMayRemoveContext (s : RegOldAmfState) (timerExpired removes : Bool) : RegOldAmfState :=
+  if removes && (!s.guardTimerRunning || timerExpired) then
+    { s with ueContextPresent := false }
+  else s
+
 /-! ## AUSF -/
 
 /-- For a Disaster Roaming Registration the AMF may put the indication of Disaster Roaming

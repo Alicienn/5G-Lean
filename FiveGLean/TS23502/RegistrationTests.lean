@@ -267,4 +267,12 @@ the AMF does not register with the UDM. -/
 #guard !(amfAusfRequestDisaster { suci := some 1, supi := none }
   { regType := .initial, ueId := .suci 1 } true).disasterRoamingInd
 
+-- The old AMF removes the context only if it chooses to, and not while the timer runs.
+#guard !(oldAmfMayRemoveContext { amfId := 1, access := .threeGpp } false true).ueContextPresent
+#guard (oldAmfMayRemoveContext { amfId := 1, access := .threeGpp } false false).ueContextPresent
+#guard (oldAmfMayRemoveContext
+  { amfId := 1, access := .threeGpp, guardTimerRunning := true } false true).ueContextPresent
+#guard !(oldAmfMayRemoveContext
+  { amfId := 1, access := .threeGpp, guardTimerRunning := true } true true).ueContextPresent
+
 end FiveGLean.TS23502
