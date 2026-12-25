@@ -90,6 +90,21 @@ theorem otherFailureReply_form (errorStatus : Nat) (errorInfo : String) :
     simpa using h
   · omega
 
+/-- The status code and the body of a failure reply. -/
+theorem failureReply_form (errorStatus : Nat) (errorInfo : String) :
+    (400 ≤ errorStatus ∧ errorStatus < 600 →
+      (failureReply errorStatus errorInfo).status = errorStatus) ∧
+    (400 ≤ (failureReply errorStatus errorInfo).status ∧
+      (failureReply errorStatus errorInfo).status < 600) ∧
+    (failureReply errorStatus errorInfo).body = some errorInfo := by
+  unfold failureReply isErrorStatus
+  refine ⟨fun h => by simp [h.1, h.2], ?_, rfl⟩
+  dsimp only
+  split
+  · rename_i h
+    simpa using h
+  · omega
+
 /-- A failure reply always carries an error status code. -/
 theorem failureReply_isError (s : Nat) (info : String) :
     isErrorStatus (failureReply s info).status = true := by

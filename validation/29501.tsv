@@ -1019,3 +1019,28 @@ link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.1.4-002	FiveGLean.TS29501.
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.1.4-003	FiveGLean.TS29501.deleteReply	8cac527e4aa96a7c	057bd67e599de73e	c84468fb6101ce47	{ status := 204 }
 link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.1.1.4-004	FiveGLean.TS29501.otherFailureReply	8a09999c3b13ee31	4da55ae3abf46aa9	5b0fb4c263b14beb	The error status code and the error information in the body are inside failureReply and not stated.
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.1.5.1-001	FiveGLean.TS29501.parseQuery	1be1246fcb4c520a	ecde5b67159564c7	2d7f6f0d85bb2447	(splitChar '&' q.toList).filterMap fun kv =>
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.1.5.1-002	FiveGLean.TS29501.parseQuery	84309f9eecaa2567	ecde5b67159564c7	2d7f6f0d85bb2447	(splitChar ',' v).map String.ofList
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.1.5.2-002	FiveGLean.TS29501.complexQueryRequestOk	f113452c3633c0e0	e2b4f41d0769920e	fc517d20da6c7c33	negotiated || !queryParams.contains "complex-query"
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.1.5.2-003	FiveGLean.TS29501.complexQueryDisjoint	9fa7b52c9aa8d7a2	18a70b5ee88c3c74	87b84bf108f3fe0f	inside.all (fun p => !outside.contains p)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.2-001	FiveGLean.TS29501.customOpSuccessOk	a82fba6d5e797ae9	2ec267fb7eb50070	30b4abce1d93c20f	status == 204 || (status == 200 && hasBody)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.2-002	FiveGLean.TS29501.customOpSuccessOk	6b438f4f07e1af31	2ec267fb7eb50070	30b4abce1d93c20f	(status == 200 && hasBody)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.2-004	FiveGLean.TS29501.customOpSuccessOk	a82fba6d5e797ae9	2ec267fb7eb50070	30b4abce1d93c20f	status == 204 || (status == 200 && hasBody)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.2-005	FiveGLean.TS29501.customOpSuccessOk	6b438f4f07e1af31	2ec267fb7eb50070	30b4abce1d93c20f	(status == 200 && hasBody)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.3-002	FiveGLean.TS29501.asyncHandling	fcc8bd44a7d54002	cace7ee9cedf19c0	884b2d25af19a2ab	| some c, true => ({ status := 202 }, some (c, result))
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.4-002	FiveGLean.TS29501.amfHandling	d6fefef7b64c74b4	496c5bac1b19c6ce	6fb07f8ff6f0b7ef	| some u => { status := 307, location := some u }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.1.4-003	FiveGLean.TS29501.acceptsNotificationFrom	5cb5004a3ba77c63	2a10483c4fcbf31d	09425ad7bb6c44c3	producerSet.contains source
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.1-001	FiveGLean.TS29501.SubOp.methods	8476452b829b8e12	118d409045e2ce7f	71d8645e52dc0fd7	| .create => [.post]
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.1-002	FiveGLean.TS29501.SubOp.methods	808fd6ef05cb11ed	118d409045e2ce7f	71d8645e52dc0fd7	| .modify => [.put, .patch]
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.1-003	FiveGLean.TS29501.SubOp.methods	f546cbf264553df8	118d409045e2ce7f	71d8645e52dc0fd7	| .delete => [.delete]
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.2.2.2-003	FiveGLean.TS29501.subscriptionCreatedReply	9e9d8a9d59c8edac	fb065dd4e64cd5e2	0b7430079087ee47	The 201 status, the Location header and the content are inside createdReply and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.2-010	FiveGLean.TS29501.consumerMustResubscribe	36aea5356e1aeec0	68be97fab9b8b76f	e5300695594c9ab7	wantsNotifications && !subscriptionActive now expiry
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.2-011	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.all (fun e => expiries.count e ≤ many)
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.2.2.2-012	FiveGLean.TS29501.subscriptionFailureReply	30087221fdbd5b87	6af63dc18d153353	9a6d83128baabe2f	The error status code and the error information in the body are inside failureReply and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-001	FiveGLean.TS29501.putSubscriptionRequest	67a9a46058e1f0f5	b9d4509462f21ccb	dfdcb8ead1b7390f	method := .put
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-002	FiveGLean.TS29501.putSubscriptionRequest	beea9afa84baee3a	b9d4509462f21ccb	dfdcb8ead1b7390f	{ method := .put, target := subscriptionUri
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-003	FiveGLean.TS29501.putSubscriptionRequest	1fbd12e15cff6e19	b9d4509462f21ccb	dfdcb8ead1b7390f	content := some (.replacement info)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-004	FiveGLean.TS29501.putSubscriptionRequest	ecb2e77afbb1c7b6	b9d4509462f21ccb	dfdcb8ead1b7390f	expiry := info.suggestedExpiry
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-009	FiveGLean.TS29501.consumerMustResubscribe	8505184004fbe20f	68be97fab9b8b76f	e5300695594c9ab7	wantsNotifications && !subscriptionActive now expiry
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-010	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.all (fun e => expiries.count e ≤ many)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-011	FiveGLean.TS29501.subscriptionActive	c4d5a5e46a9cc35b	69c86cc774dd0cc9	d6ec1367d336a98f	| none => true
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.2.2.3.1-013	FiveGLean.TS29501.subscriptionFailureReply	859710bcd494e0a4	6af63dc18d153353	9a6d83128baabe2f	The error status code and the error information in the body are inside failureReply and not stated.
