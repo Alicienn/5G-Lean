@@ -686,7 +686,7 @@ def checkGtpuReportTrigger (info : GtpuPathQosControlInfo) : CheckResult :=
   presenceToCheck ieTypeQosReportTrigger .mandatory true true info.reportTrigger.isSome
 
 /-- Check DSCP values (0..63; optional when unavailable; multiple allowed). -/
-@[req "REQ-29244-7.4.4.1.3-006" "REQ-29244-7.4.4.1.3-007" "REQ-29244-7.4.4.1.3-008"]
+@[req "REQ-29244-7.4.4.1.3-008"]
 def checkGtpuDscps (info : GtpuPathQosControlInfo) (dscpAvailable : Bool := false) : CheckResult :=
   if dscpAvailable && info.dscps.isEmpty then
     .err (.missingConditional ieTypeTransportLevelMarking)
@@ -1198,7 +1198,7 @@ def buildAssocSetupReqFlags (ctx : SenderContext) : Option PfcpAsReqFlags :=
   if uupsi then some { uupsi := true } else none
 
 /-- Build `PFCPASRsp-Flags`: include the IE iff `PSREI` or `UUPSI` is set. -/
-@[req "REQ-29244-7.4.4.2-012" "REQ-29244-7.4.4.2-013" "REQ-29244-7.4.4.2-014"]
+@[req "REQ-29244-7.4.4.2-012" "REQ-29244-7.4.4.2-014"]
 def buildAssocSetupRespFlags (ctx : SenderContext) (reqHasRetention : Bool) :
     Option PfcpAsRspFlags :=
   let psrei := ctx.role == .up && reqHasRetention && ctx.existingAssoc && ctx.sessionsRetained

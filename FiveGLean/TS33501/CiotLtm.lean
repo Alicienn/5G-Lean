@@ -755,17 +755,23 @@ structure LtmCandidateRequest where
   capabilities : Octets
   servingAlgs : Nat × Nat
   upPolicy : Octets
+  securityContext : Octets
   deriving DecidableEq, Repr
 
+/-- The HANDOVER REQUESTs of LTM preparation, one per candidate cell: its own K_NG-RAN* of
+annex A.11 from the key `base` of the serving gNB, with the NCC, the UE's 5G security
+capabilities, the algorithms of the serving cell, the UP security policy and the UE security
+context. -/
 @[req "REQ-33501-6.17.1-001"]
-def ltmPrepare (derive : Nat → Octets) (ncc : Nat) (caps : Octets) (algs : Nat × Nat)
-    (policy : Octets) (cells : List Nat) : List LtmCandidateRequest :=
-  cells.map fun c => ⟨(derive c, ncc), caps, algs, policy⟩
+def ltmPrepare (base : Octets) (pci arfcn : Nat → Octets) (ncc : Nat) (caps : Octets)
+    (algs : Nat × Nat) (policy context : Octets) (cells : List Nat) : List LtmCandidateRequest :=
+  cells.map fun c => ⟨(kngranStarNr base (pci c) (arfcn c), ncc), caps, algs, policy, context⟩
 
 /-- One request, with its own key, per candidate cell. -/
-theorem ltmPrepare_per_cell (d : Nat → Octets) (n : Nat) (c : Octets) (a : Nat × Nat)
-    (p : Octets) (cells : List Nat) :
-    (ltmPrepare d n c a p cells).map (·.keyAndNcc.1) = cells.map d := by
+theorem ltmPrepare_per_cell (base : Octets) (pci arfcn : Nat → Octets) (n : Nat) (c : Octets)
+    (a : Nat × Nat) (p context : Octets) (cells : List Nat) :
+    (ltmPrepare base pci arfcn n c a p context cells).map (·.keyAndNcc.1) =
+      cells.map fun cell => kngranStarNr base (pci cell) (arfcn cell) := by
   simp [ltmPrepare, Function.comp_def]
 
 /-- The configuration of one accepted candidate cell. -/
