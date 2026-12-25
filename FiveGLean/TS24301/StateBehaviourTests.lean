@@ -30,5 +30,10 @@ namespace FiveGLean.TS24301.States
 #guard signallingAllowedIn .updateNeeded .serviceRequest .other = false
 #guard signallingAllowedIn .normalService .serviceRequest .other
 #guard respondsToPsPaging .attemptingToUpdateMm ⟨.imsi, true⟩ = false
+#guard mayEnterPlmnSearch false false (some .serviceRequest)
+#guard mayEnterPlmnSearch false true none = false
+#guard startsCombinedUpdate .attemptingToUpdateMm true false false false false =
+  some .combinedTaLaUpdatingWithImsiAttach
+#guard startsCombinedUpdate .attemptingToUpdateMm false false true false true = none
 
 end FiveGLean.TS24301.States
