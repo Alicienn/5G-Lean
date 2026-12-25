@@ -11703,3 +11703,9 @@ link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.12-002	FiveGLean.TS38331
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.12-003	FiveGLean.TS38331.CellGroup.releaseRelayChannels	0cd61a11f00781c3	bb322865d1e5029f	34dbf7fab98a651b	(fun i => [.releaseRelayRlc i, .releaseRelayLch i]))
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.13-002	FiveGLean.TS38331.CellGroup.reconfigureRelayActions	197b639c743a53f8	d4d4d2f16b9618d7	491f879be318208f	(if reestablish then [.reestablishRelayRlc id] else [])
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.13-003	FiveGLean.TS38331.CellGroup.reconfigureRelayActions	b337602a0f02568e	d4d4d2f16b9618d7	491f879be318208f	[.reconfigureRelayRlc id, .reconfigureRelayLch id]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.13-004	FiveGLean.TS38331.CellGroup.reconfigureRelayActions	c95dc90944095315	d4d4d2f16b9618d7	491f879be318208f	[.reconfigureRelayRlc id, .reconfigureRelayLch id]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.13-005	FiveGLean.TS38331.CellGroup.establishRelayChannelStep	38d79911015d39b4	15b80bf83f23ce2a	b7d807019115e513	[.establishRelayRlc id, .configureRelayLch id])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.13-006	FiveGLean.TS38331.CellGroup.establishRelayChannelStep	35da7673a6493be9	15b80bf83f23ce2a	b7d807019115e513	[.establishRelayRlc id, .configureRelayLch id])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.14-002	FiveGLean.TS38331.CellGroup.ncrConfig	da61b3cd241ec50a	a3fd6decfe5a4400	2705c135fb95b647	if periodic then [.ncrForward] else [])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.14-003	FiveGLean.TS38331.CellGroup.ncrConfig	533b507909245f2d	a3fd6decfe5a4400	2705c135fb95b647	[.releaseNcrConfig, .ncrCease])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.14-004	FiveGLean.TS38331.CellGroup.ncrConfig	9e52b8252b492b18	a3fd6decfe5a4400	2705c135fb95b647	[.releaseNcrConfig, .ncrCease])
