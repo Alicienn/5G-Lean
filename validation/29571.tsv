@@ -3248,3 +3248,11 @@ link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-002	FiveGLean.TS29571.isVali
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-003	FiveGLean.TS29571.isValidIpv6Prefix	5f93158f4a74badf	3dc156dd7c0f4601	afb17e658096d7ef	parseCanonicalNatInRange? 0 128 lenCs
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-111	FiveGLean.TS29571.NotificationFlag.apply	cc83159a803fe82a	abb730563373209d	978952610db558ab	st.buffered
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-112	FiveGLean.TS29571.SubscribedDefaultQos.valid	56825a20b0b18fa2	64882e20a204f9cc	1974b40a8a074753	q.priorityLevel.all isValidFiveQiPriorityLevel
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-120	FiveGLean.TS29571.UserLocation.valid	6c814836e0566c6a	9eaa8ce118bc9708	d4586a3aa67f2dc7	l.utraLocation.isSome || l.geraLocation.isSome || l.plmnLocation.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-121	FiveGLean.TS29571.UserLocation.valid	e861bc56f9a27b7a	9eaa8ce118bc9708	d4586a3aa67f2dc7	l.eutraLocation.isSome || l.nrLocation.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-133	FiveGLean.TS29571.RouteToLocation.valid	094f9d747cf76db9	885a07287e25f58b	a72c47d6b6eefa47	r.routeInfo.isSome || r.routeProfId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-134	FiveGLean.TS29571.RouteInformation.valid	1dc6ffa34b551645	5cf30be699a7c1a4	809fd5e2a14c456f	r.ipv4Addr.isSome || r.ipv6Addr.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-173	FiveGLean.TS29571.WirelineArea.valid	8cec57a300ff203b	5ca0ce329edd367a	57fa6055f97dddf3	a.areaCodeC.isSome.toNat + (!a.combGciAndHfcNIds.isEmpty).toNat == 1
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-174	FiveGLean.TS29571.WirelineServiceAreaRestriction.valid	78118a23e0ade537	86b1677f80988631	96eae810396ae16b	r.restrictionType.isSome == r.areas.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-183	FiveGLean.TS29571.UtraLocation.valid	a54764abb039af75	b410c4f1bad871d4	28e1925effe0495b	l.cgi.isSome.toNat + l.sai.isSome.toNat + l.lai.isSome.toNat == 1
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-184	FiveGLean.TS29571.GeraLocation.valid	a54764abb039af75	02c504aa96a670ca	6cf82280b55d2d1b	l.toUtraLocation.valid
