@@ -1333,3 +1333,18 @@ link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-2.2B-002	FiveGLean.TS23003.S
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-002	FiveGLean.TS23003.Subscriber.ri_digits_injective	874bf0f7dde6861d	4f084afa636a1997	f4cb04f16f1dad83	(h : a.toChars = b.toChars) : a = b
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-003	FiveGLean.TS23003.Subscriber.riOfConfig	16dfcbe78fd21b7a	27726dd12bdc72e7	9501a5af71dc2f87	cfg.getD defaultRi
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-004	FiveGLean.TS23003.Subscriber.Suci.schemeOk	92f560eceb1e4305	798e0016a1c758be	78041213f62a1ff3	| .gli => decide (sch.val = 0)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-004	FiveGLean.TS23003.Subscriber.Suci.scheme_null_of_gli_gci	92f560eceb1e4305	85db502393746555	bfec2aa312756c33	s.scheme.val = 0
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-2.2B-004	FiveGLean.TS23003.Subscriber.Suci.ofSupi_gli_scheme	92f560eceb1e4305	6fd3f5a8b9a2f71f	96c4a1f23f35e16b	ofSupi is by definition the null-scheme builder for every SUPI type, so this restates it and nothing forces a GLI or GCI SUCI to be built that way.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-005	FiveGLean.TS23003.Subscriber.Suci.keyOk	9850f9a4e89f1cf8	305880dc0440025b	39453ce4ad12694b	decide (sch.val = 0 ↔ key.val = 0)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-005	FiveGLean.TS23003.Subscriber.Suci.keyId_zero_iff	9850f9a4e89f1cf8	c7f47654d6a5379c	62c4fffd5e86c0ab	s.keyId.val = 0 ↔ s.scheme.val = 0
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.1-001	FiveGLean.TS23003.Numbering.MsNumbers	285d9a3c9ff5ba78	45627f294aa64111	e13389ce4c07fefc	atLeastOne : packetOnly = false → msisdns ≠ []
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-3.2-002	FiveGLean.TS23003.Numbering.MsNumbers.CompliesWithHome	9ed653eb8c53d507	28f20935af777f5e	5b9fae8ae89eacaf	Only compares the country code: a number with the home country code that the home numbering plan never allocates is accepted.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-004	FiveGLean.TS23003.Numbering.NationalPlan.disjoint	377f05f439211f69	155277886985023d	fbec94961f6a772f	(hp : p.allocated m) : ¬ q.allocated m
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.SubscriberRecord.changeImsi	9be0ba04282b70ac	8674d63e7ddffbcf	c0c2b1abd308e623	{ r with imsi := i }
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.SubscriberRecord.changeNumbers	9be0ba04282b70ac	70231c60a3168d3d	dd719dc3df77174b	{ r with numbers := n }
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.changeImsi_numbers	9be0ba04282b70ac	7a5598d5c4b77fa1	1c70f430a6cc56ab	(r.changeImsi i).numbers = r.numbers
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.changeNumbers_imsi	9be0ba04282b70ac	bb416cd72df5d20b	5b1119537b7bcdd3	(r.changeNumbers n).imsi = r.imsi
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-008	FiveGLean.TS23003.Numbering.MsNumbers	74963a6e0adf6447	45627f294aa64111	e13389ce4c07fefc	x121 : Option X121
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.3-001	FiveGLean.TS23003.Numbering.PlmnNumbering	3d350bd8447325fc	9ff0987e72e9f12a	a1a4a33513051f86	ndcs : List (List Digit)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-3.3-002	FiveGLean.TS23003.Numbering.Msisdn.routeingPrefix_isPrefix	1c6e2d18014dd77a	f5716382014a35e9	40b5f1b00edc4fa3	True for every MSISDN by construction: the two sides are defined from the same digits, so no numbering could violate it.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.3-004	FiveGLean.TS23003.Numbering.E164WithSub	954b598f5b7cfb5f	71ca44055080116a	4ae3c00ea64ddca3	subAddress : Option SubAddress
