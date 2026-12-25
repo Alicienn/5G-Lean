@@ -7910,3 +7910,28 @@ link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.2-005	FiveGLean.TS23502.ss
 link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.2-004	FiveGLean.TS23502.ssc3MultiSmfMayBuffer	9ff1226b266e2bf4	474be56ba8794012	e8b715b89a4a40af	if indicates then bufferingCorrelationId else none
 link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.2-006	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	if indicates then false else buffering
 link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.3-001	FiveGLean.TS23502.sscSmfMayStopOnEarlyAf	a64b29fd37734477	3b88c372954a1334	021693dd556e2d5b	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-003	FiveGLean.TS23502.selectUeIdentity	8efc41431cb4b51e	34e3f51205205826	f7fef8a90dfb498f	| .plmn _ => selectPlmnInitialUeId ids
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-007	FiveGLean.TS23502.selectUeIdentity	7a11f7e0961f7c01	34e3f51205205826	f7fef8a90dfb498f	| .snpn _ _ => selectSnpnInitialUeId ids
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-020	FiveGLean.TS23502.selectUeIdentity	2e97bc9381f2c59b	34e3f51205205826	f7fef8a90dfb498f	| .emergency => selectEmergencyUeId ids
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-021	FiveGLean.TS23502.ueBuildRegRequest	f21d79e698ba3759	b8b8238beb6fe68c	765606f4e584bf13	usageSetting := inp.usageSetting
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-030	FiveGLean.TS23502.ueBuildRegRequest	9a64836fa3dbae83	b8b8238beb6fe68c	765606f4e584bf13	lastVisitedTai := s.lastVisitedTai
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-031	FiveGLean.TS23502.ueBuildRegRequest	6e7b27457e9a06b6	b8b8238beb6fe68c	765606f4e584bf13	requestedEdrx := inp.requestedEdrx
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-033	FiveGLean.TS23502.ueBuildRegRequest	be1e5ce907782149	b8b8238beb6fe68c	765606f4e584bf13	ueMmCap := inp.ueMmCap
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-034	FiveGLean.TS23502.ue_service_gap_suppresses_followOn	7c7e81cab16eb4eb	9ad244028124e11f	90ce4bf724c6e173	(ueBuildRegRequest s inp).2.followOnRequest = false
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-035	FiveGLean.TS23502.regRadioCapId_nonCleartext	da8d7a2d3acab766	3a549be85e7d2be0	5ace8d7861c61913	(ueBuildRegRequest s inp).2.ueRadioCapId = some id
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-057	FiveGLean.TS23502.runGeneralRegistration_epsFallback	0daa419f4c01444b	9ac85f61f0e32830	525c653048679a47	sys'.ran.epsFallbackPossible = some true
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-069	FiveGLean.TS23502.runGeneralRegistration_authorizations	7c29aba84100047e	e23230b26408ac52	25a82e17d92cdb0f	sys'.ran.iabAuthorized = sub.iabOperationAllowed
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.2.2.2.2-072	FiveGLean.TS23502.runGeneralRegistration_ncrAuthorization	bca20a878ac61448	7aa73bd1bd76871c	f43dbb9624484cd7	sys'.ran.ncrMtAuthorized = sub.ncrOperationAllowed
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.3-002	FiveGLean.TS23502.ssc3MhSelectBpMayConsider	ba6ba923b43df9a3	cf293ed1cf29abe9	e606fad489a4fe17	if considers then ssc3MhSelectBp candidates else other candidates
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.3-004	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	wrong	REQ-23502-4.3.5.3-006	FiveGLean.TS23502.ssc3MhSignalledValidLifetime	68cdeba69a963e00	a452bf6edc84cc08	81940149d6a91847	The valid lifetime "may be decided" by the SMF based on local configuration, but the model imposes the configured value whenever one exists, so the SMF has no choice.
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.4-001	FiveGLean.TS23502.sscSmfMayStopOnEarlyAf	a64b29fd37734477	3b88c372954a1334	021693dd556e2d5b	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.4-002	FiveGLean.TS23502.sscAddPsaInstallFilters	c54bb2d9df424691	1fc2b9a741c8a652	2c9ce77e85a3be1b	filters := [⟨1, s.psa1, s.psa1Prefix⟩, ⟨2, s.psa2, s.psa2Prefix⟩]
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.4-003	FiveGLean.TS23502.sscAddPsaInstallFilters	98fa9bddafa12dd4	1fc2b9a741c8a652	2c9ce77e85a3be1b	filters := [⟨1, s.psa1, some ulClTrafficPsa1⟩, ⟨2, s.psa2, some ulClTrafficPsa2⟩]
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.4-004	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.4-005	FiveGLean.TS23502.sscAddPsaMayStop	a64b29fd37734477	a21bca2f8febb17b	c9bf126c331b175b	if sscAfStops resp && stops then { s with stopped := true } else s
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-002	FiveGLean.TS23502.sscSmfMayStopOnEarlyAf	a64b29fd37734477	3b88c372954a1334	021693dd556e2d5b	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-004	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-006	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	sscAfStops resp && stops
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-005	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	if indicates then false else buffering
+link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-007	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	if indicates then false else buffering
