@@ -72,27 +72,55 @@ theorem ue_accepts_protected_smc (mac : Octets → Octets → BitVec 32)
     subst h
     simp [ueVerifiesProtectedCommand, hk, ueVerifiesCommand, ueSmcIntegrityKamf, hf, hi]
 
+/-- Whether a received NAS message passes the integrity and replay check of a context. -/
+def initialCheckPasses (A : Algorithms) (context : SecCtx) (bearer : Fin 32)
+    (guaranteed : Bool) (choice : Estimate) (received : Sealed) : Bool :=
+  match check A context bearer .uplink guaranteed choice received with
+  | .ok .. => true
+  | .fail => false
+
 /-- Step 2: when the AMF finds no security context, neither its own nor one from the last
-visited AMF, or the integrity check with it fails, it initiates authentication: the SEAF sends
-its request to the AUSF. -/
+visited AMF, or the integrity check of the received message with it fails, it initiates
+authentication: the SEAF sends its request to the AUSF. -/
 @[req "REQ-33501-6.4.6-009"]
-def amfStep2 (localContext fromLastAmf : Option SecCtx) (macOk : SecCtx → Bool)
+def amfStep2 (A : Algorithms) (localContext fromLastAmf : Option SecCtx) (bearer : Fin 32)
+    (guaranteed : Bool) (choice : Estimate) (received : Sealed)
     (gutiContext : Option SeafUeContext) (suci : Octets) (snId : String) : Option AuthRequest :=
   let context := localContext.or fromLastAmf
-  seafInitiate (amfNeedsAuthentication context.isSome (context.any macOk))
+  seafInitiate (amfNeedsAuthentication context.isSome
+      (context.any fun c => initialCheckPasses A c bearer guaranteed choice received))
     (seafRequest gutiContext suci snId)
 
 /-- Step 3: after a successful authentication the AMF sends the NAS Security Mode Command. It
 sets the flag that asks for the complete initial NAS message when that message was protected and
 either did not pass the integrity check (`integrity` is `none` when the AMF found no context and
 `some false` on a MAC failure) or its NAS container was not decrypted. -/
-@[req "REQ-33501-6.4.6-012" "REQ-33501-6.4.6-013"]
+@[req "REQ-33501-6.4.6-012"]
 def amfStep3 (authenticationSuccessful : Bool) (command : NasSmcCommand) (initialProtected : Bool)
     (integrity : Option Bool) (decrypted : Option Octets) : Option NasSmcCommand :=
   if authenticationSuccessful then
     some { command with requestInitialMessage :=
       amfRequestsInitialMessage initialProtected (integrity == some true) decrypted.isSome }
   else none
+
+/-- With a protected initial message, the command of step 3 asks for the complete initial
+message when the AMF found no context, when the message fails the integrity check with the
+context found, or when its NAS container was not decrypted. -/
+@[req "REQ-33501-6.4.6-013"]
+theorem amf_requests_initial_message (A : Algorithms) (command : NasSmcCommand)
+    (context : Option SecCtx) (bearer : Fin 32) (guaranteed : Bool) (choice : Estimate)
+    (received : Sealed) (decrypted : Option Octets)
+    (failed : context = none ∨
+      (∃ c, context = some c ∧ check A c bearer .uplink guaranteed choice received = .fail) ∨
+      decrypted = none) :
+    ∃ sent, amfStep3 true command true
+        (context.map fun c => initialCheckPasses A c bearer guaranteed choice received)
+        decrypted = some sent ∧ sent.requestInitialMessage = true := by
+  refine ⟨_, rfl, ?_⟩
+  rcases failed with rfl | ⟨c, rfl, h⟩ | rfl
+  · simp [amfRequestsInitialMessage]
+  · simp [amfRequestsInitialMessage, initialCheckPasses, h]
+  · simp [amfRequestsInitialMessage]
 
 /-- The AMF's response to the initial NAS message. -/
 structure InitialNasResponse where

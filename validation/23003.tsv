@@ -2520,3 +2520,104 @@ link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-001	FiveGLean.TS23003.Apn
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-002	FiveGLean.TS23003.Apn.Ifpei	d509a35f04bb0699	177dbd45ef320a63	ab6e74093b136a12	tac : Fin (10 ^ 6)
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-003	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	tac : Fin (10 ^ 6)
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-004	FiveGLean.TS23003.Apn.Ifpei	4d7cc793b141ffce	177dbd45ef320a63	ab6e74093b136a12	fac : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-005	FiveGLean.TS23003.Apn.Ifpei	527ae0803ab50cc6	177dbd45ef320a63	ab6e74093b136a12	fac : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-006	FiveGLean.TS23003.Apn.Ifpei	4fd8a0b05c89764b	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-008	FiveGLean.TS23003.Apn.Ifpei	b505a70239cfbbc2	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-009	FiveGLean.TS23003.Apn.Ifpei	a07f859c244580c8	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-010	FiveGLean.TS23003.Apn.Ifpei.UpdateAllowed	c162adadda805345	791cf349216d1eda	4af0da614ff05353	new.tac = old.tac ∧ new.fac = old.fac ∧ new.snr = old.snr
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.3-001	FiveGLean.TS23003.Apn.Ifpei.SequentialSnrs	b63422bad0bd9412	27ce2fcd9d33a9fc	ea8e3f9e38d2645b	allocated = List.range' start allocated.length
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-001	FiveGLean.TS23003.Apn.Ifpsi	8d3f730fe32200ac	93671d5f46ab4963	b3170dd96a7531ea	fpin : DigitString 1 9
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-002	FiveGLean.TS23003.Apn.Ifpsi	c4b6e7a2826dd323	93671d5f46ab4963	b3170dd96a7531ea	mcc : Mcc
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-004	FiveGLean.TS23003.Apn.Ifpsi	75fce67a50181851	93671d5f46ab4963	b3170dd96a7531ea	con : DigitString 3 3
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-005	FiveGLean.TS23003.Apn.Ifpsi	210b12c5390d6841	93671d5f46ab4963	b3170dd96a7531ea	con : DigitString 3 3
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-006	FiveGLean.TS23003.Apn.Ifpsi	c6c9fe69ff0e397a	93671d5f46ab4963	b3170dd96a7531ea	fpin : DigitString 1 9
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.3-001	FiveGLean.TS23003.Apn.Ifpsi.toChars_decimal	1f768ba1e07a8a86	f44cd528bae6796c	31b7077d336d0323	∀ c ∈ i.toChars, ∃ d : Digit, d.toChar = c
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.3-002	FiveGLean.TS23003.Apn.Ifpsi.NationallyAdministered	8f4fb763e79c3ebf	4568a7572e6dce33	697803f32f193b5b	i.con ∈ (plan i.mcc).conPlan ∧ (plan i.mcc).nfpsiStructure i.nfpsi
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.3-003	FiveGLean.TS23003.Apn.Ifpsi.UniqueFpin	63b883b5ec8d606a	b43ff531d5a04e57	dfbc446e0d45f12f	subscribers.Nodup
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-11-003	FiveGLean.TS23003.Apn.LsaKnown	2abafd3f9a12141a	466fc3fd6e52b07b	c7458aa40341cd83	l ∈ networkLsas ∧ l ∈ simLsas
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-11-004	FiveGLean.TS23003.Apn.LsaId.mk'	bd15907c2bfc7bcb	d4d0c6792289bc63	9b3a7d458f3181ef	code.val * 2 + (match k with | .plmnSignificant => 0 | .universal => 1)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-12.5-001	FiveGLean.TS23003.Misc5g.CellServiceAreas	48d15531fd7c6234	61c5f349ef24bae0	f8738dc8086ec253	| two (bc : Sa) (csPs : Sa)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-12.7.1-001	FiveGLean.TS23003.Nid	bde8d24eb0735056	6be264540f40e083	44731ecd6cc7f1f3	value : Fin (2 ^ 40)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-12.7.1-002	FiveGLean.TS23003.NidRecommended	fbfbfd3fbef205e0	c606e516a81d4f1c	d631dd4d0fd2b26b	usesCredentialsHolderViaAaa = true → n.assignmentMode ≠ .selfAssigned
+link	23003-ce611a55-9e3640.a.k.f.c	hollow	REQ-23003-12.7.3-001	FiveGLean.TS23003.Gin	bd66ae2318ba02cd	fe287d06c0fb93d8	3f7ed841ccce8c47	The link is on a type alias: nothing here says that the GIN consists of an MCC, an MNC and a 44-bit NID. The structure SnpnId that holds these fields is not linked.
+link	23003-ce611a55-9e3640.a.k.f.c	hollow	REQ-23003-12.7.3-002	FiveGLean.TS23003.Nid.assignmentMode	562cada091d3bcae	0b5f143e780a8239	f68ff806f368a28f	The sentence says that self-assignment is encoded by assignment mode value 1. The linked declaration only forwards to NidAssignmentMode.ofCode and never states that value.
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-001	FiveGLean.TS23003.Ims.HomeDomainValid	234609d0cd5be4c1	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true ∧ (text ls).length ≤ 255
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-002	FiveGLean.TS23003.Ims.HomeDomainValid	cdd4a909d905966d	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-003	FiveGLean.TS23003.Ims.HomeDomainValid	7b84641640bfda83	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-004	FiveGLean.TS23003.Ims.homeDomainFor	cd13fee3f771d0fd	68bc65c58499c610	46b6148ea427f00f	isimDomain.getD (homeDomain p)
+batch	23003-ce611a55-909233.a.k.f.c	aud-ce611a55	2026-12-25
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-005	FiveGLean.TS23003.Ims.homeDomainOfDigits?	78f1bc2ebb0dce1e	684f6cdac630c045	cc13123599113b53	(Imsi.ofDigits? isTwo ds).map (fun i => homeDomain i.plmn)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-006	FiveGLean.TS23003.Ims.mncMccDomain	48c5af4529b001f7	9646dfb20fbf62a1	f2576944dd71b08f	[mncLabel p, mccLabel p] ++ tail3gpp
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-007	FiveGLean.TS23003.Ims.addImsLabel	357a30d73a788be7	35d5a68cf8b27ab2	66c5e00e5e2a840f	imsLabel :: ls
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-008	FiveGLean.TS23003.Ims.snpnHomeDomain	b55f267a265a6a29	2ba82cf50c7b26bb	f60ac0ea89229a23	imsLabel :: nidLabel nid :: mncMccDomain p
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.3-001	FiveGLean.TS23003.Ims.Nai.Valid	b1c78bcc1e02997f	9d3f797270971dcc	daa7f1302e38ac2f	n.username ≠ [] ∧ '@' ∉ n.username
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.3-003	FiveGLean.TS23003.Ims.privateId	74723223c321eabe	6d0f7930d6143d24	c9c2d7987e2723a3	provisioned.getD (privateIdOfImsi i)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.3-004	FiveGLean.TS23003.Ims.privateIdOfImsiSnpn	eb6b7dfc71ed8281	d86505d6635a5b0b	1f66a7a3ba17a8c3	⟨i.toChars, text (snpnHomeDomain nid i.plmn)⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-001	FiveGLean.TS23003.Ims.PublicUserId	2fefdff853af6452	28eadb1df7638e21	06d4c41da8fa4714	| sipPhone (t : TelNumber) (host : List Char)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-002	FiveGLean.TS23003.Ims.PublicUserId.toChars	91de827055589418	cdd253acf18f2a92	c3e3ccc710800833	sipScheme ++ t.subscriber ++ '@' :: (host ++ ';' :: userPhoneParam)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-003	FiveGLean.TS23003.Ims.LocalNumber.Valid	07845aefa5121cfc	675fbea9a9901e6b	d39f98d344ff3973	n.context ≠ []
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-004	FiveGLean.TS23003.Ims.IiNniAllowed	f7ec8fd31106778c	30201ced519cdd76	54636b45e84db9b7	| .tel (.local _) => roaming = true ∨ otherNumbersAgreed = true
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.4-005	FiveGLean.TS23003.Ims.IsCanonical	c44cec3f24a515ae	50d15481437f9baa	e53cd633aecc9c8f	The canonical SIP URI "sip:username@domain" of RFC 3261 clause 10.3 has no parameters and no escaped characters. The predicate accepts percent-escaped characters and a port, so URIs that are not in ca
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-006	FiveGLean.TS23003.Ims.SipUri.toChars	4151a4102e115c91	afa01ba581fc5bce	74e5fe6cd166d2cb	sipScheme ++ u.user ++ '@' :: u.host
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-007	FiveGLean.TS23003.Ims.SipUri.Equiv	80f4d7f3aee12c57	23bf794290f141fa	f9c9c667fa1c18c3	pctNormalize a.user = pctNormalize b.user ∧ Apn.lower a.host = Apn.lower b.host
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-008	FiveGLean.TS23003.Ims.canonicalTelChars	d9a7790a54b279df	36db8e6182262727	665123ba8856230f	telUriChars (.global d)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-009	FiveGLean.TS23003.Ims.TelNumber.Equiv	53364d6555aece6f	90936ed0d5808e09	dd66b099eb56bd8f	phoneDigits a.number = phoneDigits b.number
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-001	FiveGLean.TS23003.Ims.PublicServiceId	1ef9a54f0f6009ed	b8b6a3b3b9f82862	2881151061cc1c31	| tel (t : TelNumber)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-003	FiveGLean.TS23003.Ims.WildcardedUserinfo.toChars	36e509e85e83009d	4898dba7a0854afe	8d4b4bec160b5b1b	w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-004	FiveGLean.TS23003.Ims.WildcardedUserinfo.toChars	0b60c42b6bf46f8d	4898dba7a0854afe	8d4b4bec160b5b1b	w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-006	FiveGLean.TS23003.Ims.PsiForIiNni	55447d1b14433286	6f8d3333c73c8503	6579bfb1b5f5bc07	| .sip u => hasPort u.host = false
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.6-001	FiveGLean.TS23003.Ims.anonymousUser	3112296af030bf58	49c7cc213e2ee7b1	d084b46d51e1e7a3	def anonymousUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.6-002	FiveGLean.TS23003.Ims.anonymousUser	1fe12803f94b8abd	49c7cc213e2ee7b1	d084b46d51e1e7a3	def anonymousUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.6-003	FiveGLean.TS23003.Ims.anonymousUser	bfff15cb0550fada	49c7cc213e2ee7b1	d084b46d51e1e7a3	⟨"anonymous".toList, "anonymous.invalid".toList⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.7-001	FiveGLean.TS23003.Ims.unavailableUser	89d139d805c2648f	ecba709b7e16c966	f1f585248747366f	def unavailableUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.7-002	FiveGLean.TS23003.Ims.unavailableUser	af18d96b80738e30	ecba709b7e16c966	f1f585248747366f	def unavailableUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.7-003	FiveGLean.TS23003.Ims.unavailableUser	083030e6c416a4bb	ecba709b7e16c966	f1f585248747366f	⟨"unavailable".toList, "unknown.invalid".toList⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.8-001	FiveGLean.TS23003.Ims.InstanceId.choose	842e186b3ad62212	85a12d337ac6cf8a	7ca7c9c5dcbb7b23	| some v => .imei v
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.8-004	FiveGLean.TS23003.Ims.InstanceId.choose	342eb96996edad57	85a12d337ac6cf8a	7ca7c9c5dcbb7b23	| none => .uuid uuid
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.8-002	FiveGLean.TS23003.Ims.InstanceId.toChars	d2fb09af76b55f1d	8cefc7b8e22e9b41	0200f7209f30f797	| .imei v => imeiUrnPrefix ++ v.toChars
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.8-003	FiveGLean.TS23003.Ims.InstanceId.toChars	5f1d141d5502a511	8cefc7b8e22e9b41	0200f7209f30f797	| .imei v => imeiUrnPrefix ++ v.toChars
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.9.1.2-001	FiveGLean.TS23003.Ims.xcapRootUri	85685ffdd97da19e	8873ae1935816fa2	3ea228bb22748137	The declaration only forwards to serviceUri: neither the HTTP scheme nor the format http://xcap.domain appears in it.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.9.1.2-002	FiveGLean.TS23003.Ims.xcapRootUri	472599ba4cbc46a9	8873ae1935816fa2	3ea228bb22748137	The use of a preconfigured or provisioned URI is in the helper serviceUri, the declaration only passes the argument on.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.9.1.2-003	FiveGLean.TS23003.Ims.xcapRootUri	dac7fb867ec6395e	8873ae1935816fa2	3ea228bb22748137	The creation of the URI when none is preconfigured is in the helper serviceUri, not in this declaration.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.9.1.2-004	FiveGLean.TS23003.Ims.xcapRootUri	5ae5b22b3d347d27	8873ae1935816fa2	3ea228bb22748137	The declaration passes the label to serviceUri and does not state that it is the first label of the host.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.9.1.2-005	FiveGLean.TS23003.Ims.serviceHostLabels	ae32b9098f9cb313	c75e1d1c75829337	522fb829d09a910f	first :: (match impi with
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.9.1.2-006	FiveGLean.TS23003.Ims.homeNetworkLabels	2a9615f39655fc41	e1fe8865743fa213	f212f3db7b90e50f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.9.1.2-010	FiveGLean.TS23003.Ims.homeNetworkLabels	89f9e423237b4ce2	e1fe8865743fa213	f212f3db7b90e50f	The sentence gives the name ims.mnc.mcc.pub.3gppnetwork.org, the declaration only calls the helper usimOnlyDomain and states none of these labels.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.9.1.2-007	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f3a27918897de0f7	b3f880ca79a143cc	b528566d09bc2907	impiDomain.take (impiDomain.length - 2)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.9.1.2-008	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f52077e2e6bcdad9	b3f880ca79a143cc	b528566d09bc2907	++ [pubLabel, l3gppLabel, orgLabel]
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.9.1.2-009	FiveGLean.TS23003.Ims.serviceDomainOfImpi	8a4ede79f071cc5b	b3f880ca79a143cc	b528566d09bc2907	else impiDomain
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.9.1.2-011	FiveGLean.TS23003.Ims.usimOnlyDomain	3907fd3ec415898b	52faa1eb388f4bf5	cb0fc09b8f5c4ad7	The insertion of the digit 0 for a two-digit MNC is in the helper mncLabel, the declaration does not state it.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.10-001	FiveGLean.TS23003.Ims.confFactoryUri	12f463ebbccf3bdb	8d88aa2210298522	21201c4a2ac47d6b	text (confFactoryLabel :: homeDomainFor isimDomain p)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.10-002	FiveGLean.TS23003.Ims.confFactoryUri	0b3520d5a8988521	8d88aa2210298522	21201c4a2ac47d6b	⟨"mmtel".toList, text (confFactoryLabel :: homeDomainFor isimDomain p)⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.11-001	FiveGLean.TS23003.Ims.unknownUser	351500015e383d99	f256ae6569c791a9	6ae163a69dbcd647	def unknownUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.11-002	FiveGLean.TS23003.Ims.unknownUser	ddad2f04e23e64ab	f256ae6569c791a9	6ae163a69dbcd647	def unknownUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.11-003	FiveGLean.TS23003.Ims.unknownUser	55353c96a30e0d57	f256ae6569c791a9	6ae163a69dbcd647	⟨"unknown".toList, "unknown.invalid".toList⟩
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.12.2-001	FiveGLean.TS23003.Ims.wwsfUri	1f83f62712c20193	681c8a467ca39231	2967c4d6c611626b	The declaration only forwards to serviceUri: neither the HTTP scheme nor the format http://wwsf.domain appears in it.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.12.2-002	FiveGLean.TS23003.Ims.wwsfUri	0e04b709a3ccd5d8	681c8a467ca39231	2967c4d6c611626b	The use of a preconfigured or provisioned URI is in the helper serviceUri, the declaration only passes the argument on.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.12.2-003	FiveGLean.TS23003.Ims.wwsfUri	9f608cb7f8b334a1	681c8a467ca39231	2967c4d6c611626b	The creation of the URI when none is preconfigured is in the helper serviceUri, not in this declaration.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.12.2-004	FiveGLean.TS23003.Ims.wwsfUri	a01c06d3d5d28346	681c8a467ca39231	2967c4d6c611626b	The declaration passes the label to serviceUri and does not state that it is the first label of the host.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.12.2-005	FiveGLean.TS23003.Ims.serviceHostLabels	ae32b9098f9cb313	c75e1d1c75829337	522fb829d09a910f	first :: (match impi with
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.12.2-006	FiveGLean.TS23003.Ims.homeNetworkLabels	2a9615f39655fc41	e1fe8865743fa213	f212f3db7b90e50f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.12.2-007	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f3a27918897de0f7	b3f880ca79a143cc	b528566d09bc2907	impiDomain.take (impiDomain.length - 2)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.12.2-008	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f52077e2e6bcdad9	b3f880ca79a143cc	b528566d09bc2907	++ [pubLabel, l3gppLabel, orgLabel]
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.12.2-009	FiveGLean.TS23003.Ims.serviceDomainOfImpi	8a4ede79f071cc5b	b3f880ca79a143cc	b528566d09bc2907	else impiDomain
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.13-001	FiveGLean.TS23003.Ims.imeiIdentity	1889013c339a06b6	f4c512b3c02c8121	9e6fbbbad83dd083	def imeiIdentity (v : Imeival) (isimDomain : Option Labels) (p : PlmnId) : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.13-002	FiveGLean.TS23003.Ims.imeiIdentity	73479ac71b0541fc	f4c512b3c02c8121	9e6fbbbad83dd083	⟨v.toChars, text (homeDomainFor isimDomain p)⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.13-003	FiveGLean.TS23003.Ims.imeiIdentity	49b406477dc64424	f4c512b3c02c8121	9e6fbbbad83dd083	⟨v.toChars, text (homeDomainFor isimDomain p)⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.13-004	FiveGLean.TS23003.Ims.imeiIdentity	0f09d4edd76080fc	f4c512b3c02c8121	9e6fbbbad83dd083	text (homeDomainFor isimDomain p)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4B-001	FiveGLean.TS23003.Ims.publicIdOf	ab98175356ca66f5	d173a430643e4bfb	38a64535e9d89107	isimPui.getD (tempPublicId i)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4B-002	FiveGLean.TS23003.Ims.tempPublicId	a52e1f1532640057	91bf3c2d39a5e48e	71d393ee7a415847	⟨(privateIdOfImsi i).username, (privateIdOfImsi i).realm⟩
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.4B-003	FiveGLean.TS23003.Ims.tempPublicIdSnpn	2e6ecf03c6e9014b	8fe0efd9e7a1ab3e	be7e1905a570772f	The declaration only forwards to privateIdOfImsiSnpn: the insertion of nid between the labels ims and mnc is not stated in it.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.2-001	FiveGLean.TS23003.Wlan.homeRealm_isDomain	1a1429a4efd1598e	b022d9886c818bf7	9b2a90236561ea43	IsDomain (homeRealm i)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.2-002	FiveGLean.TS23003.Wlan.homeRealm	7cd5254c84bc2ce9	32f8dd75fdc0913c	60899ebe4ab9b797	derivStep3 (derivStep2 i.plmn)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.2-003	FiveGLean.TS23003.Wlan.derivStep1	61127784455a5389	60fb8e5ea3667504	8bf35ba31e70595b	(i.plmn.mcc.digits, i.plmn.mnc.padded)
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-14.2-004	FiveGLean.TS23003.Wlan.derivStep2	a8e315d9855bbdff	dfed1397b5ff4332	1c05a7242c059243	The declaration is an alias of mncMccDomain: the labels mnc and mcc of the sentence are not stated in it.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-14.2-005	FiveGLean.TS23003.Wlan.derivStep2	26c35893e365191a	dfed1397b5ff4332	1c05a7242c059243	The declaration is an alias of mncMccDomain: the domain 3gppnetwork.org is not stated in it.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.2-006	FiveGLean.TS23003.Wlan.derivStep3	3603a1c425f646dd	4229049e5661b051	902dbae46ba237ef	addLabel "wlan".toList d
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-14.3-001	FiveGLean.TS23003.Wlan.rootNai	9bfa8f4e59b64201	097a9b4f36c0fb8a	46b93273ceb79723	The declaration only forwards to fullAuthNai: the form username@realm is not stated in it.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-14.3-003	FiveGLean.TS23003.Wlan.rootNai	1686c6b9f40e4a48	097a9b4f36c0fb8a	46b93273ceb79723	The declaration only forwards to fullAuthNai: none of the steps is stated in it.
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-14.3-005	FiveGLean.TS23003.Wlan.rootNai	76bd18251b201b50	097a9b4f36c0fb8a	46b93273ceb79723	The declaration only forwards to fullAuthNai: the conversion of MCC and MNC into the domain name is not stated in it.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.3-002	FiveGLean.TS23003.Wlan.imsiUser	3e39787868a4b58b	7ff4bb7dc59deadb	9c1092ad9c12fe0f	m.rootPrefix :: i.chars
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.3-004	FiveGLean.TS23003.Wlan.imsiUser	34d0aea4df288f6d	7ff4bb7dc59deadb	9c1092ad9c12fe0f	m.rootPrefix :: i.chars
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-14.4-001	FiveGLean.TS23003.Wlan.decoratedNai	f22154a8b0d81e6d	a9de4fcae8350248	1c1b98a2f4770f4b	The declaration only forwards to decoratedNaiWith: the form homerealm!username@otherrealm is not stated in it.
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-14.4-002	FiveGLean.TS23003.Wlan.imsiUser	3e39787868a4b58b	7ff4bb7dc59deadb	9c1092ad9c12fe0f	m.rootPrefix :: i.chars

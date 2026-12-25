@@ -267,7 +267,8 @@ inductive NidAssignmentMode where
   | spare (v : Fin 16) (isSpare : 3 ≤ v.val)
   deriving DecidableEq
 
-/-- The 4-bit code of an assignment mode. -/
+/-- The 4-bit code of an assignment mode: self-assignment is encoded by the value 1. -/
+@[req "REQ-23003-12.7.3-002"]
 def NidAssignmentMode.code : NidAssignmentMode → Fin 16
   | coordinatedGlobal => 0
   | selfAssigned => 1
@@ -301,7 +302,6 @@ structure Nid where
 namespace Nid
 
 /-- The assignment mode of the NID. -/
-@[req "REQ-23003-12.7.3-002"]
 def assignmentMode (n : Nid) : NidAssignmentMode := NidAssignmentMode.ofCode n.mode
 
 /-- The NID as 11 lower-case hexadecimal digits. -/
@@ -349,14 +349,14 @@ def NidRecommended (usesCredentialsHolderViaAaa : Bool) (n : Nid) : Prop :=
   usesCredentialsHolderViaAaa = true → n.assignmentMode ≠ .selfAssigned
 
 /-- SNPN identity: PLMN-Id and NID (clause 12.7). The Group ID for Network
-Selection (GIN) has the same structure (clause 12.7.3). -/
+Selection (GIN) has the same structure (clause 12.7.3): MCC, MNC and a 44-bit NID. -/
+@[req "REQ-23003-12.7.3-001"]
 structure SnpnId where
   plmn : PlmnId
   nid : Nid
   deriving DecidableEq, Repr
 
 /-- Group ID for Network Selection: MCC, MNC and a 44-bit NID. -/
-@[req "REQ-23003-12.7.3-001"]
 abbrev Gin := SnpnId
 
 /-! ## Home Network Domain (clause 28.2) -/

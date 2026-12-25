@@ -296,7 +296,6 @@ theorem interworking_creates_kamf (kasme count nh : Octets) :
   ⟨rfl, rfl⟩
 
 /-- A successful primary authentication creates K_AUSF and, from it, K_SEAF. -/
-@[req "REQ-33501-6.2.3.3-001"]
 theorem successful_authentication_creates_kausf_kseaf (usim : Usim)
     (rand autn snn res ck ik : Octets) (hu : usim rand autn = .ok res ck ik)
     (hb : separationBit autn = true) :
