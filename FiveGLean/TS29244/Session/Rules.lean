@@ -34,7 +34,6 @@ structure MessageInfo where
 def establishmentRequest : MessageInfo := ⟨50, .cp, ⟨true, true, true, true, true⟩⟩
 
 /-- Session Establishment Response. -/
-@[req "REQ-29244-7.5.3.1-001"]
 def establishmentResponse : MessageInfo := ⟨51, .up, ⟨true, true, true, true, false⟩⟩
 
 /-- Session Modification Response. -/
@@ -132,22 +131,18 @@ def dqfiFlag (defaultQosRule : Bool) : Bool := defaultQosRule
 def ulpmiFlag (ulPeriodicityFromPcf : Bool) : Bool := !ulPeriodicityFromPcf
 
 /-- DLPMI requests DL periodicity measurement when the PCF gave none. -/
-@[req "REQ-29244-7.5.2.9-048"]
 def dlpmiFlag (dlPeriodicityFromPcf : Bool) : Bool := !dlPeriodicityFromPcf
 
 /-- N6JMI requests N6 jitter measurement. -/
 def n6jmiFlag (measureN6Jitter : Bool) : Bool := measureN6Jitter
 
 /-- DUPL: notifications go over N4 as well as directly; otherwise only directly. -/
-@[req "REQ-29244-7.5.2.9-042"]
 def notificationTargets (dupl : Bool) : Bool × Bool := (dupl, true)
 
 /-- ALBI allows autonomous load balancing. -/
-@[req "REQ-29244-7.5.2.8-014" "REQ-29244-7.5.4.16-015"]
 def albiFlag (smfAllows loadBalancing : Bool) : Bool := smfAllows && loadBalancing
 
 /-- UEAI allows UE assisted load balancing. -/
-@[req "REQ-29244-7.5.2.8-015" "REQ-29244-7.5.4.16-016"]
 def ueaiFlag (smfAllows loadBalancing : Bool) : Bool := smfAllows && loadBalancing
 
 /-! ## CHOOSE bits -/
@@ -239,7 +234,6 @@ def qfiIncludedOverN4 (fiveGc qfiAvailable : Bool) : Bool := fiveGc && qfiAvaila
 /-! ## Allocation results in responses -/
 
 /-- Every allocation the CP function asked for is answered in the Created PDR IE. -/
-@[req "REQ-29244-7.5.3.2-002" "REQ-29244-7.5.3.2-004" "REQ-29244-7.5.3.2-006" "REQ-29244-7.5.3.2-007"]
 def allocationsAnswered (askFTeid askUeIp askMappedN6 askIngress : Bool)
     (hasFTeid hasUeIp hasMappedN6 hasIngress : Bool) : Bool :=
   (!askFTeid || hasFTeid) && (!askUeIp || hasUeIp) && (!askMappedN6 || hasMappedN6) &&
@@ -263,7 +257,6 @@ def bridgeInfoAnswered (requested hasPort hasNodeId : Bool) : Bool := !requested
 def poolIdentities (v4 v6 : List UInt8) : List (List UInt8) := [v4, v6]
 
 /-- The order of the address IEs gives the priority: primary first, then secondary. -/
-@[req "REQ-29244-7.5.3.1-035" "REQ-29244-7.5.3.1-038"]
 def primarySecondary {α : Type} (ies : List α) : Option α × Option α := (ies[0]?, ies[1]?)
 
 /-- The Tunnel Preference orders the L2TP attempts (lowest first). -/
@@ -296,14 +289,12 @@ def traceDeactivated (info : List UInt8) : Bool := info.isEmpty
 def traceWithMeasurement (trace ueMeasurement : Bool) : Bool := trace && ueMeasurement
 
 /-- With the TLMIP marking the Transport Level Marking IE is absent. -/
-@[req "REQ-29244-7.5.2.3-028"]
 def markingExclusive (tlmip hasTransportLevelMarking : Bool) : Bool := !(tlmip && hasTransportLevelMarking)
 
 /-- Packet Rate rules are enforced only after the stated event. -/
 def enforcePacketRate (eventOccurred : Bool) (allowed sent : Nat) : Bool := !eventOccurred || decide (sent < allowed)
 
 /-- Packets beyond the suggested buffering limit are discarded. -/
-@[req "REQ-29244-7.5.2.6-007" "REQ-29244-7.5.4.11-007" "REQ-29244-7.5.9.2-011"]
 def bufferPacket {α : Type} (limit : Nat) (buffer : List α) (p : α) : List α :=
   if buffer.length < limit then buffer ++ [p] else buffer
 
@@ -316,7 +307,6 @@ theorem bufferPacket_length {α : Type} (limit : Nat) (buffer : List α) (p : α
   · exact h
 
 /-- A received PDU Set Importance overrides the preconfigured one. -/
-@[req "REQ-29244-7.5.2.5-035" "REQ-29244-7.5.4.5-035"]
 def pduSetImportance (received : Option Nat) (preconfigured : Nat) : Nat := received.getD preconfigured
 
 /-- Later messages use the new CP F-SEID. -/
@@ -346,16 +336,13 @@ structure MonitoredDirections where
   deriving DecidableEq, Repr
 
 /-- The N6 jitter report is triggered when the measured jitter exceeds the provisioned threshold. -/
-@[req "REQ-29244-7.5.2.9-055"]
 def n6JitterReport (measureJitter : Bool) (threshold : Option Nat) (jitter : Nat) : Bool :=
   measureJitter && threshold.any (decide <| · < jitter)
 
 /-- Volume is measured before QoS enforcement when the flag is set. -/
-@[req "REQ-29244-7.5.2.4-043"]
 def measuredVolume (beforeQos : Bool) (received forwarded : Nat) : Nat := if beforeQos then received else forwarded
 
 /-- Measurement runs unless the Inactive Measurement Flag is set. -/
-@[req "REQ-29244-7.5.2.4-044" "REQ-29244-7.5.2.4-045" "REQ-29244-7.5.4.4-046" "REQ-29244-7.5.4.4-047"]
 def measurementActive (inactiveFlag : Option Bool) : Bool := inactiveFlag != some true
 
 /-- With the Reduced Application Detection Information Flag, which counts when the reporting
@@ -366,28 +353,22 @@ def applicationReport (reduced startStopTrigger : Bool) (appId : List UInt8)
   (appId, if reduced && startStopTrigger then [] else details)
 
 /-- Time metering starts at once when requested, else at the first packet. -/
-@[req "REQ-29244-7.5.2.4-047" "REQ-29244-7.5.4.4-049"]
 def immediateTimeMetering (timeBased flag firstPacketSeen : Bool) : Bool := firstPacketSeen || (timeBased && flag)
 
 /-- Packet counts accompany volume measurements on request. -/
-@[req "REQ-29244-7.5.2.4-048"]
 def numberOfPacketsReported (volumeBased flag : Bool) : Bool := volumeBased && flag
 
 /-- Start Pause of Charging is sent upstream when the dropped traffic threshold is reached. -/
-@[req "REQ-29244-7.5.2.4-049" "REQ-29244-7.5.4.4-050"]
 def sendStartPause (requested thresholdReached : Bool) : Bool := requested && thresholdReached
 
 /-- An applicable URR stops measuring on Start Pause of Charging. -/
-@[req "REQ-29244-7.5.2.4-050" "REQ-29244-7.5.4.4-051"]
 def stopOnStartPause (applicable startPauseReceived : Bool) : Bool := applicable && startPauseReceived
 
 /-- The control flag makes the Inactive Measurement Flag apply to the ASPOC URRs. -/
-@[req "REQ-29244-7.5.2.4-051" "REQ-29244-7.5.4.4-052"]
 def applyInactiveControl (control aspoc : Bool) (current inactive : Bool) : Bool :=
   if control && aspoc then !inactive else current
 
 /-- RCSR requests a rate control status report at release. -/
-@[req "REQ-29244-7.5.2.5-025" "REQ-29244-7.5.4.5-020"]
 def reportRateStatusAtRelease (rcsr released : Bool) : Bool := rcsr && released
 
 /-- IQFISN asks to insert the DL MBS QFI sequence number. -/
@@ -398,18 +379,15 @@ def insertMbsSequenceNumber (iqfisn : Bool) : Bool := iqfisn
 def markEndOfDataBurst (edbmi lastPduOfBurst : Bool) : Bool := edbmi && lastPduOfBurst
 
 /-- EML4S asks for L4S ECN marking. -/
-@[req "REQ-29244-7.5.2.5-029" "REQ-29244-7.5.4.5-025"]
 def ecnMarkingL4s (eml4s congested : Bool) : Bool := eml4s && congested
 
 /-- PDUSM asks for PDU Set marking on downlink. -/
-@[req "REQ-29244-7.5.2.5-030" "REQ-29244-7.5.4.5-027"]
 def pduSetMarking (pdusm downlink : Bool) : Bool := pdusm && downlink
 
 /-- DBSMI inserts the data burst size in the first PDUs. -/
 def insertDataBurstSize (dbsmi firstPdusOfBurst : Bool) : Bool := dbsmi && firstPdusOfBurst
 
 /-- TNBMI inserts the time to next burst. -/
-@[req "REQ-29244-7.5.2.5-032" "REQ-29244-7.5.4.5-031"]
 def insertTimeToNextBurst (tnbmi downlink : Bool) : Bool := tnbmi && downlink
 
 /-- An indication set earlier is stopped by sending it with value 0. -/

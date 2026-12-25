@@ -28,6 +28,8 @@ write next; a data type alone does not cover them.
   detection filters and PFD enhancement.
 - 5.2.2: reporting triggers, measurement information, aggregated URRs, the content of a usage
   report, redundant transmission counting, end marker reporting.
+- 7.5.4.4-047: the measurement is active when the Measurement Information IE is not present in
+  the Update URR IE; `applyUrrUpdate` keeps the previous state of the URR in that case.
 - 5.2.3 to 5.2.6: several FARs with different Apply Action values, buffering notification control,
   suggested packet count, reflective QoS, combined SGW-U/PGW-U sessions.
 - 5.2.5.3: uplink QoS flow binding verification, which needs the QFI in the PDI of a PDR so that

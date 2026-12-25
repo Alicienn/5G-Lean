@@ -519,6 +519,7 @@ structure UrrState where
   deriving DecidableEq, Repr
 
 /-- Initialize runtime state from a newly provisioned `UrrRule`. -/
+@[req "REQ-29244-7.5.2.4-045"]
 def initUrrState (rule : UrrRule) (pdrs : List RuleId := []) : UrrState :=
   { rule := rule
     associatedPdrs := pdrs
@@ -1387,7 +1388,7 @@ def startPauseOfCharging (features : UrrFeatures) (st : UrrState) (upstreamPeers
 
 /-- Stop usage measurement for a URR with `ASPOC = 1` upon receiving Start Pause
 of Charging indication from a peer downstream GTP-U entity. -/
-@[req "REQ-29244-5.2.2.2.1-042"]
+@[req "REQ-29244-5.2.2.2.1-042" "REQ-29244-7.5.2.4-050" "REQ-29244-7.5.4.4-051"]
 def handleStartPauseChargingIndication (features : UrrFeatures) (st : UrrState) : UrrState :=
   if features.nspoc && st.rule.info.aspoc then
     { st with inactive := true, inactiveReason := some .sumpcPaused }
