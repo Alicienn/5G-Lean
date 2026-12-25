@@ -1548,14 +1548,6 @@ theorem parse?_toChars (l : LsaId) : parse? l.toChars = some l := by
 
 end LsaId
 
-/-- Cells may be grouped into localised service areas and no restriction is
-placed on which cells may be grouped into a given LSA: whatever set of cells is
-chosen, some assignment makes it exactly the cells of the LSA. -/
-@[req "REQ-23003-11-001" "REQ-23003-11-002"]
-theorem lsa_unrestricted {Cell : Type} (S : Cell → Prop) [DecidablePred S] (l : LsaId) :
-    ∃ member : Cell → LsaId → Prop, ∀ x, member x l ↔ S x :=
-  ⟨fun x id => id = l ∧ S x, fun x => by simp⟩
-
 /-- The LSA ID is known both in the networks and in the SIM. -/
 @[req "REQ-23003-11-003"]
 def LsaKnown (networkLsas simLsas : List LsaId) (l : LsaId) : Prop :=
