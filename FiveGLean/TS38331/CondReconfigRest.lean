@@ -40,13 +40,21 @@ inductive Event where
   | measurement
   deriving Repr, DecidableEq
 
-/-- T1 needs its entry condition; the distance and measurement events need it
-during the time to trigger. -/
+/-- Without `nesEvent`, T1 needs its entry condition and the distance and
+measurement events need it during the time to trigger. With `nesEvent`, the NES
+mode indication of lower layers and the entry condition during the time to
+trigger are both needed. -/
 @[req "REQ-38331-5.3.5.13.4-016"]
-def fulfilled (e : Event) (entryConditionMet metForTimeToTrigger : Bool) : Bool :=
-  match e with
-  | .t1 => entryConditionMet
-  | .distance | .measurement => metForTimeToTrigger
+def fulfilled (e : Event) (nesConfigured nesIndicated entryConditionMet metForTimeToTrigger : Bool) :
+    Bool :=
+  if nesConfigured then nesIndicated && metForTimeToTrigger
+  else
+    match e with
+    | .t1 => entryConditionMet
+    | .distance | .measurement => metForTimeToTrigger
+
+#guard !fulfilled .measurement true false true true
+#guard fulfilled .measurement true true false true
 
 structure Execution where
   applied : Nat
@@ -58,7 +66,7 @@ structure Execution where
 its logical channels, that is not part of the candidate configuration, or of
 the reference configuration when the candidate is not complete. `current`
 gives each radio bearer with the identity of an associated logical channel. -/
-@[req "REQ-38331-5.3.5.13.8-096" "REQ-38331-5.3.5.13.8-097"]
+@[req "REQ-38331-5.3.5.13.8-097"]
 def execute (stored : Nat) (complete : Bool) (current : List (Nat × Nat))
     (candidate reference : List Nat) : Execution :=
   let kept := if complete then candidate else candidate ++ reference

@@ -174,8 +174,7 @@ def useSkCounter (set v : Nat) (s : SkState) : SkState × List Action :=
 /-- When the entry has a `securityCellSetId` other than the serving one, the
 first counter of its list is selected, the key is updated, the value is removed
 and the set becomes the serving one. -/
-@[req "REQ-38331-5.3.5.13.8-024" "REQ-38331-5.3.5.13.8-025" "REQ-38331-5.3.5.13.8-026"
-  "REQ-38331-5.3.5.13.8-027"]
+@[req "REQ-38331-5.3.5.13.8-025" "REQ-38331-5.3.5.13.8-026" "REQ-38331-5.3.5.13.8-027"]
 def skStep (set : Option Nat) (s : SkState) : SkState × List Action :=
   match set with
   | none => (s, [])
@@ -275,7 +274,7 @@ def snSrbs (st : Stored) (srbs : List Nat) : List Nat :=
 
 /-- With a new counter the SRB takes the keys of the secondary key and its PDCP
 entity is re-established. -/
-@[req "REQ-38331-5.3.5.13.8-043" "REQ-38331-5.3.5.13.8-044" "REQ-38331-5.3.5.13.8-045"]
+@[req "REQ-38331-5.3.5.13.8-045"]
 def snSrbRekey (newCounter : Bool) (srb : Nat) : List Action :=
   if newCounter then [.setSrbKeys srb, .reestablishSrbPdcp srb] else []
 

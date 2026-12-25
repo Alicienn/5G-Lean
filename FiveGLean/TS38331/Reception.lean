@@ -491,32 +491,40 @@ def fullConfiguration (c : Ctx) (m : Message) : Stage := fun d =>
     (FullConfigRest.mbsSessionIndications fc (mbsSessions d.bearers) addedMbs).map
       (fun x => .mbsUserPlaneRelease x.1 x.2))
 
-/-- A full configuration keeps the SRB configurations, and every DRB that no PDU
-session releases. -/
+/-- A full configuration keeps the SRB configurations, and every DRB and
+multicast MRB that no PDU or MBS session release covers. -/
 @[req "REQ-38331-5.3.5.11-004"]
 theorem fullConfiguration_keeps_bearers (c : Ctx) (m : Message) (d : Config) :
     (fullConfiguration c m d).1.bearers.srbs = d.bearers.srbs ∧
-    ∀ x ∈ d.bearers.drbs, (∀ y ∈ d.bearers.drbs, y.id = x.id → y.pduSession = none) →
-      x ∈ (fullConfiguration c m d).1.bearers.drbs := by
-  refine ⟨rfl, fun x hx h => ?_⟩
-  simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter,
-    decide_eq_true_eq]
-  refine ⟨hx, fun hm => ?_⟩
-  obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
-  obtain ⟨hy, hb⟩ := List.mem_filter.mp hy
-  have hb := of_decide_eq_true hb
-  simp only [FullConfigRest.releasePduSessions, pduSessions, List.mem_flatMap, List.mem_map,
-    List.mem_cons] at hb
-  obtain ⟨s, ⟨p, _, rfl⟩, hb⟩ := hb
-  rcases hb with hb | ⟨n, hn, hb⟩
-  · cases hb
-  · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hn
-    obtain ⟨hz, hp⟩ := List.mem_filter.mp hz
-    have hzy : z.id = y.id := by
-      injection hb with hb
-      exact Fin.ext hb
-    have := h z hz (hzy.trans he)
-    simp [this] at hp
+    (∀ x ∈ d.bearers.drbs, (∀ y ∈ d.bearers.drbs, y.id = x.id → y.pduSession = none) →
+      x ∈ (fullConfiguration c m d).1.bearers.drbs) ∧
+    ∀ x ∈ d.bearers.mrbs,
+      .bearer x.id ∉ FullConfigRest.releaseMulticastSessions (mbsSessions d.bearers) →
+      x ∈ (fullConfiguration c m d).1.bearers.mrbs := by
+  refine ⟨rfl, fun x hx h => ?_, fun x hx h => ?_⟩
+  · simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter,
+      decide_eq_true_eq]
+    refine ⟨hx, fun hm => ?_⟩
+    obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
+    obtain ⟨hy, hb⟩ := List.mem_filter.mp hy
+    have hb := of_decide_eq_true hb
+    simp only [FullConfigRest.releasePduSessions, pduSessions, List.mem_flatMap, List.mem_map,
+      List.mem_cons] at hb
+    obtain ⟨s, ⟨p, _, rfl⟩, hb⟩ := hb
+    rcases hb with hb | ⟨n, hn, hb⟩
+    · cases hb
+    · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hn
+      obtain ⟨hz, hp⟩ := List.mem_filter.mp hz
+      have hzy : z.id = y.id := by
+        injection hb with hb
+        exact Fin.ext hb
+      have := h z hz (hzy.trans he)
+      simp [this] at hp
+  · simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter]
+    refine ⟨hx, decide_eq_true fun hm => ?_⟩
+    obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
+    obtain ⟨_, hb⟩ := List.mem_filter.mp hy
+    exact h (he ▸ of_decide_eq_true hb)
 
 /-- A full configuration keeps the `successHO-Config` and the
 `successPSCell-Config`. -/
