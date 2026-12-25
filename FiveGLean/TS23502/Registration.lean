@@ -386,8 +386,7 @@ def selectBestNativeGuti (gutis : List RegGuti) : Option RegGuti :=
 
 /-- Select the UE identity for an Initial or Disaster Roaming Registration on a
 PLMN: valid mapped EPS GUTI, else best native 5G-GUTI, else SUCI. -/
-@[req "REQ-23502-4.2.2.2.2-003" "REQ-23502-4.2.2.2.2-004" "REQ-23502-4.2.2.2.2-005"
-  "REQ-23502-4.2.2.2.2-006"]
+@[req "REQ-23502-4.2.2.2.2-004" "REQ-23502-4.2.2.2.2-005" "REQ-23502-4.2.2.2.2-006"]
 def selectPlmnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
   match ids.validEpsGuti with
   | some (v, g) => .mappedEpsGuti v g
@@ -398,8 +397,7 @@ def selectPlmnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
 
 /-- Select the UE identity for an Initial Registration on an SNPN: best native
 5G-GUTI (same SNPN preferred over equivalent SNPN with NID), else SUCI. -/
-@[req "REQ-23502-4.2.2.2.2-007" "REQ-23502-4.2.2.2.2-008" "REQ-23502-4.2.2.2.2-009"
-  "REQ-23502-4.2.2.2.2-010"]
+@[req "REQ-23502-4.2.2.2.2-008" "REQ-23502-4.2.2.2.2-009" "REQ-23502-4.2.2.2.2-010"]
 def selectSnpnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
   match selectBestNativeGuti ids.nativeGutis with
   | some g => .nativeGuti g
@@ -407,7 +405,6 @@ def selectSnpnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
 
 /-- Select the UE identity for an Emergency Registration: valid native 5G-GUTI,
 else PEI when no SUPI is available, else SUCI, else PEI. -/
-@[req "REQ-23502-4.2.2.2.2-020"]
 def selectEmergencyUeId (ids : RegUeStoredIds) : RegUeId :=
   match selectBestNativeGuti ids.nativeGutis with
   | some g => .nativeGuti g
@@ -420,12 +417,15 @@ def selectEmergencyUeId (ids : RegUeStoredIds) : RegUeId :=
 
 /-- Select the UE identity for Registration Request step 1 according to the
 network kind (PLMN vs SNPN) and registration type (initial / disaster vs
-emergency vs update). -/
+emergency vs update). An Initial Registration and a Disaster Roaming Registration (initial or
+mobility update) with a PLMN take the PLMN list of decreasing preference, with an SNPN the SNPN
+list; an Emergency Registration has its own rule. -/
+@[req "REQ-23502-4.2.2.2.2-003" "REQ-23502-4.2.2.2.2-007" "REQ-23502-4.2.2.2.2-020"]
 def selectUeIdentity (net : RegNetworkKind) (regType : RegType) (ids : RegUeStoredIds) :
     RegUeId :=
   match regType with
   | .emergency => selectEmergencyUeId ids
-  | .initial | .disasterInitial =>
+  | .initial | .disasterInitial | .disasterMobility =>
     match net with
     | .plmn _ => selectPlmnInitialUeId ids
     | .snpn _ _ => selectSnpnInitialUeId ids
