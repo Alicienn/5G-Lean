@@ -2081,3 +2081,104 @@ link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-005	FiveGLean.TS23003.F
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-006	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	0fda9d161541042d	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-001	FiveGLean.TS23003.Fqdn5Gc.amfSetSubdomain	dddad20772993067	f306e6cc9b562264	a2d9ff41e852e14b	lit "amfset" ++ '.' :: homeNetworkDomain p
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-002	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	a9f88fa439bfab56	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-003	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	c2eed71113e7c432	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-004	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	30f834b330a0e9d2	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-005	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	32be257041bca4b1	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-006	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	4c3a6d9ed95d6f03	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-008	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	c79c9e32b57cb648	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-009	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	643eeef0829fc179	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-006	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnDomain	4c3a6d9ed95d6f03	e246252b529cfa2f	34e15b44615d6787	[hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-002	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	e4b4f65b6a4686a4	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-003	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	c2e6d3c729f6069b	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-004	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	0448ab4d07e95680	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-005	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	32be257041bca4b1	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-001	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdn	6fe8eeac6169554b	241fb65bf2b7894d	33dcaed93a8e96af	smfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-002	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdn	1b7c8a449d0c7187	241fb65bf2b7894d	33dcaed93a8e96af	smfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-003	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdn	c2eed71113e7c432	241fb65bf2b7894d	33dcaed93a8e96af	smfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-004	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnSnpn	950ba2d84ebd33a2	2a2661ae6b89f3e1	8c3ec5513ec5de8f	smfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-005	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnSnpn	c79c9e32b57cb648	2a2661ae6b89f3e1	8c3ec5513ec5de8f	smfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-006	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnSnpn	643eeef0829fc179	2a2661ae6b89f3e1	8c3ec5513ec5de8f	smfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-004	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnDomain	950ba2d84ebd33a2	f44b7c545ff39989	fad2ea2b703fc9c3	[lit "set" ++ k.setId, lit "smfset"] ++ k.net.labels
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-001	FiveGLean.TS23003.Fqdn5Gc.smsfFqdn	359cff235881e68f	0bad77362b1cf717	ec3e3fad0c149a23	homePlmn.print (ids.labels ++ [lit "smsf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-002	FiveGLean.TS23003.Fqdn5Gc.smsfFqdn	7a8a6ca3536b511e	0bad77362b1cf717	ec3e3fad0c149a23	homePlmn.print (ids.labels ++ [lit "smsf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-004	FiveGLean.TS23003.Fqdn5Gc.smsfDiameterRealm	9dab9de72b2c886f	90f46fca215d2d08	bfbddc40f378dd9b	homeNetworkDomain p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-005	FiveGLean.TS23003.Fqdn5Gc.smsfDiameterRealm	22397bbbbb64fe95	90f46fca215d2d08	bfbddc40f378dd9b	homeNetworkDomain p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-001	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	5df29d536a696f5a	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-002	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	47a2f5fc65846e3d	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-003	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	a5f77a0948bddb87	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-004	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	3bd47b5ce6be7b3a	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.4.2-001	FiveGLean.TS23003.Slicing.Snssai.bitLength	007f6f656178008c	0a351d9c4ca4dc2a	3d57054a05bbc3ef	if s.sd.isSome then 32 else 8
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.4.2-002	FiveGLean.TS23003.Slicing.Sst.standardized_xor	24fae5a958887f2d	c08844984a4a50cb	28fb0b31b9d68007	the equivalence holds even if every SST were standardized: nothing says both kinds of values exist
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.4.3-001	FiveGLean.TS23003.Slicing.SnssaiSupport	867ad5c7deebaddf	830e502cc929e5c5	e621619e5d1d9c77	sds : SdSupport
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.4.3-002	FiveGLean.TS23003.Slicing.SliceSupport.policyFor_common	d9c04e55f1f18e55	ab2c7d1defc56ae8	1313482d28bb0713	the theorem only says two covered S-NSSAIs get equal results, never that they get the entry's policy
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.4.4-001	FiveGLean.TS23003.Slicing.NsiAssociation	0b2f7e28a7e17e27	327a7581f7fa73a2	731e607c48ea572f	Assoc Snssai NsiId
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.5.1-001	FiveGLean.TS23003.Fqdn5Gc.RoutableToPlmn	a9d263123a90cec7	606dcaee8db42dd5	4e531d4596a86bb7	HasTrailing (homeNetworkDomain p) target
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.5.2-001	FiveGLean.TS23003.Fqdn5Gc.telescopic	35cf0b090864b2e1	aa014de10ee91550	97246da18100a087	the builder appends any SEPP name: nothing carries the initiating PLMN network domain to the result
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.5.2-002	FiveGLean.TS23003.Fqdn5Gc.telescopic	840f7a8dcb506103	aa014de10ee91550	97246da18100a087	label ++ '.' :: sepp
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.5.2-004	FiveGLean.TS23003.Fqdn5Gc.SeppLabelReplacement	272f295674b08f3f	b8feb842529b57f2	830c515119782a9b	isDnsLabel (replace fqdn) = true
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.6-001	FiveGLean.TS23003.Slicing.Tai.tacToChars	f8bb5f4ced7c19c4	9a660c2c7f7a0b8e	8c81a44162b2432f	hexFixed 6 t.val
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.2-001	FiveGLean.TS23003.Nai.SupiNai.toChars	176e0d92909ff113	a51a0fadd1c2c05e	235d254ad594be6f	the realm is any character list, so the RFC 7542 username@realm form is not imposed
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.2-002	FiveGLean.TS23003.Nai.SupiNai.toChars	9ceff2a22b629d0d	a51a0fadd1c2c05e	235d254ad594be6f	the realm is any character list, so the result need not take the form of a NAI
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.2-003	FiveGLean.TS23003.Nai.SupiNai.ofSnpn	b7ba9952af1c728e	e9b30d0a93e49ff0	12817718cd312817	⟨u, snpnHomeNetworkDomain s⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.3-001	FiveGLean.TS23003.Nai.SuciNai.ofNsi	a7ec32b75213a8fe	1028d3d11ea96b67	8dd519ef0688fdb7	the realm is copied from any character list, so the result need not take the form of a NAI
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.3-002	FiveGLean.TS23003.Nai.SuciNai.ofNsi	0f55ca48f905ca1f	1028d3d11ea96b67	8dd519ef0688fdb7	nothing imposes the RFC 7542 form: the realm is any character list
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-003	FiveGLean.TS23003.Nai.SuciNai.ofNsiSnpn	b7ba9952af1c728e	b567962e02fd1bf7	68fad9d6111c924b	SuciNai.ofNsi (SupiNai.ofSnpn u s) rid schid output
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-004	FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi	bff0b5b055c27899	68688826769cb052	d6da9b1cbd849087	⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-005	FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi	4558f9262c21065e	68688826769cb052	d6da9b1cbd849087	⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-006	FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi	a496d0255f1bae31	68688826769cb052	d6da9b1cbd849087	⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-007	FiveGLean.TS23003.Nai.SuciUsername.toChars	937b4c92cc509df3	2ce7151ac161ef00	d5b97e7e917b22c7	kType ++ u.supiType.toChar
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-008	FiveGLean.TS23003.Nai.anonymousRandom	fc8dfb3e6c8f37c2	e7ac7858462e5584	d9fe0234a101396f	"anonymous".toList ++ hexFixed 16 r.val
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.4-001	FiveGLean.TS23003.Nai.EmergencyNai.toChars	8c80551d4f95b27c	62c55049879393a8	c9ba6d86db7bce43	UserCodec.print e ++ '@' :: kSos
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.4-002	FiveGLean.TS23003.Nai.EmergencyNai.toChars	a7a3318f4c1d0781	62c55049879393a8	c9ba6d86db7bce43	UserCodec.print e ++ '@' :: kSos
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.5-001	FiveGLean.TS23003.Nai.AlternativeNai.toNai	1f3ac268d9c37b4a	a0ac21d6086c4b3d	df14ee1c18b39b53	the username only has to use atext characters, so a leading or doubled dot gives a string that is not a NAI
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.5-002	FiveGLean.TS23003.Nai.AlternativeNai.NotRoutable	560ef78c6e70b352	c3d7af93648b8ede	a83bc145511a89a3	¬ routable kUnreachable
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.5-003	FiveGLean.TS23003.Nai.AlternativeNai	bb1355bf38f88785	6f5216719a6c611b	5f9b3e5b5bd4ad79	nonNull : user.val ≠ []
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.5-004	FiveGLean.TS23003.Nai.AlternativeNai.toNai	e63036c2a29864c0	a0ac21d6086c4b3d	df14ee1c18b39b53	⟨n.user.val, kUnreachable⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.5-005	FiveGLean.TS23003.Nai.AlternativeNai.toNai	257c38b97f278f8a	a0ac21d6086c4b3d	df14ee1c18b39b53	⟨n.user.val, kUnreachable⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-001	FiveGLean.TS23003.Nai.TnapNai.ofPlmn	3717a56fefc439a4	8b3780e2a4ed21b3	e0bdbe498dec37b7	⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-002	FiveGLean.TS23003.Nai.TnapNai.ofSnpn	350b3a5774378a34	be4cb82e01267117	e126918d54185923	⟨u, ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-003	FiveGLean.TS23003.Nai.TngfNai.toChars	988721c044ec7552	1ea38655ced32ddf	26f10c1d4ab32923	n.user.val ++ '@' :: (kTngfid ++ n.tngf.val ++ '.' :: n.net.realm kNai5gc)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-005	FiveGLean.TS23003.Nai.TngfNai.toChars	81542bb0ddc9ed00	1ea38655ced32ddf	26f10c1d4ab32923	n.user.val ++ '@' :: (kTngfid ++ n.tngf.val ++ '.' :: n.net.realm kNai5gc)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-004	FiveGLean.TS23003.Nai.TngfId	1ff4a26455f09228	47dc04432ad23965	44fedec9dc315707	isNaiLabel l = true
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-006	FiveGLean.TS23003.Nai.TngfId	1ff4a26455f09228	47dc04432ad23965	44fedec9dc315707	isNaiLabel l = true
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.6-007	FiveGLean.TS23003.Nai.Username.withMps	b61f67b8b4bb52db	03f99843ea0cb0fc	4ca296b44d41dc07	u.val ++ "#mps".toList
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.0-001	FiveGLean.TS23003.Nai.N5cwNai.ofPlmn	a16d5d205fd0910a	4288ff24b53df44f	a60901ec6dd139a3	⟨d, ⟨Plmn3.ofPlmnId p, none⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.0-002	FiveGLean.TS23003.Nai.N5cwNai.ofSnpn	9abe4d06c0a0547b	160cae1aad30015f	cc5585cda29d236f	⟨d, ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.0-003	FiveGLean.TS23003.Nai.N5cwNai.chars	8d50e6ecbb2ba7d6	7388d97b691298ae	6d2668eb90f267ef	| some v => DecoratedNai.toChars (⟨home, d, v⟩ : N5cwDecoratedNai)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.1-001	FiveGLean.TS23003.Nai.N5cwDecoratedNai.ofPlmnRoaming	34e09f511e5fe694	88954a0a1717fd53	ad340b74f302898f	⟨⟨Plmn3.ofPlmnId home, none⟩, d, ⟨Plmn3.ofPlmnId visited, none⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.2-001	FiveGLean.TS23003.Nai.N5cwDecoratedNai.ofSnpnRoaming	b4a6d2fc38467442	b6794c3fe293472a	609e08f317dbd89b	⟨⟨Plmn3.ofPlmnId home.plmn, some home.nid⟩, d, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.2-002	FiveGLean.TS23003.Nai.N5cwDecoratedNai.ofSnpnRoaming	2e918aee858157c2	b6794c3fe293472a	609e08f317dbd89b	⟨⟨Plmn3.ofPlmnId home.plmn, some home.nid⟩, d, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.2-003	FiveGLean.TS23003.Nai.N5cwDecoratedNai.ofPlmnHolderInSnpn	b043daf79b5b3d5e	9df79bfdea005205	476cfde56fb1fa43	⟨⟨Plmn3.ofPlmnId home, none⟩, d, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.7.2-004	FiveGLean.TS23003.Nai.N5cwDecoratedNai.ofPlmnHolderInSnpn	ca0911c6e909dbb1	9df79bfdea005205	476cfde56fb1fa43	⟨⟨Plmn3.ofPlmnId home, none⟩, d, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.8-001	FiveGLean.TS23003.Nai.GutiNai.toChars	ccc5e50183446aa6	22d661db4f7c202b	36fa999d9fc055ef	the realm is any character list, so the RFC 7542 username@realm form is not imposed
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.8-002	FiveGLean.TS23003.Nai.GutiUsername.toChars	0cceaa8e51c7ccd0	f91fb666ce3cf1fe	4e45090c8c57390f	kTmsi ++ u.tmsiChars ++ kPt ++ u.pointerChars
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.8-004	FiveGLean.TS23003.Nai.GutiUsername.toChars	0448ab4d07e95680	f91fb666ce3cf1fe	4e45090c8c57390f	u.pointerChars ++ kSet ++ u.setChars ++ kRegion ++ u.regionChars
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.8-003	FiveGLean.TS23003.Nai.GutiUsername.tmsiChars	cf7a52a08adb0561	3b6e91f85acd2091	1baab6f5472a9a83	hexFixed 8 u.tmsi.val
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.8-005	FiveGLean.TS23003.Nai.GutiUsername.setChars	32be257041bca4b1	d8799e9d43db2013	80d041ce5e9fadeb	hexFixed 3 u.set.val
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.9.1-001	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofSuci	1d44b0a375de1f1b	251a65ecc541ac98	912ac54ec5f3b00f	the use case labels are any character list, so the result need not take the form of a NAI
+batch	23003-4a2342a6-66c5e9.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.1-002	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofSuci	85106782fc53a2f1	251a65ecc541ac98	912ac54ec5f3b00f	⟨s.net, s.user, visited⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.1-003	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofSuci	265d1af72fd15e21	251a65ecc541ac98	912ac54ec5f3b00f	⟨s.net, s.user, visited⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.1-004	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofSuci	41cc63f83119f031	251a65ecc541ac98	912ac54ec5f3b00f	def DecoratedSuciNai.ofSuci (pre : List Char)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.1-005	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofPlmnRoaming	b1aa784abc1ad6c5	d88fb3792734badb	c76e480750df8237	⟨⟨Plmn3.ofPlmnId home, none⟩, u, ⟨Plmn3.ofPlmnId visited, none⟩⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.1-006	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofSubscribedSnpn	7a48b9506d92393b	5108bb7336613610	b003961d2aea31cb	⟨⟨Plmn3.ofPlmnId home.plmn, some home.nid⟩, u,
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.1-007	FiveGLean.TS23003.Nai.DecoratedSuciNai.ofHplmnHolder	e07dba2e0043fe3b	76b17769e292178f	e4d0771fb79d7b97	⟨⟨Plmn3.ofPlmnId home, none⟩, u, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.2-001	FiveGLean.TS23003.Nai.NswoRoamingSnpnNai.ofSubscribedSnpn	7a48b9506d92393b	e2dc0b48d028cba7	0d02cd18c323a54b	DecoratedSuciNai.ofSubscribedSnpn k5gNswo u home visited
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.9.2-002	FiveGLean.TS23003.Nai.NswoRoamingSnpnNai.ofHplmnHolder	e07dba2e0043fe3b	f7a559040e780360	23cf115e4879676f	DecoratedSuciNai.ofHplmnHolder k5gNswo u home visited
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.7.9.2-003	FiveGLean.TS23003.Nai.NswoAaaNai.toChars	f3a75ec58f379de2	0de1dbd21c328b4a	1f37d57971b4558f	the visited network need not be an SNPN: a network without NID prints a form the sentence does not allow
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.7.9.2-004	FiveGLean.TS23003.Nai.NswoAaaNai.anonymousChars	ab4c88eb4c2ac4b9	a5cdae667aa8a353	3904c3658f19c35b	the visited network need not be an SNPN: a network without NID prints a form the sentence does not allow
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.7.10-001	FiveGLean.TS23003.Nai.UpPrukNai.ofPlmn	af880f7102ad4ed4	2604c466742b2e3a	ca7a995c7b3013a3	the username only has to use atext characters, so a leading or doubled dot or an empty name is accepted
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.10-002	FiveGLean.TS23003.Nai.UpPrukNai.ofPlmn	585d20a5be1452f8	2604c466742b2e3a	ca7a995c7b3013a3	⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.10-003	FiveGLean.TS23003.Nai.UpPrukNai.AllocationOk	9ed8882525b7cf2b	fb5eec970408fe22	0e5f2276b8dce05b	∀ a b x y, alloc a x → alloc b y → x.net = y.net → x.user = y.user → a = b
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.11-001	FiveGLean.TS23003.Nai.CpPrukNai.ofPlmn	bc558e6d5a0de2a6	d812b3713c5b9479	4e0fdee6071bb74b	⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.11-002	FiveGLean.TS23003.Nai.CpPrukNai.ofPlmn	d2cec9308fa10142	d812b3713c5b9479	4e0fdee6071bb74b	⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.11-003	FiveGLean.TS23003.Nai.CpPrukUser.toChars	937b4c92cc509df3	0202399ba6a301ce	00364c50ad55fb5b	kRidw ++ u.rid.toChars ++ '.' :: (kPid ++ hexToChars u.pid)
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.7.12-001	FiveGLean.TS23003.Nai.nswoNaiChars	a5adbc1e382716fd	4664c25b48509c41	717b100c75d835eb	the username is any character list, so the result need not be a NAI
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.12-002	FiveGLean.TS23003.Nai.NswoSuciNai.anonymousOrEmpty	723eeec56fd0150b	b3c0c5d8cea9036c	10acf611976b6a43	NswoSuciNai.anonymous rid (if empty then ⟨[], rfl⟩ else anonymousName) net
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.7.12-003	FiveGLean.TS23003.Nai.NswoSupiNai.anonymous	e81c7567570446fc	738ec85f278456d9	7c5d5743edd36983	(_ : name = anonymousName ∨ name = Username.empty)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.8-001	FiveGLean.TS23003.Subscriber.GpsiType	70d757a21685d61a	f5a89948cba7f5fd	6ef69d0592825df1	| msisdn
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.8-001	FiveGLean.TS23003.Subscriber.Gpsi	70d757a21685d61a	1652b3f821b54374	dc6cc2758a97ff4d	| externalId (e : ExternalId)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.9-001	FiveGLean.TS23003.Slicing.InternalGroupId	31886aae9c11c168	c62b3f760a246033	38c4340d413b13a3	abbrev InternalGroupId := ImsiGroupId
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.9-002	FiveGLean.TS23003.Slicing.InternalGroupConsistent	673ce742bab11c08	d0002dab06b8fd6d	d237c4911bab57ef	∀ i x, imsiGroup i x → internalGroup i x
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.10-001	FiveGLean.TS23003.Slicing.PraConfig.NoMixing	8a5e74e229757243	b5e3813b2ca8ea57	c340969ab72779c3	(c.cn p).isSome → c.ue u p = none
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.10-002	FiveGLean.TS23003.Slicing.PraConfig.overlap_possible	6eacb5b0a5d487b6	636316e3708ba2b4	ae6d6f7693e0d9b7	c.RangesRespected ∧ c.ue u₁ p = some a₁ ∧ c.ue u₂ p = some a₂
