@@ -2768,3 +2768,29 @@ link	29571-4ee324d4-f692dd.a.k.f.c	ok	REQ-29571-A.2-173	FiveGLean.TS29571.Wireli
 link	29571-4ee324d4-f692dd.a.k.f.c	ok	REQ-29571-A.2-174	FiveGLean.TS29571.WirelineServiceAreaRestriction.valid	78118a23e0ade537	86b1677f80988631	96eae810396ae16b	r.restrictionType.isSome == r.areas.isSome
 link	29571-4ee324d4-f692dd.a.k.f.c	ok	REQ-29571-A.2-183	FiveGLean.TS29571.UtraLocation.valid	a54764abb039af75	b410c4f1bad871d4	28e1925effe0495b	l.cgi.isSome.toNat + l.sai.isSome.toNat + l.lai.isSome.toNat == 1
 link	29571-4ee324d4-f692dd.a.k.f.c	ok	REQ-29571-A.2-184	FiveGLean.TS29571.GeraLocation.valid	a54764abb039af75	02c504aa96a670ca	6cf82280b55d2d1b	l.toUtraLocation.valid
+batch	29571-4a2342a6-2cb4ee.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-001	FiveGLean.TS29571.isValidIpv6Addr	c8aa8b510e2c9890	589dc9e7a5060185	64663fa67bcebd6b	cs.contains '.' then false
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-002	FiveGLean.TS29571.isValidIpv6Prefix	5f93158f4a74badf	3dc156dd7c0f4601	afb17e658096d7ef	parseCanonicalNatInRange? 0 128 lenCs
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-003	FiveGLean.TS29571.SupportedFeatures.supportsFeature	979abdfa4fe60c9a	70f8e7623b68c1fe	bd87d13092d6ee73	some v => v.testBit bitPos
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-005	FiveGLean.TS29571.SupportedFeatures.supportsFeature	d036774ec57cde3e	70f8e7623b68c1fe	bd87d13092d6ee73	let rev := s.toList.reverse
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-004	FiveGLean.TS29571.hexCharFeatureFlags?	bd59b865b3e0048d	949ef633258f45e6	8a832304134df91b	(hexVal? c).map fun v =>
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-009	FiveGLean.TS29571.monthOfYearName?	dff9392049ab86c0	57686f6e42287a6d	ae83a0d73940bc2f	| 1 => some "January"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-010	FiveGLean.TS29571.monthOfYearName?	cf181023c83c99c8	57686f6e42287a6d	ae83a0d73940bc2f	| 12 => some "December"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-011	FiveGLean.TS29571.dayOfWeekName?	20651c24f0a610e5	16dc78baf0d8a1c7	31ae3d19b57993a3	| 1 => some "Monday"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-012	FiveGLean.TS29571.dayOfWeekName?	44bd14b04979a864	16dc78baf0d8a1c7	31ae3d19b57993a3	| 7 => some "Sunday"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.2-013	FiveGLean.TS29571.Fqdn.equiv	d49719149a668bcc	34b5e93d634a08fb	a714d3e6bd0c8d53	asciiToLower a == asciiToLower b
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-001	FiveGLean.TS29571.ChangeItem.apply	ee88c28c86c1c40a	e07bc0566a256638	5d64c24d69c7f86f	| some v => jsonAddTokens doc pathToks v
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-004	FiveGLean.TS29571.ChangeItem.apply	07311dcb58f4462b	e07bc0566a256638	5d64c24d69c7f86f	item.fromPtr.bind parseJsonPointer?
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-008	FiveGLean.TS29571.ChangeItem.apply	76908aceb1818873	e07bc0566a256638	5d64c24d69c7f86f	| some v => jsonReplaceTokens doc pathToks v
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-002	FiveGLean.TS29571.jsonAddTokens	8ff93f84a363b26a	83dbc0df79ea584a	a63d18c2ae24bab7	if tok == "-" then some (.arr (items ++ [val]))
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-003	FiveGLean.TS29571.insertAt?	e555b008ffae7a17	555492cd5fd6c751	d2b164587dbc8647	if idx ≤ items.length then
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-005	FiveGLean.TS29571.jsonMoveTokens	32b0eabc2fa4c581	1d82262413f9bae2	82b43ec5d9f4d85b	match jsonGetTokens doc fromToks with
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-006	FiveGLean.TS29571.jsonMoveTokens	7e6570afc14730d0	1d82262413f9bae2	82b43ec5d9f4d85b	if isProperTokenPrefix fromToks pathToks then none
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-006	FiveGLean.TS29571.ChangeItem.fromValid	7e6570afc14730d0	aa79bc7eca640555	f71a6abeea1733cb	!isProperJsonPointerPrefix f item.path
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-007	FiveGLean.TS29571.jsonRemoveTokens	c372543325ffb231	576f0e7c5a0ea518	b06445e879aebb1b	(removeObjField tok fields).map .obj
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.3.3-009	FiveGLean.TS29571.jsonReplaceTokens	c372543325ffb231	5c34d203441083c8	820d082368bd5333	if fields.any (fun p => p.1 == tok) then
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-001	FiveGLean.TS29571.ProblemDetails.titleConsistent	5a920ab9174ff1a8	b20cfa25a73e32d4	a4abcd5a95d12bef	if a.type == b.type then a.title == b.title else true
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-003	FiveGLean.TS29571.ProblemDetails.supportedFeaturesPresentInContext	6a8e171b0b99e6d6	43a8d6336c662424	305ce985b4755413	!(ctx.unsupportedQueryParam && ctx.serviceDefinesFeatures) || p.supportedFeatures.isSome
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-005	FiveGLean.TS29571.ProblemDetails.accessTokenErrorValidInContext	ea8833f10b4672dc	37084b78d6b581e1	435f9c8734f5878f	!ctx.scpTokenRejectedByNrf || p.accessTokenError.isSome
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-006	FiveGLean.TS29571.ProblemDetails.accessTokenErrorValidInContext	89a37fdfe976867e	37084b78d6b581e1	435f9c8734f5878f	| some e, some exp => e == exp
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsFormatValid	beeb18e45b0de704	2ef6e5849dde7e70	173f5049eaefe36f	!vs.isEmpty && vs.all isValidApiVersionInUri
