@@ -453,30 +453,6 @@ theorem DF_taiPre (t : Tac) : DF (taiPre t) := by
 def taiFqdn : Codec (At Tac) :=
   plmnCodec taiPre taiParsePre taiParsePre_taiPre DF_taiPre s3gpp DF_s3gpp
 
-/-- A number below `16 ^ w` printed on `w + 1` hexadecimal digits starts with a
-`0`. -/
-theorem hexFixed_succ_of_lt (w n : Nat) (h : n < 16 ^ w) :
-    hexFixed (w + 1) n = '0' :: hexFixed w n := by
-  have key : ∀ (w n : Nat), n < 16 ^ w → toFixed 16 (w + 1) n = 0 :: toFixed 16 w n := by
-    intro w
-    induction w with
-    | zero =>
-      intro n hn
-      obtain rfl : n = 0 := by omega
-      rfl
-    | succ w ih =>
-      intro n hn
-      have hq : n / 16 < 16 ^ w := by
-        rw [Nat.pow_succ] at hn
-        omega
-      conv => lhs; unfold toFixed
-      rw [ih _ hq]
-      conv => rhs; unfold toFixed
-      rfl
-  unfold hexFixed
-  rw [key w n h]
-  rfl
-
 /-- The TAI FQDN is the Home Network Realm with `tac` added at the beginning and
 the TAC encoded as the sub-domain in front of it. -/
 @[req "REQ-23003-19.4.2.3-002"]
