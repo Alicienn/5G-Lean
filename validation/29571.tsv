@@ -2945,3 +2945,28 @@ link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-001	FiveGLean.TS29571.P
 link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.parsePraId?	b06fd8c8481104cd	8f24ee2c3bc253cd	2cac5986a407294b	parseCanonicalNatInRange? 0 16777215 s.toList
 link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.isValidPraId	b06fd8c8481104cd	9667f27cb10d363d	95a10c7afacf168f	(parsePraId? s).isSome
 link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.PresenceInfo.valid	b06fd8c8481104cd	1c1a26f53f392177	0ef098a630960b8f	| some id => isValidPraId id
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-003	FiveGLean.TS29571.PresenceInfo.valid	3fc779d30f9e5971	1c1a26f53f392177	0ef098a630960b8f	| some id => isValidPraId id && (p.praId.map isCnPredefinedPraId == some true)
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-005	FiveGLean.TS29571.PresenceInfo.trackingAreasInterestOk	2d147e56bc8490dc	b24fab5277c4f959	2a36e5393870826f	| some ts => !ts.isEmpty
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-007	FiveGLean.TS29571.PresenceInfo.ecgiInterestOk	9743efbaf1b1d777	77112c98eb1f5a4f	cfe33d99f86e866f	interest != .eutranCells || p.ecgiList.isSome
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-008	FiveGLean.TS29571.PresenceInfo.ncgiInterestOk	8ace289226ec4a9a	efedd4004f087416	1db9029050e63d6b	interest != .nrCells || p.ncgiList.isSome
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-009	FiveGLean.TS29571.PresenceInfo.ngRanNodeInterestOk	70c46d86575ebc1a	c26adbb021f7a5eb	202256252147ca5b	interest != .ngRanNodes || p.globalRanNodeIdList.isSome
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.27-010	FiveGLean.TS29571.PresenceInfo.eNbInterestOk	4ac56f09653ab07e	af42f1e7ea141ced	7696a9dcf930bb1b	interest != .enodeBs || p.globaleNbIdList.isSome
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-001	FiveGLean.TS29571.GlobalRanNodeId.n3IwfPresenceFor	b3868a2d61757fc0	3347f8880b9a1968	2543cf8c56f9ef2f	if kind == .n3iwf then g.n3IwfId.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-003	FiveGLean.TS29571.GlobalRanNodeId.gNbPresenceFor	7f919b45c05c68d2	eabaccdc84ad79fd	86872221b8bd2283	if kind == .gnb then g.gNbId.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-005	FiveGLean.TS29571.GlobalRanNodeId.ngeNbPresenceFor	3332f1560b6af371	569eb66766f4373f	16b594b1f2768f83	if kind == .ngenb then g.ngeNbId.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-007	FiveGLean.TS29571.GlobalRanNodeId.wagfPresenceFor	098faa4a6f2c938b	61454b35d69a4633	1f83373d3690a4af	if kind == .wagf then g.wagfId.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-009	FiveGLean.TS29571.GlobalRanNodeId.tngfPresenceFor	2c485b7b905d21e0	52900b7d9cd1f0f6	242861d7f4de01c7	if kind == .tngf then g.tngfId.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-011	FiveGLean.TS29571.GlobalRanNodeId.nidRequiredForSnpn	0d7593a58e1b1f0a	9f5c27985bbf24d5	3a8e7ae842c15bcb	if isSnpn then g.nid.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.28-012	FiveGLean.TS29571.GlobalRanNodeId.eNbPresenceFor	6d3de734d930e4a1	eaf83720e7c06f1a	5e2f36b6293dd15b	if kind == .enb then g.eNbId.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-001	FiveGLean.TS29571.GNbId.valid	8bcbfb3110518833	3559e4b2140f2fcc	105a135e56c90a5b	isHexDigitsRange 6 8 g.gNBValue
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-002	FiveGLean.TS29571.GNbId.valid	0c617961b7aa1547	3559e4b2140f2fcc	105a135e56c90a5b	isHexDigitsRange 6 8 g.gNBValue
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-003	FiveGLean.TS29571.GNbId.valid	2449b549bc2ef23b	3559e4b2140f2fcc	105a135e56c90a5b	isHexDigitsRange 6 8 g.gNBValue
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-004	FiveGLean.TS29571.GNbId.valid	280f82d2ba6f407f	3559e4b2140f2fcc	105a135e56c90a5b	g.gNBValue.length == expectedNibbles
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-001	FiveGLean.TS29571.GNbId.encode?	8bcbfb3110518833	44812b2aa1fb2275	bb960c56c70a818f	encodeHexFixed nibbles val
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-002	FiveGLean.TS29571.GNbId.encode?	0c617961b7aa1547	44812b2aa1fb2275	bb960c56c70a818f	encodeHexFixed nibbles val
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-003	FiveGLean.TS29571.GNbId.encode?	2449b549bc2ef23b	44812b2aa1fb2275	bb960c56c70a818f	encodeHexFixed nibbles val
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.29-004	FiveGLean.TS29571.GNbId.encode?	280f82d2ba6f407f	44812b2aa1fb2275	bb960c56c70a818f	let nibbles := (bitLength + 3) / 4
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.32-001	FiveGLean.TS29571.AtsssCapability.valid	8e91e734bf4c0f48	a6d8d2775b61758c	bca75c3c6b2cadeb	if c.rttWithoutPmf == some true then c.mptcp == some true else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.33-001	FiveGLean.TS29571.PlmnIdNid.validForNetwork	747b39022351120d	fa67c9191c9cc720	b39443f714b4d60f	p.valid && p.nid.isSome == isSnpn
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.33-002	FiveGLean.TS29571.PlmnIdNid.ofKeyString?	061cd77a1991a572	168c6fe74116f38a	3bc814ef57f49197	if isValidMcc mcc && isValidMnc mnc && isValidNid nid then
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.33-002	FiveGLean.TS29571.isValidPlmnIdNidKeyString	061cd77a1991a572	46702167d616cbb5	cae2b36a5768b35b	(PlmnIdNid.ofKeyString? str).isSome
