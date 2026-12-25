@@ -395,7 +395,6 @@ theorem riOfConfig_none : riOfConfig none = defaultRi := rfl
 
 /-- Clause 2.2B: every digit of the routing indicator is meaningful, `012` is
 not `12`. A routing indicator is its digit list, so equality compares digits. -/
-@[req "REQ-23003-2.2B-002"]
 theorem ri_leading_zero_meaningful :
     (⟨[0, 1, 2], by decide⟩ : RoutingIndicator) ≠ ⟨[1, 2], by decide⟩ := by decide
 
