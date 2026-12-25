@@ -731,15 +731,12 @@ def positioningActions (u : SlUe) : List SlAction :=
     ++ (if u.prsTransmission then
       [.useTxPoolForPrs, .measureCbrForPrs, .useSyncForPositioning] else [])
 
-@[req "REQ-38331-5.2.2.4.13-013" "REQ-38331-5.2.2.4.13-014" "REQ-38331-5.2.2.4.13-015"
-  "REQ-38331-5.2.2.4.13-016"]
 def discoveryActions (u : SlUe) : List SlAction :=
   (if u.rxDiscovery then [.useDiscoveryRxPool] else [])
     ++ (if u.txDiscovery && u.discoveryAllowed then
       [.useDiscoveryTxPool, .measureCbrForDiscovery, .useSyncForDiscovery] else [])
 
-@[req "REQ-38331-5.2.2.4.13-017" "REQ-38331-5.2.2.4.13-018" "REQ-38331-5.2.2.4.13-019"
-  "REQ-38331-5.2.2.4.13-020"]
+@[req "REQ-38331-5.2.2.4.13-017" "REQ-38331-5.2.2.4.13-018" "REQ-38331-5.2.2.4.13-019"]
 def commonConfigActions (c : Sib12Content) : List SlAction :=
   (if c.bearerConfig then [.configureSidelinkDrbs] else [])
     ++ (if c.bearerConfig && c.rlcBearerExt then [.configureAdditionalRlcBearers] else [])
@@ -759,7 +756,6 @@ inductive TimerSource where
 
 /-- An L2 U2N Remote UE takes T300, T301 and T319 from SIB12 when SIB12 has
 them, and from SIB1 otherwise. The procedure says nothing for other UEs. -/
-@[req "REQ-38331-5.2.2.4.13-021" "REQ-38331-5.2.2.4.13-022"]
 def timerSource (u : SlUe) (c : Sib12Content) : Option TimerSource :=
   if u.remoteUe then some (if c.remoteTimers then .sib12RemoteUe else .sib1) else none
 

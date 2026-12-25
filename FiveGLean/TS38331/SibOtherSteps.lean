@@ -82,4 +82,48 @@ theorem sib12_uses_positioning_resources (u : SlUe) (c : Sib12Content)
         .measureCbrForPrs ∈ sib12Actions u c ∧ .useSyncForPositioning ∈ sib12Actions u c) := by
   refine ⟨fun a => ?_, fun a => ?_⟩ <;> simp [sib12Actions, positioningActions, h, a]
 
+/-- With `sl-FreqInfoList` in SIB12, a UE configured to transmit NR sidelink
+discovery, for a kind whose field SIB12 includes, uses the discovery transmit
+resources and the synchronization parameters. -/
+@[req "REQ-38331-5.2.2.4.13-013" "REQ-38331-5.2.2.4.13-014" "REQ-38331-5.2.2.4.13-015"
+  "REQ-38331-5.2.2.4.13-016"]
+theorem sib12_uses_discovery_resources (u : SlUe) (c : Sib12Content)
+    (h : c.freqInfoList = true) :
+    (u.rxDiscovery = true → .useDiscoveryRxPool ∈ sib12Actions u c) ∧
+      (u.txDiscovery = true → u.discoveryAllowed = true →
+        .useDiscoveryTxPool ∈ sib12Actions u c ∧ .measureCbrForDiscovery ∈ sib12Actions u c ∧
+          .useSyncForDiscovery ∈ sib12Actions u c) := by
+  refine ⟨fun a => ?_, fun a b => ?_⟩
+  · simp [sib12Actions, discoveryActions, h, a]
+  · simp [sib12Actions, discoveryActions, h, a, b]
+
+/-- The two things a UE does with `sl-DRX-ConfigCommonGC-BC`. -/
+inductive SlDrxStep where
+  /-- Store the NR sidelink DRX configuration. -/
+  | storeConfiguration
+  /-- Configure lower layers to perform sidelink DRX operation for the named
+  casts. -/
+  | configureLowerLayers (groupcast broadcast : Bool)
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.2.2.4.13-020"]
+def sib12Drx (c : Sib12Content) : List SlDrxStep :=
+  if c.drxConfig then [.storeConfiguration, .configureLowerLayers true true] else []
+
+/-- The timers whose values an L2 U2N Remote UE takes from system
+information. -/
+inductive RemoteTimer where
+  | t300
+  | t301
+  | t319
+  deriving Repr, DecidableEq
+
+/-- An L2 U2N Remote UE takes each of T300, T301 and T319 from SIB12 when
+SIB12 includes `sl-TimersAndConstantsRemoteUE`, else from SIB1. -/
+@[req "REQ-38331-5.2.2.4.13-021" "REQ-38331-5.2.2.4.13-022"]
+def remoteTimerSources (u : SlUe) (c : Sib12Content) : List (RemoteTimer × TimerSource) :=
+  match timerSource u c with
+  | some source => [(.t300, source), (.t301, source), (.t319, source)]
+  | none => []
+
 end FiveGLean.TS38331.SibRx
