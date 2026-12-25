@@ -5303,3 +5303,28 @@ link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-005	FiveGLean.Crypto
 link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-003	FiveGLean.Crypto.Ecies.ephPublic	0d69cdf7073209b0	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
 link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-004	FiveGLean.Crypto.Ecies.sharedSecret	c29d039be209f319	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
 link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-005	FiveGLean.Crypto.Ecies.Profile.pubLen	f793c7b7bfcfe9f0	db998f1092d5241b	f06b50f3fcfffe2f	Point compression not applicable is not stated, only a public key length.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	def keyingData (z eph : List UInt8) : List UInt8 := x963Kdf z eph 64
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-012	FiveGLean.Crypto.Ecies.macTag	83cd9650589d279a	1be8216ca04950c3	6424b0cc8f9f419b	The empty SharedInfo2 is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	The MAC key length of 32 octets is not stated, only an offset.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	AES in CTR mode is hidden behind ctr32Keystream.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-003	FiveGLean.Crypto.Ecies.ephPublic	d17491f2dc280422	b10bb7198601c5ef	7d886a71c45b0a0f	The curve secp256r1 is hidden behind the constant pG.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-004	FiveGLean.Crypto.Ecies.sharedSecret	2cb51cc84bec24c0	4abbd0673c1ad761	b1251bd909b497ab	| some q => p256Shared d q
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-005	FiveGLean.Crypto.Ecies.Profile.pubLen	cded69dd8b589144	db998f1092d5241b	f06b50f3fcfffe2f	Point compression is not stated, only a public key length.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	def keyingData (z eph : List UInt8) : List UInt8 := x963Kdf z eph 64
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	The MAC key length of 32 octets is not stated, only an offset.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-012	FiveGLean.Crypto.Ecies.sealParts	83cd9650589d279a	e20b582a07f0768d	e8248d91e4e1df1b	The empty SharedInfo2 is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	AES in CTR mode is hidden behind ctr32Keystream.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-001	FiveGLean.Crypto.Zuc.nea0Keystream	fce8b3d0f85a8d6f	a31579d9b38ec85b	abceeb5e4263146f	List.replicate length 0
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-002	FiveGLean.Crypto.Zuc.nea0Keystream	a559473ab7326af1	a31579d9b38ec85b	abceeb5e4263146f	List.replicate length 0
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-003	FiveGLean.Crypto.Zuc.nea0	bd60b4eb1853f786	1391c332f2873c9d	9d991d562572798f	xorBytes m (nea0Keystream m.length)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-004	FiveGLean.Crypto.Zuc.nia0	f579936de71da0d4	622ab858e470c4c3	f4c539671bb4c21b	def nia0 (_m : List UInt8) : UInt32 := 0
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-D.1-005	FiveGLean.TS33501.rrcReplayProtection	f27cfd703d8ff747	aa844ca2707ceaf7	f88afa21a621f78f	A prohibition stated by a predicate that no behaviour calls.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-005	FiveGLean.TS33501.replay_protection_with_integrity	f27cfd703d8ff747	bb8db87fbbb69e54	0f15487f4e82b197	if algs.integrity = 0 then ctx.rx.accepted else c :: ctx.rx.accepted
