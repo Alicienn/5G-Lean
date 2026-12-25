@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Features
+import FiveGLean.Crypto.Ecies
 
 /-!
 # TS 33.501 clause 5: theorems behind the feature checklists
@@ -47,6 +48,14 @@ theorem sha256_length (msg : List UInt8) : (sha256 msg).length = 32 := by
 
 theorem hmacSha256_length (k m : List UInt8) : (hmacSha256 k m).length = 32 :=
   sha256_length _
+
+/-- The MAC key of both ECIES profiles has 32 octets. -/
+@[req "REQ-33501-C.3.4.1-010" "REQ-33501-C.3.4.2-010"]
+theorem ecies_mac_key_has_32_octets (z eph : List UInt8) :
+    (FiveGLean.Crypto.Ecies.macKey z eph).length = 32 := by
+  have two : List.range ((64 + 31) / 32) = [0, 1] := rfl
+  simp [FiveGLean.Crypto.Ecies.macKey, FiveGLean.Crypto.Ecies.keyingData,
+    FiveGLean.Crypto.Ecies.x963Kdf, two, sha256_length]
 
 /-- The KDF of Annex B.2 of TS 33.220 gives 256 bits. -/
 theorem kdf_length (k fc : List UInt8) (ps : List (List UInt8)) : (kdf k fc ps).length = 32 :=
