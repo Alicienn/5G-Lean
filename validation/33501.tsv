@@ -5000,3 +5000,28 @@ link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-002	FiveGLean.TS33501
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-003	FiveGLean.TS33501.PeerInfo	0cc320df09eb1ec9	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppId : String
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-004	FiveGLean.TS33501.PeerInfo	486a58a5215c6408	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppAddress : String
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-002	FiveGLean.TS33501.SessionSecurity	0e97bf4276bf817a	c55628cb0028d716	c4774fa041218508	sessionKeys : List (List UInt8)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-003	FiveGLean.TS33501.SessionSecurity	80271e5926ad0f64	c55628cb0028d716	c4774fa041218508	cipherSuite : Nat
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-009	FiveGLean.TS33501.SessionSecurity	39e3d638bcb6254c	c55628cb0028d716	c4774fa041218508	ivs : List (List UInt8)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-004	FiveGLean.TS33501.PolicyRecords	2e40cec033683f4b	05832914f702b22e	ce2a647d60d95731	encryptionPolicyIds : List Nat
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-005	FiveGLean.TS33501.PolicyRecords	9fd83460c039744e	05832914f702b22e	ce2a647d60d95731	modificationPolicies : List (Nat × ModificationPolicy)
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.4.3-006	FiveGLean.TS33501.PolicyRecords	5f6391ccd153091d	05832914f702b22e	ce2a647d60d95731	the policy IDs are unnamed positions of a pair
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-008	FiveGLean.TS33501.PolicyRecords	e5a4fa99e74a75bd	05832914f702b22e	ce2a647d60d95731	counters : List Nat
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.4.3-007	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	the structure is an entry of the RI security information list and not the security context parameter
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-011	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	providerId : String
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-012	FiveGLean.TS33501.RiEntry	af44f29fc8d1accb	8bdc50a6a6070c84	d5e90b3f3169c6ab	publicKeys : List String
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.4-001	FiveGLean.TS33501.ContextInfo	577992a339bddc17	612bc9b2bbb636f8	4fda775d8a48def7	structure ContextInfo where
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.4-002	FiveGLean.TS33501.ContextInfo	165f0f3c80038d1e	612bc9b2bbb636f8	4fda775d8a48def7	validity : Nat
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.4-003	FiveGLean.TS33501.ContextInfo	c895c8382f371872	612bc9b2bbb636f8	4fda775d8a48def7	usage : String := "PRINS"
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.1-001	FiveGLean.TS33501.protectionOfIe	43ba0a1e8909605a	178e296368f39e42	72cefea14cf1b137	confidential and modifiable are positions of an anonymous pair
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.2-001	FiveGLean.TS33501.mustEncrypt	d39614a51462d370	4941be053a85e59b	480e379dcfbe3d9b	(m.ies.filter fun x => p.encrypt.contains x.2).map (·.1)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.2-002	FiveGLean.TS33501.effectivePolicy	50dd78115ac9b1b8	54d6e26ef9b678c4	274cf946ba199923	(s.perPartner.lookup partner).getD s.generic
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.2-003	FiveGLean.TS33501.EncryptionPolicy	4b101d1d2fe44d04	21cf1536fd271f22	1d4c8205deab0600	release : Nat
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.3-002	FiveGLean.TS33501.iesOfType	ae17d78556c3b1f2	90dd8aedadb3751d	932dec3414b221c7	the data type is a free parameter that the declaration never names
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.3-003	FiveGLean.TS33501.iesOfType	84f0420d1beec89c	90dd8aedadb3751d	932dec3414b221c7	the data type is a free parameter that the declaration never names
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.3-004	FiveGLean.TS33501.iesOfType	4b9ca540334e9ec3	90dd8aedadb3751d	932dec3414b221c7	the data type is a free parameter that the declaration never names
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.3-005	FiveGLean.TS33501.mem_iesOfType	7f2c32d71822a967	8177f854ea6d571a	0b10fbf91617520f	the data type is a free parameter that the declaration never names
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.3-006	FiveGLean.TS33501.mem_iesOfType	643653534c0d15f0	8177f854ea6d571a	0b10fbf91617520f	the data type is a free parameter that the declaration never names
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-001	FiveGLean.TS33501.modificationAllowed	24f0e26556e9ab2a	69e1ec8d79e702f9	85e90ac04c1346cb	p.allowedPaths.any (pathCovers · path) && !encrypted.contains path
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.4-002	FiveGLean.TS33501.mayEstablishN32	fa9571e6efc4d4e2	48fc3538f6e21a16	ccd3c1c390f6fbcb	the predicate is called by no behaviour
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-004	FiveGLean.TS33501.ModificationPolicy	e0cc6f639d2aa3fb	a225804d33554287	5b852d61d745c1f0	allowedPaths : List String
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-005	FiveGLean.TS33501.segCovers_wildcard	7ad0132fec2a867c	1d3ddcd0c199669e	e005a64b5b82308f	segCovers ("*" :: ps) (s :: ss) = segCovers ps ss
