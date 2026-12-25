@@ -260,7 +260,6 @@ theorem mnSnRequest_security_info (m : MnKeys) (r : Octets) (caps : UeSecurityCa
   ⟨rfl, rfl, rfl⟩
 
 /-- Candidate SNs get different counter values, hence different inputs to K_SN. -/
-@[req "REQ-33501-6.10.2.1-003" "REQ-33501-6.10.2.1-008"]
 theorem candidate_requests_differ (m : MnKeys) (r r' : Octets) (caps : UeSecurityCapabilities)
     (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat)
     (h : m.counter.next + 1 < 2 ^ 16) :
@@ -269,6 +268,30 @@ theorem candidate_requests_differ (m : MnKeys) (r r' : Octets) (caps : UeSecurit
   have h1 : m.counter.next < 65536 := by omega
   have h2 : m.counter.next + 1 < 65536 := by omega
   simp [mnSnRequest, MnKeys.allocate, SnCounter.take, h1, h2]
+
+/-- The MN derives a K_SN for each candidate SN and addresses each request to that SN. -/
+def mnCandidateRequests (m : MnKeys) (caps : UeSecurityCapabilities) (p : UpPolicy)
+    (d : Option UpActivation) (drbs : List Nat) :
+    List (String × Octets) → List (String × SnRequest)
+  | [] => []
+  | (sn, refreshed) :: rest =>
+    let out := mnSnRequest m refreshed caps p d drbs
+    (sn, out.1) :: mnCandidateRequests out.2 caps p d drbs rest
+
+/-- Two candidate SNs each get their own K_SN, derived with different SN Counter values, and
+each is delivered to its SN. -/
+@[req "REQ-33501-6.10.2.1-003" "REQ-33501-6.10.2.1-008"]
+theorem each_candidate_sn_gets_own_ksn (m : MnKeys) (sn1 sn2 : String) (r1 r2 : Octets)
+    (caps : UeSecurityCapabilities) (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat)
+    (h : m.counter.next + 1 < 2 ^ 16) :
+    ∃ q1 q2 : SnRequest,
+      mnCandidateRequests m caps p d drbs [(sn1, r1), (sn2, r2)] = [(sn1, q1), (sn2, q2)] ∧
+        q1.ksn = deriveKsn m.kng q1.snCounter ∧ q2.ksn = deriveKsn m.kng q2.snCounter ∧
+        q1.snCounter ≠ q2.snCounter := by
+  have h1 : m.counter.next < 65536 := by omega
+  have h2 : m.counter.next + 1 < 65536 := by omega
+  refine ⟨_, _, rfl, ?_, ?_, candidate_requests_differ m r1 r2 caps p d drbs h⟩ <;>
+    simp [mnSnRequest, MnKeys.allocate, SnCounter.take, h1, h2]
 
 /-! ## UP protection in MR-DC (clause 6.10.4) -/
 
@@ -543,13 +566,37 @@ def ueApplyReconfiguration (node : SnNode) (kgnbKey : Octets) (s : UeSn) (macOk 
 
 /-- An included SN Counter makes the UE compute K_SN, the keys below it with the indicated
 algorithms, and activate the protection as indicated. -/
-@[req "REQ-33501-6.10.2.1-013" "REQ-33501-6.10.2.1-014" "REQ-33501-6.10.3.3-005"]
+@[req "REQ-33501-6.10.2.1-013" "REQ-33501-6.10.3.3-005"]
 theorem ue_computes_on_counter (node : SnNode) (k : Octets) (s : UeSn) (v : Nat) (ack : SnAck) :
     let u := ueApplyReconfiguration node k s true (mnReconfiguration (some v) ack)
     u.ksn = some (deriveKsn k v) ∧
       u.keys = some (snKeys node (deriveKsn k v) (UInt8.ofNat ack.algs.ciphering.val)
         (UInt8.ofNat ack.algs.integrity.val)) ∧
       u.indications = ack.indications :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- What the UE has activated with the SN: the RRC protection of the SCG SRB with the RRC keys
+it computed, and the UP protection of each DRB. -/
+structure UeSnProtection where
+  srbRrcKeys : Option (Octets × Octets)
+  drbUpProtection : List (Nat × UpActivation)
+
+/-- The protection the UE activates from its state after the reconfiguration. -/
+def ueActivatedSnProtection (u : UeSn) : UeSnProtection :=
+  { srbRrcKeys := u.keys.map fun k => (k.rrcEnc, k.rrcInt)
+    drbUpProtection := u.indications }
+
+/-- The UE computes the RRC and UP keys and activates the RRC protection of the SRB and the UP
+protection of the DRBs as indicated. -/
+@[req "REQ-33501-6.10.2.1-014"]
+theorem ue_activates_rrc_and_up (node : SnNode) (k : Octets) (s : UeSn) (v : Nat)
+    (ack : SnAck) :
+    let u := ueApplyReconfiguration node k s true (mnReconfiguration (some v) ack)
+    let keys := snKeys node (deriveKsn k v) (UInt8.ofNat ack.algs.ciphering.val)
+      (UInt8.ofNat ack.algs.integrity.val)
+    u.keys = some keys ∧
+      (ueActivatedSnProtection u).srbRrcKeys = some (keys.rrcEnc, keys.rrcInt) ∧
+      (ueActivatedSnProtection u).drbUpProtection = ack.indications :=
   ⟨rfl, rfl, rfl⟩
 
 /-- The reconfiguration that follows an SN request with a new K_SN names the counter value
@@ -617,7 +664,6 @@ def deleteKsnOnceDerived (keys : Option SnKeys) (ksn : Option Octets) (delete : 
 def allocateBearer (maxId : Nat) (used : List Nat) : Option Nat :=
   ((List.range maxId).map (· + 1)).find? fun i => !used.contains i
 
-@[req "REQ-33501-6.10.2.1-004"]
 theorem allocated_bearer_unused (m : Nat) (u : List Nat) (i : Nat)
     (h : allocateBearer m u = some i) : i ∉ u := by
   simpa [allocateBearer] using List.find?_some h
@@ -644,6 +690,20 @@ theorem exhausted_identities_renew_ksn (maxId : Nat) (used : List Nat) (m : MnKe
       .modification (m.allocate r).1 (deriveKsn (m.allocate r).2.kng (m.allocate r).1) := by
   simp [mnAddBearer, h]
 
+/-- An identity that the MN assigns under the current K_SN has not been used since the last
+K_SN change. -/
+@[req "REQ-33501-6.10.2.1-004"]
+theorem assigned_bearer_unused_since_ksn_change (maxId : Nat)
+    (usedSinceLastKsnChange : List Nat) (m : MnKeys) (refreshed : Octets) (i : Nat)
+    (h : (mnAddBearer maxId usedSinceLastKsnChange m refreshed).1 = .sameKsn i) :
+    i ∉ usedSinceLastKsnChange := by
+  unfold mnAddBearer at h
+  split at h
+  · rename_i j hj
+    cases h
+    exact allocated_bearer_unused maxId usedSinceLastKsnChange _ hj
+  · simp at h
+
 /-- The SN Modification Required message with its K_SN update indication. -/
 structure SnModificationRequired where
   ksnUpdate : Bool
@@ -656,12 +716,22 @@ def snOnCounts (counts : List (Nat × Nat)) (threshold : Nat) : Option SnModific
     some ⟨true⟩
   else none
 
-@[req "REQ-33501-6.10.2.2.1-001" "REQ-33501-6.10.2.2.3-001" "REQ-33501-6.10.2.2.3-002"]
+@[req "REQ-33501-6.10.2.2.3-001" "REQ-33501-6.10.2.2.3-002"]
 theorem sn_requests_update_before_wrap (counts : List (Nat × Nat)) (t : Nat) (c : Nat × Nat)
     (hc : c ∈ counts) (h : t ≤ c.1 ∨ t ≤ c.2) : snOnCounts counts t = some ⟨true⟩ := by
   unfold snOnCounts
   rw [ite_eq_left]
   exact List.any_eq_true.mpr ⟨c, hc, by simpa using h⟩
+
+/-- When the uplink or downlink PDCP COUNT of an SCG DRB or SRB is about to wrap around, the
+SN requests the MN to update K_SN. -/
+@[req "REQ-33501-6.10.2.2.1-001"]
+theorem sn_asks_ksn_update_before_wrap (counts : List (Nat × Nat)) (aboutToWrap : Nat)
+    (ulDl : Nat × Nat) (ofScgBearer : ulDl ∈ counts)
+    (h : aboutToWrap ≤ ulDl.1 ∨ aboutToWrap ≤ ulDl.2) :
+    snOnCounts counts aboutToWrap =
+      some ({ ksnUpdate := true } : SnModificationRequired) :=
+  sn_requests_update_before_wrap counts aboutToWrap ulDl ofScgBearer h
 
 /-- The MN answers the indication with an SN Modification Request carrying a fresh K_SN. -/
 def mnOnModificationRequired (m : MnKeys) (refreshed : Octets) (caps : UeSecurityCapabilities)
@@ -899,10 +969,25 @@ Random Access request or the SN Reconfiguration Complete. -/
 def snProtectionActive (atConfiguration randomAccess reconfigurationComplete : Bool) : Bool :=
   atConfiguration || randomAccess || reconfigurationComplete
 
-@[req "REQ-33501-6.10.2.1-015" "REQ-33501-6.10.2.1-016" "REQ-33501-6.10.2.4.4-007"]
+@[req "REQ-33501-6.10.2.4.4-007"]
 theorem sn_protects_from_access (a r c : Bool) (h : a = true ∨ r = true ∨ c = true) :
     snProtectionActive a r c = true := by
   rcases h with h | h | h <;> simp [snProtectionActive, h]
+
+/-- What the SN receives after the reconfiguration. -/
+inductive SnUeEvent where
+  | reconfigurationComplete
+  | randomAccessRequest
+  deriving DecidableEq, Repr
+
+/-- Whether the SN protects the traffic with the UE after these events: on SN Reconfiguration
+Complete it may activate, and on the Random Access request it activates if it has not. -/
+@[req "REQ-33501-6.10.2.1-015" "REQ-33501-6.10.2.1-016"]
+def snProtectionAfter (activatesOnComplete : Bool) : List SnUeEvent → Bool
+  | [] => false
+  | .reconfigurationComplete :: rest =>
+    activatesOnComplete || snProtectionAfter activatesOnComplete rest
+  | .randomAccessRequest :: _ => true
 
 /-- A single counter value for an ordinary conditional PSCell change: above every value
 handed out under this K_gNB, and passed over by every later list. The MN may
