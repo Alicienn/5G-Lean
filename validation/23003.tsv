@@ -2081,3 +2081,28 @@ link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-005	FiveGLean.TS23003.F
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-006	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	0fda9d161541042d	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-001	FiveGLean.TS23003.Fqdn5Gc.amfSetSubdomain	dddad20772993067	f306e6cc9b562264	a2d9ff41e852e14b	lit "amfset" ++ '.' :: homeNetworkDomain p
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-002	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	a9f88fa439bfab56	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-003	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	c2eed71113e7c432	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-004	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	30f834b330a0e9d2	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-005	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	32be257041bca4b1	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-006	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	4c3a6d9ed95d6f03	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-008	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	c79c9e32b57cb648	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-009	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	643eeef0829fc179	6ce763ab279a1ecc	9c4bbc88f1bde9c7	amfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-006	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnDomain	4c3a6d9ed95d6f03	e246252b529cfa2f	34e15b44615d6787	[hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-002	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	e4b4f65b6a4686a4	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-003	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	c2e6d3c729f6069b	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-004	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	0448ab4d07e95680	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.8-005	FiveGLean.TS23003.Fqdn5Gc.amfInstanceFqdn	32be257041bca4b1	f3900760f7ec5506	c090f198bb97391b	amfInstance.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-001	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdn	6fe8eeac6169554b	241fb65bf2b7894d	33dcaed93a8e96af	smfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-002	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdn	1b7c8a449d0c7187	241fb65bf2b7894d	33dcaed93a8e96af	smfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-003	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdn	c2eed71113e7c432	241fb65bf2b7894d	33dcaed93a8e96af	smfSetPlmn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-004	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnSnpn	950ba2d84ebd33a2	2a2661ae6b89f3e1	8c3ec5513ec5de8f	smfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-005	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnSnpn	c79c9e32b57cb648	2a2661ae6b89f3e1	8c3ec5513ec5de8f	smfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-006	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnSnpn	643eeef0829fc179	2a2661ae6b89f3e1	8c3ec5513ec5de8f	smfSetSnpn.print [] k
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.9-004	FiveGLean.TS23003.Fqdn5Gc.smfSetFqdnDomain	950ba2d84ebd33a2	f44b7c545ff39989	fad2ea2b703fc9c3	[lit "set" ++ k.setId, lit "smfset"] ++ k.net.labels
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-001	FiveGLean.TS23003.Fqdn5Gc.smsfFqdn	359cff235881e68f	0bad77362b1cf717	ec3e3fad0c149a23	homePlmn.print (ids.labels ++ [lit "smsf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-002	FiveGLean.TS23003.Fqdn5Gc.smsfFqdn	7a8a6ca3536b511e	0bad77362b1cf717	ec3e3fad0c149a23	homePlmn.print (ids.labels ++ [lit "smsf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-004	FiveGLean.TS23003.Fqdn5Gc.smsfDiameterRealm	9dab9de72b2c886f	90f46fca215d2d08	bfbddc40f378dd9b	homeNetworkDomain p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-005	FiveGLean.TS23003.Fqdn5Gc.smsfDiameterRealm	22397bbbbb64fe95	90f46fca215d2d08	bfbddc40f378dd9b	homeNetworkDomain p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-001	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	5df29d536a696f5a	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-002	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	47a2f5fc65846e3d	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-003	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	a5f77a0948bddb87	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
