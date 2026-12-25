@@ -4848,3 +4848,29 @@ link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-017	FiveGLean.TS33501.sm
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-022	FiveGLean.TS33501.accept_after_smc	c5c7b81d6ed21eea	de5138e88d4d5ab6	7a3bf3edfa2d7f2f	acceptContext (some activated) native = activated
 link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-023	FiveGLean.TS33501.accept_without_smc	e841360c28844a3c	9cac96d397404731	d7ccc611ed00e3d7	that no NAS SMC took place is the unnamed literal none
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.3.2-005	FiveGLean.TS33501.forwarded_key	2516d0354dde0923	f7e88a5243944515	31a555b74465008f	Crypto.KdfEps.keNB (amfForwardEps kamf k c a).kasme 0xFFFFFFFF
+batch	33501-734ede52-dbf7fb.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.3.2-007	FiveGLean.TS33501.withNrCapabilities	d0614947361ff89b	adcf503c2df65977	ff48838f66368db7	{ f with nrCapabilities := caps }
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.3.2-008	FiveGLean.TS33501.mmeNasKeys	ceedd30b2ab2cb93	e8261ccf97835055	ff9661bad0edde37	epsNasKeys f.kasme f.epsAlgs
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.3.2-012	FiveGLean.TS33501.ueEstimateCount	8173bf765b1d1954	a41517711f5f4613	46f4c6462d1cd1c7	firstWithLsb stored lsb
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.3.2-013	FiveGLean.TS33501.ueEstimateCount	b668711165c89389	a41517711f5f4613	46f4c6462d1cd1c7	if stored < firstWithLsb stored lsb then
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-8.3.2-018	FiveGLean.TS33501.ueEpsAsKeys	bc9c73a9f004150d	c03bae6ddf0d2112	ac33725f024ce26f	the NH and NCC 2 pair is taken from the forwarded context, the UE derivation of it is not shown
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.3.2-019	FiveGLean.TS33501.ueEpsAsKeys	b778daf8fbb7ef65	c03bae6ddf0d2112	ac33725f024ce26f	kRrcEnc := Crypto.KdfEps.epsAlgKey k .rrcEnc (UInt8.ofNat asAlgs.1) 128
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-002	FiveGLean.TS33501.targetAmfFromEps	338d7050991a480c	c71fa4c7ad12006a	aa3990a859175f4b	mapTo5gs kasme eksi (.handover mme.nh) nas
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-003	FiveGLean.TS33501.targetAmfFromEps	25005a340df9f1cb	c71fa4c7ad12006a	aa3990a859175f4b	mapTo5gs kasme eksi (.handover mme.nh) nas
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-006	FiveGLean.TS33501.targetAmfFromEps	3113081da0b4716b	c71fa4c7ad12006a	aa3990a859175f4b	kNasEnc := algKey k .nasEnc (UInt8.ofNat nas.1) 128
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-007	FiveGLean.TS33501.targetAmfFromEps	e0790628e76823af	c71fa4c7ad12006a	aa3990a859175f4b	nh := nextHop k temp, epsAlgs
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-008	FiveGLean.TS33501.target_amf_temp_key	355c925962d1b8e5	4b96907f304a2172	03aaf5799046d587	(gnbPairFromEps st).1 = kgnb st.kamf 0xFFFFFFFF .threeGpp
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-009	FiveGLean.TS33501.target_amf_container	5718850eff1974a8	f5b46d5e07d8cc22	304866be6b923123	out.1.algs = n ∧ out.1.ksi = ⟨i, true⟩
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-010	FiveGLean.TS33501.target_amf_container	937e016790e00946	f5b46d5e07d8cc22	304866be6b923123	out.1.ncc = mme.ncc
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-011	FiveGLean.TS33501.target_amf_container	187bfa1256532d61	f5b46d5e07d8cc22	304866be6b923123	out.1.mac = m out.2.kamf (2 ^ 32 - 1)
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-8.4.2-012	FiveGLean.TS33501.target_amf_downlink	fd653e7e4da72a48	d547c4aebcadefec	38339a2b5426921b	the new value is the constant 1, no previous downlink COUNT is incremented
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-013	FiveGLean.TS33501.target_amf_nh	50e144d11e2e253b	de3df8470d8528a9	197e749d86a123b7	st.ncc = 1 ∧ st.nh = nextHop st.kamf st.kgnbTemp
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-014	FiveGLean.TS33501.target_amf_nh	01410e7ad47ea13c	de3df8470d8528a9	197e749d86a123b7	st.ncc = 1 ∧ st.nh = nextHop st.kamf st.kgnbTemp
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-015	FiveGLean.TS33501.targetGnbFromEps	3a5d44522ce65f12	ab5a21b6d9485cce	31fa9a7fd530f8c3	let enc := selectByPriority cipherPriority cipherCaps
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-016	FiveGLean.TS33501.targetGnbFromEps	f1dec6d619d6f73a	ab5a21b6d9485cce	31fa9a7fd530f8c3	let k := kngranStarNr nh pci arfcn
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-017	FiveGLean.TS33501.targetGnbFromEps	bc3f2828a3790bb8	ab5a21b6d9485cce	31fa9a7fd530f8c3	kRrcInt := algKey k .rrcInt i 128
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-018	FiveGLean.TS33501.targetGnbFromEps	d6bd63b517c41b53	ab5a21b6d9485cce	31fa9a7fd530f8c3	keySetChange := nsci
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-019	FiveGLean.TS33501.ueKeysFromEps	836bf2f7db61756b	3b0b1a15fc4c72da	50cf781c49e371f3	kgnb := kngranStarNr temp pci arfcn
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-8.4.2-020	FiveGLean.TS33501.ueKeysFromEps	7e725d23451439d5	3b0b1a15fc4c72da	50cf781c49e371f3	epsAlgs := mmeAlgs
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-8.4.2-030	FiveGLean.TS33501.validated_ue_context_transferred	be094d746e5365e1	96752f317415c5b0	0bbe2ba461d479ef	the indication that the UE is validated is an unnamed true inside an anonymous constructor
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-8.5.2-001	FiveGLean.TS33501.ueTauRequest	6d2e0fe2a4a88f86	b84cea29539d3709	87c1b7ac45c7406f	the MAC is a free function, nothing says it is computed as for a 5G NAS message over 3GPP access
