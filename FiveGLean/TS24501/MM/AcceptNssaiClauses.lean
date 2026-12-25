@@ -52,7 +52,6 @@ theorem alternative_mem_allowedList (s : SliceCfg) (f : ReqFacts) (x : Bytes)
 S-NSSAI of the requested NSSAI is allowed (or none was requested): the "NSSAA to be
 performed" indicator is set. An alternative S-NSSAI would be an allowed one, so none
 is provided. -/
-@[req "REQ-24501-5.5.1.2.4-163" "REQ-24501-5.5.1.3.4-189"]
 theorem nssaa_for_default_snssais (c : AmfConfig) (f : ReqFacts) (hk : f.kind ≠ .snpnOnboarding)
     (hc : f.caps.nssaa = true) (hreq : allowedFromRequested c.slice f = [])
     (hne : c.slice.defaultSnssais ≠ [])
