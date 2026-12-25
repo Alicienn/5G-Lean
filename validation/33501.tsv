@@ -4975,3 +4975,28 @@ link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-006	FiveGLean.TS33501.ver
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-008	FiveGLean.TS33501.n32fAllowed	42540ba091e93ad0	ec6f34763f478287	9f2cfb08f771b24b	| .none => [.tls]
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-009	FiveGLean.TS33501.n32fAllowed	c7d157552e9a5c9f	ec6f34763f478287	9f2cfb08f771b24b	| .ipRoutingOnly => [.tls, .prins]
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-010	FiveGLean.TS33501.correlate	0480ad5001451c9d	c0b7f42efd185e13	65b554f4d71ff537	n32c.find? fun c => n32fIds.all c.plmnIds.contains
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-011	FiveGLean.TS33501.correlate	fe266aa3fa1d8596	c0b7f42efd185e13	65b554f4d71ff537	n32c.find? fun c => n32fIds.all c.plmnIds.contains
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-012	FiveGLean.TS33501.checkPlmnIds	abb03aec36bb1f9f	09bc44b261a27ee7	ab0f5de072a5761b	let bad := inMessage.filter fun i => !expected.contains i
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-013	FiveGLean.TS33501.checkPlmnIds	baf7ec582b5ebe37	09bc44b261a27ee7	ab0f5de072a5761b	(bad.isEmpty || logOnly, bad)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.1.2-014	FiveGLean.TS33501.n32fAllowed	331eb2844b58f56a	ec6f34763f478287	9f2cfb08f771b24b	| .modifying => [.prins]
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.1.2-015	FiveGLean.TS33501.riHopOk	9083c68f6467999b	826badd43e3c5cb6	7fd1b9be6471f65b	the predicate is called by no behaviour
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.1.2-016	FiveGLean.TS33501.riHopOk	ca28e5ced408bc59	826badd43e3c5cb6	7fd1b9be6471f65b	the predicate is called by no behaviour
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.2-002	FiveGLean.TS33501.buildRequest	7e1a92c46ba0bcda	245539bb1bcbe663	315a46da53bd05eb	the fields of the request are hidden behind an anonymous constructor
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.2-003	FiveGLean.TS33501.buildRequest	eea14bfe323d86e9	245539bb1bcbe663	315a46da53bd05eb	the fields of the request are hidden behind an anonymous constructor
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.2-010	FiveGLean.TS33501.buildRequest	dd3e767dd683d1e6	245539bb1bcbe663	315a46da53bd05eb	the fields of the request are hidden behind an anonymous constructor
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.2-014	FiveGLean.TS33501.PolicyOffer	78a67a5199cdef1e	95cb7eef4598196f	e6c4a6ee55d0bd2c	| profile (id : Nat)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.2-017	FiveGLean.TS33501.exporterFor	e093a81f6c0cc496	2e064e8084e9c178	5011c19120defe0f	| .tls12 => some .rfc5705
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.2-018	FiveGLean.TS33501.exporterFor	e2847f6d3e0c5182	2e064e8084e9c178	5011c19120defe0f	| .tls13 => some .rfc8446
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.2-020	FiveGLean.TS33501.openN32c	c8d8a69197f5a632	80991d5270dbb360	d8aa8a1d69c6096f	mutual authentication is an unnamed true in an anonymous constructor
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.2-021	FiveGLean.TS33501.openN32c	cec5b26cfaf14d1e	80991d5270dbb360	d8aa8a1d69c6096f	if sessions.any (·.client == sender) then sessions else ⟨sender, true⟩ :: sessions
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.3-001	FiveGLean.TS33501.errorMessage	24dc1cb94e9cd70d	0a00349217ee2bd7	08ccd5578c631aaf	the cause code comes from a function that the caller passes
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.2.3-002	FiveGLean.TS33501.errorMessage	3efe4a67b0c536a5	0a00349217ee2bd7	08ccd5578c631aaf	the cause code parameter is hidden behind an anonymous constructor and a free function
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.3-003	FiveGLean.TS33501.errorChannels	8cf7dcbc07676f98	c97b1edaa2c912d9	d6e9241b02724587	if !riRelevant then [.n32c] else if n32fDelivered then [.n32f] else [.n32f, .n32c]
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.3-004	FiveGLean.TS33501.errorChannels	6d482606df645ec2	c97b1edaa2c912d9	d6e9241b02724587	if !riRelevant then [.n32c] else if n32fDelivered then [.n32f] else [.n32f, .n32c]
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.3-005	FiveGLean.TS33501.n32fErrorMessage	10649635d660a137	2a2dd4d4de6f4294	fdf8da1cec07abb7	errorMessage causeOf e (failed.map (·.jwe.aad.metadata.messageId))
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.1-005	FiveGLean.TS33501.requestMetadata_context	5b7307210f84b7e5	4a5eedaea9a91a83	17fc417619fbe38f	(requestMetadata i p).contextId = p.contextId
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-001	FiveGLean.TS33501.PeerInfo	6eb86489bccc0ac0	1f3a18853cec5c1e	b0d3f1572ab1141c	structure PeerInfo where
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-002	FiveGLean.TS33501.PeerInfo	66b455322b0877c2	1f3a18853cec5c1e	b0d3f1572ab1141c	remotePlmnId : String
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-003	FiveGLean.TS33501.PeerInfo	0cc320df09eb1ec9	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppId : String
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.2-004	FiveGLean.TS33501.PeerInfo	486a58a5215c6408	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppAddress : String
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.2.4.3-002	FiveGLean.TS33501.SessionSecurity	0e97bf4276bf817a	c55628cb0028d716	c4774fa041218508	sessionKeys : List (List UInt8)
