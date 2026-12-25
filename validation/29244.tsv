@@ -8639,3 +8639,29 @@ link	29244-1b252c14-96230d.a.k.f.c	ok	REQ-29244-5.17.3-008	FiveGLean.TS29244.Ser
 link	29244-1b252c14-96230d.a.k.f.c	ok	REQ-29244-5.17.3-010	FiveGLean.TS29244.ServiceFunctions.toFiveGs	4a734ac8f2ebafb0	ab810fbeb5c57d21	516c5060f3bc068f	far := { farId := farId, dstInterface := .access,
 link	29244-1b252c14-96230d.a.k.f.c	ok	REQ-29244-5.18.1-002	FiveGLean.TS29244.buildUpAssocUpdateReq	8b65beecefd27903	f0f5e69220511113	bb89b0169813c197	let prep := releasePrepStart && mutualEpfar s a
 link	29244-1b252c14-96230d.a.k.f.c	ok	REQ-29244-5.18.1-010	FiveGLean.TS29244.handleCpAssocUpdateReq_urss_triggers_release	07dc7389e2ea79c9	0db8f76a3432afed	2985693706077c07	(handleCpAssocUpdateReq s req).2.cause = .requestAccepted
+batch	29244-1b252c14-071bc1.a.k.f.c	aud-1b252c14	2026-12-25
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.18.1-011	FiveGLean.TS29244.urss_update_starts_release	ecf58705e336ceb8	f8e88c9f46fedf0d	5a89ac04627c3e6f	(nextAssocReleaseReq (handleCpAssocUpdateReq s req).1 req.nodeId).isSome = true
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.18.1-012	FiveGLean.TS29244.epfarAllowed	e6682f90023f29ee	c2d74cf5a8d5ee86	845d29803b2da78f	def epfarAllowed (mpas lastAssociation : Bool) : Bool := !mpas || lastAssociation
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.19-002	FiveGLean.TS29244.ServiceFunctions.activate	7e78f8e09b1f3fa0	cd0f65963f4c21a5	fecafb93588a879b	if !(cpAdpdp && upAdpdp) then active
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.19-003	FiveGLean.TS29244.ServiceFunctions.activate	e3eea489a97ee6e4	cd0f65963f4c21a5	fecafb93588a879b	active ++ ((configured.filter fun p => p.name == ref || p.group == some ref).map (·.name)).filter
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.19-015	FiveGLean.TS29244.ServiceFunctions.group_same_procedure	ac92450492bad725	d988e38d25265344	63374bd47218d96b	p.name ∈ activate true true configured active g ∧ enforced p a ∈ update configured (activate true true configured active g) g a
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.1-003	FiveGLean.TS29244.Atsss.combinationAllowed	d6591f558193e725	d3dc625f889ef255	6d2b7b5d1119bf5b	| .fiveGC, .fiveGC => true
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.1-004	FiveGLean.TS29244.Atsss.combinationAllowed	4890fc073657e64c	d3dc625f889ef255	6d2b7b5d1119bf5b	| .epc, .fiveGC => ueSupports
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.1-028	FiveGLean.TS29244.Atsss.marsFor	968b1773a04e3018	55c82267682e325b	e6e7134d17a16283	pdrs.map fun p => (p, ⟨some (far5gcOf p), some (farOfBearer (bearerOf p))⟩)
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.1-029	FiveGLean.TS29244.Atsss.marsFor	f2fd23b497b07a88	55c82267682e325b	e6e7134d17a16283	some (farOfBearer (bearerOf p))
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2.2-004	FiveGLean.TS29244.Atsss.provideAtsss_together	a8e8bf24b999e256	8f93fa8e3515418e	467a4898ed40831b	c.mptcp = true ∧ s ∈ c.mpquic
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2.3-007	FiveGLean.TS29244.Atsss.translate	65080fed8b0ba25c	f75df11f3516822f	5eef58d534e53c5b	if uplink then some (translateUplink e p)
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2.4-002	FiveGLean.TS29244.Atsss.translate	f725fbb97d07e968	f75df11f3516822f	5eef58d534e53c5b	else (e.linkAddresses.lookup via).map fun l => { src := proxy, dst := l }
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.5-007	FiveGLean.TS29244.Atsss.dlFar_until_available	1e6eae9d6af6ce25	dd79d7897843d037	09b021eaee7ca123	dlFar m (availabilityInfo a x false) x = none
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.6-006	FiveGLean.TS29244.Atsss.assist	f18537a4fd250344	36aeebbda006dfde	9a1811f6b696b12f	if m.mode == .loadBalancing && m.ueAssistance && apply then { s with assisted := some data }
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.6-007	FiveGLean.TS29244.Atsss.assist_terminate	f593aeda15da8ca9	76078c7d40010714	e911d281646cc0d3	(endAssistance (assist m apply s data)).split = s.provisioned
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.2-002	FiveGLean.TS29244.Atsss.provideAtsss_together	1530ac65e4690779	8f93fa8e3515418e	467a4898ed40831b	c.pmfi = pmf
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.2-004	FiveGLean.TS29244.Atsss.provideAtsss_together	4549dc7767c1db8e	8f93fa8e3515418e	467a4898ed40831b	c.mptcp = true
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.2-005	FiveGLean.TS29244.Atsss.proxyInfos	65f7492cd38c1d0c	28913147bd54c561	0283715f04f62d1b	| true, true => if common then [.both] else [.ip, .udp]
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.2-006	FiveGLean.TS29244.Atsss.proxyInfos	cf326912a87d5c73	28913147bd54c561	0283715f04f62d1b	if common then [.both]
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.2-007	FiveGLean.TS29244.Atsss.proxyInfos	5bb2c9655c23db18	28913147bd54c561	0283715f04f62d1b	else [.ip, .udp]
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.3-003	FiveGLean.TS29244.Atsss.mpquicEntry	c622e9badf0ff1f9	9eb145a8c5591be6	9012f8348240584b	linkAddresses := [(.threeGpp, threeGpp), (.non3Gpp, non3Gpp)]
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.3-004	FiveGLean.TS29244.Atsss.mpquicEntry	92a8d785fbb7a9fb	9eb145a8c5591be6	9012f8348240584b	proxy := proxy,
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.20.2A.3-006	FiveGLean.TS29244.Atsss.mpquicEntry	29b46d831d4f563c	9eb145a8c5591be6	9012f8348240584b	remote := if s == .mpquicUdp then connect else none
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.21.1-006	FiveGLean.TS29244.UeIpAddress.validSet	fb50f0209c5cafee	c682312456cb54a9	38a42c1175afc3b7	decide (v4.length ≤ 1 ∧ v6.length ≤ 1) || ip6pl ||
+link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.21.1-007	FiveGLean.TS29244.UeIpAddress.validSet	a457ce30191db364	c682312456cb54a9	38a42c1175afc3b7	decide (v4.length ≤ 1 ∧ v6.length ≤ 1) || ip6pl ||
