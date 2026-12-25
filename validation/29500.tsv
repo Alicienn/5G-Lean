@@ -3949,3 +3949,28 @@ link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-006	FiveGLean.TS29500.
 link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-007	FiveGLean.TS29500.seppForward_header	586473feca2d68c1	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
 link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-008	FiveGLean.TS29500.seppForward_header	fe9665805ac58963	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
 link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-009	FiveGLean.TS29500.seppForward_header	6c9e8c4bc99e1e64	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.6-001	FiveGLean.TS29500.proxyNextHop	6f17fbe6a74df7aa	7f2493f760a188aa	955548d6f6403a1b	| none => some (refine authority)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.1-003	FiveGLean.TS29500.httpClientOf	dd6886782d48ed0f	54e3de69db3944cf	348eab2b5b6a745b	| .subscribe => .consumer
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.1-004	FiveGLean.TS29500.httpClientOf	17da6fa0ec4c3e54	54e3de69db3944cf	348eab2b5b6a745b	| .notify => .producer
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.1-007	FiveGLean.TS29500.resolveCallback	2a23bcc60363cab4	06ff0b772dfcc028	d606428de21402cb	| .direct, .fqdn _ _ => .dns
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-002	FiveGLean.TS29500.mayInvokeVersion	dfcbcb4c6f8ac017	79e0da542025fdcc	e3ad7bcedfdef107	invokedVersion target intermediate consumer == some v
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-003	FiveGLean.TS29500.relayConsumerInfo	cb3502325cde6665	103900fdde632671	a14d293a60f3a0d3	received ++ (own.map
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-012	FiveGLean.TS29500.relayConsumerInfo	2ae4b2db79e002e1	103900fdde632671	a14d293a60f3a0d3	received ++ (own.map
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-013	FiveGLean.TS29500.relayConsumerInfo	ec7ff812dfaa9f48	103900fdde632671	a14d293a60f3a0d3	(own.map (fun o => { o with intermediateNf := true })).toList
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-014	FiveGLean.TS29500.relayConsumerInfo	93d6cb8f0a89dda9	103900fdde632671	a14d293a60f3a0d3	{ o with intermediateNf := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-005	FiveGLean.TS29500.defaultCallback	4ec6e6a501cdcaaf	d1aba1a8462d7399	c4372e1c1d1d831b	if policy then uri else none
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-009	FiveGLean.TS29500.adaptCallbackRoot	c9fb8290ac24504c	4de7e84630eab818	b23f431ab951fa0f	if targetInHplmn then info.intraPlmnCallbackRoot.getD root else root
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-010	FiveGLean.TS29500.adaptCallbackRoot	d27a3c6c7bc09214	4de7e84630eab818	b23f431ab951fa0f	if targetInHplmn then info.intraPlmnCallbackRoot.getD root
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-011	FiveGLean.TS29500.adaptCallbackRoot	e607d1775b44f20b	4de7e84630eab818	b23f431ab951fa0f	info.intraPlmnCallbackRoot.getD root else root
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.2-016	FiveGLean.TS29500.targetAmfCallbackRoot	db9ffac7d24f510f	b64badebe9673881	627a18cb2cc03223	else info.interPlmnCallbackRoot.getD root
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.3-001	FiveGLean.TS29500.onNotifyResponse	6ddad42540d5a2cf	91b38455c8a98cb6	5923de9e32bdb56f	then .shouldTerminate
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.3-002	FiveGLean.TS29500.onNotifyResponse	bb7710f828072b52	91b38455c8a98cb6	5923de9e32bdb56f	r.status = 400 ∧ r.cause = some "RESOURCE_CONTEXT_NOT_FOUND"
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.2.3-003	FiveGLean.TS29500.onNotifyResponse	13a58cc7639b495c	91b38455c8a98cb6	5923de9e32bdb56f	if r.cause = some "SUBSCRIPTION_NOT_FOUND" then .shouldTerminate else .mayTerminate
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.2-003	FiveGLean.TS29500.selectLeastLoaded	b3ceac6c64ea4d25	ba7322ada55470f4	850dc03bce91dc37	if x.load.getD 0 < b.load.getD 0 then x else b
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-003	FiveGLean.TS29500.balance_share	8d69a447a568a65d	94b504fbec038e15	c06905e9d82ebcd3	cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-005	FiveGLean.TS29500.balance_share	a49a141b19980e3e	94b504fbec038e15	c06905e9d82ebcd3	cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-008	FiveGLean.TS29500.balance_share	abde31ca265df7c1	94b504fbec038e15	c06905e9d82ebcd3	cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-004	FiveGLean.TS29500.piggybackLci_spec	463a4a573d20b710	809c24351772b98e	5a41aa49e9994c93	h ++ [{ timestamp := ts, loadMetric := m, scope := ownScope s f }]
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-006	FiveGLean.TS29500.relayLci_spec	dc6de01e08782e25	d96954e1ad1dabe3	552e34fb103fd96f	∀ e ∈ (relayLci r hops t).1, isHopScope e.scope = false
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-007	FiveGLean.TS29500.forwardLci	21d29d864cc492e4	4f501c64d697f4cc	7be89ebc7ae2fdb7	received.filter (fun e => !isHopScope e.scope)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.3.3.1-009	FiveGLean.TS29500.seppAdvertisesTo	0aef46117fb32e0e	1d2c3671f89b7640	710e958e560f6a83	(if p.toLocalHop then [localHop] else []) ++ (if p.toPeerSepp then [peerSepp] else [])
