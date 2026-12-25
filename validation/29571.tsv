@@ -3172,3 +3172,29 @@ link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.17-002	FiveGLean.TS29571.B
 link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.18-001	FiveGLean.TS29571.WlanMeasurement.valid	64b770af31c63d0f	9085ada05c19b333	a019d129ed42c26f	!available || !m.measurementNameList.isEmpty
 link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.18-002	FiveGLean.TS29571.WlanMeasurement.valid	4f63459286947111	9085ada05c19b333	a019d129ed42c26f	m.measurementNameList.all MeasurementName.validWlan
 link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.19-001	FiveGLean.TS29571.BluetoothMeasurement.valid	c19460b8b5f4b6fc	efa0cccaed83d0da	d64e298144c9550f	m.measurementNameList.all MeasurementName.validBluetooth
+batch	29571-4a2342a6-164532.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.6.4.19-003	FiveGLean.TS29571.WlanMeasurement.valid	0e5d543629fa52ed	9085ada05c19b333	a019d129ed42c26f	m.measurementNameList.all MeasurementName.validWlan
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.6.4.20-002	FiveGLean.TS29571.SliceScopePerPlmn.valid	ba33efde8a6da9b3	551536b00e305a0a	c2ad9521d0a75ad7	!s.sliceScope.isEmpty && s.sliceScope.length ≤ 1024
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.7.3.1-001	FiveGLean.TS29571.RoamingOdb.ofString?	bd363448ec06c2ad	b30465a4c980ff68	7740faa2ad9fb30f	some .outsideHomePlmnCountry
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.7.3.2-001	FiveGLean.TS29571.OdbPacketServices.ofString?	90a583c3897b1c2c	eb02a02d54692394	5146756f653388ab	some .roamerAccessVplmnAp
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.2-001	FiveGLean.TS29571.isValidMbsFsaId	636538da12cdb54f	354347a4486b3e85	870fcc1bc7127f07	isHexString 6 s.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.2-002	FiveGLean.TS29571.isValidMbsFsaId	2449b549bc2ef23b	354347a4486b3e85	870fcc1bc7127f07	isHexString 6 s.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.2-003	FiveGLean.TS29571.mbsFsaIdValue	891bcf5074195e47	d29f38be17744cf3	9849ffa7932983ab	hexStringValue s
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.3.1-001	FiveGLean.TS29571.MbsServiceType.ofString?	e65fca1637e858bc	63064c035076e372	fc171a4ff77d70b7	some .broadcast
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.3.2-001	FiveGLean.TS29571.MbsSessionActivityStatus.ofString?	652965824d10f361	59ef3cf3f079336f	2e69f609b74e1d33	some .inactive
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.3.5-001	FiveGLean.TS29571.NrRedCapUeInfo.ofString?	1b7ea23a2c22364e	dcd997589e61df7f	43981c371ebb2a1b	some .bothNrRedcapUeAndNonRedcapUe
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.2-001	FiveGLean.TS29571.Tmgi.valid	2449b549bc2ef23b	f236934c2a806c5e	95c9aa61da5ce847	isHexString 6 t.mbsServiceId.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.2-002	FiveGLean.TS29571.Tmgi.serviceIdValue	2f4133bd449f5e22	7fe04362afbf92d1	bd7ea4918c15774b	hexStringValue t.mbsServiceId
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-004	FiveGLean.TS29571.MbsSession.tmgiResponseValid	3d3d7d7d1b3dc480	047013d94e9c3e7c	094bfc48be7e896f	rsp.tmgi.isSome && rsp.expirationTime.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-006	FiveGLean.TS29571.MbsSession.tmgiResponseValid	17e47f6eabc3c56f	047013d94e9c3e7c	094bfc48be7e896f	rsp.tmgi.isSome && rsp.expirationTime.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-008	FiveGLean.TS29571.MbsSession.locationFlagValid	95fc6f7db8eb1cba	88245c398ca685c2	f3729d8a54a5a28f	!isLocationDependent || s.locationDependent == some true
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-009	FiveGLean.TS29571.MbsSession.locationFlagValid	037ad51a308ddd16	88245c398ca685c2	f3729d8a54a5a28f	!isLocationDependent || s.locationDependent == some true
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-011	FiveGLean.TS29571.MbsSession.areaSessionResponseValid	13213e88fe73136f	b28da7810d177ddc	3874d680d1538397	!(req.locationDependent.getD false) || rsp.areaSessionId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-013	FiveGLean.TS29571.MbsSession.ingressResponseValid	45604b19ffa7685d	fa480f9415933076	80007418f42ae56b	req.ingressTunAddrReq.getD false
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-014	FiveGLean.TS29571.MbsSession.ingressResponseValid	6f6823391fc50845	fa480f9415933076	80007418f42ae56b	!(req.ingressTunAddrReq.getD false) || !rsp.ingressTunAddr.isEmpty
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-016	FiveGLean.TS29571.MbsSession.ssmValid	a90619bbe5164112	20ce9ba52e64af96	73c9603b314ab30f	!multicastTransport || (s.mbsSessionId.any (·.ssm.isSome)) || s.ssm.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-017	FiveGLean.TS29571.MbsSession.areaAllowed	7e3cf85cb9ff4f8e	e6e863a163b8be5e	28bfceab2e8671c7	s.mbsServiceArea.isNone && s.extMbsServiceArea.isNone
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-018	FiveGLean.TS29571.MbsSession.areaAllowed	7e3cf85cb9ff4f8e	e6e863a163b8be5e	28bfceab2e8671c7	s.locationDependent.getD false || localSession
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-019	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	73ba53962907ef64	cd0863d218d36047	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-020	FiveGLean.TS29571.MbsSession.externalAreaValid	0e7e7086fb5c3038	73ba53962907ef64	cd0863d218d36047	s.extMbsServiceArea.all ExternalMbsServiceArea.valid
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-021	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	c0dcb7bf64f5fd22	90db28d56be88f5b	if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome
