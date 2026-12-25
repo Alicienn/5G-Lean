@@ -367,7 +367,7 @@ def dcnIdList (stored : List (Nat × Nat)) (received : Option Nat) (plmn : Nat) 
 
 /-- Equivalent PLMNs: stored as provided, minus forbidden ones (unless emergency, RLOS or disaster
 roaming), plus the registered PLMN; replaced on each accept and deleted when absent. -/
-@[req "REQ-24301-5.5.1.2.4-078" "REQ-24301-5.5.1.2.4-079" "REQ-24301-5.5.1.2.4-080" "REQ-24301-5.5.1.2.4-081"]
+@[req "REQ-24301-5.5.1.2.4-079" "REQ-24301-5.5.1.2.4-081"]
 def ueEplmnList (received : Option (List Nat)) (forbidden : List Nat) (registered : Nat)
     (special : Bool) : List Nat :=
   match received with
@@ -375,6 +375,20 @@ def ueEplmnList (received : Option (List Nat)) (forbidden : List Nat) (registere
   | some l =>
       let kept := if special then l else l.filter (fun p => !forbidden.contains p)
       if kept.contains registered then kept else kept ++ [registered]
+
+/-- The MME may include a list of equivalent PLMNs in the ATTACH ACCEPT message. -/
+@[req "REQ-24301-5.5.1.2.4-078"]
+def mmeMayIncludeEplmnList (mmeIncludes : Bool) (equivalentPlmns : List Nat) : Option (List Nat) :=
+  if mmeIncludes then some equivalentPlmns else none
+
+/-- Unless the attach is for emergency bearer services, for access to RLOS or for disaster roaming
+services, the UE removes from the received list the PLMN codes that are in a forbidden list. -/
+@[req "REQ-24301-5.5.1.2.4-080"]
+def ueEplmnWithoutForbidden (received forbidden : List Nat)
+    (emergencyAttach rlosAttach disasterRoamingAttach : Bool) : List Nat :=
+  if !emergencyAttach && !rlosAttach && !disasterRoamingAttach then
+    received.filter (fun p => !forbidden.contains p)
+  else received
 
 @[req "REQ-24301-5.5.1.2.4-082" "REQ-24301-5.5.1.2.4-083"]
 def ueEplmnReplaced (_stored : List Nat) (received : Option (List Nat)) : List Nat :=
@@ -415,7 +429,7 @@ def unavailabilityAtAttach (ueEdc mmeEdc satelliteAccess : Bool)
   else ⟨none, none⟩
 
 /-- The S&F monitoring list, or the indication to delete a previously received one. -/
-@[req "REQ-24301-5.5.1.2.4-092" "REQ-24301-5.5.1.2.4-093" "REQ-24301-5.6.1.4.2-038"
+@[req "REQ-24301-5.6.1.4.2-038"
   "REQ-24301-5.6.1.4.3-017"]
 inductive SfMonitoring where
   | list (entries : List Nat)
@@ -424,8 +438,7 @@ inductive SfMonitoring where
 
 /-- The content of the S&F satellite operation parameters IE: any combination of a wait time, an
 estimated uplink delivery time and the monitoring list item. -/
-@[req "REQ-24301-5.5.1.2.4-090" "REQ-24301-5.5.1.2.4-091" "REQ-24301-5.5.1.2.4-094"
-  "REQ-24301-5.6.1.4.2-039"]
+@[req "REQ-24301-5.6.1.4.2-039"]
 structure SfParams where
   waitTime : Option Nat := none
   uplinkDeliveryTime : Option Nat := none
@@ -438,6 +451,27 @@ mode. -/
 def mayIncludeSfParams (ueSupports mmeInSfMode mmeIncludes : Bool) (p : SfParams) :
     Option SfParams :=
   if ueSupports && mmeInSfMode && mmeIncludes then some p else none
+
+/-- The parameters the MME may provide to a UE supporting S&F operation when it is in S&F mode: any
+combination of a wait time, an estimated uplink delivery time and the monitoring list item. -/
+@[req "REQ-24301-5.5.1.2.4-090" "REQ-24301-5.5.1.2.4-091" "REQ-24301-5.5.1.2.4-094"]
+def sfParamsProvided (ueSupports mmeInSfMode mmeIncludes : Bool)
+    (waitTime uplinkDeliveryTime : Option Nat) (monitoring : Option SfMonitoring) :
+    Option SfParams :=
+  if ueSupports && mmeInSfMode && mmeIncludes then
+    some { waitTime := waitTime, uplinkDeliveryTime := uplinkDeliveryTime, monitoring := monitoring }
+  else none
+
+/-- The S&F monitoring list item of the parameters: a new list, else possibly the indication to
+delete the previously received one. -/
+@[req "REQ-24301-5.5.1.2.4-092" "REQ-24301-5.5.1.2.4-093"]
+def sfMonitoringProvided (ueSupports mmeInSfMode : Bool) (newList : Option (List Nat))
+    (deletePrevious : Bool) : Option SfMonitoring :=
+  if ueSupports && mmeInSfMode then
+    match newList with
+    | some entries => some (.list entries)
+    | none => if deletePrevious then some .deletePrevious else none
+  else none
 
 /-- The registered PLMN is removed from the forbidden PLMN lists (not for emergency or RLOS). -/
 @[req "REQ-24301-5.5.1.2.4-098"]

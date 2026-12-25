@@ -45,6 +45,10 @@ open FiveGLean.TS24301.Attach
 #guard ueT3412 (some 5) (some 3) == some 5
 #guard ueEplmnList (some [1, 2, 3]) [2] 5 false == [1, 3, 5]
 #guard ueEplmnList none [] 5 false == []
+#guard ueEplmnWithoutForbidden [1, 2] [2] false false false == [1]
+#guard ueEplmnWithoutForbidden [1, 2] [2] false false true == [1, 2]
+#guard sfMonitoringProvided true true none true = some .deletePrevious
+#guard sfParamsProvided true false true (some 1) none none = none
 #guard (mmeForbiddenTaiReport true [1, 2, 3] (· == 2) (fun _ => false)).isSome
 #guard (mmeForbiddenTaiReport true [1, 2] (fun _ => true) (fun _ => false)).isNone
 #guard forbiddenPlmnsAfterAccept [1, 2] 2 false == [1]
