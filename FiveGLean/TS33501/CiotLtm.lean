@@ -39,14 +39,27 @@ def smallDataTreatment (connection : Nat) : SmallDataMessage → NasTreatment
   | .ulNasTransport => ⟨connection, true, true, false⟩
   | .dlNasTransport => ⟨connection, true, true, false⟩
 
+/-- The Control Plane Service Request is integrity protected with the current NAS security
+context of its connection and partially ciphered: its container is ciphered, the message as a
+whole is not. -/
 @[req "REQ-33501-6.16.1.1-001"]
-theorem service_request_partially_ciphered (n : Nat) :
-    smallDataTreatment n .controlPlaneServiceRequest = ⟨n, true, false, true⟩ := rfl
+theorem service_request_protection (connection : Nat) :
+    let treatment := smallDataTreatment connection .controlPlaneServiceRequest
+    treatment.connection = connection ∧ treatment.integrity = true ∧
+      treatment.containerCiphered = true ∧ treatment.wholeCiphered = false :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
+/-- The UL NAS Transport and the DL NAS Transport with small data are ciphered and integrity
+protected with the current NAS security context of their connection. -/
 @[req "REQ-33501-6.16.1.1-004" "REQ-33501-6.16.1.1-006"]
-theorem nas_transport_protected (n : Nat) :
-    smallDataTreatment n .ulNasTransport = ⟨n, true, true, false⟩ ∧
-      smallDataTreatment n .dlNasTransport = ⟨n, true, true, false⟩ := ⟨rfl, rfl⟩
+theorem nas_transports_ciphered_and_integrity_protected (connection : Nat) :
+    let uplink := smallDataTreatment connection .ulNasTransport
+    let downlink := smallDataTreatment connection .dlNasTransport
+    (uplink.connection = connection ∧ uplink.wholeCiphered = true ∧
+        uplink.integrity = true) ∧
+      downlink.connection = connection ∧ downlink.wholeCiphered = true ∧
+        downlink.integrity = true :=
+  ⟨⟨rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
 
 /-- The receiver verifies integrity and only then deciphers. -/
 @[req "REQ-33501-6.16.1.1-005" "REQ-33501-6.16.1.1-007"]
