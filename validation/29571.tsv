@@ -3198,3 +3198,28 @@ link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-018	FiveGLean.TS29571.Mb
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-019	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	73ba53962907ef64	cd0863d218d36047	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-020	FiveGLean.TS29571.MbsSession.externalAreaValid	0e7e7086fb5c3038	73ba53962907ef64	cd0863d218d36047	s.extMbsServiceArea.all ExternalMbsServiceArea.valid
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-021	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	c0dcb7bf64f5fd22	90db28d56be88f5b	if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-023	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	c0dcb7bf64f5fd22	90db28d56be88f5b	if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-024	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	73ba53962907ef64	cd0863d218d36047	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-030	FiveGLean.TS29571.MbsSession.mayJoin	1c1787304146421b	1eb97cb62ef07fff	eb8f6e454a7f0533	s.anyUeInd.getD false || authorised
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-001	FiveGLean.TS29571.MbsSessionSubscription.idsValid	a5add5a418e7f26a	ad1fd80fed882e30	c6638d5e88d377eb	s.mbsSessionId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-002	FiveGLean.TS29571.MbsSessionSubscription.idsValid	586fb7faef5225b9	ad1fd80fed882e30	c6638d5e88d377eb	!locationDependent || s.areaSessionId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-003	FiveGLean.TS29571.MbsSessionSubscription.notifies	59e6e8979a47f94f	1d984aba3c6969ea	4cfda10150af2b93	s.expiryTime.all (before now)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-004	FiveGLean.TS29571.MbsSessionSubscription.notifies	2d6572853fb59d9b	1d984aba3c6969ea	4cfda10150af2b93	s.expiryTime.all (before now)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-005	FiveGLean.TS29571.MbsSessionSubscription.requestValid	64b770af31c63d0f	74ec9f831a1bb540	cbcb4fde1568ad8f	!consumerKnown || s.nfcInstanceId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-006	FiveGLean.TS29571.MbsSessionSubscription.responseValid	7d9611bffc92dfc6	ae22298c5d1508f0	d6b497ff433be783	!createdWithSession || s.mbsSessionSubscUri.any isValidUri
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.8-001	FiveGLean.TS29571.MbsSessionEventReportList.valid	a64964944d08a230	cef2f81b314d3b0b	3fdfbfa615ed1b13	subscriptionCorrId.isNone || l.notifyCorrelationId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.10-002	FiveGLean.TS29571.MbsSessionEventReport.timeStampRecommended	638afd19ff0c0b49	258e987891667de5	375a5f3fddee055b	!timeAvailable || r.timeStamp.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.10-003	FiveGLean.TS29571.MbsSessionEventReport.valid	fbc0f32305f7e670	d81e0f3ea2f2af0c	cead26a886733a8f	r.eventType != .ingressTunnelAddChange || r.ingressTunAddrInfo.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.10-004	FiveGLean.TS29571.MbsSessionEventReport.valid	081b33e69c593ebc	d81e0f3ea2f2af0c	cead26a886733a8f	r.eventType != .broadcastDeliveryStatus || r.broadcastDelStatus.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.12-001	FiveGLean.TS29571.MbsSecurityContext.valid	30a13104685727be	d9eeaa5e9ea9d9a6	3c7e0211d4f22c73	e.1.toList.length ≤ 32
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-001	FiveGLean.TS29571.MbsKeyInfo.idsValid	bbf8981b83dd4aae	35d50bebf78afdfc	c6d76a24b500484b	isBase64OfLength 3 k.keyDomainId
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-002	FiveGLean.TS29571.MbsKeyInfo.idsValid	43123653d2d21866	35d50bebf78afdfc	c6d76a24b500484b	isBase64OfLength 4 k.mskID
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-003	FiveGLean.TS29571.MbsKeyInfo.mskValid	2e5a88475e1ee842	529eaeb03906db7a	30613db2d00283ab	k.msk.isSome != updateRequest
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-004	FiveGLean.TS29571.MbsKeyInfo.mskValid	204a26250e67a180	529eaeb03906db7a	30613db2d00283ab	k.msk.all (isBase64OfLength 16)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-005	FiveGLean.TS29571.MbsKeyInfo.mtkValid	e231e0ef60b0a803	08b44b7d4be2c276	f2fb30b23f94a607	k.mtkID.all (isBase64OfLength 2)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-006	FiveGLean.TS29571.MbsKeyInfo.mtkValid	8c8325c8e3e0f96b	08b44b7d4be2c276	f2fb30b23f94a607	k.mtk.all (isBase64OfLength 16)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.19-001	FiveGLean.TS29571.MbsQoSReq.valid	c33048f5276997d6	b18956d2f00db0ec	e824a0241d92c45b	r.averWindow.isNone || resourceType != .nonGbr
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.1-001	FiveGLean.TS29571.MediaResourceType.ofString?	06fa37381f179c5d	dbb78d4959979df1	e112efc0a21b22b7	some .video
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.2-001	FiveGLean.TS29571.MediaProxy.ofString?	cf2dd4cf92095c6a	1a43e82a9cd32ded	8ea3b946dafeded7	some .dcApplicationProxy
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.3-001	FiveGLean.TS29571.SecuritySetup.ofString?	0a2d61d69953557e	e761dddadab14f0b	1b17757f6073db2f	some .actpass
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.4-001	FiveGLean.TS29571.BdcUsedBy.ofString?	2e27cfce31352f68	97590b730b021499	36d8c0184d35b65b	some .receiver
