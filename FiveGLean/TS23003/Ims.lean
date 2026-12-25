@@ -666,12 +666,15 @@ def IiNniAllowed (roaming otherNumbersAgreed : Bool) : PublicUserId → Prop
   | .sipPhone (.global _) _ => True
   | .sipPhone (.local _) _ => roaming = true ∨ otherNumbersAgreed = true
 
+/-- Does the host part carry a port? (A colon after the last `]`.) -/
+def hasPort (host : List Char) : Bool := (host.reverse.takeWhile (· != ']')).contains ':'
+
 /-- Over the Diameter interfaces (TS 29.229, TS 29.329) the canonical forms of
 SIP URI and Tel URI are used: a SIP URI `sip:username@domain` without
-parameters, a Tel URI with a global number only. -/
+parameters, port or escaped characters, a Tel URI with a global number only. -/
 @[req "REQ-23003-13.4-005"]
 def IsCanonical : PublicUserId → Prop
-  | .sip u => ';' ∉ u.host ∧ '@' ∉ u.user
+  | .sip u => ';' ∉ u.host ∧ '@' ∉ u.user ∧ '%' ∉ u.user ∧ '%' ∉ u.host ∧ hasPort u.host = false
   | .tel (.global _) => True
   | _ => False
 
@@ -742,9 +745,6 @@ def psiOnInterfaceEq (a b : SipUri) : Prop := a = b
 inductive PublicServiceId where
   | sip (u : SipUri)
   | tel (t : TelNumber)
-
-/-- Does the host part carry a port? (A colon after the last `]`.) -/
-def hasPort (host : List Char) : Bool := (host.reverse.takeWhile (· != ']')).contains ':'
 
 /-- A PSI used by an application server to identify a specific resource over
 the II-NNI should be a SIP URI without a port number. -/

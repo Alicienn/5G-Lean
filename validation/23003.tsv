@@ -2545,3 +2545,29 @@ link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-001	FiveGLean.TS23003.Ims.H
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-002	FiveGLean.TS23003.Ims.HomeDomainValid	cdd4a909d905966d	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-003	FiveGLean.TS23003.Ims.HomeDomainValid	7b84641640bfda83	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-004	FiveGLean.TS23003.Ims.homeDomainFor	cd13fee3f771d0fd	68bc65c58499c610	46b6148ea427f00f	isimDomain.getD (homeDomain p)
+batch	23003-ce611a55-909233.a.k.f.c	aud-ce611a55	2026-12-25
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-005	FiveGLean.TS23003.Ims.homeDomainOfDigits?	78f1bc2ebb0dce1e	684f6cdac630c045	cc13123599113b53	(Imsi.ofDigits? isTwo ds).map (fun i => homeDomain i.plmn)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-006	FiveGLean.TS23003.Ims.mncMccDomain	48c5af4529b001f7	9646dfb20fbf62a1	f2576944dd71b08f	[mncLabel p, mccLabel p] ++ tail3gpp
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-007	FiveGLean.TS23003.Ims.addImsLabel	357a30d73a788be7	35d5a68cf8b27ab2	66c5e00e5e2a840f	imsLabel :: ls
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.2-008	FiveGLean.TS23003.Ims.snpnHomeDomain	b55f267a265a6a29	2ba82cf50c7b26bb	f60ac0ea89229a23	imsLabel :: nidLabel nid :: mncMccDomain p
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.3-001	FiveGLean.TS23003.Ims.Nai.Valid	b1c78bcc1e02997f	9d3f797270971dcc	daa7f1302e38ac2f	n.username ≠ [] ∧ '@' ∉ n.username
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.3-003	FiveGLean.TS23003.Ims.privateId	74723223c321eabe	6d0f7930d6143d24	c9c2d7987e2723a3	provisioned.getD (privateIdOfImsi i)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.3-004	FiveGLean.TS23003.Ims.privateIdOfImsiSnpn	eb6b7dfc71ed8281	d86505d6635a5b0b	1f66a7a3ba17a8c3	⟨i.toChars, text (snpnHomeDomain nid i.plmn)⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-001	FiveGLean.TS23003.Ims.PublicUserId	2fefdff853af6452	28eadb1df7638e21	06d4c41da8fa4714	| sipPhone (t : TelNumber) (host : List Char)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-002	FiveGLean.TS23003.Ims.PublicUserId.toChars	91de827055589418	cdd253acf18f2a92	c3e3ccc710800833	sipScheme ++ t.subscriber ++ '@' :: (host ++ ';' :: userPhoneParam)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-003	FiveGLean.TS23003.Ims.LocalNumber.Valid	07845aefa5121cfc	675fbea9a9901e6b	d39f98d344ff3973	n.context ≠ []
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-004	FiveGLean.TS23003.Ims.IiNniAllowed	f7ec8fd31106778c	30201ced519cdd76	54636b45e84db9b7	| .tel (.local _) => roaming = true ∨ otherNumbersAgreed = true
+link	23003-ce611a55-909233.a.k.f.c	hollow	REQ-23003-13.4-005	FiveGLean.TS23003.Ims.IsCanonical	c44cec3f24a515ae	50d15481437f9baa	e53cd633aecc9c8f	The canonical SIP URI "sip:username@domain" of RFC 3261 clause 10.3 has no parameters and no escaped characters. The predicate accepts percent-escaped characters and a port, so URIs that are not in ca
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-006	FiveGLean.TS23003.Ims.SipUri.toChars	4151a4102e115c91	afa01ba581fc5bce	74e5fe6cd166d2cb	sipScheme ++ u.user ++ '@' :: u.host
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-007	FiveGLean.TS23003.Ims.SipUri.Equiv	80f4d7f3aee12c57	23bf794290f141fa	f9c9c667fa1c18c3	pctNormalize a.user = pctNormalize b.user ∧ Apn.lower a.host = Apn.lower b.host
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-008	FiveGLean.TS23003.Ims.canonicalTelChars	d9a7790a54b279df	36db8e6182262727	665123ba8856230f	telUriChars (.global d)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.4-009	FiveGLean.TS23003.Ims.TelNumber.Equiv	53364d6555aece6f	90936ed0d5808e09	dd66b099eb56bd8f	phoneDigits a.number = phoneDigits b.number
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-001	FiveGLean.TS23003.Ims.PublicServiceId	1ef9a54f0f6009ed	b8b6a3b3b9f82862	2881151061cc1c31	| tel (t : TelNumber)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-003	FiveGLean.TS23003.Ims.WildcardedUserinfo.toChars	36e509e85e83009d	4898dba7a0854afe	8d4b4bec160b5b1b	w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-004	FiveGLean.TS23003.Ims.WildcardedUserinfo.toChars	0b60c42b6bf46f8d	4898dba7a0854afe	8d4b4bec160b5b1b	w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.5-006	FiveGLean.TS23003.Ims.PsiForIiNni	55447d1b14433286	6f8d3333c73c8503	6579bfb1b5f5bc07	| .sip u => hasPort u.host = false
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.6-001	FiveGLean.TS23003.Ims.anonymousUser	3112296af030bf58	49c7cc213e2ee7b1	d084b46d51e1e7a3	def anonymousUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.6-002	FiveGLean.TS23003.Ims.anonymousUser	1fe12803f94b8abd	49c7cc213e2ee7b1	d084b46d51e1e7a3	def anonymousUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.6-003	FiveGLean.TS23003.Ims.anonymousUser	bfff15cb0550fada	49c7cc213e2ee7b1	d084b46d51e1e7a3	⟨"anonymous".toList, "anonymous.invalid".toList⟩
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.7-001	FiveGLean.TS23003.Ims.unavailableUser	89d139d805c2648f	ecba709b7e16c966	f1f585248747366f	def unavailableUser : SipUri
+link	23003-ce611a55-909233.a.k.f.c	ok	REQ-23003-13.7-002	FiveGLean.TS23003.Ims.unavailableUser	af18d96b80738e30	ecba709b7e16c966	f1f585248747366f	def unavailableUser : SipUri
