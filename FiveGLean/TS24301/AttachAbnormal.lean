@@ -19,9 +19,17 @@ open FiveGLean.Spec
 
 /-- The attach procedure is not started while access is barred for "originating signalling",
 except for exceptional events in NB-S1 mode and for the ACDC rules. -/
-@[req "REQ-24301-5.5.1.2.6-001" "REQ-24301-5.5.1.2.6-002" "REQ-24301-5.5.1.2.6-003"]
 def attachStartedWhenBarred (wbS1 nbS1 exceptionalEvent : Bool) : Bool :=
   (nbS1 && exceptionalEvent) || !(wbS1 || nbS1)
+
+/-- Whether the attach is started when access is barred for "originating signalling": not in WB-S1
+mode, and in NB-S1 mode only for an exceptional event. `none`: these sentences do not apply. -/
+@[req "REQ-24301-5.5.1.2.6-001" "REQ-24301-5.5.1.2.6-002" "REQ-24301-5.5.1.2.6-003"]
+def attachStartedOriginatingBarred (barredForOriginatingSignalling wbS1 nbS1 exceptionalEvent : Bool) :
+    Option Bool :=
+  if barredForOriginatingSignalling && (wbS1 || nbS1) then
+    some (attachStartedWhenBarred wbS1 nbS1 exceptionalEvent)
+  else none
 
 /-- ACDC: the attach starts when access class barring applies and ACDC is applicable, when a
 request with a higher category than the barred one arrives, or when a categorized request follows a

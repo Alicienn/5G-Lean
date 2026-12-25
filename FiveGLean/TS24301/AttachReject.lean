@@ -715,8 +715,15 @@ def c42EutraDisabledFor (cause : Nat) (tValue : Option Nat) (implementationValue
   | some t => some (2 * t)
   | none => some implementationValue
 
-/-- The explicit GMM handling of #42 in A/Gb or Iu mode, which also enters GMM-DEREGISTERED. -/
+/-- The GMM state the UE enters with the explicit GMM handling of #42. -/
+inductive GmmState where
+  | deregistered
+  deriving DecidableEq, Repr
+
+/-- The explicit GMM handling of #42 in A/Gb or Iu mode. -/
 structure GmmSet where
+  /-- The GMM state: GMM-DEREGISTERED. -/
+  state : GmmState := .deregistered
   /-- The GPRS update status: 2 for GU2 NOT UPDATED. -/
   updateStatus : Nat
   /-- P-TMSI, P-TMSI signature, RAI and GPRS ciphering key sequence number. -/
@@ -766,13 +773,20 @@ structure NotAllowedEntry where
   deriving DecidableEq, Repr
 
 /-- #78: what the UE stores, by the access the reject was received on. -/
-@[req "REQ-24301-5.5.1.2.5-129"]
 def c78Stores (cause : Nat) (satelliteAccess : Bool) (plmn : Nat) (location : Option Nat) :
     Option NotAllowedEntry :=
   if cause != 78 then none
   else if satelliteAccess then
     some { list := .plmnsNotAllowedAtLocation, plmn, eutranCombination := false, location }
   else some { list := .lspPlmnsNotAllowedAtLocation, plmn, eutranCombination := true, location }
+
+/-- #78 from an integrity protected reject of a cell with the satellite features: the entry the
+UE stores. Another cell is an abnormal case. -/
+@[req "REQ-24301-5.5.1.2.5-129"]
+def c78StoresEntry (cause : Nat) (c : RejectCtx) (satelliteAccess : Bool) (plmn : Nat)
+    (location : Option Nat) : Option NotAllowedEntry :=
+  if c.satelliteFeaturesCell && !c.notProtected then c78Stores cause satelliteAccess plmn location
+  else none
 
 /-- #80 after a disaster roaming attach: abort, EU2, PLMN-SEARCH, identities deleted, counter
 reset. -/
@@ -785,12 +799,21 @@ def disasterState (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
 /-- #80: whether disaster roaming attach may be tried again: not on the PLMN for the determined
 PLMN with disaster condition for the chosen 12 to 24 hours, not on the PLMN at all for disaster
 roaming for the chosen 3 to 10 minutes. -/
-@[req "REQ-24301-5.5.1.2.5-134" "REQ-24301-5.5.1.2.5-135"]
 def disasterAttachAllowed (cause : Nat) (samePlmn sameDeterminedPlmn : Bool)
     (elapsedMin pairPeriodMin plmnPeriodMin : Nat) : Bool :=
   cause != 80 ||
     (!(samePlmn && sameDeterminedPlmn && elapsedMin < max 720 (min pairPeriodMin 1440)) &&
       !(samePlmn && elapsedMin < max 3 (min plmnPeriodMin 10)))
+
+/-- #80 received after a disaster roaming attach: whether that attach may be tried again. Without
+"disaster roaming attach" in the request the reject is an abnormal case. -/
+@[req "REQ-24301-5.5.1.2.5-134" "REQ-24301-5.5.1.2.5-135"]
+def disasterRetryAllowed (cause : Nat) (c : RejectCtx) (samePlmn sameDeterminedPlmn : Bool)
+    (elapsedMin pairPeriodMin plmnPeriodMin : Nat) : Option Bool :=
+  if cause == 80 && c.disasterAttach then
+    some (disasterAttachAllowed cause samePlmn sameDeterminedPlmn elapsedMin pairPeriodMin
+      plmnPeriodMin)
+  else none
 
 /-- #80: PLMN selection, maintained PLMN counter maximum, 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-136" "REQ-24301-5.5.1.2.5-137" "REQ-24301-5.5.1.2.5-138"]
@@ -816,7 +839,6 @@ structure SfTimerActions where
 
 /-- #83: a non-zero S&F wait time restarts T3452: with that value for a protected reject, otherwise
 with the value for unprotected messages of clause 4.11.5.2. -/
-@[req "REQ-24301-5.5.1.2.5-140" "REQ-24301-5.5.1.2.5-141"]
 def sfTimersAfterReject (cause : Nat) (ueSf : Bool) (waitTime : Option Nat)
     (integrityProtected : Bool) (unprotectedValue : Nat) : SfTimerActions :=
   match waitTime with
@@ -827,12 +849,25 @@ def sfTimersAfterReject (cause : Nat) (ueSf : Bool) (waitTime : Option Nat)
     else {}
   | _ => {}
 
+/-- #83 from an S&F satellite cell: the timer actions of a UE supporting S&F. A reject from another
+cell is an abnormal case. -/
+@[req "REQ-24301-5.5.1.2.5-140" "REQ-24301-5.5.1.2.5-141"]
+def sfTimersAfterSfCellReject (cause : Nat) (c : RejectCtx) (waitTime : Option Nat)
+    (unprotectedValue : Nat) : SfTimerActions :=
+  if c.sfCell then
+    sfTimersAfterReject cause c.sfSupported waitTime (!c.notProtected) unprotectedValue
+  else {}
+
 /-- #83 in 5GMM: 5U2 and registration attempt counter reset. -/
-@[req "REQ-24301-5.5.1.2.5-143"]
 def c83FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
   if cause == 83 && singleReg then
     some { updateStatus := 2, deletesIdentity := false, resetsRegistrationCounter := true }
   else none
+
+/-- #83 from an S&F satellite cell in a UE supporting S&F: the 5GMM handling. -/
+@[req "REQ-24301-5.5.1.2.5-143"]
+def c83FiveGsFromSfCell (cause : Nat) (c : RejectCtx) : Option FiveGmmSet :=
+  if c.sfSupported && c.sfCell then c83FiveGs cause c.singleReg else none
 
 /-- The reject effect of a cause, composed from the pieces above. -/
 def attachRejectEffectFor (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=

@@ -130,6 +130,9 @@ open AttachAbnormal
 #guard attachStartedWhenBarred false true true
 #guard !attachStartedWhenBarred true false false
 #guard attachStartedAcdc true false true false
+#guard attachStartedOriginatingBarred true true false false == some false
+#guard attachStartedOriginatingBarred true false true true == some true
+#guard attachStartedOriginatingBarred false true false false == none
 #guard caseAaRetry 1 2 5 30 60 == ⟨some (.t3411 30), 2, 2⟩
 #guard caseAaRetry 2 2 3 30 60 == ⟨some (.t3402 60), 3, 5⟩
 #guard mayCounterTo5ForCause19 19 false 30
@@ -165,5 +168,14 @@ open AttachAbnormal
 #guard c22T3346OnReject 22 (some 0) false true true 9 == []
 #guard (c22DelegatedWhenProceeding 22 { singleReg := true, t3346 := some 5 }).fiveGHandled
 #guard c22DelegatedWhenProceeding 22 { singleReg := true, t3346 := some 0 } == {}
+#guard (c42Gmm 42 true).map (·.state) == some .deregistered
+#guard c78StoresEntry 78 { satelliteFeaturesCell := false } true 1 none == none
+#guard (c78StoresEntry 78 { satelliteFeaturesCell := true } true 1 none).isSome
+#guard disasterRetryAllowed 80 { disasterAttach := false } true true 0 720 3 == none
+#guard disasterRetryAllowed 80 { disasterAttach := true } true true 0 720 3 == some false
+#guard sfTimersAfterSfCellReject 83 { sfSupported := true, sfCell := false } (some 5) 9 == {}
+#guard (sfTimersAfterSfCellReject 83 { sfSupported := true, sfCell := true } (some 5) 9).startsT3452 == some 5
+#guard c83FiveGsFromSfCell 83 { sfSupported := true, sfCell := false, singleReg := true } == none
+#guard (c83FiveGsFromSfCell 83 { sfSupported := true, sfCell := true, singleReg := true }).isSome
 
 end FiveGLean.TS24301
