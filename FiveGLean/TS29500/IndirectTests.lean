@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.IndirectAuth
+import FiveGLean.TS29500.ScpRouting
 
 /-!
 # Executable tests for TS 29.500 clause 6.10
@@ -28,6 +29,10 @@ private def amf : ProducerProfile :=
 #guard indirectCallbackOk "Op" 2 [("3gpp-Sbi-Callback", "Op; apiversion=2")]
 #guard !indirectCallbackOk "Op" 2 [("3gpp-Sbi-Callback", "Op")]
 #guard !indirectCallbackOk "Op" 1 []
+#guard interPlmnIdentityHeadersOk true true "s" "t"
+  [("3gpp-Sbi-Discovery-target-snpn", "t"), ("3gpp-Sbi-Discovery-requester-snpn-list", "s")]
+#guard !interPlmnIdentityHeadersOk false false "s" "t"
+  [("3gpp-Sbi-Discovery-target-plmn-list", "t")]
 #guard resolveLocation true "https://a.b/x/v1/ues" "42" = "https://a.b/x/v1/42"
 #guard resolveLocation true "https://a.b/x/v1/ues" "../v2/./ues/42" = "https://a.b/x/v2/ues/42"
 #guard resolveLocation true "https://a.b/x/v1/ues" "/y/.." = "https://a.b/"

@@ -270,7 +270,7 @@ def targetScpChoice (setMembers : List ApiRoot) (sourceInstance scpChoice : Opti
 
 /-- Clause 6.10.12.2.2: a default notification towards another PLMN follows the rules of clause
 6.10.5 and also carries the target PLMN and the source PLMN identity acted for. -/
-@[req "REQ-29500-6.10.12.2.2-005" "REQ-29500-6.10.12.2.2-006" "REQ-29500-6.10.12.2.2-007"]
+@[req "REQ-29500-6.10.12.2.2-005" "REQ-29500-6.10.12.2.2-007"]
 def interPlmnDefaultNotificationOk (scpReselects : Bool) (binding uriPrefix : Option String)
     (n : DefaultNotification) (actingFor target : PlmnId) : Bool :=
   indirectDefaultNotificationOk scpReselects binding uriPrefix n &&

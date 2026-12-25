@@ -4580,3 +4580,29 @@ link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-005	FiveGLean.TS2950
 link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-008	FiveGLean.TS29500.scopeRequest	24731e73c640c8e1	e9cc516e2194dd06	11210f99640a79ef	otherScopes := other.filter (!needed.contains ·)
 link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-009	FiveGLean.TS29500.authRequestHeaders	572274808eea1bfe	bb8a32d2d7bb50c7	0872d297928c4a37	r.cca.map (("3gpp-Sbi-Client-Credentials", ·))
 link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-013	FiveGLean.TS29500.scpReusedToken	ab6fd74a5dd21a98	35135713e31c430c	a81aa91a3d1c8e1b	if reuseToken t accessScope producerRequires then some t else cached
+batch	29500-4a2342a6-b80692.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.1-015	FiveGLean.TS29500.nrfGrant	1706ba62b2925fc8	38b474465c39b46e	534f91d7859bec87	let g := requested.filter allowed.contains
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.1-016	FiveGLean.TS29500.accessTokenScope_restricted	d6408a14280a0784	7b4015cbb775703a	bbd7e07a80dac1f3	some (" ".intercalate (requested.filter allowed.contains))
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.1-018	FiveGLean.TS29500.responseWithToken	adcc5d9bc8a333c0	e6600ad38ef4643c	1be0b60dfa4621c7	if offer then [("3gpp-Sbi-Access-Token", obtained.print)] else []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-001	FiveGLean.TS29500.tokenFailure	63eb4d9f6621a332	1d74eb0c846e1c54	5a878e68904f6c83	.missingInfo p => .reject 400 "MISSING_ACCESS_TOKEN_INFO" p
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-002	FiveGLean.TS29500.tokenFailure	02bf15e5352737e3	1d74eb0c846e1c54	5a878e68904f6c83	"MISSING_ACCESS_TOKEN_INFO"
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-003	FiveGLean.TS29500.tokenFailure	d4a93d3ef91c4e7c	1d74eb0c846e1c54	5a878e68904f6c83	.reject 400 "MISSING_ACCESS_TOKEN_INFO" p
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-004	FiveGLean.TS29500.tokenFailure	7dcd4262ccfde482	1d74eb0c846e1c54	5a878e68904f6c83	else .reject 403 "ACCESS_TOKEN_DENIED" []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-006	FiveGLean.TS29500.denialAfterNrfReject	2403835cf2eb1e2d	09958bb25083ec4b	c78091f44f4e7987	accessTokenDenied scpFqdn (some nrfError)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-008	FiveGLean.TS29500.denialAfterNrfReject	d7db92f0131195c5	09958bb25083ec4b	c78091f44f4e7987	(if withRequest then some sentRequest else none)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-009	FiveGLean.TS29500.denialAfterNrfReject	f9efabed0b717e68	09958bb25083ec4b	c78091f44f4e7987	(if withNrfId then some nrfFqdn else none)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-010	FiveGLean.TS29500.accessTokenDenied	140a7d4f839c12b5	bb598544408961bb	65557c5671b18283	"SCP-" ++ scpFqdn
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.3-001	FiveGLean.TS29500.consumerToken_refused	26eb7869d250f703	55463b7eba0a63e7	93987631cb41ebab	onChallenge .fromConsumer again = .forwardToConsumer
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.3-002	FiveGLean.TS29500.onChallenge	6019d1c66432569e	6613b0338bc9270a	c18c867af823e123	if alreadyRepeated || !scpRepeats then .forwardToConsumer else .repeatWithNewToken
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.3-003	FiveGLean.TS29500.onChallenge	cc92c9b1386a9322	6613b0338bc9270a	c18c867af823e123	| .none => if alreadyRepeated then .forwardToConsumer else .repeatWithNewToken
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-003	FiveGLean.TS29500.deniedWithDetails	aac843db7c0d9afc	181df64dbf3dec77	358a4c244ad8d0c7	accessTokenDenied scpFqdn none request nrf
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-004	FiveGLean.TS29500.deniedWithDetails	f9efabed0b717e68	181df64dbf3dec77	358a4c244ad8d0c7	accessTokenDenied scpFqdn none request nrf
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-005	FiveGLean.TS29500.deniedWithDetails	45da80fcf2e184b4	181df64dbf3dec77	358a4c244ad8d0c7	accessTokenDenied scpFqdn none request nrf
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-006	FiveGLean.TS29500.responseWithToken	23869d2067b0310e	e6600ad38ef4643c	1be0b60dfa4621c7	if offer then [("3gpp-Sbi-Access-Token", obtained.print)] else []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.3-002	FiveGLean.TS29500.tokenUsableForReselection	136a6deab3e6f9d7	9b690ee7f9c88fcf	14f6e110c6c7a28f	t.instanceSpecific.isNone && t.targetNfType == nfType
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.3-003	FiveGLean.TS29500.tokenUsableForReselection	271335abb7b6e36a	9b690ee7f9c88fcf	14f6e110c6c7a28f	t.targetNfType == nfType && t.nfSet.all
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-002	FiveGLean.TS29500.targetScpChoice	acb2dd66f4cc0da7	3e39121c4d8046cb	64c82751b86328d7	| none => choice.orElse fun _ => setMembers.head?
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-003	FiveGLean.TS29500.targetScpChoice	23168c9473bd8511	3e39121c4d8046cb	64c82751b86328d7	| some i => some (choice.getD i)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-005	FiveGLean.TS29500.interPlmnDefaultNotificationOk	c9e38eee886a943e	6784c645514c10b3	6031c40562cb33f3	indirectDefaultNotificationOk scpReselects binding uriPrefix n
+link	29500-4a2342a6-b80692.a.k.f.c	hollow	REQ-29500-6.10.12.2.2-006	FiveGLean.TS29500.interPlmnDefaultNotificationOk	a80505e5cebe199b	6784c645514c10b3	6031c40562cb33f3	only the PLMN case is covered: the SNPN alternative (target-snpn, requester-snpn-list) cannot be expressed, and a conforming request between SNPNs is refused
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-007	FiveGLean.TS29500.interPlmnDefaultNotificationOk	222d95e226f1651f	6784c645514c10b3	6031c40562cb33f3	n.factors.requesterPlmns == [actingFor]
