@@ -132,8 +132,14 @@ def inactivityDetectionFor (v : Nat) : Option Nat := if v == 0 then none else so
 /-! ## 8.2.84 Multiplier -/
 
 /-- Multiplier: an 8-octet Value-Digits and a 4-octet Exponent, as the TS 32.299 AVPs. -/
-@[req "REQ-29244-8.2.84-001" "REQ-29244-8.2.84-002"]
+@[req "REQ-29244-8.2.84-001"]
 def multiplier : IeDef := { type := 119, layout := [uint 8, uint 4] }
+
+/-- Field values of a Multiplier: the Value-Digits AVP of TS 32.299 is an Integer64 and the
+Exponent AVP an Integer32, so both are signed and carried in two's complement. -/
+@[req "REQ-29244-8.2.84-002"]
+def multiplierValues (valueDigits : Int64) (exponent : Int32) : Env :=
+  [some (.num valueDigits.toUInt64.toNat), some (.num exponent.toUInt32.toNat)]
 
 /-! ## 8.2.85 Aggregated URR ID -/
 
