@@ -412,9 +412,9 @@ theorem tosMatches_dscp_ignores_ecn (value packet : UInt8) :
     tosMatches value 0xFC packet = tosMatches value 0xFC (packet &&& 0xFC) := by
   simp [tosMatches, UInt8.and_assoc]
 
-/-- Octets of the Flow Description field: the textual IPFilterRule of TS 29.212 clause 5.4.2,
-for a rule that clause admits. -/
-@[req "REQ-29244-8.2.5-008"]
+/-- Octets of the Flow Description field of the SDF Filter and Flow Information IEs: the textual
+IPFilterRule of TS 29.212 clause 5.4.2, for a rule that clause admits. -/
+@[req "REQ-29244-8.2.5-008" "REQ-29244-8.2.61-004"]
 def flowDescriptionOctets (f : TS29212.FlowDescription) : Option (List UInt8) :=
   if f.admissible then some f.print.toUTF8.toList else none
 
