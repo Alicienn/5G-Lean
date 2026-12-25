@@ -1113,7 +1113,7 @@ theorem Wapn.decode_octets (w : Wapn) : decodeName w.octets = some w.chars :=
 /-- The structure of the W-APN follows the Name Syntax (RFC 2181, RFC 1035,
 RFC 1123), the Network Identifier satisfies clause 14.7.1 and the encoding is
 at most 100 octets. -/
-@[req "REQ-23003-14.7-001"]
+@[req "REQ-23003-14.7-001" "REQ-23003-14.7-002"]
 def Wapn.Valid (w : Wapn) : Prop :=
   IsDomain w.chars ∧ wapnNiOk w.ni = true ∧ w.octets.length ≤ Wapn.maxOctets
 
@@ -1127,7 +1127,6 @@ theorem IsDomain.wapn_default {ni : List Char} (hni : IsDomain ni) (hlen : ni.le
   exact IsDomain.append_dot hni hoi (by omega)
 
 /-- Labels of a W-APN contain only letters, digits and hyphens. -/
-@[req "REQ-23003-14.7-002"]
 theorem Wapn.labels_alphabet (w : Wapn) (h : IsDomain w.chars) :
     ∀ l ∈ splitDots w.chars, LabelAlphabet l := h.alphabet
 
