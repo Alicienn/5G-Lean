@@ -1348,3 +1348,29 @@ link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.2-008	FiveGLean.TS23003.Number
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.3-001	FiveGLean.TS23003.Numbering.PlmnNumbering	3d350bd8447325fc	9ff0987e72e9f12a	a1a4a33513051f86	ndcs : List (List Digit)
 link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-3.3-002	FiveGLean.TS23003.Numbering.Msisdn.routeingPrefix_isPrefix	1c6e2d18014dd77a	f5716382014a35e9	40b5f1b00edc4fa3	True for every MSISDN by construction: the two sides are defined from the same digits, so no numbering could violate it.
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.3-004	FiveGLean.TS23003.Numbering.E164WithSub	954b598f5b7cfb5f	71ca44055080116a	4ae3c00ea64ddca3	subAddress : Option SubAddress
+batch	23003-4a2342a6-9ff397.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-3.3-005	FiveGLean.TS23003.Numbering.Msisdn.dummy_digits	dc439e716125a56e	ab42ef5c9c1126a8	7fad3030401f968f	Only the value of the dummy number: neither the condition of the sentence (MSISDN not available in a message that requires the parameter) nor its use appears.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.3-005	FiveGLean.TS23003.Numbering.Msisdn.forRequiredField	dc439e716125a56e	afed5d8e1d3ba771	7d72806b26d48243	m.getD dummy
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.4-001	FiveGLean.TS23003.Numbering.MsrnAssignment	ea5e8f6d485c8733	c955603b7f2424a0	5f62664fd47dc31b	roamingNumbers : List Msrn
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.4-002	FiveGLean.TS23003.Numbering.Msrn.ValidFor	ad8998c63477e44d	01b43ffa8c6ccfd5	4fb67ddf6faf52cb	r.cc = a.cc ∧ r.ndc ∈ a.ndcs ∧ 1 ≤ r.sn.length
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.4-003	FiveGLean.TS23003.Numbering.Msrn.ValidFor	a7919b44e0675481	01b43ffa8c6ccfd5	4fb67ddf6faf52cb	r.cc = a.cc
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.4-004	FiveGLean.TS23003.Numbering.Msrn.ValidFor	accfb8674416538d	01b43ffa8c6ccfd5	4fb67ddf6faf52cb	r.ndc ∈ a.ndcs
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-3.4-005	FiveGLean.TS23003.Numbering.Msrn.SubscriberNumberOk	ab96a7735bc03688	8965b115dc1c3caf	6c71002cb9619047	Applies a free predicate to the two arguments and nothing else: any subscriber number structure satisfies it.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.4-006	FiveGLean.TS23003.Numbering.Msrn.usePermitted	8e68ecfacf9ddecf	6ebdb16abb58a2e8	289715baf15d5f1b	| .subscriberDialling => false
+link	23003-4a2342a6-9ff397.a.k.f.c	wrong	REQ-23003-3.4-008	FiveGLean.TS23003.Numbering.classifyAccess	feae04d27c6bc3ad	3ed8a1ce95803aba	ec0d25858b10c00f	The sentence says to use the indicators if available: with a plain Bool an unavailable indicator is classified as subscriber dialling, so network re-routeing is refused where no indicator exists.
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-3.4-008	FiveGLean.TS23003.Numbering.classify_permitted	feae04d27c6bc3ad	2d947e39ebea35fb	decf32ecea34c7d7	Restates the two definitions for both Boolean values and keeps the same confusion between an absent and an unavailable indicator.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.5-001	FiveGLean.TS23003.Numbering.X121.CompliesWithHome	50c165ed099e55a4	6ac7e42c869ca593	586d0ba219538d6f	x.dcc = homeDcc
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.7-002	FiveGLean.TS23003.Numbering.Ipv4Allocation	5f6b008f92e349ef	99f52ef8a1585aad	6b5044afd2771e97	lifetime : IpLifetime
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-3.8-001	FiveGLean.TS23003.Numbering.Ipv6Allocation	3a34a4fcc76ecfb2	70ae4847d99d37cb	c5b1b790af7f8430	lifetime : IpLifetime
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.1-001	FiveGLean.TS23003.Location.Lai	3942be869903a66c	1c2ce319275d7dbb	3922a6392e766c50	lac : Lac
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.2-001	FiveGLean.TS23003.Location.Rai	b4b2b75b85104515	35f7599f21043bed	82df1a28a1eae142	rac : Rac
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.3.1-001	FiveGLean.TS23003.Location.CiUniqueWithinLai	1320bc95346bed49	5758fe50e5c242f9	99badcafa48b0483	(cgi c).lai = (cgi d).lai → (cgi c).ci = (cgi d).ci → c = d
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.3.2-001	FiveGLean.TS23003.Location.NccDistinctInAdjacentPlmns	efb0d02e67212c3f	2706c1badc6a51dd	593bcea1ce8146cb	mayShareBcch pq.1 pq.2 → nccOf pq.1 ≠ nccOf pq.2
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.3.2-002	FiveGLean.TS23003.Location.SharedCellNccPolicy	7477bba65a843994	2e20c7637bb8fe11	a6f84c7b952cd8ab	(∀ p ∈ sharing, nccShared ≠ nccNeighbour p) ∧
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.3.2-003	FiveGLean.TS23003.Location.SharedCellNccPolicy	ffe5f287c3d12c1e	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.3.2-004	FiveGLean.TS23003.Location.SharedCellNccPolicy	4d1e6d3a16bc1ae1	2e20c7637bb8fe11	a6f84c7b952cd8ab	p ≠ q → nccNeighbour p ≠ nccNeighbour q
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.3.2-005	FiveGLean.TS23003.Location.BsicSupportOk	c71efc13bbc8e040	b38cb1d8add7b26f	73b54d25f015912f	cell6 c = some b6 → cell9 c = some b9 → b9.Consistent b6
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.4-001	FiveGLean.TS23003.Location.ZoneCodeDecidesAll	933ca9146fdf5b7c	c14785235367c695	24413c9ecbc85607	∀ l ∈ lais, (decision l).isSome = true
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.5-001	FiveGLean.TS23003.Location.LocationNumber.LspIncludesFixedNdc	6985f541dbb91c11	ee725b2119e0375a	3c8450b9f71cf613	fixedNdc n <:+: n.lsp
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.5-002	FiveGLean.TS23003.Location.LocationNumber.DistinguishableFromMsisdn	efb1b51017efdcb4	395983b36ecd499a	fe227be4d39f7d17	∀ n ∈ locationNumbers, ∀ m ∈ msisdns, n.digits ≠ m
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-4.7-001	FiveGLean.TS23003.Location.CsgId	aa2fbc078b1b80a8	2544307cc6e20ff9	e8e8e2584f7d910f	abbrev CsgId := Fin (2 ^ 27)
