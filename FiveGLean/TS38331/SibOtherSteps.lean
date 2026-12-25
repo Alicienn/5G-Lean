@@ -26,6 +26,18 @@ structure IdleConfig (ε ν α γ : Type) where
   carriers : List (NrCarrier α)
   reselection : ReselectionConfig γ
 
+/-- When the selected network is not reached through an NPN entry, the UE uses
+the values of the PLMN entry that holds the selected PLMN. -/
+@[req "REQ-38331-5.2.2.4.2-022"]
+theorem plmn_entry_used (selected : Nat) (viaNpn : Bool) (npn plmn : List AccessEntry)
+    (h : viaNpn = false ∨ npn.find? (·.identity == selected) = none) :
+    accessEntry selected viaNpn npn plmn = plmn.find? (·.identity == selected) := by
+  cases viaNpn
+  · simp [accessEntry]
+  · rcases h with h | h
+    · simp at h
+    · simp [accessEntry, h]
+
 /-- On SIB4 or SIB11 the UE performs the actions of 5.7.8.1a: carrier lists,
 validity duration, SSB configurations and reselection carriers. Each of them
 tests the RRC state, and the first three that T331 is running. -/

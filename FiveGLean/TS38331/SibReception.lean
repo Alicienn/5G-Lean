@@ -237,7 +237,7 @@ structure AccessEntry where
 
 /-- The entry whose values the UE uses in the rest of its procedures: the NPN
 entry when the selected network is reached through one, else the PLMN entry. -/
-@[req "REQ-38331-5.2.2.4.2-021" "REQ-38331-5.2.2.4.2-022"]
+@[req "REQ-38331-5.2.2.4.2-021"]
 def accessEntry (selected : Nat) (viaNpn : Bool) (npn plmn : List AccessEntry) :
     Option AccessEntry :=
   match (if viaNpn then npn.find? (·.identity == selected) else none) with
