@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS23003.Basic
 import FiveGLean.TS23003.Plmn
 import FiveGLean.TS23003.EpcFqdn
+import FiveGLean.TS23003.Wlan
 
 /-!
 # TS 23.003 clause 19.3 (EPC): Network Access Identifiers
@@ -273,7 +274,6 @@ structure DecoratedNai where
 namespace DecoratedNai
 
 /-- The decorated NAI as characters. -/
-@[req "REQ-23003-19.3.3-001"]
 def toChars (d : DecoratedNai) : List Char :=
   joinSep '!' (d.decor ++ [d.user]) ++ '@' :: d.realm
 
@@ -282,6 +282,12 @@ username, no `@` in the realm. -/
 def Wf (d : DecoratedNai) : Prop :=
   d.decor ≠ [] ∧ (∀ x ∈ d.decor ++ [d.user], ∀ c ∈ x, c ≠ '!' ∧ c ≠ '@') ∧
     ∀ c ∈ d.realm, c ≠ '@'
+
+/-- The two forms `homerealm!username@otherrealm` and
+`visitedrealm!homerealm!username@otherrealm`: one or two decorations and no empty part. -/
+@[req "REQ-23003-19.3.3-001"]
+def Conforms (d : DecoratedNai) : Prop :=
+  d.Wf ∧ d.decor.length ≤ 2 ∧ (∀ x ∈ d.decor ++ [d.user], x ≠ []) ∧ d.realm ≠ []
 
 /-- Reads a Decorated NAI. -/
 def parse? (cs : List Char) : Option DecoratedNai :=
@@ -397,45 +403,59 @@ inductive AaaTempId where
   | username (u : List Char)
   | completeNai (n : Nai)
 
+/-- The username that the UE puts in the NAI. It prepends the digit to a fast
+re-authentication identity (examples of clause 19.3.4); a pseudonym already carries its digit
+when the server returns it (examples of clause 19.3.5). -/
+def TempKind.ueUsername : TempKind → EapMethod → List Char → List Char
+  | .fastReauth, m, u => tempUsername .fastReauth m u
+  | .pseudonym, _, u => u
+
 /-- The Fast Re-authentication NAI or pseudonym NAI. With a bare username the realm is the
 realm of the permanent identity (the Root NAI realm of the HPLMN); with a complete NAI that
 NAI is used. If the selected PLMN differs from the HPLMN the username is decorated as in
 clause 19.3.3 (the decoration is the realm of the permanent identity). -/
-@[req "REQ-23003-19.3.4-001" "REQ-23003-19.3.4-002" "REQ-23003-19.3.4-003"
-  "REQ-23003-19.3.4-004" "REQ-23003-19.3.5-001" "REQ-23003-19.3.3-003"
-  "REQ-23003-19.3.3-004"]
+@[req "REQ-23003-19.3.4-002" "REQ-23003-19.3.4-003" "REQ-23003-19.3.4-004"
+  "REQ-23003-19.3.3-003" "REQ-23003-19.3.3-004"]
 def temporaryNai (k : TempKind) (m : EapMethod) (home selected : PlmnId) : AaaTempId → AnyNai
   | .username u =>
-    let user := k.digit m :: u
+    let user := k.ueUsername m u
     if selected = home then .plain ⟨user, naiRealm false home⟩
     else .decorated ⟨[naiRealm false home], user, naiRealm false selected⟩
   | .completeNai n =>
-    let user := k.digit m :: n.user
+    let user := k.ueUsername m n.user
     if selected = home then .plain ⟨user, n.realm⟩
     else .decorated ⟨[n.realm], user, naiRealm false selected⟩
 
-/-- The username of the identity is prepended with the digit of the EAP method. -/
-theorem temporaryNai_digit (k : TempKind) (m : EapMethod) (home selected : PlmnId)
-    (id : AaaTempId) :
-    ∃ rest, (temporaryNai k m home selected id).innerUser = k.digit m :: rest := by
+/-- The temporary identity that the UE sends, built from what the server returned, takes the
+form of a NAI. -/
+@[req "REQ-23003-19.3.4-001" "REQ-23003-19.3.5-001"]
+def TemporaryNaiConforms (k : TempKind) (m : EapMethod) (home selected : PlmnId)
+    (id : AaaTempId) : Prop :=
+  FiveGLean.TS23003.Wlan.IsNaiForm (temporaryNai k m home selected id).toChars
+
+/-- A fast re-authentication username is prepended with the digit of the EAP method. -/
+theorem temporaryNai_digit (m : EapMethod) (home selected : PlmnId) (id : AaaTempId) :
+    ∃ rest, (temporaryNai .fastReauth m home selected id).innerUser = m.fastDigit :: rest := by
   cases id <;> simp only [temporaryNai] <;> split <;> exact ⟨_, rfl⟩
 
 /-- Without decoration and with a bare username, the realm is that of the permanent
 identity. -/
 theorem temporaryNai_realm (k : TempKind) (m : EapMethod) (home : PlmnId) (u : List Char) :
-    temporaryNai k m home home (.username u) = .plain ⟨k.digit m :: u, naiRealm false home⟩ := by
+    temporaryNai k m home home (.username u) =
+      .plain ⟨k.ueUsername m u, naiRealm false home⟩ := by
   simp [temporaryNai]
 
-/-- A complete NAI returned by the server is kept (with the digit prepended). -/
+/-- A complete NAI returned by the server keeps its realm. -/
 theorem temporaryNai_complete (k : TempKind) (m : EapMethod) (home : PlmnId) (n : Nai) :
-    temporaryNai k m home home (.completeNai n) = .plain ⟨k.digit m :: n.user, n.realm⟩ := by
+    temporaryNai k m home home (.completeNai n) =
+      .plain ⟨k.ueUsername m n.user, n.realm⟩ := by
   simp [temporaryNai]
 
 /-- Roaming: the NAI is decorated. -/
 theorem temporaryNai_decorated (k : TempKind) (m : EapMethod) {home selected : PlmnId}
     (h : selected ≠ home) (u : List Char) :
     temporaryNai k m home selected (.username u) =
-      .decorated ⟨[naiRealm false home], k.digit m :: u, naiRealm false selected⟩ := by
+      .decorated ⟨[naiRealm false home], k.ueUsername m u, naiRealm false selected⟩ := by
   simp [temporaryNai, h]
 
 /-- The reserved octet value `FF`. -/
@@ -753,20 +773,20 @@ example : String.ofList (temporaryNai .fastReauth .aka plmn234_15 plmn610_71
 
 /-- Clause 19.3.5, examples 1 to 4. -/
 example : String.ofList (temporaryNai .pseudonym .aka plmn234_15 plmn234_15
-    (.username "58405627015".toList)).toChars =
+    (.username "258405627015".toList)).toChars =
     "258405627015@nai.epc.mnc015.mcc234.3gppnetwork.org" := by decide
 
 example : String.ofList (temporaryNai .pseudonym .akaPrime plmn234_15 plmn234_15
-    (.username "58405627015".toList)).toChars =
+    (.username "758405627015".toList)).toChars =
     "758405627015@nai.epc.mnc015.mcc234.3gppnetwork.org" := by decide
 
 example : String.ofList (temporaryNai .pseudonym .aka plmn234_15 plmn610_71
-    (.username "58405627015".toList)).toChars =
+    (.username "258405627015".toList)).toChars =
     "nai.epc.mnc015.mcc234.3gppnetwork.org!258405627015@nai.epc.mnc071.mcc610.3gppnetwork.org" := by
   decide
 
 example : String.ofList (temporaryNai .pseudonym .akaPrime plmn234_15 plmn610_71
-    (.username "58405627015".toList)).toChars =
+    (.username "758405627015".toList)).toChars =
     "nai.epc.mnc015.mcc234.3gppnetwork.org!758405627015@nai.epc.mnc071.mcc610.3gppnetwork.org" := by
   decide
 
