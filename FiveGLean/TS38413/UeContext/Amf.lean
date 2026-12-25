@@ -135,7 +135,7 @@ def recvSuspendReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
       then [.inr (.smfSuspend ids)] else []))
 
 /-- The AMF receives a UE CONTEXT RESUME REQUEST. -/
-@[req "REQ-38413-8.3.12.2-003" "REQ-38413-8.3.12.2-008"]
+@[req "REQ-38413-8.3.12.2-008"]
 def recvResumeReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
   if !s.idsMatch m then (s, [.inr (.protocolError (.radioNetwork 15))])
   else if s.resumeIn || !s.suspended then
@@ -272,7 +272,7 @@ def suspendDecisionStep (s : AmfState) (ok : Bool) (sec : Option Val) (cause : C
   | _, _ => (s, [.inr (.cannotSend "no connection")])
 
 /-- Send a UE CONTEXT RESUME RESPONSE or FAILURE. -/
-@[req "REQ-38413-8.3.12.2-003" "REQ-38413-8.3.12.2-004"]
+@[req "REQ-38413-8.3.12.2-004"]
 def resumeDecisionStep (s : AmfState) (d : ResumeDecision) : ARes :=
   match s.amfId, s.ranId with
   | some a, some r =>
