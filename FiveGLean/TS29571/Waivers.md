@@ -1,7 +1,12 @@
 # Waivers and abstractions: TS 29.571 clause 5.2
 
 Every requirement of TS 29.571 clause 5.2 listed in `.cache/REQS.txt` (68 total)
-is linked with `@[req]` in `FiveGLean/TS29571/Generic.lean`; none is waived.
+is linked with `@[req]` in `FiveGLean/TS29571/Generic.lean`, except
+`REQ-29571-5.2.4.20-001`, which is waived below.
+
+* **`Property.value` (`REQ-29571-5.2.4.20-001`).** "When present, it shall be a
+  valid JSON string." The attribute is typed `String`, so every modelled value is
+  a JSON string by construction (AMB-2957106).
 
 * **External types (clause 5.2.1A and clause 5.2.4 references).** Types defined
   in other specifications (`AccessTokenErr`, `AccessTokenReq`, `NoProfileMatchInfo`,

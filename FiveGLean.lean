@@ -1372,6 +1372,7 @@ import FiveGLean.TS38321.Bsr
 import FiveGLean.TS38321.UlReports
 import FiveGLean.TS38321.Phr
 import FiveGLean.TS38321.Drx
+import FiveGLean.TS38321.DrxExact
 import FiveGLean.TS38321.Cg
 import FiveGLean.TS38321.UlHarq
 import FiveGLean.TS38321.UlTests

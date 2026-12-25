@@ -144,11 +144,18 @@ inductive ContextEvent where
 
 /-- The NAS COUNTs restart at the start value, 0, only when a new K_AMF is
 taken into use. -/
-@[req "REQ-33501-6.4.5-003" "REQ-33501-6.4.5-004"]
+@[req "REQ-33501-6.4.5-003"]
 def countsAfter (e : ContextEvent) (c : NasCountPairs) : NasCountPairs :=
   match e with
   | .reset _ => {}
   | .moveBetweenAmfs | .reactivate => c
+
+/-- After any of these resets every NAS COUNT, uplink and downlink on both connections, has
+the start value zero. -/
+@[req "REQ-33501-6.4.5-004"]
+theorem nas_count_start_value (r : CountReset) (c : NasCountPairs) :
+    (countsAfter (.reset r) c).threeGpp = (0, 0) ∧
+      (countsAfter (.reset r) c).nonThreeGpp = (0, 0) := ⟨rfl, rfl⟩
 
 theorem counts_kept_without_new_kamf (e : ContextEvent) (c : NasCountPairs)
     (h : ∀ r, e ≠ .reset r) : countsAfter e c = c := by
@@ -689,10 +696,13 @@ theorem initial_message_carries_mac (A : Algorithms) (context context' : SecCtx)
 @[req "REQ-33501-6.4.6-005"]
 theorem no_context_only_cleartext (encode : InitialMessage → Octets) (m : InitialMessage) :
     (initialNasPdu none encode m).container = none ∧
-      ∀ ie ∈ (initialNasPdu none encode m).cleartext, ie.1.isCleartext = true := by
+      ∀ ie ∈ (initialNasPdu none encode m).cleartext,
+        ie.1 ∈ [InitialIe.subscriptionIdentifier, .ueSecurityCapabilities, .ngKsi,
+          .movingFromEpcIndication, .additionalGuti, .tauRequestContainer] := by
   refine ⟨rfl, fun ie h => ?_⟩
   simp only [initialNasPdu, List.mem_filter] at h
-  exact h.2
+  have hc := h.2
+  cases hi : ie.1 <;> simp [hi, InitialIe.isCleartext] at hc ⊢
 
 /-- The context the UE holds after selecting PLMN `selected`: a context that uses NEA0 is
 discarded when the UE, in 5GMM-IDLE, selects a PLMN outside the registered and equivalent
@@ -888,11 +898,14 @@ def amfSmcOnNon3gpp (held : List Nat) (s : TwoAccess) : Option TwoAccess :=
     some (smcOver s .nonThreeGpp s.ctx3gpp)
   else none
 
-/-- Whatever the case, both accesses use the same context afterwards. -/
+/-- Whatever the case, the access over which the NAS SMC runs takes into use the context of
+the other access, which keeps it. -/
 @[req "REQ-33501-6.4.2.2-010"]
 theorem accesses_aligned (s : TwoAccess) (mapped native : Bool) :
-    (alignAccesses s mapped native).ctx3gpp = (alignAccesses s mapped native).ctxNon3gpp := by
-  cases mapped <;> cases native <;> rfl
+    let a := alignmentAccess mapped native
+    (alignAccesses s mapped native).ctx a = s.ctx (TwoAccess.other a) ∧
+      (alignAccesses s mapped native).ctx (TwoAccess.other a) = s.ctx (TwoAccess.other a) := by
+  cases mapped <;> cases native <;> exact ⟨rfl, rfl⟩
 
 /-- With a native context on non-3GPP access, the SMC runs over 3GPP access and takes the
 native context into use. -/

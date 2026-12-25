@@ -746,4 +746,13 @@ def srBsrPend : SrState := { pendingSrs := [some .bsr] }
 #guard (srCancelBsrStep srBsrPend none false false true).1.pendingSrs == []
 #guard (srCancelBsrStep srBsrPend none false false false).2.1 == []
 
+
+-- Additional PUSCH allocations: two slots of two allocations of 4 symbols.
+#guard cgGrantSymbols { nrofSlots := some 2, nrofPuschInSlot := some 2, length := 4 } 100
+  == [100, 104, 114, 118]
+#guard cgGrantSymbols { length := 4 } 100 == [100]
+-- A Type 1 grant of mode-B UE-initiated CSI reporting carries no UL-SCH MAC PDU.
+#guard ulSchDataGrants [⟨0, true, true⟩, ⟨1, true, false⟩, ⟨2, false, false⟩]
+  == [⟨1, true, false⟩, ⟨2, false, false⟩]
+
 end FiveGLean.TS38321.Tests
