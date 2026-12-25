@@ -665,10 +665,23 @@ def ueHandoverCompleteToEps (keys : EpsAsKeys) : MessageProtection × Octets × 
 
 /-- Once the handover to EPS has succeeded, the UE deletes any mapped 5G context and then
 makes a full native non-current one the current one. -/
-@[req "REQ-33501-8.3.2-022" "REQ-33501-8.3.2-023"]
 def afterHandoverComplete {α : Type} (handoverSucceeded : Bool) (u : UeContexts α) :
     UeContexts α :=
   if handoverSucceeded then u.backIn5gs else u
+
+/-- After a successful handover to EPS no mapped 5G context is left as the current one. -/
+@[req "REQ-33501-8.3.2-022"]
+theorem handover_to_eps_deletes_mapped_context {α : Type} (u : UeContexts α) :
+    ∀ c ∈ (afterHandoverComplete true u).current, c.mapped = false :=
+  u.backIn5gs_no_mapped
+
+/-- Once the mapped context is deleted, a full native non-current context becomes the current,
+native one. -/
+@[req "REQ-33501-8.3.2-023"]
+theorem handover_to_eps_promotes_native_context {α : Type} (current : Option (Ctx5 α))
+    (native : α) :
+    (afterHandoverComplete true { current := current, nonCurrent := some native }).current =
+      some { data := native, mapped := false } := rfl
 
 /-! ## Handover from EPS to 5GS (clause 8.4) -/
 
@@ -1130,10 +1143,21 @@ structure EpsNasSmc where
 
 /-- When the algorithm in use is not the one of highest priority of the MME's list that the UE
 supports, the MME selects that one and initiates a NAS SMC with it. -/
-@[req "REQ-33501-8.5.2-011"]
 def mmeNasSmcAfterTau (configured ueCapabilities : List Nat) (current : Nat) :
     Option EpsNasSmc :=
   (mmeAlgorithmChange configured ueCapabilities current).map EpsNasSmc.mk
+
+/-- When the first algorithm of the MME's priority list that is also in the UE EPS security
+capabilities is not the one in use, the MME initiates a NAS SMC with it. -/
+@[req "REQ-33501-8.5.2-011"]
+theorem mme_smc_highest_priority_supported (configured ueCapabilities : List Nat)
+    (current selected : Nat)
+    (highestSupported : configured.find? (ueCapabilities.contains ·) = some selected)
+    (changeRequired : selected ≠ current) :
+    mmeNasSmcAfterTau configured ueCapabilities current = some { algorithm := selected } := by
+  unfold mmeNasSmcAfterTau mmeAlgorithmChange selectByPriority
+  rw [highestSupported]
+  simp [changeRequired]
 
 @[req "REQ-33501-8.5.2-012"]
 theorem no_smc_without_change (configured caps : List Nat) (current : Nat)
