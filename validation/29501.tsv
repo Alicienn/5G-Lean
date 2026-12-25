@@ -701,3 +701,28 @@ link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-005	FiveGLean.TS29501.push
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-007	FiveGLean.TS29501.consumerPushAction	266422fbb7b5ef8c	c04cf818cbfe5255	20b5761de5c669b7	if receivedInTime then none else some (.get, uri)
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.6-003	FiveGLean.TS29501.recommendedDelivery	e1a9be3dd0d840e3	dc6de8ad850b16bd	23edb3f869ec3e17	producerSupportsPush && enablePush = some 1
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.6-004	FiveGLean.TS29501.pushAllowed	7e2d8bf086b324b3	43cd4c2b89cd3d38	9cb764d4fca77d5b	| none => producerDecides
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.6-005	FiveGLean.TS29501.pushAllowedIndirect	588d457c1027e3d6	9856f92f6d7b9ede	e6a85da5f860e38f	!indirect || negotiated
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.10-002	FiveGLean.TS29501.serviceScopeOk	2fa6b6a466783b19	d3abf115aa62c838	01b398464040361b	s.serviceScope == serviceName
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.10-003	FiveGLean.TS29501.authorized	85192a61fd7264f2	1a5fd6749e44f578	c6fc5cea25ee89af	tokenScopes.contains s.serviceScope
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.10-006	FiveGLean.TS29501.authorized	926b91b43b0271db	1a5fd6749e44f578	c6fc5cea25ee89af	tokenScopes.contains s.serviceScope
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.10-006	FiveGLean.TS29501.service_scope_grants_all	926b91b43b0271db	d9731a74a19d4397	644ebd402d058d53	authorized s tok none = true
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.10-008	FiveGLean.TS29501.scopeDesignOk	7380ff6f90fc4e7a	8bff4c5f57313689	003080349683ba83	!differentRightsNeeded || !s.additional.isEmpty
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.10-012	FiveGLean.TS29501.additionalScopesDescribed	05c7ee02e6f12888	a0fef0722b0a32b8	b279f4ca24242ba3	s.additional.all
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.1-001	FiveGLean.TS29501.isUpperCamel	fd17f6727722e44f	35d71a26f10ef9e8	68eb19baf74631a3	Rejects names whose first word starts with a digit, such as the example 5QiPriorityLevel of the same clause.
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.1-002	FiveGLean.TS29501.isLowerCamel	d3ca6c43ef69ac12	5e5572456d34c9d7	7df32b673c5a4353	Rejects a conforming name whose first word starts with a digit, such as 5qi.
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.1-003	FiveGLean.TS29501.isLowerCamel	557baef71c9ea529	5e5572456d34c9d7	7df32b673c5a4353	Rejects a conforming name whose first word starts with a digit, such as 5qi.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.2-002	FiveGLean.TS29501.uriApiNameOk	ee25ba6b5dc81daf	662c0ca02a2480c0	09acc5023568786f	name == apiNameInUri serviceName
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.3.2-001	FiveGLean.TS29501.segmentsOk	a749202863db2e71	9ada294b5146a262	9ab53f1480c6d617	isLowerWithHyphen s && segmentsOk rest
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.3.2-002	FiveGLean.TS29501.lastSegmentOk	e5dde8a69e67e100	f9abb78949f7166d	d926b266a5919d33	Plurality is tested by a final letter s: irregular plurals are rejected and a singular such as status is accepted.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.3.2-003	FiveGLean.TS29501.lastSegmentOk	74f9bcbedf50a61f	f9abb78949f7166d	d926b266a5919d33	isNoun s
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.3.2-004	FiveGLean.TS29501.lastSegmentOk	5202a068183e48a1	f9abb78949f7166d	d926b266a5919d33	A custom operation whose URI ends with a variable segment is accepted although that is not a verb.
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.3.2-005	FiveGLean.TS29501.pathVariableOk	dbdd13729d030bc3	14542d37aae7a69c	8fabd2af83ea97c3	Rejects a conforming variable name whose first word starts with a digit, such as {5qi}.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.3.2-006	FiveGLean.TS29501.isPathSegmentValue	454aad0fd67947e0	d603f297468b897d	df8207bc9eaca44b	isPchar c && isPathSegmentValue rest
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.3.2-007	FiveGLean.TS29501.percentEncode	432ace897a474b88	82ee5533f8ecb767	42a49406c23931cb	if isPchar c then [c]
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.3.3-001	FiveGLean.TS29501.queryParamNameOk	a12182e6f1c421c4	d3151af1ba507671	f41d0249aed6791b	isLowerWithHyphen n
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.3.3-002	FiveGLean.TS29501.queryVariableOk	fea4aa17128c454e	210dc88739010955	a857b08b63c931c7	Rejects a conforming variable name whose first word starts with a digit, such as {5qi}.
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.4-001	FiveGLean.TS29501.attributeNameOk	d6653ecee9f59ff6	f3f6c6345952e57f	4f82e1e2b39b926f	Rejects a conforming attribute name whose first word starts with a digit, such as 5qi.
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.4-002	FiveGLean.TS29501.arrayNameOk	4da08ea0e320fd52	543a9da1bc0610fd	ee0c53ca21caadaf	Plurality is tested by a final letter s: irregular plurals are rejected and a singular such as status is accepted.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.4-003	FiveGLean.TS29501.enumValueOk	18cb935fea0d31df	0c1258d9987d260a	27e539339f9ded83	isUpperWithUnderscoreStrict v
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.4-004	FiveGLean.TS29501.dataTypeNameOk	309780b13a1daebd	4472508e4d46b3bb	0465e260b23bab23	Rejects data type names whose first word starts with a digit, such as 5QiPriorityLevel.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.0-001	FiveGLean.TS29501.presenceOk	4030e852dcb803cd	6a3b5a900c620071	8aa78be100f4d207	| .O => true
