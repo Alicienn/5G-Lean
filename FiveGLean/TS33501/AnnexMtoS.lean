@@ -202,10 +202,20 @@ structure RedundantMn where
   applied : UpActivation
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-N.2.2.2-009" "REQ-33501-N.2.2.2-010"]
+@[req "REQ-33501-N.2.2.2-009"]
 def mnEstablishFirst (p : UpPolicy) (c : UpCapability) (preferI preferC : Bool) :
     Option RedundantMn :=
   (admitSession p c preferI preferC).map fun a => ⟨p, a⟩
+
+/-- The MN stores, as the applied UP security activation status of the first session, the one
+that was decided for it. -/
+@[req "REQ-33501-N.2.2.2-010"]
+theorem mn_stores_applied_activation_of_first_session (policy : UpPolicy)
+    (capability : UpCapability) (preferI preferC : Bool) (stored : RedundantMn)
+    (established : mnEstablishFirst policy capability preferI preferC = some stored) :
+    admitSession policy capability preferI preferC = some stored.applied := by
+  obtain ⟨activation, admitted, rfl⟩ := Option.map_eq_some_iff.mp established
+  exact admitted
 
 /-- What the MN hands the SN when it offloads the DRBs of the second session. -/
 inductive SnOffload where
@@ -297,8 +307,14 @@ structure N5gcUdmIndication where
   mskIndicator : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-O.3-002"]
 def udmN5gcIndication (s : N5gcSubscription) : N5gcUdmIndication := ⟨s.lacks5gKeyHierarchy⟩
+
+/-- The UDM sends the MSK indicator according to whether the N5GC device lacks the 5G key
+hierarchy in its subscription data. -/
+@[req "REQ-33501-O.3-002"]
+theorem udm_msk_indicator_follows_subscription (subscription : N5gcSubscription) :
+    udmN5gcIndication subscription =
+      { mskIndicator := subscription.lacks5gKeyHierarchy } := rfl
 
 theorem n5gc_gets_msk (s : N5gcSubscription) (h : s.lacks5gKeyHierarchy = true) :
     (aun3Keys (udmN5gcIndication s).mskIndicator).msk = true ∧
@@ -411,14 +427,29 @@ structure NswoAuthRequest where
   nswoIndicator : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-S.3.2-004" "REQ-33501-S.3.2-005"]
 def nswofRequest (suci : String) : NswoAuthRequest := ⟨suci, "5G:NSWO", true⟩
+
+/-- The request of the NSWOF to the AUSF carries the SUCI, the Access Network Identity
+"5G:NSWO" and the NSWO indicator. -/
+@[req "REQ-33501-S.3.2-004" "REQ-33501-S.3.2-005"]
+theorem nswof_request_carries_suci_access_network_identity_and_indicator (suci : String) :
+    nswofRequest suci =
+      { suci := suci, accessNetworkId := "5G:NSWO", nswoIndicator := true } := rfl
 
 /-- On the NSWO indicator the AUSF asks the UDM, with the SUCI, the access
 network identity and the indicator. -/
-@[req "REQ-33501-S.3.2-006"]
 def ausfNswoGet (r : NswoAuthRequest) : Option NswoAuthRequest :=
   if r.nswoIndicator then some ⟨r.suci, r.accessNetworkId, true⟩ else none
+
+/-- On a request with the NSWO indicator the AUSF sends the UDM the SUCI, the Access Network
+Identity and the NSWO indicator. -/
+@[req "REQ-33501-S.3.2-006"]
+theorem ausf_get_request_carries_suci_access_network_identity_and_indicator
+    (request : NswoAuthRequest) (indicator : request.nswoIndicator = true) :
+    ausfNswoGet request =
+      some { suci := request.suci, accessNetworkId := request.accessNetworkId,
+             nswoIndicator := true } := by
+  simp [ausfNswoGet, indicator]
 
 /-- What the ARPF generates for a subscriber. -/
 structure NswoArpfAv where
