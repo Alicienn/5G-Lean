@@ -1449,3 +1449,29 @@ link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.2.3-004	FiveGLean.TS23003.Apn
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.3.1-001	FiveGLean.TS23003.Apn.CtsMsEnrolment.enrol	853d34c29b2424cd	fa54ecb97df9453d	6e616f6c4f16f6c7	⟨assigned, relatedFpbi assigned⟩
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.3.2.1-001	FiveGLean.TS23003.Apn.Fpbi.cls	ea91896b756f0f1a	8ac2007e43f45b33	c7db07b605f31c87	if f.ty = 1 then .B else .A
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.3.2.2-001	FiveGLean.TS23003.Apn.classAKey	493c0e721f1133bf	da47cdc01820d8ed	54559e52778edcb7	⟨Fpbi.classA fpn, 19⟩
+batch	23003-4a2342a6-3f3ad2.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.3.2.3-001	FiveGLean.TS23003.Apn.Fpbi.classBFli	84b10e526f3ef59d	cb96b96759d762bb	9e6aeed31def81f3	2 + L.cnnLen
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.3.3-001	FiveGLean.TS23003.Apn.CtsFpState.initialise	0b841c75b7d94c4d	1af4d2b48387cd4f	11d1ddf42733a95b	.initialised f
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.3.3-002	FiveGLean.TS23003.Apn.reinitialisation_invalidates_enrolments	6c556b39f34c68a9	e0e641b26d77ace6	d4f7c61d3bc6cd97	¬ e.ValidFor (fp.initialise new)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.3.3-003	FiveGLean.TS23003.Apn.RegistrationAttemptsLimited	c89b38be9812cf40	3730d2dfbbfedc8c	5bd2e5722c501913	2 ≤ fpsWithSameFpbi → attempts ≤ limit
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-001	FiveGLean.TS23003.Apn.Ifpei	ea599d65aa2c6611	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-002	FiveGLean.TS23003.Apn.Ifpei	d509a35f04bb0699	177dbd45ef320a63	ab6e74093b136a12	tac : Fin (10 ^ 6)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-003	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	tac : Fin (10 ^ 6)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-004	FiveGLean.TS23003.Apn.Ifpei	4d7cc793b141ffce	177dbd45ef320a63	ab6e74093b136a12	fac : Fin (10 ^ 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-005	FiveGLean.TS23003.Apn.Ifpei	527ae0803ab50cc6	177dbd45ef320a63	ab6e74093b136a12	fac : Fin (10 ^ 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-006	FiveGLean.TS23003.Apn.Ifpei	4fd8a0b05c89764b	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-008	FiveGLean.TS23003.Apn.Ifpei	b505a70239cfbbc2	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-009	FiveGLean.TS23003.Apn.Ifpei	a07f859c244580c8	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.2-010	FiveGLean.TS23003.Apn.Ifpei.UpdateAllowed	c162adadda805345	791cf349216d1eda	4af0da614ff05353	new.tac = old.tac ∧ new.fac = old.fac ∧ new.snr = old.snr
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.4.3-001	FiveGLean.TS23003.Apn.Ifpei.SequentialSnrs	b63422bad0bd9412	27ce2fcd9d33a9fc	ea8e3f9e38d2645b	allocated = List.range' start allocated.length
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.2-001	FiveGLean.TS23003.Apn.Ifpsi	8d3f730fe32200ac	93671d5f46ab4963	b3170dd96a7531ea	fpin : DigitString 1 9
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.2-002	FiveGLean.TS23003.Apn.Ifpsi	c4b6e7a2826dd323	93671d5f46ab4963	b3170dd96a7531ea	mcc : Mcc
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.2-004	FiveGLean.TS23003.Apn.Ifpsi	75fce67a50181851	93671d5f46ab4963	b3170dd96a7531ea	con : DigitString 3 3
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.2-005	FiveGLean.TS23003.Apn.Ifpsi	210b12c5390d6841	93671d5f46ab4963	b3170dd96a7531ea	con : DigitString 3 3
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.2-006	FiveGLean.TS23003.Apn.Ifpsi	c6c9fe69ff0e397a	93671d5f46ab4963	b3170dd96a7531ea	fpin : DigitString 1 9
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.3-001	FiveGLean.TS23003.Apn.Ifpsi.toChars_decimal	1f768ba1e07a8a86	f44cd528bae6796c	31b7077d336d0323	∀ c ∈ i.toChars, ∃ d : Digit, d.toChar = c
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.3-002	FiveGLean.TS23003.Apn.Ifpsi.NationallyAdministered	8f4fb763e79c3ebf	4568a7572e6dce33	697803f32f193b5b	i.con ∈ (plan i.mcc).conPlan ∧ (plan i.mcc).nfpsiStructure i.nfpsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.3-003	FiveGLean.TS23003.Apn.Ifpsi.UniqueFpin	63b883b5ec8d606a	b43ff531d5a04e57	dfbc446e0d45f12f	subscribers.Nodup
+link	23003-4a2342a6-3f3ad2.a.k.f.c	hollow	REQ-23003-11-001	FiveGLean.TS23003.Apn.lsa_unrestricted	9b92036b1ab353d8	5493087024d18fc1	fd2aea603b653b53	True of any types: it builds a membership relation for the chosen set and refers to no grouping of cells that the model defines.
+link	23003-4a2342a6-3f3ad2.a.k.f.c	hollow	REQ-23003-11-002	FiveGLean.TS23003.Apn.lsa_unrestricted	873be9f9a140b186	5493087024d18fc1	fd2aea603b653b53	True of any types: no rule of the model that could restrict the grouping appears, so the theorem holds whatever the model says.
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-11-003	FiveGLean.TS23003.Apn.LsaKnown	2abafd3f9a12141a	466fc3fd6e52b07b	c7458aa40341cd83	l ∈ networkLsas ∧ l ∈ simLsas
