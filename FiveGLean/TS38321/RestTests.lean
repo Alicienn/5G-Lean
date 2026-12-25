@@ -51,10 +51,10 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard CeKind.ltmCellSwitchCommand.clause518 == some "5.18.35"
 #guard CeKind.candidateCellTciStatesActivationDeactivation.clause518 == some "5.18.36"
 #guard CeKind.onDemandSsbActivationDeactivationFourOctets.clause518 == some "5.18.42"
--- PSI-based SDU discard: bits D0 and D2 set, DRBs 0, 1 and 2 configured
-#guard psiEffects { psiDrbConfigured := fun i => i < 3 } { d := 0b101 } ==
-  [.indicateDiscardToUpperLayers 0 true, .indicateDiscardToUpperLayers 1 false,
-   .indicateDiscardToUpperLayers 2 true]
+-- PSI-based SDU discard: D0 and D2 set, DRBs 3, 5 and 9 configured (D_i follows the DRB order)
+#guard psiEffects { psiDrbConfigured := fun i => i == 3 || i == 5 || i == 9 } { d := 0b101 } ==
+  [.indicateDiscardToUpperLayers 3 true, .indicateDiscardToUpperLayers 5 false,
+   .indicateDiscardToUpperLayers 9 true]
 #guard psiEffects {} { d := 0xFF } == []
 
 /-! ## 5.18.35, 5.18.36, 5.18.38: LTM -/
