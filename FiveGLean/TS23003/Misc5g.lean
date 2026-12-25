@@ -463,11 +463,20 @@ inductive TfKind where
   deriving DecidableEq
 
 /-- The value of the Type Field. -/
-@[req "REQ-23003-29.2-003" "REQ-23003-29.2-004" "REQ-23003-29.2-005"]
+@[req "REQ-23003-29.2-003" "REQ-23003-29.2-004"]
 def TfKind.code : TfKind → Fin 16
   | manufacturer => 0
   | network => 1
   | spare v _ => v
+
+/-- The Type Field values `2` to `F` are the spare ones. -/
+@[req "REQ-23003-29.2-005"]
+theorem TfKind.spare_codes (k : TfKind) :
+    (2 ≤ k.code.val ∧ k.code.val ≤ 15) ↔ ∃ v h, k = .spare v h := by
+  cases k with
+  | manufacturer => simp [TfKind.code]
+  | network => simp [TfKind.code]
+  | spare v h => exact ⟨fun _ => ⟨v, h, rfl⟩, fun _ => ⟨h, Nat.le_of_lt_succ v.isLt⟩⟩
 
 def TfKind.ofCode (v : Fin 16) : TfKind :=
   if _h0 : v.val = 0 then manufacturer
