@@ -519,8 +519,25 @@ theorem oi_sixLabels (p : PlmnId) : (oiShape.labels p).length = 6 := by
 theorem oi_coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
 
 /-- The default HA-APN OI derived from the IMSI components (clause 2.2). -/
-@[req "REQ-23003-21.2.3-003" "REQ-23003-21.2.3-004" "REQ-23003-21.2.3-005" "REQ-23003-21.2.3-006"]
 def defaultOi (i : Imsi) : List Char := oiShape.text i.plmn
+
+/-- `ha-apn.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with MNC and MCC coded on 3 digits. -/
+@[req "REQ-23003-21.2.3-003" "REQ-23003-21.2.3-004" "REQ-23003-21.2.3-005"]
+theorem defaultOi_digits (i : Imsi) :
+    defaultOi i = "ha-apn.mnc".toList ++ i.plmn.mnc.toChars3 ++ ".mcc".toList ++
+        i.plmn.mcc.toChars ++ ".pub.3gppnetwork.org".toList ∧
+      i.plmn.mnc.toChars3.length = 3 ∧ i.plmn.mcc.toChars.length = 3 := by
+  refine ⟨?_, ?_, rfl⟩
+  · simp [defaultOi, oiShape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+      PlmnId.labels]
+  · cases i.plmn.mnc <;> rfl
+
+/-- A two digit MNC gets one `0` on the left in the HA-APN Operator Identifier. -/
+@[req "REQ-23003-21.2.3-006"]
+theorem defaultOi_zero (mcc : Mcc) (d1 d2 : Digit) (msin : List Digit) :
+    defaultOi ⟨⟨mcc, .two d1 d2⟩, msin⟩ = "ha-apn.mnc".toList ++ ['0', d1.toChar, d2.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".pub.3gppnetwork.org".toList :=
+  (defaultOi_digits ⟨⟨mcc, .two d1 d2⟩, msin⟩).1
 
 /-- Example of clause 21.2.3: MCC 345 and MNC 12. -/
 example : String.ofList (oiShape.text ⟨⟨3, 4, 5⟩, .two 1 2⟩) =
@@ -552,9 +569,26 @@ def parse? (isTwo : Bool) (cs : List Char) : Option HaApn :=
 
 /-- A well-formed HA-APN: non-empty Network Identifier of dot-free labels of letters, digits
 and hyphens beginning and ending with a letter or a digit, at most 100 octets once encoded. -/
-@[req "REQ-23003-21.2.1-001" "REQ-23003-21.2.1-002" "REQ-23003-21.2.1-003"]
+@[req "REQ-23003-21.2.1-001"]
 def WellFormed (a : HaApn) : Prop :=
   a.ni ≠ [] ∧ (∀ l ∈ a.ni, isDnsLabel l = true ∧ ∀ c ∈ l, c ≠ '.') ∧ a.octets.length ≤ 100
+
+/-- The labels of the Network Identifier of a well-formed HA-APN hold letters, digits
+and hyphens only, and begin and end with a letter or a digit. -/
+@[req "REQ-23003-21.2.1-002" "REQ-23003-21.2.1-003"]
+theorem ni_labels {a : HaApn} (h : WellFormed a) :
+    ∀ l ∈ a.ni, (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
+      ∃ x z, l.head? = some x ∧ l.getLast? = some z ∧
+        x.isAlphanum = true ∧ z.isAlphanum = true := by
+  intro l hl
+  have h' := (h.2.1 l hl).1
+  unfold isDnsLabel at h'
+  split at h'
+  · rename_i x z hx hz
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+      beq_iff_eq] at h'
+    exact ⟨h'.1.1.2, x, z, hx, hz, h'.1.2, h'.2⟩
+  · simp at h'
 
 theorem oiShape_dotfree : ∀ l ∈ oiShape.pre ++ oiShape.post, ∀ c ∈ l.toList, c ≠ '.' := by
   decide
@@ -700,9 +734,26 @@ def Target.plmn : Target → PlmnId
   | .home i => i.plmn
 
 /-- The ANDSF Server Name. -/
-@[req "REQ-23003-22.2.2-006" "REQ-23003-22.2.2-007" "REQ-23003-22.2.2-008"
-  "REQ-23003-22.2.2-009"]
 def serverName (t : Target) : List Char := shape.text t.plmn
+
+/-- `andsf.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with MNC and MCC coded on 3 digits. -/
+@[req "REQ-23003-22.2.2-006" "REQ-23003-22.2.2-007" "REQ-23003-22.2.2-008"]
+theorem serverName_digits (t : Target) :
+    serverName t = "andsf.mnc".toList ++ t.plmn.mnc.toChars3 ++ ".mcc".toList ++
+        t.plmn.mcc.toChars ++ ".pub.3gppnetwork.org".toList ∧
+      t.plmn.mnc.toChars3.length = 3 ∧ t.plmn.mcc.toChars.length = 3 := by
+  refine ⟨?_, ?_, rfl⟩
+  · simp [serverName, shape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+      PlmnId.labels]
+  · cases t.plmn.mnc <;> rfl
+
+/-- A two digit MNC gets one `0` on the left in the ANDSF-SN. -/
+@[req "REQ-23003-22.2.2-009"]
+theorem serverName_zero (mcc : Mcc) (d1 d2 : Digit) :
+    serverName (.visited ⟨mcc, .two d1 d2⟩) =
+      "andsf.mnc".toList ++ ['0', d1.toChar, d2.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+        ".pub.3gppnetwork.org".toList :=
+  (serverName_digits (.visited ⟨mcc, .two d1 d2⟩)).1
 
 @[req "REQ-23003-22.2.2-001"]
 theorem last3 (p : PlmnId) :
@@ -743,8 +794,25 @@ namespace Oam
 def realmShape : Shape := ⟨["oam"], ["3gppnetwork", "org"]⟩
 
 /-- The OAM System Realm/Domain of a PLMN. -/
-@[req "REQ-23003-23.2-004" "REQ-23003-23.2-005"]
 def realm (p : PlmnId) : List Char := realmShape.text p
+
+/-- `oam.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, with the MNC and MCC of the PLMN on 3 digits. -/
+@[req "REQ-23003-23.2-004"]
+theorem realm_form (p : PlmnId) :
+    realm p = "oam.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+        ".3gppnetwork.org".toList ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  refine ⟨?_, ?_, rfl⟩
+  · simp [realm, realmShape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+      PlmnId.labels]
+  · cases p.mnc <;> rfl
+
+/-- A two digit MNC gets a zero at the beginning in the OAM System Realm. -/
+@[req "REQ-23003-23.2-005"]
+theorem realm_zero (mcc : Mcc) (d1 d2 : Digit) :
+    realm ⟨mcc, .two d1 d2⟩ = "oam.mnc".toList ++ ['0', d1.toChar, d2.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".3gppnetwork.org".toList :=
+  (realm_form ⟨mcc, .two d1 d2⟩).1
 
 /-- Derivation from an IMSI (steps 1 to 3 of clause 23.2). -/
 theorem realm_of_imsi (i : Imsi) :
@@ -763,9 +831,27 @@ theorem realm_steps (i : Imsi) :
     PlmnId.labels]
 
 /-- The realm is an Internet domain name. -/
-@[req "REQ-23003-23.2-001" "REQ-23003-23.2-002" "REQ-23003-23.2-003"]
+@[req "REQ-23003-23.2-001"]
 theorem realm_isFqdn (p : PlmnId) : IsFqdn (realm p) :=
   Shape.isFqdn realmShape (by decide) p
+
+/-- The OAM System Realm is made of labels of letters, digits and hyphens, each
+beginning and ending with a letter or a digit. -/
+@[req "REQ-23003-23.2-002" "REQ-23003-23.2-003"]
+theorem realm_labels (p : PlmnId) :
+    joinDots (realmShape.labels p) = realm p ∧
+      ∀ l ∈ realmShape.labels p, (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
+        ∃ a z, l.head? = some a ∧ l.getLast? = some z ∧
+          a.isAlphanum = true ∧ z.isAlphanum = true := by
+  refine ⟨Shape.joinDots_labels realmShape p, fun l hl => ?_⟩
+  have h := Shape.labels_dns realmShape (by decide) p l hl
+  unfold isDnsLabel at h
+  split at h
+  · rename_i a z ha hz
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+      beq_iff_eq] at h
+    exact ⟨h.1.1.2, a, z, ha, hz, h.1.2, h.2⟩
+  · simp at h
 
 /-- Both fields are three digits long; a two digit MNC gets a zero at the beginning. -/
 theorem realm_coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
@@ -1959,15 +2045,39 @@ namespace V2x
 def shape : Shape := ⟨["v2xcontrolfunction", "epc"], ["3gppnetwork", "org"]⟩
 
 /-- The V2X Control Function FQDN of a PLMN, MNC and MCC coded on three digits. -/
-@[req "REQ-23003-27.2.2-004" "REQ-23003-27.2.2-005" "REQ-23003-27.2.2-006"
-  "REQ-23003-27.2.2-007" "REQ-23003-27.2.2-008" "REQ-23003-27.2.2-009"]
 def fqdn (p : PlmnId) : List Char := shape.text p
+
+/-- `v2xcontrolfunction.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-27.2.2-005"]
+theorem fqdn_form (p : PlmnId) :
+    fqdn p = "v2xcontrolfunction.epc.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+      p.mcc.toChars ++ ".3gppnetwork.org".toList := by
+  simp [fqdn, shape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+    PlmnId.labels]
+
+/-- The MNC and the MCC of the FQDN are coded on 3 digits. -/
+@[req "REQ-23003-27.2.2-006" "REQ-23003-27.2.2-007" "REQ-23003-27.2.2-008"]
+theorem fqdn_digits (p : PlmnId) :
+    fqdn p = "v2xcontrolfunction.epc.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+        p.mcc.toChars ++ ".3gppnetwork.org".toList ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  refine ⟨fqdn_form p, ?_, rfl⟩
+  cases p.mnc <;> rfl
+
+/-- A two digit MNC gets one `0` on the left in the V2X Control Function FQDN. -/
+@[req "REQ-23003-27.2.2-009"]
+theorem fqdn_zero (mcc : Mcc) (d1 d2 : Digit) :
+    fqdn ⟨mcc, .two d1 d2⟩ = "v2xcontrolfunction.epc.mnc".toList ++
+      ['0', d1.toChar, d2.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+        ".3gppnetwork.org".toList :=
+  fqdn_form ⟨mcc, .two d1 d2⟩
 
 /-- The FQDN is composed of six labels. -/
 theorem sixLabels (p : PlmnId) : (shape.labels p).length = 6 := by
   rw [Shape.labels_length]; rfl
 
 /-- The first two labels are `v2xcontrolfunction.epc`. -/
+@[req "REQ-23003-27.2.2-004"]
 theorem firstTwo (p : PlmnId) :
     (shape.labels p).take 2 = ["v2xcontrolfunction".toList, "epc".toList] := rfl
 
