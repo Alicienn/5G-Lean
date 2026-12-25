@@ -59,6 +59,15 @@ def r1' := ueHandle { cfg0 with taiPlmn := fun t => if t == [3] then [0x22] else
 #guard r1.2.contains (.setNssaiInclusionMode .d)
 #guard (view cfg0 msg1) = { t3502 := some 12, needsComplete := true }
 -- a release for steering of roaming needs a container that passes the counter check
+-- Never removed from the forbidden PLMN lists for an emergency registration, whatever the
+-- disaster roaming result says; removed for a disaster roaming registration accepted for
+-- normal service.
+def msgNormalDisaster : RegistrationAccept :=
+  { registrationResult := { access := .threeGpp, disaster := some .acceptedAsNormalRegistration } }
+#guard forbiddenActions { cfg0 with kind := .emergency } .plmn msgNormalDisaster = []
+#guard forbiddenActions { cfg0 with kind := .disasterRoaming } .plmn msgNormalDisaster =
+  [.removeFromForbiddenPlmnLists [0x21]]
+
 def msgSorTc : RegistrationAccept := { msg1 with sorTransparentContainer := some { listType := .plmnIdAndAct } }
 #guard releasesAfterSor { cfg0 with seeksOtherNet := true, releaseN1OnSor := true } msgSorTc
 #guard !releasesAfterSor { cfg0 with seeksOtherNet := true, releaseN1OnSor := true, sorCounterOk := false } msgSorTc

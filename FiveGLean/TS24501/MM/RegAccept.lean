@@ -1848,13 +1848,13 @@ def areaActions (m : RegistrationAccept) : List UeAction :=
 def micoActions (m : RegistrationAccept) : List UeAction :=
   if (m.micoIndication.map (·.allPlmnRegistrationArea)).getD false then [.allTaisOfPlmnAreRegistrationArea] else []
 
-/-- The registered PLMN is removed from the forbidden PLMN list(s) (not for an
-emergency registration, not for disaster roaming unless accepted as a
-registration for normal service). -/
+/-- The registered PLMN is removed from the forbidden PLMN list(s): never for an
+emergency registration, and for a disaster roaming registration only when it is
+accepted as a registration for normal service. -/
 @[req "REQ-24501-5.5.1.2.4-027" "REQ-24501-5.5.1.2.4-354" "REQ-24501-5.5.1.3.4-489"]
 def forbiddenActions (cfg : UeConfig) (net : NetKind) (m : RegistrationAccept) : List UeAction :=
-  let normal := (cfg.kind != .emergency && cfg.kind != .disasterRoaming) ||
-    m.registrationResult.disaster = some .acceptedAsNormalRegistration
+  let normal := cfg.kind != .emergency &&
+    (cfg.kind != .disasterRoaming || m.registrationResult.disaster = some .acceptedAsNormalRegistration)
   match net with
   | .plmn => if normal then [.removeFromForbiddenPlmnLists cfg.registeredNet] else []
   | .snpn _ _ => []

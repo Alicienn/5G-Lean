@@ -36,8 +36,13 @@ open FiveGLean.TS23502
 #guard Handover.reattemptAfterHandover ⟨7, true⟩ .executing true == none
 #guard Handover.inRejectedList ⟨1, [⟨1, true, none, false⟩], false, false, true⟩ true
 #guard !Handover.inRejectedList ⟨1, [⟨1, true, none, false⟩], false, true, true⟩ true
-#guard Handover.redundantFlowsToRelease [3] [8] == [3]
-#guard Handover.redundantFlowsToRelease [3] [8, 9] == []
+#guard Handover.redundantFlowsToRelease [3] [8] true == [3]
+#guard Handover.redundantFlowsToRelease [3] [8] false == []
+#guard Handover.redundantFlowsToRelease [3] [8, 9] true == []
+#guard Handover.registrationStepsAfterHandover [1] false == none
+#guard Handover.registrationStepsAfterHandover [1] true == some [1, 2, 3, 17, 21]
+#guard (Handover.iUpfPaths true false 1 2 3 4).length == 1
+#guard (Handover.iUpfPaths true true 1 2 3 4).length == 2
 #guard Handover.indirectForwardingUpf 1 true [1, 2] == some 2
 #guard Handover.amfHandlesN2 .preparation true ⟨1, false⟩ == .pause
 #guard Handover.amfHandlesN2 .completed false ⟨1, false⟩ == .drop

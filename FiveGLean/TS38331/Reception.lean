@@ -650,7 +650,8 @@ def measIndications (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : List MeasCfg
 /-- The gap, gap sharing, s-measure, effective window and speed state fields.
 `measGapConfig` is kept as one opaque value: the measurement gap configuration
 procedure of clause 5.5.2.9 is not modelled. -/
-@[req "REQ-38331-5.5.2.1-010" "REQ-38331-5.5.2.1-011" "REQ-38331-5.5.2.1-012"]
+@[req "REQ-38331-5.5.2.1-010" "REQ-38331-5.5.2.1-011" "REQ-38331-5.5.2.1-012"
+  "REQ-38331-5.5.2.12-002"]
 def measSettings (ie : MeasIe) (s : MeasSettings) : MeasSettings :=
   { gaps := MeasCfg.applySetup s.gaps ie.gaps,
     gapSharing := MeasCfg.applyGapSharing s.gapSharing ie.gapSharing,
