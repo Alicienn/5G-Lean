@@ -1712,12 +1712,12 @@ def submit (c : Completion) (sib21 nonServingMii : Bool) (indicationBeforeFailur
 /-! ## Failure (5.3.7.6) -/
 
 /-- On T311 expiry after a radio link, handover or LTM switch failure the report
-records that no suitable cell was found. Handover failure includes mobility from
-NR with voice fallback, so the triggers are those of `recordsCell`. The
-transition to `RRC_IDLE` is in the UE machine. -/
+records that no suitable cell was found. Handover failure includes every
+mobility from NR failure, with or without voice fallback. The transition to
+`RRC_IDLE` is in the UE machine. -/
 @[req "REQ-38331-5.3.7.6-002"]
 def onT311Expiry (t : Trigger) (d : Config) : Config :=
-  if recordsCell t then
+  if t = .radioLinkFailure ∨ causeOf t = .handoverFailure then
     { d with rlfReport := { d.rlfReport with noSuitableCellFound := true } }
   else d
 
