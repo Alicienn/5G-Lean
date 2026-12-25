@@ -2106,3 +2106,28 @@ link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.10-005	FiveGLean.TS23003.
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-001	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	5df29d536a696f5a	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-002	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	47a2f5fc65846e3d	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
 link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-003	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	a5f77a0948bddb87	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.11-004	FiveGLean.TS23003.Fqdn5Gc.ddnmfFqdn	3bd47b5ce6be7b3a	79fdda03ea39a7bf	b22bd5f203bbe5af	ddnmf.print [] p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.4.2-001	FiveGLean.TS23003.Slicing.Snssai.bitLength	007f6f656178008c	0a351d9c4ca4dc2a	3d57054a05bbc3ef	if s.sd.isSome then 32 else 8
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.4.2-002	FiveGLean.TS23003.Slicing.Sst.standardized_xor	24fae5a958887f2d	c08844984a4a50cb	28fb0b31b9d68007	the equivalence holds even if every SST were standardized: nothing says both kinds of values exist
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.4.3-001	FiveGLean.TS23003.Slicing.SnssaiSupport	867ad5c7deebaddf	830e502cc929e5c5	e621619e5d1d9c77	sds : SdSupport
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.4.3-002	FiveGLean.TS23003.Slicing.SliceSupport.policyFor_common	d9c04e55f1f18e55	ab2c7d1defc56ae8	1313482d28bb0713	the theorem only says two covered S-NSSAIs get equal results, never that they get the entry's policy
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.4.4-001	FiveGLean.TS23003.Slicing.NsiAssociation	0b2f7e28a7e17e27	327a7581f7fa73a2	731e607c48ea572f	Assoc Snssai NsiId
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.5.1-001	FiveGLean.TS23003.Fqdn5Gc.RoutableToPlmn	a9d263123a90cec7	606dcaee8db42dd5	4e531d4596a86bb7	HasTrailing (homeNetworkDomain p) target
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.5.2-001	FiveGLean.TS23003.Fqdn5Gc.telescopic	35cf0b090864b2e1	aa014de10ee91550	97246da18100a087	the builder appends any SEPP name: nothing carries the initiating PLMN network domain to the result
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.5.2-002	FiveGLean.TS23003.Fqdn5Gc.telescopic	840f7a8dcb506103	aa014de10ee91550	97246da18100a087	label ++ '.' :: sepp
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.5.2-004	FiveGLean.TS23003.Fqdn5Gc.SeppLabelReplacement	272f295674b08f3f	b8feb842529b57f2	830c515119782a9b	isDnsLabel (replace fqdn) = true
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.6-001	FiveGLean.TS23003.Slicing.Tai.tacToChars	f8bb5f4ced7c19c4	9a660c2c7f7a0b8e	8c81a44162b2432f	hexFixed 6 t.val
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.2-001	FiveGLean.TS23003.Nai.SupiNai.toChars	176e0d92909ff113	a51a0fadd1c2c05e	235d254ad594be6f	the realm is any character list, so the RFC 7542 username@realm form is not imposed
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.2-002	FiveGLean.TS23003.Nai.SupiNai.toChars	9ceff2a22b629d0d	a51a0fadd1c2c05e	235d254ad594be6f	the realm is any character list, so the result need not take the form of a NAI
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.2-003	FiveGLean.TS23003.Nai.SupiNai.ofSnpn	b7ba9952af1c728e	e9b30d0a93e49ff0	12817718cd312817	⟨u, snpnHomeNetworkDomain s⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.3-001	FiveGLean.TS23003.Nai.SuciNai.ofNsi	a7ec32b75213a8fe	1028d3d11ea96b67	8dd519ef0688fdb7	the realm is copied from any character list, so the result need not take the form of a NAI
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.3-002	FiveGLean.TS23003.Nai.SuciNai.ofNsi	0f55ca48f905ca1f	1028d3d11ea96b67	8dd519ef0688fdb7	nothing imposes the RFC 7542 form: the realm is any character list
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-003	FiveGLean.TS23003.Nai.SuciNai.ofNsiSnpn	b7ba9952af1c728e	b567962e02fd1bf7	68fad9d6111c924b	SuciNai.ofNsi (SupiNai.ofSnpn u s) rid schid output
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-004	FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi	bff0b5b055c27899	68688826769cb052	d6da9b1cbd849087	⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-005	FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi	4558f9262c21065e	68688826769cb052	d6da9b1cbd849087	⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-006	FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi	a496d0255f1bae31	68688826769cb052	d6da9b1cbd849087	⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-007	FiveGLean.TS23003.Nai.SuciUsername.toChars	937b4c92cc509df3	2ce7151ac161ef00	d5b97e7e917b22c7	kType ++ u.supiType.toChar
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.3-008	FiveGLean.TS23003.Nai.anonymousRandom	fc8dfb3e6c8f37c2	e7ac7858462e5584	d9fe0234a101396f	"anonymous".toList ++ hexFixed 16 r.val
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.4-001	FiveGLean.TS23003.Nai.EmergencyNai.toChars	8c80551d4f95b27c	62c55049879393a8	c9ba6d86db7bce43	UserCodec.print e ++ '@' :: kSos
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.7.4-002	FiveGLean.TS23003.Nai.EmergencyNai.toChars	a7a3318f4c1d0781	62c55049879393a8	c9ba6d86db7bce43	UserCodec.print e ++ '@' :: kSos
+link	23003-4a2342a6-e0fe81.a.k.f.c	hollow	REQ-23003-28.7.5-001	FiveGLean.TS23003.Nai.AlternativeNai.toNai	1f3ac268d9c37b4a	a0ac21d6086c4b3d	df14ee1c18b39b53	the username only has to use atext characters, so a leading or doubled dot gives a string that is not a NAI
