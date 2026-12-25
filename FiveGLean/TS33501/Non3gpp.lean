@@ -261,19 +261,35 @@ theorem verified_registration_may_skip_authentication (device relay : Node) (up 
 
 /-- A verified registration with a newer context activated on the other access: the NAS SMC
 follows, without primary authentication. -/
-@[req "REQ-33501-7.2.1-017" "REQ-33501-7.2.1-094"]
 theorem verified_newer_context_activated (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration true true false) method kseaf supi
       abba = securityModeSteps device relay up down false := rfl
 
 /-- A registration that is not verified leads to primary authentication, then the NAS SMC. -/
-@[req "REQ-33501-7.2.1-018" "REQ-33501-7.2.1-095"]
 theorem unverified_authenticates (newer decides : Bool) (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration false newer decides) method kseaf
       supi abba = primaryAuthSteps device relay up down method kseaf supi abba ++
         securityModeSteps device relay up down (method == .eapAkaPrime) := rfl
+
+/-- With the integrity verified and a newer context activated over 3GPP access, authentication
+is skipped and the AMF activates the newer context with a NAS SMC. -/
+@[req "REQ-33501-7.2.1-017" "REQ-33501-7.2.1-094"]
+theorem newer_context_taken_into_use (device relay : Node) (up down : Via)
+    (method : AuthMethod) (kseaf supi abba : Octets) :
+    amfOnAn3Registration (verified := true) (newerOn3gpp := true) (decides := false) =
+        .activateNewer ∧
+      authAndSmc device relay up down .activateNewer method kseaf supi abba =
+        securityModeSteps device relay up down (eapSuccess := false) :=
+  ⟨rfl, rfl⟩
+
+/-- A registration whose integrity is not verified is authenticated. -/
+@[req "REQ-33501-7.2.1-018" "REQ-33501-7.2.1-095"]
+theorem failed_verification_authenticates (newer decides : Bool) :
+    amfOnAn3Registration (verified := false) (newerOn3gpp := newer) (decides := decides) =
+      .authenticate :=
+  rfl
 
 /-! ## Untrusted access through the N3IWF (clause 7.2.1) -/
 
@@ -463,12 +479,22 @@ theorem ue_may_ignore_or_repeat_suci (sent : RegRequest) (scheme value : Nat)
       ueOnIdentityRequest (ignore := false) sent = some (.identityResponse sent.identity) := by
   simp [ueOnIdentityRequest, h]
 
-@[req "REQ-33501-7.2.1-024"]
 theorem authentication_delivers_anchor_key (c : UntrustedCase) (ha : c.auth = .authenticate)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
     ⟨.amf, .ausf, .sba, .authentication⟩ ∈ untrustedTrace c ∧
       ⟨.ausf, .seaf, .sba, .anchorKey c.kseaf (c.method == .eapAkaPrime)⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, primaryAuthSteps]
+
+/-- With EAP-AKA' the message in which the AUSF gives the SEAF the anchor key includes the
+EAP-Success. -/
+@[req "REQ-33501-7.2.1-024"]
+theorem eap_aka_prime_anchor_key_with_success (c : UntrustedCase) (ha : c.auth = .authenticate)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true)
+    (aka : c.method = .eapAkaPrime) :
+    ⟨.ausf, .seaf, .sba, .anchorKey (kseaf := c.kseaf) (eapSuccess := true)⟩ ∈
+      untrustedTrace c := by
+  have := (authentication_delivers_anchor_key c ha h).2
+  simpa [aka] using this
 
 /-- The final authentication message from the home network: the AUSF sends the SEAF the
 K_SEAF it derived from K_AUSF and the serving network name. -/
@@ -486,12 +512,22 @@ theorem seaf_sends_kamf (c : UntrustedCase) (ha : c.auth = .authenticate)
 
 /-- The SMC for connection 0x02 goes to the N3IWF, carrying EAP-Success after EAP-AKA';
 the N3IWF forwards it in an EAP-Request/5G-NAS, and the answer goes back the same way. -/
-@[req "REQ-33501-7.2.1-025" "REQ-33501-7.2.1-026" "REQ-33501-7.2.1-027"]
+@[req "REQ-33501-7.2.1-025" "REQ-33501-7.2.1-027"]
 theorem smc_for_non3gpp_connection (c : UntrustedCase) (ha : c.auth = .authenticate)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
     ⟨.amf, .n3iwf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c ∧
       ⟨.n3iwf, .ue, .eap5g, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, securityModeSteps]
+
+/-- With EAP-AKA' the AMF puts the EAP-Success received from the AUSF into the NAS SMC. -/
+@[req "REQ-33501-7.2.1-026"]
+theorem eap_aka_prime_smc_with_success (c : UntrustedCase) (ha : c.auth = .authenticate)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true)
+    (aka : c.method = .eapAkaPrime) :
+    ⟨.amf, .n3iwf, .n2, .smc (connection := 2) (eapSuccess := true)
+      (nullAlgorithms := false)⟩ ∈ untrustedTrace c := by
+  have := (smc_for_non3gpp_connection c ha h).1
+  simpa [aka] using this
 
 @[req "REQ-33501-7.2.1-029" "REQ-33501-7.2.1-030"]
 theorem smc_complete_relayed (c : UntrustedCase) (ha : c.auth ≠ .reuse)
