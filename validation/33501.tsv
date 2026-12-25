@@ -3778,3 +3778,10 @@ link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.4.2-024	FiveGLean.TS33501.ueHa
 link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.4.2-026	FiveGLean.TS33501.uePostHandoverRegistration	b9e56edd03a1531d	896d983e2584f84d	f1bfb1a687530e4b	the anonymous constructor does not show that the GUTI is sent as the additional GUTI
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.4.2-027	FiveGLean.TS33501.ueProtectAfterHandover	9cec9c4cd1d309de	713a12fda04f6201	5ec870bc1e6232cb	(u.current.filter (·.mapped)).map fun c => protect c.data message
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-10.2.2.1-007	FiveGLean.TS33501.emergencyAfterHandover	debc54001871eb13	2b499ba1ea6cd3ca	502e955db636d5b7	else if policyAllows then .nullAlgorithms else .rejected
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.15.2.2-017	FiveGLean.TS33501.ausf_resumes_on_new_kausf	93f0d0194b5c3923	c7be1c57b4bd3870	65ea865f1b22e16b	ausfUpuUse (ausfOnNewKausf k).upu = some (1, ⟨some 2⟩)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.16.2.2-001	FiveGLean.TS33501.amfOnSuspendOrResume	67d19ac1a208b217	754e72e2b04a0c71	fcdda2f9f0ea6207	if policyNewNh then
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.16.2.3-019	FiveGLean.TS33501.ueOnRrcResume	a1f2ca5b5cc07745	2d0c399a925e3454	7fc62df7a77a1037	macI i (decipher e ciphered) == received
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-6.16.2.3-020	FiveGLean.TS33501.ueOnRrcResume	a1d58eebb4526956	2d0c399a925e3454	7fc62df7a77a1037	deleting the current K_RRCint and saving the new keys is hidden in ueResumeOutcome
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-6.16.2.3-025	FiveGLean.TS33501.afterResumeAttempt	090dedeaaad88c10	926543a69fd4b59c	6c958d33b3c1959b	the Path Switch procedure does not appear, it is hidden in afterResume
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-6.16.2.4-003	FiveGLean.TS33501.afterResumeAttempt	596fb3f7b4472ea1	926543a69fd4b59c	6c958d33b3c1959b	the N2 Resume Request does not appear, it is hidden in afterResume
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.16.2.4-004	FiveGLean.TS33501.amfOnSuspendOrResume	d1f25f8aba88ceb8	754e72e2b04a0c71	fcdda2f9f0ea6207	if policyNewNh then
