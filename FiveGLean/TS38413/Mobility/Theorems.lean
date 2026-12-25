@@ -584,4 +584,61 @@ theorem tgt_reject_reports_ie_support (cfg : Cfg) :
     simp only [hs, ha, hr]
     rfl
 
+/-! ## RRC Inactive Transition Report requested at the path switch (8.4.4.2) -/
+
+section InactiveReport
+
+variable (cfg : Cfg)
+
+/-- "Single RRC connected state report" received while the UE is in RRC_INACTIVE: one report is
+sent on the acknowledgement and one more when the UE returns to RRC_CONNECTED, after which no
+report is pending. -/
+@[req "REQ-38413-8.4.4.2-106"]
+theorem single_report_while_inactive (s : GnbState) (m : NgMsg) (ran a : Nat) (noPdu : Bool)
+    (uli : Val) (hs : s.ps = .requested ran noPdu) (ha : m.amfUeId = some a)
+    (hr : m.ranUeId = some ran) (hn : nssaiInconsistent m = false)
+    (hv : (m.find? idRRCInactiveTransitionReportRequest).bind Val.enum? = some 1)
+    (hsup : cfg.supports "psRrcInactiveReport" = true) (hi : s.rrcInactive = true) :
+    .inl (rrcReportMsg a ran true s.uli) ∈ (psAck cfg s m).2.2 ∧
+      (rrcStateChange (psAck cfg s m).1 false uli).2.2 = [.inl (rrcReportMsg a ran false uli)] ∧
+      (rrcStateChange (psAck cfg s m).1 false uli).1.report = .none := by
+  have hh : m.has idRRCInactiveTransitionReportRequest = true := by
+    unfold NgMsg.has
+    cases h : m.find? idRRCInactiveTransitionReportRequest <;> simp [h] at hv ⊢
+  have h1 : (psAck cfg s m).1.ps = .done a ran := by simp [psAck, hs, ha, hr, hn]
+  have h2 : (psAck cfg s m).1.report = .singleOnConnected := by
+    simp [psAck, hs, ha, hr, hn, hv, hsup, hi, hh, psReportInit]
+  have h3 : (psAck cfg s m).1.rrcInactive = true := by simp [psAck, hs, ha, hr, hn, hi]
+  refine ⟨?_, ?_, ?_⟩
+  · simp [psAck, hs, ha, hr, hn, hv, hsup, hi, psReportInit]
+  · simp [rrcStateChange, GnbState.conn?, h1, h2, h3]
+  · simp [rrcStateChange, GnbState.conn?, h1, h2, h3]
+
+/-- "Subsequent state transition report": one report is sent on the acknowledgement, then one
+at each entry into or exit from RRC_INACTIVE, and the reporting stays in force. -/
+@[req "REQ-38413-8.4.4.2-107"]
+theorem subsequent_reports_from_path_switch (s : GnbState) (m : NgMsg) (ran a : Nat)
+    (noPdu : Bool) (hs : s.ps = .requested ran noPdu) (ha : m.amfUeId = some a)
+    (hr : m.ranUeId = some ran) (hn : nssaiInconsistent m = false)
+    (hv : (m.find? idRRCInactiveTransitionReportRequest).bind Val.enum? = some 0)
+    (hsup : cfg.supports "psRrcInactiveReport" = true) :
+    .inl (rrcReportMsg a ran s.rrcInactive s.uli) ∈ (psAck cfg s m).2.2 ∧
+      (psAck cfg s m).1.report = .subsequent ∧ (psAck cfg s m).1.conn? = some (a, ran) ∧
+      ∀ (t : GnbState) (x y : Nat) (inactive : Bool) (uli : Val),
+        t.report = .subsequent → t.conn? = some (x, y) → inactive ≠ t.rrcInactive →
+          (rrcStateChange t inactive uli).2.2 = [.inl (rrcReportMsg x y inactive uli)] ∧
+            (rrcStateChange t inactive uli).1.report = .subsequent := by
+  have hh : m.has idRRCInactiveTransitionReportRequest = true := by
+    unfold NgMsg.has
+    cases h : m.find? idRRCInactiveTransitionReportRequest <;> simp [h] at hv ⊢
+  have h1 : (psAck cfg s m).1.ps = .done a ran := by simp [psAck, hs, ha, hr, hn]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [psAck, hs, ha, hr, hn, hv, hsup, psReportInit]
+  · simp [psAck, hs, ha, hr, hn, hv, hsup, hh, psReportInit]
+  · simp [GnbState.conn?, h1]
+  · intro t x y inactive uli ht hc hne
+    simp [rrcStateChange, hc, ht, hne]
+
+end InactiveReport
+
 end FiveGLean.TS38413.Mobility
