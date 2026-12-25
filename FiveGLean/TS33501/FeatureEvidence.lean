@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS33501.Exchange
 import FiveGLean.TS33501.Features
 import FiveGLean.Crypto.Ecies
 
@@ -103,14 +104,17 @@ theorem algKey_inputs_differ_by_type {t t' : AlgType} (a a' : UInt8) (h : t ≠ 
   fun e => h (algKey_input_determines_algorithm e).1
 
 /-- The keys that the network and the UE set up for the integrity and encryption algorithms of
-RRC, user plane and NAS have 128 bits. -/
+RRC, user plane and NAS have 128 bits, including the NAS keys the AMF derives for its own
+use. -/
 @[req "REQ-33501-5.1.3-001"]
 theorem as_and_nas_keys_have_128_bits (kamf kasme : Octets) (count : UInt32)
-    (smcInt rrcInt rrcEnc upInt upEnc : UInt8) (nh pci arfcn : Octets) (mme nas : Nat × Nat) :
+    (smcInt smcEnc rrcInt rrcEnc upInt upEnc : UInt8) (nh pci arfcn : Octets) (mme nas : Nat × Nat) :
     let as_ := reactivationKeys kamf count smcInt rrcInt rrcEnc upInt upEnc
     let nas_ := ueKeysFromEps kasme nh pci arfcn mme nas
+    let amf_ := amfNasKeys kamf smcInt smcEnc
     as_.kRrcInt.length = 16 ∧ as_.kRrcEnc.length = 16 ∧ as_.kUpInt.length = 16 ∧
-      as_.kUpEnc.length = 16 ∧ nas_.kNasInt.length = 16 ∧ nas_.kNasEnc.length = 16 := by
-  simp [reactivationKeys, ueKeysFromEps, algKey, lsb_length, kdf_length]
+      as_.kUpEnc.length = 16 ∧ nas_.kNasInt.length = 16 ∧ nas_.kNasEnc.length = 16 ∧
+      amf_.1.length = 16 ∧ amf_.2.length = 16 := by
+  simp [reactivationKeys, ueKeysFromEps, amfNasKeys, algKey, lsb_length, kdf_length]
 
 end FiveGLean.TS33501

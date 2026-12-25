@@ -170,16 +170,19 @@ the DN. -/
 def smfSetupRequest (features : List Nat) (n6Endpoint : Option String) : SetupRequest :=
   ⟨.smf, .upf, features, n6Endpoint⟩
 
-/-- An association setup from either side is answered with a setup response and
-both sides record the peer's supported functionalities. -/
+/-- An association setup is answered with a setup response and both sides record the peer's
+supported functionalities. The SMF may always start it, the UPF only when the two nodes
+additionally support an association initiated by the UPF. -/
 @[req "REQ-23502-4.4.3.1-002"]
-def setup (table : Associations) (_initiator : Side) (peer : NodeId) (features : List Nat) :
-    Associations × Bool :=
-  (assocSet table peer ⟨features, 0, false⟩, true)
+def setup (upfInitiationSupported : Bool) (table : Associations) (initiator : Side)
+    (peer : NodeId) (features : List Nat) : Associations × Bool :=
+  if initiator == .smf || upfInitiationSupported then
+    (assocSet table peer ⟨features, 0, false⟩, true)
+  else (table, false)
 
-/-- Every setup request receives a response. -/
-theorem setup_responds (t : Associations) (s : Side) (p : NodeId) (f : List Nat) :
-    (setup t s p f).2 = true := rfl
+/-- Every setup request that the SMF starts is accepted. -/
+theorem setup_smf_accepted (u : Bool) (t : Associations) (p : NodeId) (f : List Nat) :
+    (setup u t .smf p f).2 = true := rfl
 
 /-- The UPF may set the association up before the first session on it. -/
 @[req "REQ-23502-4.4.3.1-007"]
