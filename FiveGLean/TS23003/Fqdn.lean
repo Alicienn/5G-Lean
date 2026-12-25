@@ -1546,11 +1546,12 @@ theorem isDnsLabel_chars {l : List Char} (h : isDnsLabel l = true) :
 
 /-- The home network domain name of the OCS is an Internet domain name as specified in
 RFC 1035 and RFC 1123 (dot-separated labels of at most 63 characters). -/
-@[req "REQ-23003-25.2-001" "REQ-23003-25.2-002" "REQ-23003-25.2-003"]
+@[req "REQ-23003-25.2-001"]
 def OcsDomainName (s : List Char) : Prop := isDomainName s = true
 
 /-- Every label of an OCS home network domain name consists of letters, digits and
 hyphens and begins and ends with a letter or a digit. -/
+@[req "REQ-23003-25.2-002" "REQ-23003-25.2-003"]
 theorem OcsDomainName.labels {s : List Char} (h : OcsDomainName s) :
     ∀ l ∈ s.splitOn '.', (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
       (∃ a, l.head? = some a ∧ a.isAlphanum = true) ∧
@@ -1561,12 +1562,27 @@ theorem OcsDomainName.labels {s : List Char} (h : OcsDomainName s) :
   exact isDnsLabel_chars (h.2 l hl)
 
 /-- The OCS home network domain name `ocs.mnc<MNC>.mcc<MCC>.3gppnetwork.org` of a PLMN. -/
-@[req "REQ-23003-25.2-005" "REQ-23003-25.2-006" "REQ-23003-25.2-007"]
 def ocsDomain (p : PlmnId) : List Char := ocs.print [] p
 
+@[req "REQ-23003-25.2-005"]
 theorem ocsDomain_eq (p : PlmnId) :
     ocsDomain p = lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org") := by
   simp [ocsDomain, Fmt.print, ocs, joinDots, PlmnId.labels, mncLabel, mccLabel, lit]
+
+/-- Both the `<MNC>` and the `<MCC>` fields are 3 digits long. -/
+@[req "REQ-23003-25.2-006"]
+theorem ocsDomain_digits (p : PlmnId) :
+    p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 ∧
+    ocsDomain p = lit "ocs." ++ ("mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+      p.mcc.toChars ++ lit ".3gppnetwork.org") :=
+  ⟨by cases p.mnc <;> rfl, rfl, ocsDomain_eq p⟩
+
+/-- A zero is added at the beginning of a 2 digit MNC. -/
+@[req "REQ-23003-25.2-007"]
+theorem ocsDomain_pads_mnc (mcc : Mcc) (d e : Digit) :
+    ocsDomain ⟨mcc, .two d e⟩ = lit "ocs." ++ ("mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ lit ".3gppnetwork.org") :=
+  ocsDomain_eq _
 
 theorem ocsDomain_name (p : PlmnId) : OcsDomainName (ocsDomain p) :=
   ocs.tail_isDomainName p (by decide)
@@ -1587,6 +1603,14 @@ def plmnOfImsi (twoDigitMnc : Bool) (imsi : List Digit) : Option PlmnId :=
   | false, a :: b :: c :: d :: e :: f :: _ => some ⟨⟨a, b, c⟩, .three d e f⟩
   | _, _ => none
 
+/-- Step 1: the first 5 digits are the MCC and a 2 digit MNC, the first 6 are the MCC and a
+3 digit MNC; a zero is added at the beginning of a 2 digit MNC. -/
+@[req "REQ-23003-25.2-008"]
+theorem plmnOfImsi_split (a b c d e f : Digit) (rest : List Digit) :
+    plmnOfImsi true (a :: b :: c :: d :: e :: rest) = some ⟨⟨a, b, c⟩, .two d e⟩ ∧
+    plmnOfImsi false (a :: b :: c :: d :: e :: f :: rest) = some ⟨⟨a, b, c⟩, .three d e f⟩ ∧
+    (Mnc.two d e).toChars3 = ['0', d.toChar, e.toChar] := ⟨rfl, rfl, rfl⟩
+
 theorem plmnOfImsi_digits (p : PlmnId) (msin : List Digit) :
     plmnOfImsi (decide (p.mnc.length = 2)) (p.digits ++ msin) = some p := by
   obtain ⟨⟨a, b, c⟩, mnc⟩ := p
@@ -1594,7 +1618,7 @@ theorem plmnOfImsi_digits (p : PlmnId) (msin : List Digit) :
 
 /-- The OCS home network domain derived from the IMSI (steps 1 to 3): MCC and MNC, the
 domain `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, then the label `ocs` at the beginning. -/
-@[req "REQ-23003-25.2-009" "REQ-23003-25.2-010" "REQ-23003-25.2-008"]
+@[req "REQ-23003-25.2-009" "REQ-23003-25.2-010"]
 def ocsFromImsi (twoDigitMnc : Bool) (imsi : List Digit) : Option (List Char) :=
   (plmnOfImsi twoDigitMnc imsi).map fun p =>
     lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org")
