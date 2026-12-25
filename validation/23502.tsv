@@ -8567,3 +8567,28 @@ link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-015	FiveGLean.TS23502.re
 link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-016	FiveGLean.TS23502.relAmfReleaseIndicationCase	3115fadc045a22ef	23eeca569bc87e1e	da51b8d7535d2c47	.mwabBhInvalid
 link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-017	FiveGLean.TS23502.relAmfReleaseIndicationCase	ef41770941e62266	23eeca569bc87e1e	da51b8d7535d2c47	.sliceCongestedOrUnavailable
 link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-018	FiveGLean.TS23502.relAmfLadnAreaChangeRelease	85fb8e8da31eb893	b14995ba959e0934	4b4ff070d7f6c48f	(!hadArea && configuresArea)
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-019	FiveGLean.TS23502.relAmfLadnAreaChangeRelease	a79bf2f108c4038e	b14995ba959e0934	4b4ff070d7f6c48f	subjectToLadn && areaRemoved
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-020	FiveGLean.TS23502.relTsnInitUni	ff6bb493a1b7fe67	380bf5e810ddc4c5	36b3569c746d4e47	if t.tsnSupported then
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-021	FiveGLean.TS23502.relUpfReleaseN4	4c56018ad172d9e1	0e1fb43b47fc5e9c	87df5b899037cfa3	pendingPackets := 0
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-022	FiveGLean.TS23502.relTsnCnTlDelete	b3071f7481d2321e	0f63fc432f5e39a9	e94c4ca716f64413	t.tsnSupported && t.cnTlSupported && !t.cnTlStreams.isEmpty
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-023	FiveGLean.TS23502.relTsnDeletionConfirmation	4241b672138d31aa	9a6f47bf3552bc1a	bdfb9340269f0907	if performed then some ⟨requested⟩ else none
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-037	FiveGLean.TS23502.relTsnDeletionConfirmation	d874c1adfadc69be	9a6f47bf3552bc1a	bdfb9340269f0907	def relTsnDeletionConfirmation
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-024	FiveGLean.TS23502.relTsnAnTlDelete	1e4ad5ec25daf425	b22d7ba44fd4dacf	37c08076fd52f38f	t.tsnSupported && t.anTlSupported && !t.anTlStreams.isEmpty
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-025	FiveGLean.TS23502.relBuildCommand	8aeab551cc91614f	58dd3f8f88e9d01f	ab79cbb33023684b	| .sliceReplacement alt => ⟨sessionId, cause, some alt⟩
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-026	FiveGLean.TS23502.relIncludeN2Release	bd54854cb780b2fd	aa133eab05b28e4b	bf35d5d8e838d40f	upActive && !cpCiotEnabled
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-027	FiveGLean.TS23502.relIncludeN2Release	a88d2371eec52b7b	aa133eab05b28e4b	bf35d5d8e838d40f	def relIncludeN2Release
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-028	FiveGLean.TS23502.relSmfToAmf	5160dcb50f4e2fd6	2c5269d8d507af0f	ab2e3c6a6389baab	n2ResourceRelease := if relIncludeN2Release s.upActive s.cpCiotEnabled
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-029	FiveGLean.TS23502.relAmfSkipsN1	13367dd81103ccbf	75fa0ea10f28e464	0246869c9af1ca5b	msg.skipIndicator && ueIdle
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-030	FiveGLean.TS23502.relStep3cCleanup	4a1a00d18fad039e	247721447ce61e02	798e7c32ea6a1d17	amfContextPresent := false
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-031	FiveGLean.TS23502.relStep3cCleanup	e413f2cd0f0d018a	247721447ce61e02	798e7c32ea6a1d17	smfEventSubs := []
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-032	FiveGLean.TS23502.relSmfRespondAmfUpdate	d489cca9cef4f809	3cda63c264d6937b	f7d24e3eed0d50ab	n1Command := if includeN1 then
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-033	FiveGLean.TS23502.relSmfRespondAmfUpdate	9915d6fd34d32dfe	3cda63c264d6937b	f7d24e3eed0d50ab	n2ResourceRelease := if relIncludeN2Release
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-034	FiveGLean.TS23502.rel_cp_ciot_release_is_nas_only	2ef2d7d0a96b652d	81f8de5dfd14c7d6	a9cd2e7c2bae7c17	relRanStepsRun (relSmfToAmf s cause) = false
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-035	FiveGLean.TS23502.relRanSendNas	2a6f7379876cc0aa	8bb31b301982c4fa	1d425d1a637ecc13	⟨nas, releasesResources⟩
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-036	FiveGLean.TS23502.relRanMayReportUsage	2aad016384da13de	d45f886a17cf6838	85b483aa15279e37	if configured && provides then some usage else none
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-039	FiveGLean.TS23502.relStep11RemoveEventSubs	9bbd12cd6d19f222	6ea15e8b5e4ad7ce	761714a676cfbc23	{ s with smfEventSubs := [] }
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-040	FiveGLean.TS23502.relAmfChooseSliceUsageAction	a9e427cbfdbd9859	50c8192370291d5e	004e9d5eebc5b607	otherSessionsSameAccess == 0 && choice != .none
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-041	FiveGLean.TS23502.relUdmUnsubscribeUdr	0ec8b50318bb1861	f3d5d3cf9bf1af1a	532404b56a6678b7	udrSubscribed := if unsubUdr then false else s.udrSubscribed
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-042	FiveGLean.TS23502.relUdmUpdateUdr	e9c15b96d5fce393	30a015b2539ebe9a	cb967d1507580307	udrContextPresent := if updateUdr then false
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.3-001	FiveGLean.TS23502.relHrBuildCommand	b42b2cfcdbcc5401	11475b04acee69d9	523a0ad036ac0e2f	if altHplmn.isSome || altVplmn.isSome then
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.3-002	FiveGLean.TS23502.relHrBuildUpdateResp	822e233915397098	2b5c3b47a7284cc7	90290352a233a54b	⟨pco, uli, tz, secRat⟩
