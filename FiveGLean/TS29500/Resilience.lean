@@ -80,12 +80,14 @@ theorem notification_uses_new_consumer (s : UriStore) (k : String)
       (uriFor s k).map (notificationUriAfterChange kind · new) :=
   uriFor_rewriteUri s k _
 
-/-- After a producer change, the consumer or SCP sends the subsequent requests to the resource
-URI carrying the apiRoot of the new producer. -/
+/-- After a producer change, the consumer or SCP replaces the apiRoot of the resource URI with
+that of the new producer and sends the subsequent requests to that URI. -/
 @[req "REQ-29500-6.5.2.3-007" "REQ-29500-6.5.3.3-007"]
 theorem request_uses_new_producer (s : UriStore) (k : String) (new : SetMember) :
     uriFor (rewriteUri s k (moveResourceUri · new)) k =
-      (uriFor s k).map (moveResourceUri · new) :=
+      (uriFor s k).map fun old =>
+        { old with authority := new.authority, port := new.port,
+                   pathPrefix := new.pathPrefix.getD "" } :=
   uriFor_rewriteUri s k _
 
 /-- The callback URI updates a new AMF sends to the peers of a UE it received: needed when the

@@ -223,6 +223,9 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard classifyClientAction { status := 307 } == .retryAtLocation
 #guard classifyClientAction { status := 409 } == .validateCorrectOrError
 #guard classifyClientAction { status := 503 } == .stopAndErrorHandle
+#guard fallbackClientAction false { status := 204 } == some .treatAsSuccess
+#guard fallbackClientAction true { status := 204 } == none
+#guard fallbackClientAction false { status := 409 } == none
 
 #guard handleClientUnknownIes true { status := 200 } == .treatAsSuccess
 #guard handleClientUnknownIes true { status := 400 } == .validateCorrectOrError
