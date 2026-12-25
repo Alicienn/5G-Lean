@@ -471,7 +471,8 @@ theorem visitedCountryOnboardingFqdn_isDomainName (c : Mcc) :
 
 /-- `SNPNID = PLMN ID || NID` where `PLMN ID = MCC || MNC` (three digit MNC) and the NID
 has 11 hexadecimal digits. -/
-@[req "REQ-23003-28.3.2.2.6.1-008" "REQ-23003-28.3.2.2.6.1-020"]
+@[req "REQ-23003-28.3.2.2.6.1-007" "REQ-23003-28.3.2.2.6.1-008"
+  "REQ-23003-28.3.2.2.6.1-020"]
 theorem snpnIdLabel_eq (s : SnpnId) :
     snpnIdLabel s =
       lit "snpnid" ++ (s.plmn.mcc.toChars ++ s.plmn.mnc.toChars3 ++ s.nid.toChars) := rfl
@@ -482,7 +483,7 @@ def snpnIdFqdn (x : SnpnCountry) : List Char := snpnId.print [] x
 /-- The SNPN Identifier based N3IWF FQDN has seven labels: `n3iwf.5gc`, the SNPN
 identifier, the country MCC and `pub.3gppnetwork.org`. -/
 @[req "REQ-23003-28.3.2.2.6.1-001" "REQ-23003-28.3.2.2.6.1-003"
-  "REQ-23003-28.3.2.2.6.1-005" "REQ-23003-28.3.2.2.6.1-006" "REQ-23003-28.3.2.2.6.1-007"]
+  "REQ-23003-28.3.2.2.6.1-005" "REQ-23003-28.3.2.2.6.1-006"]
 theorem snpnIdFqdn_labels (x : SnpnCountry) :
     (snpnIdFqdn x).splitOn '.' =
       [lit "n3iwf", lit "5gc", snpnIdLabel x.snpn, mccLabel x.country, lit "pub",
