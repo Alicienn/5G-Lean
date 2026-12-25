@@ -175,11 +175,20 @@ def decodeAfterFirst (dir : Direction) (a : UInt8) (r : Bytes) :
       | .toEnd => .ok ({ lcid := f, payload := r1 }, [])
 
 /-- Decoder of one subPDU; reserved bits are ignored (6.1.1). -/
-@[req "REQ-38321-6.1.1-001"]
 def decodeSubPdu (dir : Direction) (bs : Bytes) : Except DecodeError (SubPdu × Bytes) :=
   match bs with
   | [] => .error (.truncated 1 0)
   | a :: r => decodeAfterFirst dir a r
+
+/-- The MAC entity ignores the value of the Reserved bit of a downlink subheader (clause 6.1.1):
+two downlink subPDUs whose first octets differ only in the most significant bit, which is `R`,
+decode to the same result. -/
+@[req "REQ-38321-6.1.1-001"]
+theorem decodeSubPdu_dl_reserved (a b : UInt8) (r : Bytes) (h : a.toNat % 128 = b.toNat % 128) :
+    decodeSubPdu .dl (a :: r) = decodeSubPdu .dl (b :: r) := by
+  have h64 : a.toNat % 64 = b.toNat % 64 := by omega
+  have hF : a.toNat / 64 % 2 = b.toNat / 64 % 2 := by omega
+  simp [decodeSubPdu, decodeAfterFirst, decodeLcidField, h64, hF]
 
 /-- Decodes subPDUs up to the end of the input (`fuel` bounds their number). -/
 def decodeSubPdus (dir : Direction) : Nat → Bytes → Except DecodeError (List SubPdu)
