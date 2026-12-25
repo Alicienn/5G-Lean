@@ -235,11 +235,19 @@ def gapList (initiated : Bool) (w : MusimWish) :
       ++ (w.aperiodic.map fun a => (a.length, none, a.start)).toList
   else []
 
-@[req "REQ-38331-5.7.4.3-128" "REQ-38331-5.7.4.3-131" "REQ-38331-5.7.4.3-132"
-  "REQ-38331-5.7.4.3-134"]
+/-- The priority list has one entry for each periodic gap, in the order of the
+gap list, so the UE gives it only when it has a priority for every one. -/
+@[req "REQ-38331-5.7.4.3-128"]
+def gapPriorities (periodic : List PeriodicGap) : List Nat :=
+  if periodic.all (·.priority.isSome) then periodic.filterMap (·.priority) else []
+
+#guard gapPriorities [⟨3, 0, some 1⟩, ⟨4, 1, some 2⟩] = [1, 2]
+#guard gapPriorities [⟨3, 0, none⟩, ⟨4, 1, some 2⟩] = []
+
+@[req "REQ-38331-5.7.4.3-131" "REQ-38331-5.7.4.3-132" "REQ-38331-5.7.4.3-134"]
 def musimAssistance (initiated : Bool) (w : MusimWish) : Option MusimAssistance :=
   preferenceIe initiated
-    { gaps := gapList initiated w, priorities := w.periodic.filterMap (·.priority),
+    { gaps := gapList initiated w, priorities := gapPriorities w.periodic,
       keep := w.keepColliding, preferredState := w.leaveTo }
 
 @[req "REQ-38331-5.7.4.3-133"]
@@ -303,13 +311,14 @@ theorem pcell_not_released (i : Bool) (w : RestrictionWish) (p : ReleaseProposal
   · cases h
 
 /-- Affected band combinations made of candidate bands only, each band given
-by its entry index in `musim-CandidateBandList` with its restriction. -/
+with its restriction by `musim-bandEntryIndex`: its position in
+`musim-CandidateBandList`, counted from one. -/
 @[req "REQ-38331-5.7.4.3-142" "REQ-38331-5.7.4.3-143" "REQ-38331-5.7.4.3-144"]
 def affectedBands (initiated : Bool) (candidates : List Nat) (w : RestrictionWish) :
     List (List (Nat × Restricted)) :=
   if initiated then
     (w.affectedBands.filter fun c => c.all fun b => candidates.contains b.1).map
-      fun c => c.map fun b => (candidates.idxOf b.1, b.2)
+      fun c => c.map fun b => (candidates.idxOf b.1 + 1, b.2)
   else []
 
 @[req "REQ-38331-5.7.4.3-145" "REQ-38331-5.7.4.3-146"]
@@ -317,7 +326,7 @@ def avoidedBands (initiated : Bool) (candidates : List Nat) (w : RestrictionWish
     List (List Nat) :=
   if initiated then
     (w.avoidedBands.filter fun c => c.all candidates.contains).map
-      fun c => c.map candidates.idxOf
+      fun c => c.map (candidates.idxOf · + 1)
   else []
 
 structure CapabilityRestriction where
@@ -339,9 +348,21 @@ def capabilityRestriction (initiated : Bool) (candidates : List Nat) (w : Restri
       affectedBands := affectedBands initiated candidates w,
       avoidedBands := avoidedBands initiated candidates w }
 
+/-- Each preference the UE no longer has is left out on its own, whatever it
+still prefers. -/
 @[req "REQ-38331-5.7.4.3-147"]
-theorem withdrawn_restriction_empty (c : List Nat) :
-    capabilityRestriction true c {} = some {} := rfl
+theorem withdrawn_restriction_omitted (c : List Nat) (w : RestrictionWish)
+    (r : CapabilityRestriction) (h : capabilityRestriction true c w = some r) :
+    (w.releaseCells = [] → w.releaseScg = false → r.release = none) ∧
+    (w.affectCells = [] → r.affectCells = []) ∧ (w.maxCc = none → r.maxCc = none) ∧
+    (w.affectedBands = [] → r.affectedBands = []) ∧
+    (w.avoidedBands = [] → r.avoidedBands = []) := by
+  simp only [capabilityRestriction, preferenceIe, ite_true, Option.some.injEq] at h
+  subst h
+  refine ⟨fun a b => ?_, id, id, fun a => ?_, fun a => ?_⟩
+  · simp [releaseProposal, a, b]
+  · simp [affectedBands, a]
+  · simp [avoidedBands, a]
 
 /-! ## Gaps for measurements and relaxation states -/
 
@@ -356,12 +377,14 @@ structure NeedForGaps where
 configuration: without it every supported band gets an entry. -/
 @[req "REQ-38331-5.7.4.3-148" "REQ-38331-5.7.4.3-149"]
 def needForGaps (initiated : Bool) (servingCells supportedBands : List Nat)
-    (requested : Option (List Nat)) (gapNeeded : Nat → Bool) : Option NeedForGaps :=
+    (requested : Option (List Nat)) (intraGapNeeded interGapNeeded : Nat → Bool) :
+    Option NeedForGaps :=
   let bands := match requested with
     | some f => supportedBands.filter f.contains
     | none => supportedBands
   preferenceIe initiated
-    ⟨servingCells.map fun c => (c, gapNeeded c), bands.map fun b => (b, gapNeeded b)⟩
+    ⟨servingCells.map fun c => (c, intraGapNeeded c),
+      bands.map fun b => (b, interGapNeeded b)⟩
 
 @[req "REQ-38331-5.7.4.3-150" "REQ-38331-5.7.4.3-151"]
 def rlmRelaxationState (initiated relaxing : Bool) : Option Bool :=
@@ -494,12 +517,22 @@ def sessionReport (initiated : Bool) (pduSessionId : Nat) (reconfiguration : Boo
   preferenceIe initiated (pduSessionId, reportedFlows reconfiguration intended)
 
 /-- Each flow that goes in the message starts its prohibit timer. -/
-@[req "REQ-38331-5.7.4.3-167"]
 def afterReport (initiated reconfiguration : Bool) (intended : List Flow) : List Flow :=
   if initiated then
     (stopForReconfiguration reconfiguration intended).map fun f =>
       if f.t346l then f else { f with t346l := true }
   else intended
+
+/-- The timer started for each flow that goes in the message, by QFI, with the
+value it starts with. -/
+@[req "REQ-38331-5.7.4.3-167"]
+def startedTimers (initiated reconfiguration : Bool) (ulTrafficInfoProhibitTimer : Nat)
+    (intended : List Flow) : List (Nat × Nat) :=
+  if initiated then
+    (sentFlows reconfiguration intended).map fun f => (f.qfi, ulTrafficInfoProhibitTimer)
+  else []
+
+#guard startedTimers true false 100 [{ qfi := 1, t346l := true }, { qfi := 2 }] = [(2, 100)]
 
 theorem prohibited_after_report (r : Bool) (fs : List Flow) :
     ∀ f ∈ afterReport true r fs, f.t346l = true := by
@@ -598,12 +631,20 @@ def statuses (initiated : Bool) (configs : List Config) : List Status :=
       { id := c.id, applicable := c.applicable, release := !c.applicable && c.preferRelease }
   else []
 
-/-- One entry for each serving cell with a change, identified by its index. -/
+/-- An entry of `applicabilityReportList`. -/
+structure CellStatuses where
+  applicabilityCellId : Nat
+  applicabilityInfoReportList : List Status
+  deriving Repr, DecidableEq
+
+/-- One entry for each serving cell with a change, given by its serving cell
+index. -/
 @[req "REQ-38331-5.7.4.3-184" "REQ-38331-5.7.4.3-185"]
 def applicabilityReport (initiated : Bool) (cells : List (Nat × List Config)) :
-    Option (List (Nat × List Status)) :=
+    Option (List CellStatuses) :=
   preferenceIe initiated
-    ((cells.filter fun c => c.2.any (·.changed)).map fun c => (c.1, statuses initiated c.2))
+    ((cells.filter fun c => c.2.any (·.changed)).map fun c =>
+      { applicabilityCellId := c.1, applicabilityInfoReportList := statuses initiated c.2 })
 
 theorem release_only_of_inapplicable (cs : List Config) (s : Status) (h : s ∈ statuses true cs)
     (k : s.release = true) : s.applicable = false := by
@@ -690,7 +731,7 @@ def fbsPreference (initiated wantsSweeping : Bool) : Option Fbs :=
 /-! ## Examples -/
 
 #guard bfdRelaxationState true [0, 2] = some 5
-#guard avoidedBands true [78, 1] { avoidedBands := [[78, 1], [3]] } = [[0, 1]]
+#guard avoidedBands true [78, 1] { avoidedBands := [[78, 1], [3]] } = [[1, 2]]
 #guard memoryStatus true false 10 (some 8) = some .aboveThreshold
 #guard (startDataCollection true true [{ index := 1 }]).map (·.request) = some true
 #guard closestReferenceLocations true id [7, 2, 5] 2 = some [2, 5]
