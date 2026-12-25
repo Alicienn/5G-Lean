@@ -5979,3 +5979,28 @@ link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.2-010	FiveGLean.TS29244.P
 link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.3-002	FiveGLean.TS29244.Provisioning.SdfStore.define	338e7829cde8acb3	a6bc71f36be2540c	16600ff03da121c7	if (s.map (·.1)).contains id then none else some ((id, f) :: s)
 link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.3-005	FiveGLean.TS29244.Provisioning.deletePdr	3583db2876f9394f	412d6896e5c4d4fe	7c2bb4b4a8c7380f	(s, pdrs.filter (·.1 != pdr))
 link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.4-003	FiveGLean.TS29244.Provisioning.PfdContents.sendable	40a78fa4ff867be6	cb1d4bdbaf7759ef	1772f5eb4ea157b7	(cpPfde && upPfde) || c.all fun values => values.length ≤ 1
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.4-005	FiveGLean.TS29244.Provisioning.detected	9093e7949ff53498	0b2cb7dad09126f0	20d284062f27b60f	pfds.any fun contents
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.4-006	FiveGLean.TS29244.Provisioning.detected	f799f515a137c820	0b2cb7dad09126f0	20d284062f27b60f	contents.all fun values
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.4-007	FiveGLean.TS29244.Provisioning.detected	43ef7877a8ba921a	0b2cb7dad09126f0	20d284062f27b60f	values.any holds
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.2A-005	FiveGLean.TS29244.Provisioning.applied	900b95ac07738a4b	7145da4a1b197076	9a33528de86d3a23	| .access => { src := f.dst, dst := f.src }
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.2A-006	FiveGLean.TS29244.Provisioning.applied	7936d71544b5a3ca	7145da4a1b197076	9a33528de86d3a23	| _ => f
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.2A-007	FiveGLean.TS29244.Provisioning.applied	ae226c0cf0904947	7145da4a1b197076	9a33528de86d3a23	| .access => { src := f.dst, dst := f.src }
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.2.1A.2A-008	FiveGLean.TS29244.Provisioning.applied	b834605f24582186	7145da4a1b197076	9a33528de86d3a23	| _ => f
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.1-004	FiveGLean.TS29244.Functions.identifyPdnBearerByFteid	e9078e14e742fc15	82f50df51c9db63b	5b8a9fa8d9d58ed7	e.fteid.ip == hdr.dstIp && e.fteid.teid == hdr.teid
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.1-006	FiveGLean.TS29244.Functions.makeCpToUpForwardingRules	9d93a8d8eaf20558	47f59b3ce88dd257	b9b7e78200862937	(urrIds : List RuleId := []) (qerIds : List RuleId := [])
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.1-007	FiveGLean.TS29244.Functions.SessionContextKind.validFor	ddcd7b35fc424504	a94d97e6a5448cb4	c72a620a4608c0d3	.epc, .pdnConnection _ => true
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.1-008	FiveGLean.TS29244.Functions.SessionContextKind.validFor	7f3cb31baea6c3f0	a94d97e6a5448cb4	c72a620a4608c0d3	.gc5, .pduSession => true
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.2-001	FiveGLean.TS29244.Functions.selectEndMarkerMode	2cb756527419db09	d13dce520e9f7826	0008af2c49fb4307	if upFeats.empu && preferUp then .upConstructed else .cpConstructed
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.2-007	FiveGLean.TS29244.Functions.constructCpEndMarker	22e337d251892ad9	1648d93449aa0164	75645bc21718f1f3	teid := oldDownstreamFteid.teid
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.3.2-001	FiveGLean.TS29244.Functions.scenario3ForwardUpToCp	74e545b6ec7a060c	f7fa0843fd976348	662d8fa4a7e9516f	srcIp := upIp, dstIp := cpFteid.ip, teid := cpFteid.teid
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.3.2-002	FiveGLean.TS29244.Functions.scenario3ForwardUpToCp	6aa6a31e3e2be043	f7fa0843fd976348	662d8fa4a7e9516f	dstIp := cpFteid.ip, teid := cpFteid.teid
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.3.2-005	FiveGLean.TS29244.Functions.scenario3ForwardUpToCp	9e6189350f5dd523	f7fa0843fd976348	662d8fa4a7e9516f	extHeaders := inHdr.extHeaders ++ qerExtHeaders
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.3.2-008	FiveGLean.TS29244.Functions.scenario3ForwardUpToCp	173c7540edc6c37b	f7fa0843fd976348	662d8fa4a7e9516f	extHeaders := inHdr.extHeaders ++ qerExtHeaders
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.3.3-004	FiveGLean.TS29244.Functions.scenario3ForwardUpToRan	d0f07e72deb5fc76	1d700d2cc0b1aa41	0f0cd5524d51ba2f	extHeaders := cpHdr.extHeaders
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.4.2-001	FiveGLean.TS29244.Functions.scenario12ForwardUpToCp	7fee2245445e299e	c897263ddc1e5219	849289330c59fa43	{ srcIp := upIp, dstIp := cpFteid.ip, teid := cpFteid.teid }
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.4.3-002	FiveGLean.TS29244.Functions.scenario12ForwardCpToUp	36252cc1482b7f83	31f8ca0e59625c9c	ea67da3e5431f8af	| none => .gPdu outer payload none
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.4.3-003	FiveGLean.TS29244.Functions.scenario12ForwardCpToUp	3c10fdf1a4eb4f18	31f8ca0e59625c9c	ea67da3e5431f8af	{ srcIp := cpIp, dstIp := ds.ip, teid := ds.teid }
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-001	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	b7bfd7199fe61e00	196c3746eba3e7a2	4d40b58b0114f107	dstIp := cpFteid.ip, teid := cpFteid.teid
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-005	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	9fa946a8e101f50d	196c3746eba3e7a2	4d40b58b0114f107	extHeaders := inHdr.extHeaders ++ qerExts
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-006	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	0b4c8d8f183f5557	196c3746eba3e7a2	4d40b58b0114f107	extHeaders := inHdr.extHeaders ++ qerExts
+link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-007	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	16376982b2bf449e	196c3746eba3e7a2	4d40b58b0114f107	let qerExts := (qer.map (·.extHeadersToCreate)).getD []
