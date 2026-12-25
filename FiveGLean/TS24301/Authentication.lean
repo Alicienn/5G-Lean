@@ -522,9 +522,12 @@ inductive MmeFailureResponse where
   | nullAlgorithms | abortKeepContext
   deriving DecidableEq, Repr
 
+/-- Either response is open to the MME for an emergency PDN connection under its local preference, or
+for an RLOS PDN connection under its local policy; it need not choose one. -/
 @[req "REQ-24301-5.4.2.7-049" "REQ-24301-5.4.2.7-061"]
-def mmeMayRespond (nullAlgorithms : Bool) : MmeFailureResponse :=
-  if nullAlgorithms then .nullAlgorithms else .abortKeepContext
+def mmeMayRespond (emergencyPdn localPreference rlosPdn localPolicy : Bool)
+    (chosen : Option MmeFailureResponse) : Option MmeFailureResponse :=
+  if (emergencyPdn && localPreference) || (rlosPdn && localPolicy) then chosen else none
 
 /-- What the MME does with the bearers of a UE with an emergency PDN connection. -/
 structure MmeEmergencyFailure where
@@ -577,11 +580,12 @@ def emergencyOnExpiry (emergencyPdn pdnProcedureOngoing : Bool) : Option ExpiryE
            disconnectsNow := !pdnProcedureOngoing, disconnectsOnCompletion := pdnProcedureOngoing }
   else none
 
-/-- The retransmission timers are restarted if they were stopped and their procedures are not
-completed. -/
+/-- With an emergency PDN connection the retransmission timers are restarted if they were stopped
+and their procedures are not completed. -/
 @[req "REQ-24301-5.4.2.7-057" "REQ-24301-5.4.2.7-058" "REQ-24301-5.4.2.7-059"]
-def restartsRetransmissionTimers (wasRunningAndStopped procedureCompleted : Bool) : Bool :=
-  wasRunningAndStopped && !procedureCompleted
+def restartsRetransmissionTimers
+    (emergencyPdn wasRunningAndStopped procedureCompleted : Bool) : Bool :=
+  emergencyPdn && wasRunningAndStopped && !procedureCompleted
 
 /-- The UE considers itself attached for emergency bearer services only. -/
 def attachedForEmergencyOnly (emergencyPdn : Bool) : Bool := emergencyPdn
@@ -598,9 +602,10 @@ def rlosOnExpiry (rlosPdn : Bool) : Option ExpiryExemption :=
            disconnectsNow := false, disconnectsOnCompletion := false }
   else none
 
+/-- The same with an RLOS PDN connection. -/
 @[req "REQ-24301-5.4.2.7-066" "REQ-24301-5.4.2.7-067" "REQ-24301-5.4.2.7-068"]
-def rlosRestartsTimers (wasRunningAndStopped procedureCompleted : Bool) : Bool :=
-  restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+def rlosRestartsTimers (rlosPdn wasRunningAndStopped procedureCompleted : Bool) : Bool :=
+  rlosPdn && wasRunningAndStopped && !procedureCompleted
 
 def attachedForRlosOnly (rlosPdn : Bool) : Bool := rlosPdn
 

@@ -66,12 +66,16 @@ namespace FiveGLean.TS24301.Auth
 #guard discardsRejectWithoutTimers true false false false == none
 #guard networkFailsCheck true false [] && networkFailsCheck false false [(20, true), (21, true), (26, false)]
 #guard !networkFailsCheck false false [(20, true), (21, false), (26, true)]
-#guard mmeMayRespond true == .nullAlgorithms && mmeMayRespond false == .abortKeepContext
+#guard mmeMayRespond true true false false (some .nullAlgorithms) == some .nullAlgorithms
+#guard mmeMayRespond false false true true none == none
+#guard mmeMayRespond true false false true (some .abortKeepContext) == none
 #guard (mmeDeactivatesNonEmergency true true true).map (·.deactivatesOnCompletion) == some true
 #guard (smcDuringFailureTimer true false true (some 3418)).isSome
 #guard smcDuringFailureTimer false false true (some 3418) == none
 #guard (emergencyOnExpiry true false).map (·.disconnectsNow) == some true
 #guard (rlosOnExpiry true).map (·.keepsSecurityContext) == some true
-#guard restartsRetransmissionTimers true false && !restartsRetransmissionTimers true true
+#guard restartsRetransmissionTimers true true false && !restartsRetransmissionTimers true true true
+#guard !restartsRetransmissionTimers false true false
+#guard rlosRestartsTimers true true false && !rlosRestartsTimers false true false
 
 end FiveGLean.TS24301.Auth
