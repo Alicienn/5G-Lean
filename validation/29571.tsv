@@ -3046,3 +3046,28 @@ link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.88-005	FiveGLean.TS29571.P
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.88-007	FiveGLean.TS29571.Part2.RangingSlPosAuth.validInContext	64b770af31c63d0f	5a5dbb988b04fc22	805a67858245f7ef	!ctx.rgSlPosServerAuthAvailable || a.rgSlPosServerAuth.isSome
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.89-001	FiveGLean.TS29571.Part2.NrA2xAuth.validInContext	64b770af31c63d0f	a6439e6bd165c6b5	969965376d7a18af	!uavUeAuthAvailable || a.uavUeAuth.isSome
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.90-001	FiveGLean.TS29571.Part2.LteA2xAuth.validInContext	64b770af31c63d0f	f687bfb34ba44701	48b0e8fd6cad942f	!uavUeAuthAvailable || a.uavUeAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.91-001	FiveGLean.TS29571.Part2.SliceUsageControlInfo.deregTimerFor	abae970359f58862	bfd70bf4e3dae687	daf3aa047519f1f3	info.deregInactTimer
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.91-002	FiveGLean.TS29571.Part2.SliceUsageControlInfo.sessTimerFor	abae970359f58862	649041fbed7a40e9	010664fb0806a117	info.sessInactTimer
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.95-001	FiveGLean.TS29571.Part2.MitigationInfo.validInContext	64b770af31c63d0f	e83f39360029bbc8	0e307e24021c2ecb	!percAvailable || m.percValueNumUes.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.95-003	FiveGLean.TS29571.Part2.MitigationInfo.validInContext	64b770af31c63d0f	e83f39360029bbc8	0e307e24021c2ecb	!newUesAvailable || m.newUesInd.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.95-004	FiveGLean.TS29571.Part2.MitigationInfo.valid	e4cd0476de0b7541	9f6fbc74c482bd29	7ce6c546530f092f	optValid m.newUesInd (fun b => b == true)
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.98-001	FiveGLean.TS29571.Part2.CagProvisionInformation.valid	1cffc34e503a1354	bb34a9fb4d84bbed	ce1986ff0ebf40c7	!needCommon || c.commonValidTimePeriodList.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.5.2-001	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.statusContextOk	fce5f0c691cfdd3f	465c845c58f0d1a0	5fe8a389d0f7ea83	!ctx.statusChanged || r.status.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.5.2-002	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.altSnssaiContextOk	27c2ac339dd23131	5a43830f38a84af9	5317fb15ea195d5b	!ctx.altSnssaiRequested || r.altSnssai.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.5.2-005	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.terminationContextOk	99d404d842cc7db7	72a0b27063c1e5d8	184eced5828a175b	!ctx.isTerminationNotif || r.nsReplTerminInd.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.5.2-006	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.plmnIdContextOk	3d199e364bf1e062	616fa8c49adae9bf	e5d36b7b340bf443	ctx.isRoaming && ctx.impactedIsHplmn
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.5.2-007	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.plmnIdContextOk	037ad51a308ddd16	616fa8c49adae9bf	e5d36b7b340bf443	optValid r.plmnId Sub2Deps.PlmnId.valid
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.2-001	FiveGLean.TS29571.isValidBitRate	e127220b5f3f5ef4	69f7940ef7f8668e	af08f6c74ff9cbb7	isNumberWithUnit (bitRateUnits.map Prod.fst) s
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.2-002	FiveGLean.TS29571.isValidPacketRate	b7d9792de1c78c22	77901de14f2d6469	bd20c8b6d0f27dc7	"pps", "kpps", "Mpps", "Gpps", "Tpps"
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.2-003	FiveGLean.TS29571.isValidTrafficVolume	ac6ca211cc838a2c	04955304a47439f4	e361bd62012efc33	"B", "kB", "MB", "GB", "TB"
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.2-004	FiveGLean.TS29571.encodePacketErrRate	51a7a0e2703b55c5	b500b0edd25415df	7272cbccaac1acaf	{scalar.val}E-{k.val}
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.2-005	FiveGLean.TS29571.encodePacketErrRate	a52f21f066d4a670	b500b0edd25415df	7272cbccaac1acaf	{scalar.val}E-{k.val}
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.2-007	FiveGLean.TS29571.isValidMetadata	3c12a11ad153f78e	876d85f2d42f8aa4	091eb6bdae5f488f	isValidBytes b
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.1-001	FiveGLean.TS29571.PreemptionCapability.ofString?	66f2fabec5b7d7a9	937a2c42b4e67950	00be874a4e3a095b	some .notPreempt
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.2-001	FiveGLean.TS29571.PreemptionVulnerability.ofString?	762bf17618b7c903	3a49cfa2cea60971	5622cb17d6d40133	some .notPreemptable
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.3-002	FiveGLean.TS29571.ReflectiveQosAttribute.ofString?	e59d29e9ec1965ed	20d387349a14b174	ff70824380f641f3	some .noRqos
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.5-001	FiveGLean.TS29571.NotificationControl.ofString?	43f4fc94e3563615	fa3afae91f1a9a70	7702a985c98233f3	some .notRequested
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.6-001	FiveGLean.TS29571.QosResourceType.ofString?	3b45405199539d73	2a17c7e09b6aa9c6	35f7dd404046a8b7	some .nonCriticalGbr
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.12-001	FiveGLean.TS29571.AdditionalQosFlowInfo.ofString?	382f6072b4297cca	9370421943639e06	f4e764f585db0bef	some .moreLikely
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.13-001	FiveGLean.TS29571.PartitioningCriteria.ofString?	332b317e2364c290	f10205da7fc71c3a	dba7004982bf6207	some .subPlmn
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.15-001	FiveGLean.TS29571.PduSetHandlingInfo.ofString?	f012572044ee6baf	a5e5037f7923f751	bbd2bd4ce226071b	some .allPdusNotNeeded
