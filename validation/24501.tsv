@@ -17863,3 +17863,19 @@ link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-6.3.2.2-053	FiveGLean.TS24501.SM
 link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-6.3.2.2-050	FiveGLean.TS24501.SM.NetMod.buildCommand_reestablish_alternative	593c7160511337d9	6aa36c1824e81f7a	39ccbb6ae69a68c3	(buildCommand f).altSnssai = some .alternative ∧
 link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-6.3.2.2-052	FiveGLean.TS24501.SM.NetMod.start_starts_t3591	793b259849248162	9284715c25a08674	9ba0c61d3a934083	r.1.state = .pduSessionModificationPending ∧ r.2.1 = [.start .t3591 cfg.t3591] ∧
 link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-6.3.2.2-052	FiveGLean.TS24501.SM.NetMod.Smf.handle	793b259849248162	a742db3ee3d535de	e41abf0b11b3818f	[.start .t3591 cfg.t3591], [.send c])
+batch	24501-a2d4644a-7b961e.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-054	FiveGLean.TS24501.SM.NetMod.buildCommand	0c5ccd52323b8222	af6fc690f5af9148	32b687b2d43575ef	ethHeaderCompression := f.cpCiot && f.ethHcInRequest && f.smfSupportsHc && f.hcChoice
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-074	FiveGLean.TS24501.SM.NetMod.buildCommand	d6c68b1fee12c8bd	af6fc690f5af9148	32b687b2d43575ef	n3qai := flows && f.n3qaiDecision
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-055	FiveGLean.TS24501.SM.NetMod.slaaContainer	724abed23d74f792	d04465ba7f502861	2c00fe85485b7487	if f.c2Auth || uuaa then
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-056	FiveGLean.TS24501.SM.NetMod.slaaContainer	51beb2368b715f3a	d04465ba7f502861	2c00fe85485b7487	c2ar := if f.c2Auth then .successful else .noInformation
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-057	FiveGLean.TS24501.SM.NetMod.slaaContainer	494a68478c2f28c7	d04465ba7f502861	2c00fe85485b7487	let uuaa := f.uuaaReauth && f.uuaaSmSuccess
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-058	FiveGLean.TS24501.SM.NetMod.slaaContainer	f40eda51b0b3c2f7	d04465ba7f502861	2c00fe85485b7487	slar := if uuaa then .successful else .noInformation,
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-059	FiveGLean.TS24501.SM.NetMod.epcoOf	9492ee23eccbdbf7	85426cb704d24826	d18d6a90c5786acb	ecs := if f.ecsNeeded && f.ueEcs && f.ecsChoice then some f.ecsInfo else none
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-065	FiveGLean.TS24501.SM.NetMod.epcoOf	aa68156064d37a11	85426cb704d24826	d18d6a90c5786acb	dns := if f.dnsNeeded && f.ueDnsRequest then f.dnsAddresses else []
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-066	FiveGLean.TS24501.SM.NetMod.easIndication	338441fdd0bd1e18	241fcb540366a30e	baada13d3b64c6cb	if needed && ueSupports then
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-067	FiveGLean.TS24501.SM.NetMod.easIndication	88ed17aca36d382a	241fcb540366a30e	baada13d3b64c6cb	some { noImpact := true }
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-068	FiveGLean.TS24501.SM.NetMod.easIndication	9cf14a2a75fd23b0	241fcb540366a30e	baada13d3b64c6cb	let r := wanted.restrict ue
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-069	FiveGLean.TS24501.SM.NetMod.easIndication	75cf8d4fe98fd974	241fcb540366a30e	baada13d3b64c6cb	let r := wanted.restrict ue
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-070	FiveGLean.TS24501.SM.NetMod.easIndication	e77785c361e1f045	241fcb540366a30e	baada13d3b64c6cb	let r := wanted.restrict ue
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-071	FiveGLean.TS24501.SM.NetMod.easIndication	1a03ec6d7e2e5f23	241fcb540366a30e	baada13d3b64c6cb	let r := wanted.restrict ue
+link	24501-a2d4644a-7b961e.a.k.f.c	ok	REQ-24501-6.3.2.2-073	FiveGLean.TS24501.SM.NetMod.buildCommand_retain_alternative	77c8edbbb5224082	e6cb3f4239cdbd7f	be36fc9eb6647cc3	(buildCommand f).altSnssai = some .alternative
