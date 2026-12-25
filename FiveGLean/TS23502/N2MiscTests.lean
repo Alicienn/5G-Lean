@@ -68,9 +68,10 @@ open FiveGLean.TS23502
 #guard amfMayActivate .nbIot 2
 
 -- Re-binding toward N3IWF and explicit re-bind mechanisms install the new TNLA.
-#guard amfRebindTowardAnNode [⟨1, .ngRan, 4⟩, ⟨1, .n3iwf, 4⟩] 1 .n3iwf (some 7) ==
+#guard amfRebindTowardAnNode [⟨1, .ngRan, 4⟩, ⟨1, .n3iwf, 4⟩] 1 .n3iwf true (some 7) ==
   [⟨1, .ngRan, 4⟩, ⟨1, .n3iwf, 7⟩]
-#guard amfRebindTowardAnNode [⟨1, .n3iwf, 4⟩] 1 .n3iwf none == [⟨1, .n3iwf, 4⟩]
+#guard amfRebindTowardAnNode [⟨1, .n3iwf, 4⟩] 1 .n3iwf true none == [⟨1, .n3iwf, 4⟩]
+#guard amfRebindTowardAnNode [⟨1, .n3iwf, 4⟩] 1 .n3iwf false (some 7) == [⟨1, .n3iwf, 4⟩]
 #guard amfTriangularRedirection true false 9 == some (.redirectOnResponse 9)
 #guard amfTriangularRedirection false true 9 == some (.sendOnNewTnla 9)
 #guard amfTriangularRedirection false false 9 == none

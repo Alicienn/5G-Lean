@@ -920,8 +920,12 @@ def IsUtf8Octets (b : List Octet) : Prop :=
 
 /-- The generated part of a temporary identity is UTF-8, except for the reserved octet
 value `FF`. -/
-@[req "REQ-23003-14.5-003"]
 def TempBodyConformsUtf8 (body : List Octet) : Prop := TempBodyConforms IsUtf8Octets body
+
+/-- The generated part is UTF-8 or else exactly the reserved octet `FF`. -/
+@[req "REQ-23003-14.5-003"]
+theorem tempBodyConformsUtf8_iff (body : List Octet) :
+    TempBodyConformsUtf8 body ↔ IsUtf8Octets body ∨ body = [255] := Iff.rfl
 
 /-- A temporary identity takes the form of a NAI username (RFC 4282 clause 2.1, updated
 by RFC 7542 clause 2.2): the username octets are UTF-8 text of `atext` characters
@@ -963,6 +967,7 @@ theorem TempIdentity.usernameOctets_noAt (t : TempIdentity) (h : ∀ o ∈ t.bod
 def altRealm : List Char := "unreachable.3gppnetwork.org".toList
 
 /-- An Alternative NAI: a non-null username and the fixed realm. -/
+@[req "REQ-23003-14.6-004"]
 structure AltNai where
   user : List Char
   ne : user ≠ []
@@ -972,8 +977,13 @@ structure AltNai where
 def AltNai.NotImsiDerived (n : AltNai) : Prop := ¬ ∃ m i, n.user = imsiUser m i
 
 /-- `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-14.6-001" "REQ-23003-14.6-004" "REQ-23003-14.6-005" "REQ-23003-14.6-006"]
+@[req "REQ-23003-14.6-001"]
 def AltNai.chars (n : AltNai) : List Char := n.user ++ '@' :: altRealm
+
+/-- The result is `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
+@[req "REQ-23003-14.6-005" "REQ-23003-14.6-006"]
+theorem AltNai.chars_form (n : AltNai) :
+    n.chars = n.user ++ '@' :: "unreachable.3gppnetwork.org".toList := rfl
 
 /-- Reads an Alternative NAI. -/
 def parseAltNai? (cs : List Char) : Option AltNai :=
@@ -1038,9 +1048,24 @@ def ReservedLabelsAgreed {Op Svc : Type} (roaming : Op → Op → Prop)
 
 /-- The default W-APN Operator Identifier
 `w-apn.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with three digit MNC and MCC. -/
-@[req "REQ-23003-14.7.2-003" "REQ-23003-14.7.2-004" "REQ-23003-14.7.2-005"
-  "REQ-23003-14.7.2-006"]
 def defaultOi (p : PlmnId) : List Char := realmChars "w-apn".toList true p
+
+/-- The default W-APN Operator Identifier has the format
+`w-apn.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, `<MNC>` and `<MCC>` being three
+characters long. -/
+@[req "REQ-23003-14.7.2-003" "REQ-23003-14.7.2-004" "REQ-23003-14.7.2-005"]
+theorem defaultOi_form (p : PlmnId) :
+    defaultOi p = "w-apn.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+        ".pub.3gppnetwork.org".toList ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  obtain ⟨mcc, mnc⟩ := p
+  cases mnc <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- A two-digit MNC gets one `0` on the left in the W-APN OI. -/
+@[req "REQ-23003-14.7.2-006"]
+theorem defaultOi_pads_mnc (mcc : Mcc) (d1 d2 : Digit) :
+    defaultOi ⟨mcc, .two d1 d2⟩ = "w-apn.mnc".toList ++ ['0', d1.toChar, d2.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".pub.3gppnetwork.org".toList := rfl
 
 /-- The default Operator Identifier is composed of six labels. -/
 theorem defaultOi_labels (p : PlmnId) :
@@ -1227,9 +1252,18 @@ def emergencyPrefix (supported : Bool) : List Char :=
 
 /-- The emergency NAI built from the IMSI: the root form of clause 14.3 with the
 emergency realm, for PLMNs where the emergency realm is supported. -/
-@[req "REQ-23003-14.8-002"]
 def emergencyRootNai (supported : Bool) (n : FullAuth) : List Char :=
   fullAuthNai (emergencyPrefix supported) n
+
+/-- Where the emergency realm is supported, the Root NAI of clause 14.3 carries
+it; elsewhere the NAI is the ordinary Root NAI. -/
+@[req "REQ-23003-14.8-002"]
+theorem emergencyRootNai_form (n : FullAuth) :
+    emergencyRootNai true n =
+        imsiUser n.method n.imsi ++ '@' :: emergencyRealm n.imsi ∧
+      emergencyRootNai false n = rootNai n := by
+  rw [emergencyRealm_eq]
+  exact ⟨rfl, rfl⟩
 
 theorem parseFullAuthNai?_emergencyRootNai (n : FullAuth) :
     parseFullAuthNai? "sos.wlan".toList (decide (n.imsi.plmn.mnc.length = 2))
@@ -1238,9 +1272,17 @@ theorem parseFullAuthNai?_emergencyRootNai (n : FullAuth) :
 
 /-- The emergency decorated NAI: the decorated form of clause 14.4, the realm of
 `otherrealm` being the emergency realm where it is supported. -/
-@[req "REQ-23003-14.8-002"]
 def emergencyDecoratedNai (supported : Bool) (n : Decorated) : List Char :=
   decoratedNaiWith (emergencyPrefix supported) n
+
+/-- Where the emergency realm is supported, `otherrealm` of the Decorated NAI is
+the emergency realm of the selected PLMN; elsewhere the NAI is the ordinary
+Decorated NAI. -/
+@[req "REQ-23003-14.8-002"]
+theorem emergencyDecoratedNai_form (n : Decorated) :
+    emergencyDecoratedNai true n = homeRealm n.imsi ++ '!' ::
+        (imsiUser n.method n.imsi ++ '@' :: realmChars "sos.wlan".toList false n.visited) ∧
+      emergencyDecoratedNai false n = decoratedNai n := ⟨rfl, rfl⟩
 
 /-- Upper-case hexadecimal digit character (MAC addresses are printed in
 upper case in the official example). -/
@@ -1297,18 +1339,44 @@ theorem EmergencyId.user_ne_at (e : EmergencyId) : ∀ c ∈ e.user, c ≠ '@' :
 /-- `imei<IMEI>@sos.wlan.mnc<visitedMNC>.mcc<visitedMCC>.3gppnetwork.org`, or
 `mac<MAC>@sos.wlan...` if the IMEI is not available. The realm is built from the
 PLMN selected by network selection, with MNC and MCC on three digits. -/
-@[req "REQ-23003-14.8-005" "REQ-23003-14.8-006"]
 def emergencyIdNai (e : EmergencyId) (visited : PlmnId) : List Char :=
   e.user ++ '@' :: realmChars "sos.wlan".toList false visited
 
+/-- The realm of that NAI codes MNC and MCC on three characters. -/
+@[req "REQ-23003-14.8-005"]
+theorem emergencyIdNai_three_digits (e : EmergencyId) (visited : PlmnId) :
+    emergencyIdNai e visited = e.user ++ '@' :: ("sos.wlan.mnc".toList ++ visited.mnc.toChars3 ++
+        ".mcc".toList ++ visited.mcc.toChars ++ ".3gppnetwork.org".toList) ∧
+      visited.mnc.toChars3.length = 3 ∧ visited.mcc.toChars.length = 3 := by
+  obtain ⟨mcc, mnc⟩ := visited
+  cases mnc <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- A two-digit MNC gets one `0` on the left in the realm of that NAI. -/
+@[req "REQ-23003-14.8-006"]
+theorem emergencyIdNai_pads_mnc (e : EmergencyId) (mcc : Mcc) (d1 d2 : Digit) :
+    emergencyIdNai e ⟨mcc, .two d1 d2⟩ = e.user ++ '@' :: ("sos.wlan.mnc".toList ++
+      ['0', d1.toChar, d2.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".3gppnetwork.org".toList) := rfl
+
 /-- The exact format without IMSI: built with the IMEI, or, if the IMEI is not available,
 with the MAC address. -/
-@[req "REQ-23003-14.8-004"]
 def emergencyIdNaiFor (imei : Option (DigitString 15 15)) (mac : Fin (2 ^ 48))
     (visited : PlmnId) : List Char :=
   match imei with
   | some d => emergencyIdNai (.imei d) visited
   | none => emergencyIdNai (.mac mac) visited
+
+/-- The two formats: `imei<IMEI>@sos.wlan.mnc<MNC>.mcc<MCC>.3gppnetwork.org`,
+and `mac<MAC>@...` when no IMEI is available. -/
+@[req "REQ-23003-14.8-004"]
+theorem emergencyIdNaiFor_format (d : DigitString 15 15) (mac : Fin (2 ^ 48))
+    (visited : PlmnId) :
+    emergencyIdNaiFor (some d) mac visited = "imei".toList ++ d.toChars ++ '@' ::
+        ("sos.wlan.mnc".toList ++ visited.mnc.toChars3 ++ ".mcc".toList ++ visited.mcc.toChars ++
+          ".3gppnetwork.org".toList) ∧
+      emergencyIdNaiFor none mac visited = "mac".toList ++ hexFixedUpper 12 mac.val ++ '@' ::
+        ("sos.wlan.mnc".toList ++ visited.mnc.toChars3 ++ ".mcc".toList ++ visited.mcc.toChars ++
+          ".3gppnetwork.org".toList) := ⟨rfl, rfl⟩
 
 /-- The NAI built with the IMEI or the MAC address is the emergency NAI only
 when no IMSI is available; `none` means that this rule does not apply. -/

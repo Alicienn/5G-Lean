@@ -150,9 +150,15 @@ theorem addressable_by_each (a : SaiAllocation Cell Loc) (c : Cell) (hc : c ∈ 
 /-- The MBMS Service Area defined by a list of SAIs and the cells reachable by
 the receiving RNC/BSS/MCE: SAI 0 covers all reachable cells; any other SAI
 covers the cells of its group. -/
-@[req "REQ-23003-15.3-005"]
 def covers (a : SaiAllocation Cell Loc) (reachable : Cell → Prop) (sa : List Sai) : Cell → Prop :=
   fun c => reachable c ∧ (Sai.wholePlmn ∈ sa ∨ ∃ s ∈ sa, a.groupOf s c)
+
+/-- With the value 0 in the Service Area, its cells are all the cells that the
+receiving RNC/BSS/MCE reaches. -/
+@[req "REQ-23003-15.3-005"]
+theorem covers_zero (a : SaiAllocation Cell Loc) (reachable : Cell → Prop) (sa : List Sai)
+    (h : (0 : Sai) ∈ sa) (c : Cell) : a.covers reachable sa c ↔ reachable c := by
+  simp [covers, Sai.wholePlmn, h]
 
 /-- SAI 0 indicates that all cells reachable by the receiving node belong to the
 MBMS Service Area. -/
@@ -184,12 +190,22 @@ def SaiPlanValid {Cell : Type} (plan : List (Sai × List Cell)) (capable : Cell 
 
 /-- Step 1: first 5 or 6 digits of the IMSI, split into MCC and MNC, with a
 leading zero added to a two digit MNC. -/
-@[req "REQ-23003-15.4-005"]
 def mbmsStep1 (i : Imsi) : List Digit × List Digit := derivStep1 i
 
+/-- Step 1 gives the MCC and the MNC of the IMSI, a two digit MNC with a zero
+at the beginning. -/
+@[req "REQ-23003-15.4-005"]
+theorem mbmsStep1_digits (i : Imsi) :
+    mbmsStep1 i = (i.plmn.mcc.digits, i.plmn.mnc.padded) := rfl
+
 /-- Step 2: `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-15.4-006"]
 def mbmsStep2 (p : PlmnId) : List Char := mncMccDomain false p
+
+/-- Step 2 gives the realm name `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-15.4-006"]
+theorem mbmsStep2_form (p : PlmnId) :
+    mbmsStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".3gppnetwork.org".toList := rfl
 
 /-- Step 3: the label `mbms.` is added at the beginning. -/
 @[req "REQ-23003-15.4-007"]
@@ -232,8 +248,24 @@ example : String.ofList (mbmsHomeRealm exampleImsi) = "mbms.mnc015.mcc234.3gppne
 /-! ## Clause 15.5: Service Announcement FQDN -/
 
 /-- `mbmsbs.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, MNC and MCC on three digits. -/
-@[req "REQ-23003-15.5-006" "REQ-23003-15.5-007" "REQ-23003-15.5-008" "REQ-23003-15.5-009"]
 def serviceAnnouncementFqdn (p : PlmnId) : List Char := realmChars "mbmsbs".toList true p
+
+/-- The format is `mbmsbs.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, `<MNC>` and
+`<MCC>` being three characters long. -/
+@[req "REQ-23003-15.5-006" "REQ-23003-15.5-007" "REQ-23003-15.5-008"]
+theorem serviceAnnouncementFqdn_form (p : PlmnId) :
+    serviceAnnouncementFqdn p = "mbmsbs.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+        p.mcc.toChars ++ ".pub.3gppnetwork.org".toList ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  obtain ⟨mcc, mnc⟩ := p
+  cases mnc <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- A two-digit MNC gets one `0` on the left in the Service Announcement FQDN. -/
+@[req "REQ-23003-15.5-009"]
+theorem serviceAnnouncementFqdn_pads_mnc (mcc : Mcc) (d1 d2 : Digit) :
+    serviceAnnouncementFqdn ⟨mcc, .two d1 d2⟩ = "mbmsbs.mnc".toList ++
+      ['0', d1.toChar, d2.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".pub.3gppnetwork.org".toList := rfl
 
 /-- The Service Announcement FQDN used by a UE: in a visited network (`visited`)
 derived from the visited PLMN Identity (clause 12.1), in the home network from
@@ -293,12 +325,22 @@ example : String.ofList (serviceAnnouncementFqdn ⟨⟨3, 4, 5⟩, .two 1 2⟩) 
 
 /-- USIM case, step 1: the first 5 or 6 IMSI digits split into MCC and MNC, with a
 leading zero for a two digit MNC. -/
-@[req "REQ-23003-16.2-005"]
 def bsfStep1 (i : Imsi) : List Digit × List Digit := derivStep1 i
 
+/-- USIM case, step 1 gives the MCC and the MNC of the IMSI, a two digit MNC with
+a zero at the beginning. -/
+@[req "REQ-23003-16.2-005"]
+theorem bsfStep1_digits (i : Imsi) :
+    bsfStep1 i = (i.plmn.mcc.digits, i.plmn.mnc.padded) := rfl
+
 /-- USIM case, step 2: `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-16.2-006"]
 def bsfStep2 (p : PlmnId) : List Char := mncMccDomain true p
+
+/-- USIM case, step 2 gives `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-16.2-006"]
+theorem bsfStep2_form (p : PlmnId) :
+    bsfStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".pub.3gppnetwork.org".toList := rfl
 
 /-- USIM case, step 3: add the label `bsf.` to the beginning of the domain. -/
 @[req "REQ-23003-16.2-007"]
@@ -424,12 +466,22 @@ def UiccIdentity.bsfAddress? : UiccIdentity → Option (List Char)
 /-! ## Clause 17.2.1: GAN home network realm -/
 
 /-- Step 1 of the GAN realm derivation. -/
-@[req "REQ-23003-17.2.1-005"]
 def ganRealmStep1 (i : Imsi) : List Digit × List Digit := derivStep1 i
 
+/-- Step 1 gives the MCC and the MNC of the IMSI, a two digit MNC with a zero at
+the beginning. -/
+@[req "REQ-23003-17.2.1-005"]
+theorem ganRealmStep1_digits (i : Imsi) :
+    ganRealmStep1 i = (i.plmn.mcc.digits, i.plmn.mnc.padded) := rfl
+
 /-- Step 2: `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-17.2.1-006"]
 def ganRealmStep2 (p : PlmnId) : List Char := mncMccDomain false p
+
+/-- Step 2 gives the network realm `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-17.2.1-006"]
+theorem ganRealmStep2_form (p : PlmnId) :
+    ganRealmStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".3gppnetwork.org".toList := rfl
 
 /-- Step 3: add the label `gan.` at the beginning of the network realm. -/
 @[req "REQ-23003-17.2.1-007"]
@@ -464,7 +516,6 @@ example : String.ofList (ganRealm exampleImsi) = "gan.mnc015.mcc234.3gppnetwork.
 
 /-- `0<IMSI>@gan.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (EAP-AKA) or
 `1<IMSI>@gan...` (EAP-SIM). -/
-@[req "REQ-23003-17.2.2-001" "REQ-23003-17.2.2-002"]
 def ganFullAuthNai (n : FullAuth) : List Char := fullAuthNai "gan".toList n
 
 /-- Reads a GAN Full Authentication NAI. -/
@@ -475,8 +526,9 @@ theorem parseGanFullAuthNai?_ganFullAuthNai (n : FullAuth) :
     parseGanFullAuthNai? (decide (n.imsi.plmn.mnc.length = 2)) (ganFullAuthNai n) = some n :=
   parseFullAuthNai?_fullAuthNai _ n
 
-/-- The realm used is the home network realm of clause 17.2.1. -/
-@[req "REQ-23003-17.2.2-003"]
+/-- The NAI is `username@realm`: the username is the EAP-AKA or EAP-SIM identity
+of the IMSI, the realm the home network realm of clause 17.2.1. -/
+@[req "REQ-23003-17.2.2-001" "REQ-23003-17.2.2-002" "REQ-23003-17.2.2-003"]
 theorem ganFullAuthNai_realm (n : FullAuth) :
     splitAt? '@' (ganFullAuthNai n) = some (imsiUser n.method n.imsi, ganRealm n.imsi) :=
   splitAt?_append (imsiUser_ne_at n.method n.imsi)
@@ -524,12 +576,22 @@ example : String.ofList (ganFastReauthNai
 
 /-! ## Clause 17.3.1: GAN home network domain name -/
 
-@[req "REQ-23003-17.3.1-005"]
 def ganDomainStep1 (i : Imsi) : List Digit × List Digit := derivStep1 i
 
+/-- Step 1 gives the MCC and the MNC of the IMSI, a two digit MNC with a zero at
+the beginning. -/
+@[req "REQ-23003-17.3.1-005"]
+theorem ganDomainStep1_digits (i : Imsi) :
+    ganDomainStep1 i = (i.plmn.mcc.digits, i.plmn.mnc.padded) := rfl
+
 /-- Step 2: `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-17.3.1-006"]
 def ganDomainStep2 (p : PlmnId) : List Char := mncMccDomain true p
+
+/-- Step 2 gives the domain name `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-17.3.1-006"]
+theorem ganDomainStep2_form (p : PlmnId) :
+    ganDomainStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".pub.3gppnetwork.org".toList := rfl
 
 /-- Step 3: add the label `gan.` at the beginning of the domain name. -/
 @[req "REQ-23003-17.3.1-007"]

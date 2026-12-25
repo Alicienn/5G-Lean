@@ -386,8 +386,7 @@ def selectBestNativeGuti (gutis : List RegGuti) : Option RegGuti :=
 
 /-- Select the UE identity for an Initial or Disaster Roaming Registration on a
 PLMN: valid mapped EPS GUTI, else best native 5G-GUTI, else SUCI. -/
-@[req "REQ-23502-4.2.2.2.2-003" "REQ-23502-4.2.2.2.2-004" "REQ-23502-4.2.2.2.2-005"
-  "REQ-23502-4.2.2.2.2-006"]
+@[req "REQ-23502-4.2.2.2.2-004" "REQ-23502-4.2.2.2.2-005" "REQ-23502-4.2.2.2.2-006"]
 def selectPlmnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
   match ids.validEpsGuti with
   | some (v, g) => .mappedEpsGuti v g
@@ -398,8 +397,7 @@ def selectPlmnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
 
 /-- Select the UE identity for an Initial Registration on an SNPN: best native
 5G-GUTI (same SNPN preferred over equivalent SNPN with NID), else SUCI. -/
-@[req "REQ-23502-4.2.2.2.2-007" "REQ-23502-4.2.2.2.2-008" "REQ-23502-4.2.2.2.2-009"
-  "REQ-23502-4.2.2.2.2-010"]
+@[req "REQ-23502-4.2.2.2.2-008" "REQ-23502-4.2.2.2.2-009" "REQ-23502-4.2.2.2.2-010"]
 def selectSnpnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
   match selectBestNativeGuti ids.nativeGutis with
   | some g => .nativeGuti g
@@ -407,7 +405,6 @@ def selectSnpnInitialUeId (ids : RegUeStoredIds) : RegUeId :=
 
 /-- Select the UE identity for an Emergency Registration: valid native 5G-GUTI,
 else PEI when no SUPI is available, else SUCI, else PEI. -/
-@[req "REQ-23502-4.2.2.2.2-020"]
 def selectEmergencyUeId (ids : RegUeStoredIds) : RegUeId :=
   match selectBestNativeGuti ids.nativeGutis with
   | some g => .nativeGuti g
@@ -420,12 +417,15 @@ def selectEmergencyUeId (ids : RegUeStoredIds) : RegUeId :=
 
 /-- Select the UE identity for Registration Request step 1 according to the
 network kind (PLMN vs SNPN) and registration type (initial / disaster vs
-emergency vs update). -/
+emergency vs update). An Initial Registration and a Disaster Roaming Registration (initial or
+mobility update) with a PLMN take the PLMN list of decreasing preference, with an SNPN the SNPN
+list; an Emergency Registration has its own rule. -/
+@[req "REQ-23502-4.2.2.2.2-003" "REQ-23502-4.2.2.2.2-007" "REQ-23502-4.2.2.2.2-020"]
 def selectUeIdentity (net : RegNetworkKind) (regType : RegType) (ids : RegUeStoredIds) :
     RegUeId :=
   match regType with
   | .emergency => selectEmergencyUeId ids
-  | .initial | .disasterInitial =>
+  | .initial | .disasterInitial | .disasterMobility =>
     match net with
     | .plmn _ => selectPlmnInitialUeId ids
     | .snpn _ _ => selectSnpnInitialUeId ids
@@ -646,6 +646,12 @@ Registration. -/
 def selectDisasterPlmnId (inp : RegUeBuildInput) : Option Nat :=
   if inp.regType.isDisaster then inp.disasterPlmnId else none
 
+/-- Whether the UE may attempt re-registration with a given S-NSSAI while
+Network Slice-Specific Authentication and Authorization (NSSAA) is pending. -/
+@[req "REQ-23502-4.2.2.2.2-097"]
+def ueCanReregisterWithSnssai (s : RegUeState) (snssai : RegSnssai) : Bool :=
+  !s.pendingNssai.contains snssai
+
 /-- UE step 1: produce AN parameters and Registration Request. -/
 @[req "REQ-23502-4.2.2.2.2-021" "REQ-23502-4.2.2.2.2-030" "REQ-23502-4.2.2.2.2-031"
   "REQ-23502-4.2.2.2.2-033"]
@@ -656,7 +662,7 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
   let anParams := buildRegAnParams inp.regType ueId inp
   let (followOn, ulStatus) := selectFollowOnAndUplinkData s inp
   let (ladnDnns, reqLadn) := selectLadnRequest inp
-  let reqNssai := selectRequestedNssai inp
+  let reqNssai := (selectRequestedNssai inp).filter (ueCanReregisterWithSnssai s)
   let prefBeh := selectPreferredNetworkBehaviour inp
   let req : RegRequest := {
     regType := inp.regType
@@ -687,12 +693,6 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
     pagingRestrictionInfo := inp.pagingRestrictionInfo
   }
   (anParams, req)
-
-/-- Whether the UE may attempt re-registration with a given S-NSSAI while
-Network Slice-Specific Authentication and Authorization (NSSAA) is pending. -/
-@[req "REQ-23502-4.2.2.2.2-097"]
-def ueCanReregisterWithSnssai (s : RegUeState) (snssai : RegSnssai) : Bool :=
-  !s.pendingNssai.contains snssai
 
 /-- Whether the UE may attempt a normal PLMN service (non-emergency) given its
 current registration and NSSAA wait state. -/
@@ -729,7 +729,7 @@ def ueApplySlicingAndCapUpdates (s : RegUeState) (acc : RegAccept) :
 
 /-- Apply a Registration Accept message at the UE (steps 21-22), reusing
 `ueRmStep` from TS 23.501. -/
-@[req "REQ-23502-4.2.2.2.2-099" "REQ-23502-4.2.2.2.2-104" "REQ-23502-4.2.2.2.2-106"]
+@[req "REQ-23502-4.2.2.2.2-104" "REQ-23502-4.2.2.2.2-106"]
 def ueApplyRegAccept (s : RegUeState) (acc : RegAccept) : RegUeState :=
   let newRm :=
     if s.rm.get acc.access == .deregistered then
@@ -816,8 +816,6 @@ def ranApplyContextSetup (s : RegRanState) (epsFallback : Bool)
 /-! ## Steps 4-14e: Old AMF, AUSF, UDM, PCF, and SMF models -/
 
 /-- Subscription data returned by UDM to AMF (steps 14b). -/
-@[req "REQ-23502-4.2.2.2.2-076" "REQ-23502-4.2.2.2.2-077" "REQ-23502-4.2.2.2.2-078"
-  "REQ-23502-4.2.2.2.2-079"]
 structure RegSubscriptionData where
   subscribedSnssais : List RegSnssai := []
   defaultSnssais : List RegSnssai := []
@@ -941,7 +939,6 @@ structure RegUdmState where
 
 /-- UDM step 14a/19a: register serving AMF for one access, optionally persist
 in UDR, and return any previously registered AMF on the same access. -/
-@[req "REQ-23502-4.2.2.2.2-075" "REQ-23502-4.2.2.2.2-092"]
 def udmRegisterAmf (s : RegUdmState) (access : Access) (amfId : Nat)
     (disasterRoamingInd storeInUdr subscribeSdm : Bool) : RegUdmState × Option Nat :=
   let oldAmf :=
@@ -1125,7 +1122,7 @@ def amfEmergencyAuthBypass (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Determine whether authentication is required and whether unauthenticated
 emergency continuation applies. -/
-@[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"]
+@[req "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"]
 def amfAuthDecision (cfg : RegAmfConfig) (req : RegRequest) (onlyEmergencySession : Bool) :
     Bool × Bool :=
   if amfEmergencyAuthBypass cfg req onlyEmergencySession then (false, false)
@@ -1143,7 +1140,6 @@ def amfPeiTransferEncrypted (req : RegRequest) (authenticated : Bool) : Bool :=
   !(req.regType == .emergency && !authenticated)
 
 /-- Derive an IMEI/TAC identifier from PEI when RACS is supported. -/
-@[req "REQ-23502-4.2.2.2.2-063"]
 def amfExtractImeiTacForRacs (req : RegRequest) (pei : Option Nat) : Option Nat :=
   if req.ueMmCap.racs then pei else none
 
@@ -1274,7 +1270,6 @@ def amfEvaluateSignallingRelease (effectiveFollowOn : Bool) (signallingPending :
   | none => (releaseRequested || !keep, false)
 
 /-- Check whether the new AMF may proceed to send Registration Accept (step 17/18). -/
-@[req "REQ-23502-4.2.2.2.2-091"]
 def amfReadyForAccept (cfg : RegAmfConfig) : Bool :=
   !cfg.amfChanged || cfg.smfUpdatesCompleted
 
