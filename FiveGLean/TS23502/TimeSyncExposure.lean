@@ -105,16 +105,18 @@ def storedSubscriptionData (uses : Bool) (retrieved : List (Nat × Nat)) (ue : N
 inductive SessionEvent
   | establishment
   | release
+  /-- Any other event that makes an update necessary. -/
+  | other
   deriving DecidableEq, Repr
 
-/-- When necessary, as on session establishment or release, the TSCTSF updates the
-capabilities of the DS-TT/UE. -/
+/-- When necessary, the TSCTSF updates the capabilities of the DS-TT/UE. Session
+establishment and release are examples of such events. -/
 @[req "REQ-23502-4.15.9.2-008"]
 def updateUeCapabilities (necessary : Bool) (e : SessionEvent) (ue capability : Nat)
     (caps : List (Nat × Nat)) : List (Nat × Nat) :=
   if !necessary then caps
   else match e with
-    | .establishment => (ue, capability) :: caps.filter (·.1 != ue)
+    | .establishment | .other => (ue, capability) :: caps.filter (·.1 != ue)
     | .release => caps.filter (·.1 != ue)
 
 /-- Operations of the time synchronization service. -/
