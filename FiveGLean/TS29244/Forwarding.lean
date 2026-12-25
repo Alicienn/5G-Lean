@@ -2384,10 +2384,29 @@ structure TrafficEndpointMatch where
 /-- An incoming packet (local TEID, source and destination addresses) matches the endpoint
 when it matches every field present, the UE IP address being compared with the source or
 the destination address. -/
-@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008"]
 def TrafficEndpointMatch.matchesIncoming (te : TrafficEndpointMatch) (teid : Nat)
     (srcIp dstIp : IpVal) : Bool :=
   te.localFTeid.all (· == teid) &&
   te.ueIp.all (· == if te.ueIpIsDestination then dstIp else srcIp)
+
+/-- The packet is given the identifier of the Traffic Endpoint that its fields match, which is
+what the PDRs referring to the endpoint match on. -/
+def resolveTrafficEndpoint (te : TrafficEndpointMatch) (id : Nat) (pkt : UserPacket) :
+    UserPacket :=
+  if te.matchesIncoming pkt.hdr.outerLocalFTeid pkt.hdr.innerUeIp pkt.hdr.innerDstIp then
+    { pkt with hdr := { pkt.hdr with trafficEndpointId := some id } }
+  else pkt
+
+/-- A PDR referring to a Traffic Endpoint matches an incoming packet only if the packet has the
+local F-TEID and the UE IP address of the endpoint, when the endpoint gives them. -/
+@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008"]
+theorem trafficEndpoint_fields_must_match (te : TrafficEndpointMatch) (id : Nat) (pdi : MatchPdi)
+    (pkt : UserPacket) (refers : pdi.trafficEndpointId = some id)
+    (fresh : pkt.hdr.trafficEndpointId = none)
+    (matched : pdi.matchesPacket (resolveTrafficEndpoint te id pkt) = true) :
+    te.matchesIncoming pkt.hdr.outerLocalFTeid pkt.hdr.innerUeIp pkt.hdr.innerDstIp = true := by
+  cases h : te.matchesIncoming pkt.hdr.outerLocalFTeid pkt.hdr.innerUeIp pkt.hdr.innerDstIp
+  · simp [resolveTrafficEndpoint, h, MatchPdi.matchesPacket, refers, fresh] at matched
+  · rfl
 
 end FiveGLean.TS29244.Forwarding
