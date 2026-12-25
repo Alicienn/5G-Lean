@@ -380,6 +380,7 @@ def deactivate (g : CellGroup.Group) : CellGroup.Group :=
 /-- What comes back of the inactive context: with `fullConfig` the full
 configuration procedure runs instead; otherwise the SCells and the SCG are
 released unless the message restores them, and the SCells are deactivated. -/
+@[req "REQ-38331-5.3.13.4-009"]
 def restore (c : Reception.Ctx) (m : Message) : Stage :=
   if m.content.fullConfig then Reception.fullConfiguration { c with restoring := true } m.content
   else
@@ -434,15 +435,14 @@ def releaseForeignApp (c : Reception.Ctx) : Stage := fun d =>
 
 /-- `appLayerMeasConfig`: report the stored idle measurements when allowed,
 otherwise release the idle and inactive configurations; then configure. -/
-@[req "REQ-38331-5.3.13.4-036" "REQ-38331-5.3.13.4-037" "REQ-38331-5.3.13.4-038"
-  "REQ-38331-5.3.13.4-039"]
+@[req "REQ-38331-5.3.13.4-037" "REQ-38331-5.3.13.4-038" "REQ-38331-5.3.13.4-039"]
 def configureApp (c : Reception.Ctx) (m : Reception.Message) : Stage :=
   when_ m.appLayerMeasConfig (Reception.appLayer c)
 
 /-- The application layer measurement configuration procedure runs; without
 `idleInactiveReportAllowed` the idle and inactive configurations are released
 first. -/
-@[req "REQ-38331-5.3.13.4-040" "REQ-38331-5.3.13.4-041"]
+@[req "REQ-38331-5.3.13.4-040"]
 theorem app_configured (c : Reception.Ctx) (m : Reception.Message) (d : Config) (allowed : Bool)
     (h : m.appLayerMeasConfig = some allowed) :
     .appLayer (.perform "5.3.5.13d") ∈ (configureApp c m d).2 ∧
@@ -530,8 +530,7 @@ theorem restored (c : Reception.Ctx) (m : Message) (d : Config)
       simp [restore, h, ha, hr, Stage.then, deactivate, kept]
   · cases ha : m.restoreMcgSCells <;> simp [restore, h, ha, b, Stage.then, deactivate]
 
-/-- Without `restoreSCG` the MR-DC configuration of the context is released. -/
-@[req "REQ-38331-5.3.13.4-009"]
+/-- Without `restoreSCG` the SCG of the context is no longer configured. -/
 theorem restore_scg (c : Reception.Ctx) (m : Message) (d : Config)
     (h : m.content.fullConfig = false) (b : m.restoreScg = false) :
     (restore c m d).1.scgConfigured = false := by
@@ -654,8 +653,7 @@ theorem answer_validity_timer (c : AnswerCtx) (h : c.validityNonPreConfigured = 
     .stopPosSrsValidityTat ∈ answerActions c := by
   rcases h with h | ⟨h, k⟩ <;> simp [answerActions, lowerLayers, *]
 
-@[req "REQ-38331-5.3.13.4-045" "REQ-38331-5.3.13.4-047" "REQ-38331-5.3.13.4-050"
-  "REQ-38331-5.3.13.4-051"]
+@[req "REQ-38331-5.3.13.4-045" "REQ-38331-5.3.13.4-047" "REQ-38331-5.3.13.4-050"]
 theorem answer_measurements_and_barring (c : AnswerCtx) :
     (c.t320 = true → .stopT320 ∈ answerActions c) ∧ .resumeMeasurements ∈ answerActions c ∧
     (c.t390 = true → .stopT390 ∈ answerActions c ∧ .barringAlleviation ∈ answerActions c) := by

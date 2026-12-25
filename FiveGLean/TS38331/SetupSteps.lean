@@ -32,6 +32,13 @@ def setupStopsT390 (st : Uac.State) (told : Nat → Bool) (multicast : Bool) :
   (stopped, ((st.t390.map (·.1)).filter (Uac.alleviatedByT390 stopped)).flatMap
     fun c => Uac.onAlleviation c (told c) multicast)
 
+/-- On `RRCResume`, a running T390 stops for every Access Category and the
+actions of 5.3.14.4 run, as on `RRCSetup`. -/
+@[req "REQ-38331-5.3.13.4-051"]
+def resumeStopsT390 (st : Uac.State) (told : Nat → Bool) (multicast : Bool) :
+    Uac.State × List Uac.Follow :=
+  setupStopsT390 st told multicast
+
 /-- On `RRCSetup`, a running T302 stops and the barring of every category
 without a running T390 is alleviated. -/
 @[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026"]
