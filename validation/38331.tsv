@@ -12399,3 +12399,28 @@ link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-005	FiveGLean.TS38331.L
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-006	FiveGLean.TS38331.LinkFail.rlfCause	a55f990bf02ab643	c5a78b9e36a368ce	e8315ebe8477f407	| .lbt => .lbtFailure
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-007	FiveGLean.TS38331.LinkFail.rlfCause	9b927825ed462b36	c5a78b9e36a368ce	e8315ebe8477f407	| .bhRlf => .bhRlfRecoveryFailure
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-008	FiveGLean.TS38331.LinkFail.rlfCause	84298009a09ab651	c5a78b9e36a368ce	e8315ebe8477f407	| .t312 => .t312Expiry
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-002	FiveGLean.TS38331.MobNr.stopTimers	3de057b5bb3de3a1	c547fbcf6825ff0a	c181ff8114522a1b	{ s with t310 := false, t312 := false, t390 := false }
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-003	FiveGLean.TS38331.MobNr.stopTimers	7fca1c62a6f88b71	c547fbcf6825ff0a	c181ff8114522a1b	{ s with t310 := false, t312 := false, t390 := false }
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-008	FiveGLean.TS38331.MobNr.stopTimers	0f07348d8ceca67a	c547fbcf6825ff0a	c181ff8114522a1b	t390 := false
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-004	FiveGLean.TS38331.MobNr.stopT316	b2571d39a8efbcbc	7a16550b9a3f1608	ca58d1367e1a4d83	{ s with t316 := none,
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-005	FiveGLean.TS38331.MobNr.stopT316	95e92114820dc2e2	7a16550b9a3f1608	ca58d1367e1a4d83	elapsedT316 := some elapsed,
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-006	FiveGLean.TS38331.MobNr.stopT316	8d3506680bd6f04a	7a16550b9a3f1608	ca58d1367e1a4d83	pscell := some (psCellId s.pscellCgi s.pscellPci s.pscellFrequency) } }
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-007	FiveGLean.TS38331.MobNr.stopT316	a952c02475309ff0	7a16550b9a3f1608	ca58d1367e1a4d83	else { s with t316 := none, rlfReport := none }
+link	38331-3c61655a-6b5c04.a.k.f.c	hollow	REQ-38331-5.4.3.3-009	FiveGLean.TS38331.MobNr.onCommand	7821c72a532c0f2f	ac12d73698b5d536	5f3ccb98ec7ec173	The actions of 5.3.14.4 are only a tag although the alleviation procedure is modelled.
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-014	FiveGLean.TS38331.MobNr.onCommand	8a9a74c1b74d54b6	ac12d73698b5d536	5f3ccb98ec7ec173	[.accessTarget c.target]
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-010	FiveGLean.TS38331.MobNr.toUpperLayers	a7545613d7b4fc4f	b9d074c16e3a76e6	763eaaec046fa90f	.mobilityInitiated c.target ::
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-011	FiveGLean.TS38331.MobNr.toUpperLayers	a8012037c5b358fc	b9d074c16e3a76e6	763eaaec046fa90f	c.nasSecurityParam.toList.map .forwardNasSecurityParam
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-012	FiveGLean.TS38331.MobNr.toUpperLayers	7b2b1e15029dc73c	b9d074c16e3a76e6	763eaaec046fa90f	.mobilityInitiated c.target ::
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.3-013	FiveGLean.TS38331.MobNr.toUpperLayers	a8012037c5b358fc	b9d074c16e3a76e6	763eaaec046fa90f	c.nasSecurityParam.toList.map .forwardNasSecurityParam
+link	38331-3c61655a-6b5c04.a.k.f.c	hollow	REQ-38331-5.4.3.4-002	FiveGLean.TS38331.MobNr.successReportDue	b81c9c240252fe56	704025869eebd976	3e46fe75cfa78e1b	The determination of 5.7.10.6 is only a Boolean although its triggers and contents are modelled.
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-003	FiveGLean.TS38331.MobNr.releaseRadio	89e6fdad97b0eec1	56052cf0695ca389	bedb01e5b6edf313	[.resetMac])
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-005	FiveGLean.TS38331.MobNr.releaseRadio	daa33d5f892ace27	56052cf0695ca389	bedb01e5b6edf313	ranNotificationArea := none
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-006	FiveGLean.TS38331.MobNr.releaseRadio	4ec0f89c610b946f	56052cf0695ca389	bedb01e5b6edf313	keys := []
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-007	FiveGLean.TS38331.MobNr.releaseRadio	eacd3aefb807add0	56052cf0695ca389	bedb01e5b6edf313	rlc := [], macConfigured := false
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-004	FiveGLean.TS38331.MobNr.survivingTimers	8b6f70f0bdde56af	09e91af661856d63	789fa160d7a4f9ef	running.filter fun t => t == 325 || t == 330 || t == 400
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-008	FiveGLean.TS38331.MobNr.releaseBearers	15a06cae59dd41a3	9b1934e119ad9f8e	260bd9c8d1161acb	{ s with bearers := [] }
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-009	FiveGLean.TS38331.MobNr.releaseAppLayer	d2c9e1f56c012374	0e54a18796fbcdbd	60c6319ba78ed617	[.appLayerReleased s.appLayerConfigs])
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-010	FiveGLean.TS38331.MobNr.releaseAppLayer	127ef943e8776af7	0e54a18796fbcdbd	60c6319ba78ed617	appLayerConfigs := [], appLayerVariables := []
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-011	FiveGLean.TS38331.MobNr.releaseAppLayer	79e9358d8a8df587	0e54a18796fbcdbd	60c6319ba78ed617	appLayerReports := []
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-012	FiveGLean.TS38331.MobNr.releaseAppLayer	e6b8488179f4c110	0e54a18796fbcdbd	60c6319ba78ed617	appLayerReporting := false
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.4.3.4-013	FiveGLean.TS38331.MobNr.discardCsiLog	cecd83265be1aba2	94cd4511bf14b9ba	00a9a83e52df61a3	{ s with csiLog := [] }
