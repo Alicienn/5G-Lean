@@ -1704,7 +1704,6 @@ theorem onCrFailurePdcch_siRequest (cfg : RaConfig) (s : RaState) (decoded : Boo
 /-- When the Contention Resolution is not successful with RA type 2-step, the procedure is not
 completed, and `msgA-TransMax` is applied and reached, the RA type is switched to 4-step
 (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-047"]
 theorem onCrFailurePdcch_fallback (cfg : RaConfig) (s : RaState) (decoded : Bool) (m : Nat)
     (ht : s.v.raType = .twoStep) (hm : s.v.msgATransMaxApplied = some m)
     (hc : s.v.preambleTransmissionCounter + 1 = m + 1)
