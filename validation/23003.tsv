@@ -1258,3 +1258,28 @@ link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.3-001	FiveGLean.TS23003.Leg
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.3-002	FiveGLean.TS23003.Legacy.GancIdentifierAlphabet	cdd4a909d905966d	92a141880835e053	ef61a085e215920f	∀ l ∈ splitDots s, LabelAlphabet l
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.3-003	FiveGLean.TS23003.Legacy.GancIdentifierBounds	7b84641640bfda83	95a9edc3df0c8484	68561ee4aeb5c047	∀ l ∈ splitDots s, LabelBounds l
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-28.14-001	FiveGLean.TS23003.Slicing.DnaiAssociation.dn_with_several_dnais	84074d0d0ec25ebc	83e88546027d8db3	cb2f9916eb9f6137	m.rel ⟨"internet".toList⟩ ⟨"edge-2".toList⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.1-001	FiveGLean.TS23003.Subscriber.UniqueImsiAllocation	7f23f22c47d73c07	c9ed76a11718f896	8c08a39227cdb08f	Function.Injective alloc
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.1-002	FiveGLean.TS23003.Subscriber.TmsiKind.allocator	48e816ca156ef71c	ee6f941044814fcb	f00894bdbb26b723	| .tmsi => .vlr
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.1-003	FiveGLean.TS23003.Subscriber.TemporaryIdentities	1db7d386788397aa	dc649ddd43f53fa6	7a5810ee37fde240	mtmsi : Option (Fin (2 ^ 32))
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.1-004	FiveGLean.TS23003.Subscriber.LocationUpdateToHlr	63ebd0cdbad56424	c7baaeb9ecabd3f3	7ad1ca4d4e9159ad	lmsi : Option (Fin (2 ^ 32))
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2-001	FiveGLean.TS23003.MncAllocation.NoOverlap	c0c547ec357a56f2	f63e8f1116788a41	42c409878ab6425b	∀ m ∈ a.mncs, ∀ n ∈ a.mncs, ¬ Mnc.Overlaps m n
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2-002	FiveGLean.TS23003.MncAllocation.NoOverlap	56eb57e877fb67cb	f63e8f1116788a41	42c409878ab6425b	∀ m ∈ a.mncs, ∀ n ∈ a.mncs, ¬ Mnc.Overlaps m n
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2-003	FiveGLean.TS23003.MncAllocation.NoOverlap	1f4d0ed4fabdac9d	f63e8f1116788a41	42c409878ab6425b	∀ m ∈ a.mncs, ∀ n ∈ a.mncs, ¬ Mnc.Overlaps m n
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2-004	FiveGLean.TS23003.MsinAllocationOk	1a1baf16b91b6534	828dd757c2df5b98	1352e99048748e5b	net a = net b → (imsi a).msin = (imsi b).msin → a = b
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.3-001	FiveGLean.TS23003.Subscriber.Imsi	fc0f319b6333d94f	b3c50e75c5e2c689	353bfb8182c6dc1b	msin : List Digit
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.3-002	FiveGLean.TS23003.Subscriber.Imsi	a089e2ab74705225	b3c50e75c5e2c689	353bfb8182c6dc1b	maxLen : 3 + mnc.length + msin.length ≤ 15
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.3-002	FiveGLean.TS23003.Subscriber.Imsi.digits_length_le	a089e2ab74705225	f4cebffe07914926	ac578386a8f5cfab	i.digits.length ≤ 15
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.3-003	FiveGLean.TS23003.UniqueMncPerCountry	73240f96a4f99bb5	060dc80369e72a61	754cecaa82f1290f	e.1 = f.1 → e.2.1 = f.2.1 → e.2.2 = f.2.2
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-2.3-004	FiveGLean.TS23003.Subscriber.Imsi.plmn_prefix	426927234a719ba9	8b5203c9d91fc42d	691e4361f81de407	True for every Imsi by construction: the theorem only says that the PLMN fields are a digit prefix, it says nothing about an allocation that could break the recommendation.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-2.3-004	FiveGLean.TS23003.Subscriber.Imsi.analysedDigits	426927234a719ba9	81e09d7062f6de7e	903218e2d542bc37	A definition that takes the first 3 + MNC length digits: no condition on how IMSIs are allocated, so no allocation can violate it.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-2.3-004	FiveGLean.TS23003.Subscriber.Imsi.analysedDigits_eq_plmn	426927234a719ba9	bf8db092f244bd79	f8bf2a5d45912207	Restates two definitions for every Imsi; nothing about the allocation or about what a foreign PLMN needs to analyse.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.4-002	FiveGLean.TS23003.Guti.Tmsi.domain	b2a33e7594df3406	5e29fcbecdd9c0b9	2d4e3de347ec1333	if top2 t.val = 3 then .sgsn else .vlr
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.4-003	FiveGLean.TS23003.Guti.Tmsi.NriOk	d60316df8fee9ae5	1c5952686ed1c03b	c1cde159b813030f	len = 0 ∨ t.nri len = value
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.4-004	FiveGLean.TS23003.Guti.Tmsi.nriOf	06b16fcefcb4d4e3	783ee47e6e26ed4a	39e40d336f921f23	x / 2 ^ (24 - len) % 2 ^ len
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.4-005	FiveGLean.TS23003.Guti.Tmsi.nriOf	2e389435b6566859	783ee47e6e26ed4a	39e40d336f921f23	x / 2 ^ (24 - len) % 2 ^ len
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.4-005	FiveGLean.TS23003.Guti.nriOf_left_aligned	2e389435b6566859	2901ab6959f366ec	6c7309c9e8b7ca13	Tmsi.nriOf len x = Tmsi.nriOf 10 x / 2 ^ (10 - len)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.4-007	FiveGLean.TS23003.Guti.Tmsi.NotAllOnes	43d8056f90c14035	47915339fe46255f	e61697b1b1581b2f	t.val ≠ 2 ^ 32 - 1
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.5-001	FiveGLean.TS23003.Guti.vlrLmsiOctets	382402486dd0bb2c	268c00caded1d1d0	9861d6a1c4891fa3	allocated.map Lmsi.octets
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.5-002	FiveGLean.TS23003.Guti.Lmsi.Allocatable	c470cf621e317a38	9c334dd0917bf997	7620d9b8c7a923ef	l.val ≠ 0
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.5-003	FiveGLean.TS23003.Guti.Lmsi.interpret?	86c8e5b2730d6a0b	9b24aa6b06e0b41a	0bbf5dfce4c93e6f	if l.val = 0 then none else some l
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.7-001	FiveGLean.TS23003.Guti.sgsnSignatureOctets	5b3b53494f5c7e1c	8b8be73fdfc79142	84f2be74e466b45b	allocated.map PtmsiSignature.octets
