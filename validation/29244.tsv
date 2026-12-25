@@ -6434,3 +6434,28 @@ link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-009	FiveGLean.TS29244.buildM
 link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-010	FiveGLean.TS29244.retransmission_answered_once	01071ff12b1c4cf8	05afa3470c87164b	9c0f62f4386db973	n'.receive valid from_ req = (n', first.2)
 link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.5-002	FiveGLean.TS29244.bundlingEnabledForPeer	a60105235ae94c20	24428ccda4aa3cb0	468be5633ccbbe43	| some a => mutualBundling s a
 link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.5-004	FiveGLean.TS29244.canBundleMessages	87969e6b2b5bbf9c	a1b3e020dc2e3725	4e2e2dac8729515b	rest.all (fun m => m.header.seid.isSome && m.peerIp == first.peerIp)
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.5-008	FiveGLean.TS29244.processBundledMessages	d22c1e78431cccb6	fb133d4383d295fd	0bae7fbd7f6ce6cb	let (s1, out) := handler init m
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.1-001	FiveGLean.TS29244.RawMessage.encode	766b0b50215f722a	2795c7d339d58bd7	f094697963102447	m.header.encodeWithLength m.lengthField ++ m.body
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.1-001	FiveGLean.TS29244.decodeRawMessage	766b0b50215f722a	7e0370499dced35e	dbfaa8c9f309126f	decodeHeaderWithLength bs
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.1-001	FiveGLean.TS29244.Header.encode_length_mod_four	83cc4d9481a4fe78	b60d3722ae95c27f	925e8aafd3e949c7	(Header.encode h).length % 4 = 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.1-002	FiveGLean.TS29244.Header.encodeWithLength_seid_octets	1fbdf44669e10972	7de132eefbaa0f5a	8747d6343d67f0b7	.drop 4).take 8 = Bytes.beEncode 8 s
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.1-004	FiveGLean.TS29244.Header.firstOctet_s_bit	5def74cfc55ebb51	771a2adb02561998	6a797b101eb38c0f	if h.seid.isSome then 1 else 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.1-005	FiveGLean.TS29244.Header.firstOctet_mp_bit	dc63d5cb48627d6d	fedfa9c3baebd46b	bb7c02a3fe3b8a5b	if h.priority.isSome then 1 else 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.1-006	FiveGLean.TS29244.Header.firstOctet_fo_bit	10b581438406638c	39fb390b03fb09c4	35771cb5f07414c3	if h.followOn then 1 else 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.1-008	FiveGLean.TS29244.Header.firstOctet_version_bits	f9374751282ddfd5	04398d3c6e9adfea	878523b08d0f949b	Bytes.field (Bytes.octet h.firstOctet) 6 3 = 1
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-003	FiveGLean.TS29244.Header.firstOctet_s_bit	e648cc3a1444b76f	771a2adb02561998	6a797b101eb38c0f	if h.seid.isSome then 1 else 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-004	FiveGLean.TS29244.Header.encodeWithLength_node_format	6c7e0f1e711c92b0	58e3f94b017fb4ee	b2290765aa12a073	Bytes.beEncode 3 h.sequence
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-005	FiveGLean.TS29244.Header.encodeWithLength_seid_octets	ff5cab4f1147aa98	7de132eefbaa0f5a	8747d6343d67f0b7	.drop 4).take 8 = Bytes.beEncode 8 s
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-007	FiveGLean.TS29244.Header.firstOctet_mp_bit	7aadf833be8d4cdc	fedfa9c3baebd46b	bb7c02a3fe3b8a5b	if h.priority.isSome then 1 else 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-010	FiveGLean.TS29244.Header.firstOctet_fo_bit	1a846549e48d4115	39fb390b03fb09c4	35771cb5f07414c3	if h.followOn then 1 else 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-011	FiveGLean.TS29244.Header.firstOctet_spare_bit4	60bd0dc50d16bd7b	bca0c5ed1d78b037	3dd2c699f5362a83	Bytes.field (Bytes.octet h.firstOctet) 4 1 = 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-013	FiveGLean.TS29244.Header.firstOctet_spare_bit5	0bd1be5a96a5cd8e	b5fcf912ddbbc2b4	54eb82b1c2d1b937	Bytes.field (Bytes.octet h.firstOctet) 5 1 = 0
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-015	FiveGLean.TS29244.Header.firstOctet_version_bits	5d07cd4221a5068f	04398d3c6e9adfea	878523b08d0f949b	Bytes.field (Bytes.octet h.firstOctet) 6 3 = 1
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-018	FiveGLean.TS29244.RawMessage.lengthField	b6553fc0aebb4c45	532700125959b8bd	0f92c40c05c7716f	m.header.length + m.body.length
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.2.4.1-019	FiveGLean.TS29244.RawMessage.lengthField	a51c676d1264e373	532700125959b8bd	0f92c40c05c7716f	m.header.length + m.body.length
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.3.2-011	FiveGLean.TS29244.checkPresence	c6b13ff054920810	f0519d1328a03563	0d75d3facfdf0b6f	| .conditionalOptional => .ok
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.3.2-012	FiveGLean.TS29244.checkPresence	e26b8b9cdb719f3c	f0519d1328a03563	0d75d3facfdf0b6f	| .conditionalOptional => .ok
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.3.2-015	FiveGLean.TS29244.presenceIncluded	573056507115f1af	f4322744510ce03c	bde864db9a399723	| .optional => true
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.3.2-018	FiveGLean.TS29244.embeddedPresence	721492465b00ee5d	f8ebd9f69ac8543e	9b4024c0df98376f	| .conditional, .mandatory => .conditional
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.3.3-001	FiveGLean.TS29244.NestedIE.encode	9a67cafcb83e563c	6b4e31e7df2450f6	25d0b073cc69165b	content := NestedIE.encodeList children
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.2.3.3-001	FiveGLean.TS29244.decodeNestedIE	9a67cafcb83e563c	ac2d3fa154126495	f7432fa5b70861f3	decodeNestedIEs isGrouped ie.content
