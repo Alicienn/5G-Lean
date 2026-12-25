@@ -42,10 +42,18 @@ private def afSession : AfSessionRef :=
 #guard afPcfDnaiList [9, 10] (some [⟨9, 1⟩, ⟨10, 5⟩]) 3 == [10]
 #guard afSmfTargetDnai [9, 10] (some [⟨9, 1⟩, ⟨10, 5⟩, ⟨12, 9⟩]) == some 10
 #guard afSmfTargetDnai [9, 10] none == some 9
-#guard (afSmfEasAssistance true (fun _ => 70) true false).map (·.easDeploymentInfo) == some 70
-#guard afSmfEasAssistance false (fun _ => 70) true false == none
-#guard afSmfSteeringRule (afPolicyFromRequest afSample) 80 == some (.n6LanSteering [3] 80)
-#guard afSmfHeaderRule (afPolicyFromRequest afSample) == some (.headerHandling 5)
+#guard (afSmfEasAssistance (some (afPolicyFromRequest afSample)) true true (fun _ => 70)
+  none).map (·.easDeploymentInfo) == some (some 70)
+#guard (afSmfEasAssistance (some (afPolicyFromRequest afSample)) true false (fun _ => 70)
+  none).map (·.easDeploymentInfo) == some none
+#guard afSmfEasAssistance none true true (fun _ => 70) none == none
+#guard afSmfEasAssistance (some (afPolicyFromRequest afSample)) false true (fun _ => 70)
+  none == none
+#guard afSmfSteeringRule (afPolicyFromRequest afSample) true 80 ==
+  some (.n6LanSteering [3] 80)
+#guard afSmfSteeringRule (afPolicyFromRequest afSample) false 80 == none
+#guard afSmfHeaderRule (afPolicyFromRequest afSample) true == some (.headerHandling 5)
+#guard afSmfHeaderRule (afPolicyFromRequest afSample) false == none
 
 private def afSubscription : AfEventSubscription :=
   { notificationTarget := 8, viaNef := true, early := true, late := true, sourceAfDnais := [9] }
@@ -60,8 +68,12 @@ private def afSubscription : AfEventSubscription :=
   (·.2.targetAfId) == some none
 #guard afLateNotification afSubscription (.servingPlmnChange 1 2 3) false true (some 90) ==
   none
-#guard afCandidateDnais [9, 10, 12] (fun d => 20 - d) 2 == [12, 10]
-#guard (afEarlyReply true false { accepted := true }).accepted == false
+#guard afCandidateDnais [9, 10, 12] (some fun d => 20 - d) none 2 == [10, 12]
+#guard afCandidateDnais [9, 10, 12] (some fun d => 20 - d) (some fun a b => decide (b ≤ a)) 2 ==
+  [12, 10]
+#guard afCandidateDnais [9, 10, 12] none none 2 == [9, 10]
+#guard (afEarlyReply true { accepted := true }).accepted == false
+#guard (afEarlyReply false { accepted := false }).accepted == true
 #guard afBufferingAfterReply true { accepted := true, bufferingNoLongerNeeded := true } == false
 #guard (afFollowUpRequest .npcfPolicyAuthorization .update (some 4) (some 5)).routingData == some 4
 #guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true true 3 == ⟨1, 2, some 3⟩
