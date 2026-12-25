@@ -1534,7 +1534,6 @@ def OcsDomainName (s : List Char) : Prop := isDomainName s = true
 
 /-- Every label of an OCS home network domain name consists of letters, digits and
 hyphens and begins and ends with a letter or a digit. -/
-@[req "REQ-23003-25.2-002" "REQ-23003-25.2-003"]
 theorem OcsDomainName.labels {s : List Char} (h : OcsDomainName s) :
     ∀ l ∈ s.splitOn '.', (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
       (∃ a, l.head? = some a ∧ a.isAlphanum = true) ∧
@@ -1543,6 +1542,26 @@ theorem OcsDomainName.labels {s : List Char} (h : OcsDomainName s) :
   unfold OcsDomainName isDomainName at h
   simp only [Bool.and_eq_true, List.all_eq_true] at h
   exact isDnsLabel_chars (h.2 l hl)
+
+/-- Every label of an OCS home network domain name consists of alphabetic characters, digits
+and the hyphen. -/
+@[req "REQ-23003-25.2-002"]
+theorem OcsDomainName.label_chars {s : List Char} (h : OcsDomainName s) :
+    ∀ l ∈ s.splitOn '.', ∀ c ∈ l, c.isAlpha = true ∨ c.isDigit = true ∨ c = '-' := by
+  intro l hl c hc
+  have := (OcsDomainName.labels h l hl).1 c hc
+  simpa [Char.isAlphanum, or_assoc] using this
+
+/-- Every label of an OCS home network domain name begins and ends with an alphabetic
+character or a digit. -/
+@[req "REQ-23003-25.2-003"]
+theorem OcsDomainName.label_ends {s : List Char} (h : OcsDomainName s) :
+    ∀ l ∈ s.splitOn '.',
+      (∃ a, l.head? = some a ∧ (a.isAlpha = true ∨ a.isDigit = true)) ∧
+      (∃ z, l.getLast? = some z ∧ (z.isAlpha = true ∨ z.isDigit = true)) := by
+  intro l hl
+  have := (OcsDomainName.labels h l hl).2
+  simpa [Char.isAlphanum] using this
 
 /-- The OCS home network domain name `ocs.mnc<MNC>.mcc<MCC>.3gppnetwork.org` of a PLMN. -/
 def ocsDomain (p : PlmnId) : List Char := ocs.print [] p
