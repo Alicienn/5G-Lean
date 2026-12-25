@@ -653,8 +653,7 @@ theorem answer_validity_timer (c : AnswerCtx) (h : c.validityNonPreConfigured = 
     .stopPosSrsValidityTat ∈ answerActions c := by
   rcases h with h | ⟨h, k⟩ <;> simp [answerActions, lowerLayers, *]
 
-@[req "REQ-38331-5.3.13.4-045" "REQ-38331-5.3.13.4-047" "REQ-38331-5.3.13.4-050"
-  "REQ-38331-5.3.13.4-051"]
+@[req "REQ-38331-5.3.13.4-045" "REQ-38331-5.3.13.4-047" "REQ-38331-5.3.13.4-050"]
 theorem answer_measurements_and_barring (c : AnswerCtx) :
     (c.t320 = true → .stopT320 ∈ answerActions c) ∧ .resumeMeasurements ∈ answerActions c ∧
     (c.t390 = true → .stopT390 ∈ answerActions c ∧ .barringAlleviation ∈ answerActions c) := by
