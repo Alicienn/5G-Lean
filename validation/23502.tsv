@@ -6673,3 +6673,28 @@ link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-003	FiveGLean.TS23502.mo
 link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-003	FiveGLean.TS23502.mod_ladn_outside_blocked	2ac958b926ad0fa0	77f8a8a0062c09ae	6db73da4ca55f0d7	modUeBuildRequest ctx inp = none
 link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-004	FiveGLean.TS23502.modUeBuildPco	261c51cbd8504148	7e5891fa3c70fb69	3cdba9af6858b537	if inp.psDataOffChanged then some inp.psDataOffEnabled else none
 link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-004	FiveGLean.TS23502.mod_ps_data_off_in_pco	261c51cbd8504148	753f054cdefd1f32	f655e1179fb48e5b	req.pco.psDataOffStatus = some inp.psDataOffEnabled
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-006	FiveGLean.TS23502.modSmfPolicyUpdate	0b888ba4133837c7	4911fb5e57ff7200	ec278717b8512ff3	let psReport := if psDataOffEventProvisioned then pco.psDataOffStatus else none
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-029	FiveGLean.TS23502.modSmfPolicyUpdate	d471650ca4efb988	4911fb5e57ff7200	ec278717b8512ff3	if psReport.isSome || urspReport then
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-006	FiveGLean.TS23502.mod_smf_reports_ps_data_off	0b888ba4133837c7	3e9c9c606d0e05df	c1dcef256cf6fdeb	modSmfPolicyUpdate true true pduId pco ursp = some r
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-008	FiveGLean.TS23502.modUeBuildPco	4dee6a619776180e	7e5891fa3c70fb69	3cdba9af6858b537	edcCap := inp.firstMoveFromEps && inp.hostsEdc
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-008	FiveGLean.TS23502.mod_edc_cap_on_eps_move	4dee6a619776180e	fdaae2fa74eccc14	0467a4c93cf66537	req.pco.edcCap = true
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-010	FiveGLean.TS23502.modUeNon3gppDevInfo	b2ff90f26a0b9910	7faffce832dd6549	bafc3d51d0e0e8c3	if inp.non3gppDevQosSupported then inp.non3gppDevConnInfo else none
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-025	FiveGLean.TS23502.modRanReleaseFlow	ec2afe444cc5cc3f	574afbde6d959aea	cea6967a37a28f1b	{ pduSessionId := pduSessionId, qfi := qfi, uli := uli }
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-028	FiveGLean.TS23502.modSmfApplyAmfInd	0dc1f32be5ca6b6a	9541d9a38cb5a1fe	08629d85e0f4bd0f	| some ext => ext
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-028	FiveGLean.TS23502.mod_smf_uses_ext_nas_sm_timer	0dc1f32be5ca6b6a	058ea524c266ce52	f6190302c4eada1b	(modSmfApplyAmfInd ctx ind).extendedNasSmTimer = ext
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-035	FiveGLean.TS23502.mod_n4_n6_meas_includes_dl_periodicity	38f0d40ae57b311b	a17fc6ed1d3f06cf	ea46ecace51271cb	rule.n6TrafficMeas = true ∧ rule.dlPeriodicity = some per
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-044	FiveGLean.TS23502.modSmfN1AlwaysOnGranted	b8cced77d768c727	ae97207c2407bc61	3dc24f164b5d2637	some (alwaysOnDecision {
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-044	FiveGLean.TS23502.mod_always_on_ind_included	b8cced77d768c727	a4e8ec44931b95a9	e7dfad0b1756e3d7	ueEdc edcDec assist pmi).alwaysOnGranted.isSome = true
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-045	FiveGLean.TS23502.modAmfForwardToRan	75c4b31376f5570b	e0b463681a98f4d5	2b8f4336cd630ab7	n2Info := n2
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-050	FiveGLean.TS23502.modAmfForwardToRan	20025e3fa734da3b	e0b463681a98f4d5	2b8f4336cd630ab7	n1Command := n1
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-046	FiveGLean.TS23502.modSmfBuildN2Info	402c313edc5662f5	f60a3e9d5f77a77f	30e660eb3e7214c3	{ qfi := c.qfi, op := op, profile := c.profile,
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-047	FiveGLean.TS23502.modSmfBuildN2Info	880c1b01158e8ee3	f60a3e9d5f77a77f	30e660eb3e7214c3	{ qfi := c.qfi, op := .delete, profile := none,
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-047	FiveGLean.TS23502.mod_n2_delete_omits_profile	880c1b01158e8ee3	83ac25f767f8421c	0b0f8a80b567986f	(fun f => (f.qfi, f.profile))) = [(qfi, none)]
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-052	FiveGLean.TS23502.modSmfN1AttachUlProtoDesc	c03b349858a3d807	5e6b29cde39a8996	1cd89d722c7c1c43	if provideUlProtoDesc then rc else { rc with ulProtocolDesc := none }
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-053	FiveGLean.TS23502.modSmfSliceReplaceAction	117342ecfb72e452	7edfac877e5622d8	9c93dfade87f4c9b	| .m1 | .m2 => .initiateRelease
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-055	FiveGLean.TS23502.modSmfN1EdcDecision	b131cbdf2e031e18	9c5aaa1a1c33fbcd	63fd3049548cbf87	if ueEdcCap then edcDecision else .none
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-058	FiveGLean.TS23502.modSmfHandleUeRequest	457c0bbbdef0e619	b51e9594483d8482	b0442bc5bfc61c37	if req.non3gppDevConnInfo.isSome && !pcf.non3gppDeviceAvailable then
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.3.3.2-058	FiveGLean.TS23502.mod_reject_unavailable_non3gpp_dev	457c0bbbdef0e619	4901f9a523e597a2	f16ea467405a4d5b	.reject .non3gppDeviceUnavailable
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.2.2.2.2-001	FiveGLean.TS23502.buildRegAnParams	3fc31c47627d43c7	36b72b59d60801b6	6565ea9b194a5c2f	iabIndication := inp.isIabNode
+link	23502-03cb0485-886c86.a.k.f.c	hollow	REQ-23502-4.2.2.2.2-002	FiveGLean.TS23502.buildRegAnParams	9ccb1da6822dd126	36b72b59d60801b6	6565ea9b194a5c2f	The condition that the MBSR node is attempting MBSR operation is missing: the indication follows node membership only.
+link	23502-03cb0485-886c86.a.k.f.c	ok	REQ-23502-4.2.2.2.2-003	FiveGLean.TS23502.selectPlmnInitialUeId	8efc41431cb4b51e	91b800445028dfdb	54cd03f8bfac59ef	| none => .suci (ids.suci.getD 0)

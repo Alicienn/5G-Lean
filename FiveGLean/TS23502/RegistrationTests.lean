@@ -231,4 +231,10 @@ the AMF does not register with the UDM. -/
   let (sys', _) := runGeneralRegistration cfg inp [testTai1] 5 sampleSub sys
   sys'.ue.rm.threeGpp == .deregistered && sys'.amf.rm.state == .deregistered
 
+-- The MBSR Indication needs both MBSR node membership and an attempt at MBSR operation.
+#guard !(buildRegAnParamsMbsr .initial (.suci 0) { sampleUeInp with isMbsrNode := true }
+  false).mbsrIndication
+#guard (buildRegAnParamsMbsr .initial (.suci 0) { sampleUeInp with isMbsrNode := true }
+  true).mbsrIndication
+
 end FiveGLean.TS23502
