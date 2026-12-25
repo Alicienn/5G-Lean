@@ -46,7 +46,6 @@ def isBuildIdent (id : List Char) : Bool :=
   !id.isEmpty && id.all (fun c => c.isAlphanum || c == '-')
 
 /-- Clause 4.3.1.1: build metadata are dot-separated identifiers of `[0-9A-Za-z-]`. -/
-@[req "REQ-29501-4.3.1.2-036"]
 def validBuild (v : ApiVersion) : Bool := v.build.all isBuildIdent
 
 /-- Split a character list at every occurrence of `sep`. -/
@@ -186,7 +185,6 @@ def renderVersion (v : ApiVersion) : String :=
 /-! ## Bump rules (clause 4.3.1.2) -/
 
 /-- Appends operator specific identifiers: only to a frozen version, and only valid ones. -/
-@[req "REQ-29501-4.3.1.2-035"]
 def withBuild (v : ApiVersion) (ids : List (List Char)) : Option ApiVersion :=
   if v.nonFrozen.isNone && ids.all isBuildIdent then some { v with build := ids } else none
 
@@ -200,7 +198,7 @@ theorem foldl_dot_eq_intercalate (i : List Char) (is : List (List Char)) :
 
 /-- After the freeze, build metadata may be appended after the three first fields with `+`: a
 list of dot-separated identifiers, each made of alphanumeric characters and hyphens only. -/
-@[req "REQ-29501-4.3.1.1-004"]
+@[req "REQ-29501-4.3.1.1-004" "REQ-29501-4.3.1.2-035" "REQ-29501-4.3.1.2-036"]
 theorem withBuild_form (v : ApiVersion) (i : List Char) (is : List (List Char)) :
     (∀ w, withBuild v (i :: is) = some w →
       (∀ x ∈ i :: is, x ≠ [] ∧ ∀ c ∈ x, c.isAlphanum = true ∨ c = '-') ∧
