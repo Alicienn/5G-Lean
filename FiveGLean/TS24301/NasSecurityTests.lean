@@ -56,18 +56,27 @@ namespace FiveGLean.TS24301.NasProt
 #guard (accept ⟨some 5⟩ 5 true).isNone
 #guard accept ⟨some 5⟩ 7 true = some ⟨some 7⟩
 #guard accept ⟨none⟩ 0 true = some ⟨some 0⟩
-#guard mmeOnNasToken ⟨3, 0⟩ none = ⟨3, 0⟩
+#guard mmeOnNasToken ⟨3, 0⟩ [] 0 [] = ⟨3, 0⟩
+#guard (mmeOnNasToken ⟨3, 0⟩ [] 4 (TS33401.ueMakeToken [] 5).1).uplink = 5
+#guard (ueSends ⟨3, 0⟩).2.uplink = 4
+#guard (mmeSends ⟨0, 7⟩).1 = 7
 #guard mappedCounters .handoverFromUtranGeran = ⟨0, 0⟩
 #guard (receiverInputs 510 (.full 1)).integrity = 513
-#guard onCloseToWrap 10 ⟨12, 0⟩ false false = .newAuthentication
-#guard onCloseToWrap 10 ⟨12, 0⟩ true false = .continueContext
+#guard (onCloseToWrap 10 ⟨12, 0⟩ false false).action = .newAuthentication
+#guard (onCloseToWrap 10 ⟨12, 0⟩ false false).ueCountsOnActivation = some ⟨0, 0⟩
+#guard (onCloseToWrap 10 ⟨12, 0⟩ false false).mmeCountsOnActivation = some ⟨0, 0⟩
+#guard (onCloseToWrap 10 ⟨12, 0⟩ true false).action = .continueContext
 #guard nextInContext true ⟨65535, 255⟩ = some ⟨0, 0⟩
 #guard nextInContext false ⟨65535, 255⟩ = none
-#guard (onSendNearWrap .mme true false (some 1)).eksi = some 1
-#guard (onSendNearWrap .ue true true (some 1)).releaseSignalling = false
+#guard (onSendNearWrap .ue false true false (some 1)).eksi = none
+#guard (onSendNearWrap .mme false true false (some 1)).eksi = some 1
+#guard (onSendNearWrap .ue true true false (some 1)) = ⟨false, some 1⟩
+#guard (onSendNearWrap .ue false true true (some 1)).releaseSignalling = false
 #guard ueProcesses false false (.identityRequest true)
 #guard ueProcesses true false (.identityRequest true) = false
 #guard mmeProcesses false false false .serviceRequest = false
+#guard commandHash (fun r => r.take 2) [1, 2, 3] true .securityModeControl = some [1, 2]
+#guard commandHash (fun r => r.take 2) [1, 2, 3] true .authenticate = none
 #guard mmeProcesses false true false .serviceRequest
 #guard bearersKept false [.ordinary, .emergency, .rlos] = [.emergency, .rlos]
 #guard initialCiphering .attachRequest = .none

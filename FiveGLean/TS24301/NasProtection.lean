@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS24301.SecurityContext
+import FiveGLean.TS33401.Interworking
 
 /-!
 # TS 24.301 clauses 4.4.3 to 4.4.5: NAS COUNT, integrity protection and ciphering
@@ -49,10 +50,14 @@ structure CountedContext where
 /-- Both counters at zero. -/
 def Counters.fresh : Counters := ⟨0, 0⟩
 
-/-- Count used for the next message: the stored value, as read by the UE for uplink and by the
-MME for downlink. -/
-@[req "REQ-24301-4.4.3.1-004", req "REQ-24301-4.4.3.1-005"]
-def nextCount (c : Counters) (uplink : Bool) : Nat := if uplink then c.uplink else c.downlink
+/-- The UE sends its next message with the stored uplink count, and stores the following one: the
+stored value is the one for the next message. -/
+@[req "REQ-24301-4.4.3.1-004"]
+def ueSends (c : Counters) : Nat × Counters := (c.uplink, { c with uplink := c.uplink + 1 })
+
+/-- The same at the MME for the downlink count. -/
+@[req "REQ-24301-4.4.3.1-005"]
+def mmeSends (c : Counters) : Nat × Counters := (c.downlink, { c with downlink := c.downlink + 1 })
 
 /-- Sequence number carried in the message. -/
 def sentSqn (count : Nat) : Nat := count % 256
@@ -83,12 +88,13 @@ def estimateShort (expected sn : Nat) : Nat := estimate 5 expected sn
 @[req "REQ-24301-4.4.3.1-011"]
 def afterNasToken (c : Counters) : Counters := { c with uplink := c.uplink + 1 }
 
-/-- On a NAS token received via the SGSN the MME checks it (TS 33.401) and takes over the uplink
-count of the successful check; `successful` is that count, `none` when the check fails. -/
+/-- On a NAS token received via the SGSN the MME checks it (TS 33.401 clause 9.1.1) and takes over
+the uplink count used for the successful check; a failed check changes nothing. -/
 @[req "REQ-24301-4.4.3.1-012"]
-def mmeOnNasToken (c : Counters) (successful : Option Nat) : Counters :=
-  match successful with
-  | some used => { c with uplink := used }
+def mmeOnNasToken (c : Counters) (kasme : List UInt8) (window : Nat) (received : List UInt8) :
+    Counters :=
+  match TS33401.mmeCheckToken kasme c.uplink window received with
+  | some (used, _) => { c with uplink := used }
   | none => c
 
 /-- How a mapped EPS security context is taken into use. -/
@@ -160,31 +166,30 @@ inductive WrapAction where
   | newAuthentication
   deriving DecidableEq, Repr
 
-/-- The MME checks both counts against a threshold close to 2^24. With EIA0 the context goes on;
-otherwise a non-current native context with low counts is used, or a new
-AKA procedure is run. -/
-@[req "REQ-24301-4.4.3.5-001", req "REQ-24301-4.4.3.5-002"]
-def onCloseToWrap (threshold : Nat) (c : Counters) (eia0 nonCurrentLow : Bool) : WrapAction :=
-  if eia0 || decide (c.uplink < threshold ∧ c.downlink < threshold) then .continueContext
-  else if nonCurrentLow then .useNonCurrent
-  else .newAuthentication
+/-- What the MME does and, for a new AKA procedure, the counts that the UE and the MME each set
+when the resulting EPS security context is activated. -/
+structure WrapDecision where
+  action : WrapAction
+  ueCountsOnActivation : Option Counters
+  mmeCountsOnActivation : Option Counters
+  deriving DecidableEq, Repr
+
+/-- The MME checks both counts against a threshold close to 2^24. With EIA0 the current context
+stays in use and no AKA procedure is initiated; otherwise a non-current native context with low
+counts is used, or a new AKA procedure is run, after which both ends count from zero. -/
+@[req "REQ-24301-4.4.3.5-001", req "REQ-24301-4.4.3.5-002", req "REQ-24301-4.4.3.5-006",
+  req "REQ-24301-4.4.3.5-007"]
+def onCloseToWrap (threshold : Nat) (c : Counters) (eia0 nonCurrentLow : Bool) : WrapDecision :=
+  if eia0 || decide (c.uplink < threshold ∧ c.downlink < threshold) then
+    ⟨.continueContext, none, none⟩
+  else if nonCurrentLow then ⟨.useNonCurrent, none, none⟩
+  else ⟨.newAuthentication, some Counters.fresh, some Counters.fresh⟩
 
 /-- The next count of the current security context, for the UE and the MME alike. With EIA0 it
 may wrap around and the context stays in use; otherwise a wrapped context has no next count. -/
-@[req "REQ-24301-4.4.3.5-005", req "REQ-24301-4.4.3.5-006"]
+@[req "REQ-24301-4.4.3.5-005"]
 def nextInContext (eia0 : Bool) (c : Count) : Option Count :=
   if !eia0 && increment c == ⟨0, 0⟩ then none else some (increment c)
-
-/-- Actions that an entity is allowed to take about authentication and release. -/
-structure WrapPermissions where
-  akaByMme : Bool
-  releaseByMme : Bool
-  localReleaseByUe : Bool
-  deriving DecidableEq, Repr
-
-/-- With EIA0 neither AKA nor any release is triggered by the counts. -/
-@[req "REQ-24301-4.4.3.5-007", req "REQ-24301-4.4.3.5-008", req "REQ-24301-4.4.3.5-009"]
-def permissions (eia0 : Bool) : WrapPermissions := ⟨!eia0, !eia0, !eia0⟩
 
 /-- The two ends of the NAS signalling connection. -/
 inductive Node where
@@ -199,11 +204,13 @@ structure Exhaustion where
   deriving DecidableEq, Repr
 
 /-- A node that must send when the count would wrap and no new KASME has been established releases
-the NAS signalling connection; the UE also deletes the eKSI before its next uplink message. -/
-@[req "REQ-24301-4.4.3.5-003", req "REQ-24301-4.4.3.5-004"]
-def onSendNearWrap (node : Node) (wouldWrap newKasme : Bool) (eksi : Option (Fin 7)) :
+the NAS signalling connection; the UE also deletes the eKSI before its next uplink message. With
+EIA0 the count may wrap: neither end releases the connection and the eKSI is kept. -/
+@[req "REQ-24301-4.4.3.5-003", req "REQ-24301-4.4.3.5-004", req "REQ-24301-4.4.3.5-008",
+  req "REQ-24301-4.4.3.5-009"]
+def onSendNearWrap (node : Node) (eia0 wouldWrap newKasme : Bool) (eksi : Option (Fin 7)) :
     Exhaustion :=
-  if wouldWrap && !newKasme then
+  if !eia0 && wouldWrap && !newKasme then
     { releaseSignalling := true, eksi := if node = .ue then none else eksi }
   else { releaseSignalling := false, eksi := eksi }
 
@@ -357,27 +364,27 @@ context. -/
 def mayProceedToModeControl (emergencyOrRlosPdn integrityOk : Bool) : Option Next :=
   if emergencyOrRlosPdn && !integrityOk then some .securityModeControl else none
 
-/-- Security mode control run for an unverified attach or update carries HASH-MME. -/
+/-- The HASH-MME IE of the SECURITY MODE COMMAND message: the hash of the whole plain request,
+present when the MME runs a security mode control procedure for an attach or tracking area update
+request that was not verified. -/
 @[req "REQ-24301-4.4.4.3-024", req "REQ-24301-4.4.4.3-030"]
-def includesHash (unverified : Bool) : Next → Bool
-  | .securityModeControl | .mappedSecurityModeControl => unverified
-  | _ => false
+def commandHash (hash : List UInt8 → List UInt8) (request : List UInt8) (unverified : Bool) :
+    Next → Option (List UInt8)
+  | .securityModeControl | .mappedSecurityModeControl =>
+    if unverified then some (hash request) else none
+  | _ => none
 
 /-- The EMM context and the EPS security context that the MME holds, if any. -/
 structure HeldContexts (E : Type) where
   emm : Option E
   security : Option SecCtx.Context
 
-/-- What the MME holds after authenticating an unverified request. -/
+/-- What the MME holds after authenticating an unverified request: an unsuccessful
+authentication leaves the EMM context and the security context unchanged. -/
+@[req "REQ-24301-4.4.4.3-025", req "REQ-24301-4.4.4.3-031"]
 def afterAuthentication {E : Type} (held updated : HeldContexts E) (successful : Bool) :
     HeldContexts E :=
   if successful then updated else held
-
-/-- An unsuccessful authentication leaves the EMM context and the security context unchanged. -/
-@[req "REQ-24301-4.4.4.3-025", req "REQ-24301-4.4.4.3-031"]
-theorem unsuccessful_authentication_keeps {E : Type} (held updated : HeldContexts E) :
-    (afterAuthentication held updated false).emm = held.emm ∧
-      (afterAuthentication held updated false).security = held.security := ⟨rfl, rfl⟩
 
 /-- Unverified DETACH REQUEST: authenticate if not switching off and possible; otherwise the MME
 may ignore it and stay registered. -/
