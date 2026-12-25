@@ -1817,7 +1817,7 @@ def handleUnsupportedQueryParams (method : HttpMethod) (unsupportedParams : List
 
 /-- Non-safe HTTP methods with at least one unsupported query parameter are always rejected
 with HTTP 400 and `cause = "INVALID_QUERY_PARAM"`. -/
-@[req "REQ-29500-5.2.9-003" "REQ-29500-5.2.9-004" "REQ-29500-5.2.9-005"]
+@[req "REQ-29500-5.2.9-004" "REQ-29500-5.2.9-005"]
 theorem handleUnsupportedQueryParams_nonsafe_rejects (method : HttpMethod)
     (params : List String) (sf : Option String) (rejectSafe : Bool)
     (hNonEmpty : params ≠ []) (hNonSafe : method.isSafe = false) :

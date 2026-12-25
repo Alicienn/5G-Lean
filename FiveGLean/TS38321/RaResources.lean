@@ -1384,7 +1384,7 @@ theorem raResponseWindowPlan_ntn (sib1 : Bool) :
 /-- Not a contention-free beam failure recovery, terrestrial network: the window starts at the
 first PDCCH occasion, after all repetitions when the preamble is repeated, else from
 `RACH-ConfigSIB1` for a SIB1 request and from `RACH-ConfigCommon` otherwise. -/
-@[req "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
+@[req "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
 theorem raResponseWindowPlan_tn (sib1 : Bool) :
     (raResponseWindowPlan false false true sib1).anchor = .firstPdcchAfterAllRepetitions ∧
     (raResponseWindowPlan false false false true).config = .rachConfigSib1 ∧
