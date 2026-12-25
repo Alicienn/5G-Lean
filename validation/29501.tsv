@@ -802,3 +802,28 @@ link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.2.3A-013	FiveGLean.TS29501.cal
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.2.3A-014	FiveGLean.TS29501.callbackResponseBodyOk	78c6fd3d7cd49528	c5c5547999dc3917	1e863c536fdb95a3	responseBodyOk elemOk t b
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.2.3A-019	FiveGLean.TS29501.callbackStatusTableOk	f3a10f0df3f8bf4a	7627dc1a92def915	2d01b7f48eda4793	statusTableOk mandatory clarified additional table
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.2.3A-020	FiveGLean.TS29501.callbackStatusTableOk	f4d61d4dd68aa434	7627dc1a92def915	2d01b7f48eda4793	statusTableOk mandatory clarified additional table
+link	29501-4a2342a6-a20ad5.a.k.f.c	wrong	REQ-29501-5.3.2-004	FiveGLean.TS29501.yamlStyleOk	fc14f86a2e834ba9	efce61ef360824b8	63a34ea3387c188f	A blank or comment line resets the indentation level, so a correctly indented file with such a line in a nested scope is rejected.
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.2-006	FiveGLean.TS29501.yamlLineOk	4d09b7e7e47a9cbd	c999db0d3a125939	b754f549e1039e5b	!l.any isBadSpace
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.2-007	FiveGLean.TS29501.yamlLineOk	fcdf435360481567	c999db0d3a125939	b754f549e1039e5b	!l.any isBadSpace
+link	29501-4a2342a6-a20ad5.a.k.f.c	wrong	REQ-29501-5.3.2-008	FiveGLean.TS29501.yamlLineOk	57248ce3e1eff57b	c999db0d3a125939	b754f549e1039e5b	Other Unicode spaces, such as an em space, pass although only the normal space is allowed.
+link	29501-4a2342a6-a20ad5.a.k.f.c	wrong	REQ-29501-5.3.2-009	FiveGLean.TS29501.hasTrailingSpace	3e4251b30e327ae9	5e044c5b280d8d87	ed8364652938778f	A line ending with a tab is not reported as having trailing white space.
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.3-001	FiveGLean.TS29501.infoTitleVersionOk	b4eab04498ee2c53	f8f2da30177b0a6a	10a31f4e2e962847	i.title == apiName && i.version == current
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.3-002	FiveGLean.TS29501.infoOk	7b959b4b7b6ac191	57ab1d9b8e8a11dc	90594f7426d59087	(i.description.splitOn copyright).length > 1
+link	29501-4a2342a6-a20ad5.a.k.f.c	hollow	REQ-29501-5.3.4-001	FiveGLean.TS29501.externalDocsOk	7ad5c4b1fe124205	ef43aca833589935	46be7d8c54c16333	Only the contents of a given object are checked; a file without any externalDocs object cannot fail.
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.4-002	FiveGLean.TS29501.externalDocsOk	bbc583639440f8d4	ef43aca833589935	46be7d8c54c16333	(d.description.splitOn tsTitle).length > 1
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.4-003	FiveGLean.TS29501.externalDocsOk	ce56306b7a0b397c	ef43aca833589935	46be7d8c54c16333	d.url == archiveUrl series tsNumber
+link	29501-4a2342a6-a20ad5.a.k.f.c	hollow	REQ-29501-5.3.5-001	FiveGLean.TS29501.serversOk	1431a80982b69ad8	8630d5b4d71ef0b6	fb84ec1c3a170917	Only the presence of the apiRoot variable is checked, not that the servers field encodes the API URI.
+link	29501-4a2342a6-a20ad5.a.k.f.c	hollow	REQ-29501-5.3.6-001	FiveGLean.TS29501.localRef	7a2c5ca47cb02165	104d6c5ad66d1996	c433943ce725c98f	Only references to schema fragments can be built, not to other fragments such as responses.
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-002	FiveGLean.TS29501.localRef	a3c60a24e92cc70a	104d6c5ad66d1996	c433943ce725c98f	if file.toList.contains '/' then none
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-003	FiveGLean.TS29501.referencedFileName	32cc431914687a51	30cccb29fdf420df	4455b18bdd4b096f	annexName.getD (refFileName tsNoDot apiNameOrCommon)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-004	FiveGLean.TS29501.refFileName	afa08afdf5160095	9d2d2a7ae19b4d2f	e829191d1198e15b	"TS" ++ tsNoDot ++ "_" ++ apiNameOrCommon ++ ".yaml"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-005	FiveGLean.TS29501.refFileName	b88e989f9b6b8aa9	9d2d2a7ae19b4d2f	e829191d1198e15b	"TS" ++ tsNoDot
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-006	FiveGLean.TS29501.refFileName	927075ad19595a10	9d2d2a7ae19b4d2f	e829191d1198e15b	tsNoDot ++ "_"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-007	FiveGLean.TS29501.refFileName	557e9d32eee1ec7c	9d2d2a7ae19b4d2f	e829191d1198e15b	"_" ++ apiNameOrCommon
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-008	FiveGLean.TS29501.refFileNameOk	75b6b85f1a6042bf	1c21c8940b6c7707	685de30fffae0c9b	name.endsWith ".yaml"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.6-009	FiveGLean.TS29501.resolveReferencedVersion	7730802e332bd646	ed903673983e69b8	f15fb31956adf607	specific.getD latestInRelease
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.2-001	FiveGLean.TS29501.mergePatchBodyOk	4c4d9e60b7094c27	dd89c48ef015aac8	67028d770f09c80f	b.mediaType == "application/merge-patch+json"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.2-004	FiveGLean.TS29501.mergePatchBodyOk	c3c493aed010d92c	dd89c48ef015aac8	67028d770f09c80f	b.removable.all b.nullable.contains
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.2-005	FiveGLean.TS29501.mergePatch_additional_optional	f8e313b27204e2c1	a671261a18bc4f50	fbc85fcb51bf868f	mergePatchBodyOk { b with noAdditional := flag } = mergePatchBodyOk b
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.3-001	FiveGLean.TS29501.jsonPatchItemAllowed	e8717ffbc56b9802	3d5ab7de5da9f413	7017cfe432adce73	mediaType == "application/json-patch+json"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.3-002	FiveGLean.TS29501.jsonPatchItemAllowed	6916dc989b927c68	3d5ab7de5da9f413	7017cfe432adce73	p == i.path && ops.contains i.op && v == i.valueType
