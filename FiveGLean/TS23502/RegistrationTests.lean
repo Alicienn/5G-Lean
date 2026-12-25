@@ -275,4 +275,17 @@ the AMF does not register with the UDM. -/
 #guard !(oldAmfMayRemoveContext
   { amfId := 1, access := .threeGpp, guardTimerRunning := true } true true).ueContextPresent
 
+-- With MICO mode allowed, the AMF may still leave both values out.
+#guard amfMicoExtras true none false == (none, false)
+#guard amfMicoExtras false (some 5) true == (none, false)
+private def testCagReq : RegRequest :=
+  { regType := .initial, ueId := .suci 1, ueMmCap := { cagSupported := true } }
+#guard amfMobilityRestrictionsCag testCagReq true true 7 == some 7
+#guard amfMobilityRestrictionsCag testCagReq true false 7 == none
+#guard amfMobilityRestrictionsCag testCagReq false true 7 == none
+private def testUnavailableReq : RegRequest :=
+  { regType := .initial, ueId := .suci 1, unavailability := some { duration := some 100 } }
+#guard amfPeriodicTimerChoice testUnavailableReq (some 10) true == some 100
+#guard amfPeriodicTimerChoice testUnavailableReq (some 10) false == some 10
+
 end FiveGLean.TS23502

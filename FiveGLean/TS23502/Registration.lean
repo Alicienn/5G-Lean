@@ -1441,7 +1441,7 @@ def amfSelectLadnInfo (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Negotiate MICO indication, Active Time, and Strictly Periodic Registration Timer
 indication. -/
-@[req "REQ-23502-4.2.2.2.2-115" "REQ-23502-4.2.2.2.2-116"]
+@[req "REQ-23502-4.2.2.2.2-115"]
 def amfNegotiateMico (cfg : RegAmfConfig) (req : RegRequest) :
     Option Bool × Option Nat × Bool :=
   let micoResp := if req.micoIndication then some cfg.micoAllowed else none
@@ -1514,7 +1514,6 @@ def amfRadioCapIdAssignment (cfg : RegAmfConfig) (req : RegRequest)
   else none
 
 /-- Include CAG information when the UE supports CAG. -/
-@[req "REQ-23502-4.2.2.2.2-138"]
 def amfSelectCagInfo (req : RegRequest) (sub : RegSubscriptionData) : Option Nat :=
   if req.ueMmCap.cagSupported then sub.cagInfo else none
 
@@ -1545,7 +1544,6 @@ def amfSatelliteUnavailability (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Determine Periodic Registration Update timer based on Unavailability Period Duration
 when indicated by the UE. -/
-@[req "REQ-23502-4.2.2.2.2-142"]
 def amfDeterminePeriodicRegTimer (req : RegRequest) (baseTimer : Option Nat) :
     Option Nat :=
   match req.unavailability, baseTimer with

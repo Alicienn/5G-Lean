@@ -56,6 +56,29 @@ def oldAmfMayRemoveContext (s : RegOldAmfState) (timerExpired removes : Bool) : 
     { s with ueContextPresent := false }
   else s
 
+/-! ## Choices of the AMF for the Registration Accept -/
+
+/-- When MICO mode is allowed for the UE, the AMF may include an Active Time value and the
+Strictly Periodic Registration Timer Indication: each is its own choice. -/
+@[req "REQ-23502-4.2.2.2.2-116"]
+def amfMicoExtras (micoAllowed : Bool) (activeTime : Option Nat) (strictlyPeriodic : Bool) :
+    Option Nat × Bool :=
+  if micoAllowed then (activeTime, strictlyPeriodic) else (none, false)
+
+/-- The CAG information the AMF may put in the Mobility Restrictions of the Registration
+Accept, for a CAG supporting UE whose CAG information it needs to update. -/
+@[req "REQ-23502-4.2.2.2.2-138"]
+def amfMobilityRestrictionsCag (req : RegRequest) (needsUpdate includes : Bool)
+    (cagInfo : Nat) : Option Nat :=
+  if req.ueMmCap.cagSupported && needsUpdate && includes then some cagInfo else none
+
+/-- The AMF may base the Periodic Registration Update timer on the unavailability period
+that the UE indicated. -/
+@[req "REQ-23502-4.2.2.2.2-142"]
+def amfPeriodicTimerChoice (req : RegRequest) (baseTimer : Option Nat)
+    (basesOnUnavailability : Bool) : Option Nat :=
+  if basesOnUnavailability then amfDeterminePeriodicRegTimer req baseTimer else baseTimer
+
 /-! ## AUSF -/
 
 /-- For a Disaster Roaming Registration the AMF may put the indication of Disaster Roaming
