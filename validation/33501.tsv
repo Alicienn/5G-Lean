@@ -4167,3 +4167,28 @@ link	33501-734ede52-656dc0.a.k.f.c	hollow	REQ-33501-7.2.1-093	FiveGLean.TS33501.
 link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-097	FiveGLean.TS33501.an3AmfKeyRequest	c7268d3d2adfcb17	008d0c31acc5d765	1d3da3ea9062b847	if amfDecidesToAuthenticate then some (.amf, .ausf) else none
 link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-098	FiveGLean.TS33501.an3AusfAuthenticates	e519e057d89c6228	dc664f6405aa2c6d	6c16cca0fca91807	request.isSome && ausfInitiates
 link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-099	FiveGLean.TS33501.ausfFinalMessage	9ed7036fe9f33a66	b27de025400ea603	2bb756570af790af	⟨.ausf, .seaf, .sba, .anchorKey (FiveGLean.Crypto.Kdf.kseaf kausf snn)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-100	FiveGLean.TS33501.seaf_sends_kamf	0c14dea29304925e	8d00802aacc05087	f88b8248709a338f	.kamfTransfer (kamf c.kseaf c.supi c.abba)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-107	FiveGLean.TS33501.rg_context_setup_and_accept	b98b4bd0b8f37f01	885fdeeaa77ecf74	10e599faf3344b07	.contextSetupRequest (some c.kwagf)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-108	FiveGLean.TS33501.rg_context_setup_and_accept	8db3601680b863e1	885fdeeaa77ecf74	10e599faf3344b07	.wcp, .registrationAccept none
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-111	FiveGLean.TS33501.wagf_registers_fnrg	96e7867df96cb9aa	fbf90e724351ce40	e29e5d0820f43637	.registration ⟨fnRgSuci c.supi, false, 0, true, false⟩
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-112	FiveGLean.TS33501.wagf_registers_fnrg	bfce5e4c0976701e	fbf90e724351ce40	e29e5d0820f43637	(fnRgTrace c).head? =
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-113	FiveGLean.TS33501.fnrg_auth_request_path	aaac43f6f57f1580	ae2aae9f18270bd5	8dd1088f212fe283	c.selectAusf (fnRgSuci c.supi)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-114	FiveGLean.TS33501.fnrg_auth_request_path	0352b24c48506a12	ae2aae9f18270bd5	8dd1088f212fe283	.authenticateRequest (fnRgSuci c.supi)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-115	FiveGLean.TS33501.fnrg_auth_request_path	28744333afa1b718	ae2aae9f18270bd5	8dd1088f212fe283	.udmGet (fnRgSuci c.supi)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-116	FiveGLean.TS33501.udmSupiToProcess	e2b0585b34b7f5e5	30f508f764bd066c	4f53417c5f9f848f	| .suci scheme value => sidf scheme value
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-117	FiveGLean.TS33501.fnrg_no_home_authentication	8db2b657d87c1983	3fe1d49bf58a1266	5577c3db5929244b	.udmResponse false false none
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-118	FiveGLean.TS33501.fnrg_no_home_authentication	4ff9a38ccfb7fa4c	3fe1d49bf58a1266	5577c3db5929244b	s.msg ≠ .authentication
+link	33501-734ede52-656dc0.a.k.f.c	hollow	REQ-33501-7.2.1-119	FiveGLean.TS33501.fnrg_no_home_authentication	f42ac33e0f15343c	3fe1d49bf58a1266	5577c3db5929244b	NULL encryption and NULL integrity protection are only an unnamed positional flag of the Security Mode Command.
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-120	FiveGLean.TS33501.fnrg_completes	6d4bfca9c5f5c499	e9a7fa06ec456c21	d111cd3351b1c54b	.registrationAccept (some c.guti)
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-121	FiveGLean.TS33501.fnrg_completes	a5e38066dd22cbb4	e9a7fa06ec456c21	d111cd3351b1c54b	.registrationComplete
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-122	FiveGLean.TS33501.wagfStore	60aa15eb930e84da	9c09956cb0ca5a55	49745a07a9f34043	| .registrationAccept (some g) => some g
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-124	FiveGLean.TS33501.aun3_registered_and_authenticated	27c31ee4034337c8	9212587e18e84fe6	ded1dac2fb60878f	(some (ckIkPrime c.ck c.ik c.ani c.sqnAk))
+link	33501-734ede52-656dc0.a.k.f.c	hollow	REQ-33501-7.2.1-132	FiveGLean.TS33501.udmAun3Select	89aea189ad8b3f9c	7ade1bbb1ee84045	b509c3f566c2a443	EAP-AKA' is never selected: the method is whatever the two free functions return.
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-134	FiveGLean.TS33501.udmAun3Get	a5a95cabc5d6d05a	9e2b92c446551eae	71521a2fd198735b	fun av => .akaPrime supi av lacksKeyHierarchy
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-144	FiveGLean.TS33501.ausfVerifiesAkaPrimeResponse	5bfa83f9c092c0c2	fa501f8c8db10623	3c3b3a96885092cb	atMac == mac kAut packet
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-151	FiveGLean.TS33501.ausfVerifiesAkaPrimeResponse	5bfa83f9c092c0c2	fa501f8c8db10623	3c3b3a96885092cb	atMac == mac kAut packet
+link	33501-734ede52-656dc0.a.k.f.c	hollow	REQ-33501-7.2.1-145	FiveGLean.TS33501.aun3AusfKeys	f3f9b19f421f03b6	9f66548e6fb93318	7ef3f7c6511ca247	The condition that the authentication is successful is left out: the MSK is produced whatever the outcome.
+link	33501-734ede52-656dc0.a.k.f.c	hollow	REQ-33501-7.2.1-146	FiveGLean.TS33501.ausfAun3Final	decdea18357c2dcb	60b379cb9e67a4d9	9f8c42601284eb9b	EAP-Success is only an unnamed positional literal of the response.
+link	33501-734ede52-656dc0.a.k.f.c	hollow	REQ-33501-7.2.1-153	FiveGLean.TS33501.ausfAun3Final	a006b7d0d410de16	60b379cb9e67a4d9	9f8c42601284eb9b	EAP-Success is only an unnamed positional literal of the response.
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-150	FiveGLean.TS33501.udm_hierarchy_response	a5a95cabc5d6d05a	b50525641db0449a	938393762d36454b	fun av => .akaPrime supi av false
+link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-7.2.1-152	FiveGLean.TS33501.aun3Kausf	cd1926caa8f6c693	8e0abd5409e8982c	8fa32b13194cd59b	if verified then some (emsk.take 32) else none
