@@ -64,10 +64,20 @@ theorem basic_content_type (attrs : List (String × String))
 
 /-- A consumer supporting HATEOAS advertises it in the `Accept` header; with the extended form it
 also advertises the HAL Forms media type. -/
-@[req "REQ-29501-4.7.2.1-004" "REQ-29501-4.7.2.2-003"]
 def acceptHeader (hateoas extended : Bool) : List String :=
   if !hateoas then []
   else if extended then [halMediaType, halFormsMediaType] else [halMediaType]
+
+/-- A consumer supporting HATEOAS advertises it with the `Accept` media type
+`application/3gppHal+json`. -/
+@[req "REQ-29501-4.7.2.1-004"]
+theorem acceptHeader_basic : acceptHeader true false = ["application/3gppHal+json"] := rfl
+
+/-- A consumer supporting HATEOAS and the extended format advertises it with the `Accept` media type
+`application/3gppHalForms+json`. -/
+@[req "REQ-29501-4.7.2.2-003"]
+theorem acceptHeader_extended : "application/3gppHalForms+json" ∈ acceptHeader true true := by
+  simp [acceptHeader, halMediaType, halFormsMediaType]
 
 /-- The data types added to the re-used data types of a hypermedia enabled API. -/
 def reusedTypes (extended : Bool) : List String :=

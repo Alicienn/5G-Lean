@@ -110,8 +110,16 @@ def subscribeReplyOk (now : Nat) (r : SubscribeRequest) (p : SubscribeReply) : B
 
 /-- The success reply of a subscription creation: `201 Created`, the URI of the created resource in
 `Location` and the representation of the subscription as content. -/
-@[req "REQ-29501-4.6.2.2.2-003"]
 def subscriptionCreatedReply (uri representation : String) : Reply := createdReply uri representation
+
+/-- The success reply of a subscription creation is `201 Created`, with the URI of the created
+resource in the `Location` header and the representation of the subscription as content. -/
+@[req "REQ-29501-4.6.2.2.2-003"]
+theorem subscriptionCreatedReply_form (uri representation : String) :
+    (subscriptionCreatedReply uri representation).status = 201 ∧
+    (subscriptionCreatedReply uri representation).location = some uri ∧
+    (subscriptionCreatedReply uri representation).body = some representation :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- The subscription is served by the instance that received the request, unless a specific use case
 allows another one, and an `https` `Location` has an FQDN authority. -/
@@ -171,10 +179,21 @@ def expiriesSpread (many : Nat) (expiries : List Nat) : Bool :=
 
 /-- The failure reply of the creation, modification and deletion of a subscription: an error status
 code and additional error information. -/
-@[req "REQ-29501-4.6.2.2.2-012" "REQ-29501-4.6.2.2.3.1-013" "REQ-29501-4.6.2.2.3.2-011"
-  "REQ-29501-4.6.2.2.4-005"]
 def subscriptionFailureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
   failureReply errorStatus errorInfo
+
+/-- The failure reply of the creation, modification or deletion of a subscription carries the status code indicating the
+error (`500` if the given code is not a 4xx or 5xx code) and the additional error information in its
+body. -/
+@[req "REQ-29501-4.6.2.2.2-012" "REQ-29501-4.6.2.2.3.1-013" "REQ-29501-4.6.2.2.3.2-011"
+  "REQ-29501-4.6.2.2.4-005"]
+theorem subscriptionFailureReply_form (errorStatus : Nat) (errorInfo : String) :
+    (400 ≤ errorStatus ∧ errorStatus < 600 →
+      (subscriptionFailureReply errorStatus errorInfo).status = errorStatus) ∧
+    (400 ≤ (subscriptionFailureReply errorStatus errorInfo).status ∧
+      (subscriptionFailureReply errorStatus errorInfo).status < 600) ∧
+    (subscriptionFailureReply errorStatus errorInfo).body = some errorInfo :=
+  failureReply_form errorStatus errorInfo
 
 /-! ## Update by PUT (4.6.2.2.3.1) and by PATCH (4.6.2.2.3.2) -/
 
@@ -277,8 +296,12 @@ def unsubscribeRequest (subscriptionUri : String) : UpdateRequest :=
   { method := .delete, target := subscriptionUri, content := none }
 
 /-- The success reply of an unsubscription: `204 No Content` with an empty body. -/
-@[req "REQ-29501-4.6.2.2.4-003" "REQ-29501-4.6.2.2.4-004"]
 def unsubscribeReply : Reply := deleteReply
+
+/-- The success reply of an unsubscription is `204 No Content` with an empty body. -/
+@[req "REQ-29501-4.6.2.2.4-003" "REQ-29501-4.6.2.2.4-004"]
+theorem unsubscribeReply_form : unsubscribeReply.status = 204 ∧ unsubscribeReply.body = none :=
+  ⟨rfl, rfl⟩
 
 /-! ## Notification (4.6.2.3) -/
 
@@ -313,9 +336,20 @@ def scopeSpecified (isCollectionOrStore : Bool) (scope : Option NotifyScope) : B
   !isCollectionOrStore || scope.isSome
 
 /-- The failure reply to a notification: an error status code and additional error information. -/
-@[req "REQ-29501-4.6.2.3-007"]
 def notificationFailureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
   failureReply errorStatus errorInfo
+
+/-- The failure reply of a notification carries the status code indicating the
+error (`500` if the given code is not a 4xx or 5xx code) and the additional error information in its
+body. -/
+@[req "REQ-29501-4.6.2.3-007"]
+theorem notificationFailureReply_form (errorStatus : Nat) (errorInfo : String) :
+    (400 ≤ errorStatus ∧ errorStatus < 600 →
+      (notificationFailureReply errorStatus errorInfo).status = errorStatus) ∧
+    (400 ≤ (notificationFailureReply errorStatus errorInfo).status ∧
+      (notificationFailureReply errorStatus errorInfo).status < 600) ∧
+    (notificationFailureReply errorStatus errorInfo).body = some errorInfo :=
+  failureReply_form errorStatus errorInfo
 
 /-! ## Seamless AMF change (4.6.1.4, 4.6.2.4) -/
 
