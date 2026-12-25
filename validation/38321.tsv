@@ -9748,3 +9748,28 @@ link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.3.1.2-007	FiveGLean.TS38321.
 link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.3.1.2-008	FiveGLean.TS38321.select_phyPriority_not_allowed	698efe4dc7c9ca8a	6341544616177fad	b836c088f909d4d7	(hg : g.phyPriorityIndex = some p)
 link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.3.1.2-009	FiveGLean.TS38321.select_harqMode_not_allowed	8b725e1aeca3dabc	a1013ab9ab7a4853	f4785114f33be7c3	(hg : g.harqMode = some m)
 link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.round1_infinite_pbr_served_first	89e2a5691495098d	6f3d9929dacd0867	e5bc949173a5abf3	Nat.lt_trans hij hj)).avail
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.6-025	FiveGLean.TS38321.phrGen_fields_else	b142db4185c00409	b794f07d3e2c268c	3e79864c3aa3dcd3	PhrQuery.pcmax ∈ l
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.6-026	FiveGLean.TS38321.phrGen_fields_else	835abf780a2dfcae	b794f07d3e2c268c	3e79864c3aa3dcd3	c.mpeReportingFr2 = true → x.ctx.fr2 = true → x.ctx.assocThisMac = true
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.6-027	FiveGLean.TS38321.phrGen_fields_else	14c63c1619d61ef7	b794f07d3e2c268c	3e79864c3aa3dcd3	PhrQuery.mpeI ∈ l
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.6-028	FiveGLean.TS38321.phrGen_fields_else	f883d59e97392374	b794f07d3e2c268c	3e79864c3aa3dcd3	PhrQuery.resourceI ∈ l
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.6-029	FiveGLean.TS38321.phrGen_dpc_else	9ddd257992a7edf7	182f1ecb95b9b501	7a9ad1c1f6c2ffd3	(hd : c.dpcReportingFr1 = true) (ht : x.ctx.dpcTriggered = true)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.7-001	FiveGLean.TS38321.preemptiveBsrMayTrigger	089d2b520c41393e	4792f75d6ee127c1	1a242f34305bd723	configured && (grantToChild || bsrFromChild) && choose
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.7-002	FiveGLean.TS38321.preemptiveBsrMayTrigger	1d2193c6e2f40bfe	4792f75d6ee127c1	1a242f34305bd723	some .triggerPreemptiveBsr
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.7-003	FiveGLean.TS38321.preemptiveBsrMayTrigger	7d6a01910c2fcc30	4792f75d6ee127c1	1a242f34305bd723	(grantToChild || bsrFromChild)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.9-008	FiveGLean.TS38321.AtMostOneDsr	2514cd7e5bd129f9	0f494f386b8e449d	363c53baec415a5b	countCe dir CeKind.isDsr ss ≤ 1
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.4.9-009	FiveGLean.TS38321.NoDsrCeWhenAllIncluded	5ca3eee6fcdc3a33	9252ebdf5832640f	e123623f2e13e7b7	countCe dir CeKind.isDsr ss = 0
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-010	FiveGLean.TS38321.dl_rtt_ntn_after_harq_feedback	2c863821dd4e1a19	ae9d299181dc2537	3d0a2ac26549f207	(c.rttDlTicks + ueGnbRtt)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-011	FiveGLean.TS38321.dl_rtt_ntn_after_harq_feedback	3f666f1352fb7cff	ae9d299181dc2537	3d0a2ac26549f207	.firstSymbolAfterDlHarqFeedback h true true ueGnbRtt
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-012	FiveGLean.TS38321.dl_rtt_plain_after_harq_feedback	53746a7d956dcadf	f99737a34bc3a3ed	835422c1df36e9ab	.start (.rttDl h) c.rttDlTicks
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-013	FiveGLean.TS38321.nonIntStart_exact	9387359ffd316ec5	8e6e539ef8b4b805	421cd0006ae5ddeb	shortStartNonInt num den startOffset counter sfn sub = true
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-016	FiveGLean.TS38321.mbs_onDurationPtm_starts_after_any_slot_offset	ef1d4b519c5b1d79	ce0129a7c46ebaf5	6dd4d082ae3077d3	.start .slotOffsetPtm c.slotOffset
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-042	FiveGLean.TS38321.mbs_onDurationPtm_starts_after_any_slot_offset	ef1d4b519c5b1d79	ce0129a7c46ebaf5	6dd4d082ae3077d3	.start .onDurationPtm c.onDurationTicks
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-024	FiveGLean.TS38321.mcTimed_unicast_rtt_ntn	3f666f1352fb7cff	4a4729558767c298	4d9b6f6aefc53c5b	(c.rttUniTicks + x.rtt)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-025	FiveGLean.TS38321.mcTimed_unicast_rtt_plain	53746a7d956dcadf	09ded9f1957e7332	8c2c7ffe751f3cc7	TimerCmd.start (MbsTimer.rttUni h) c.rttUniTicks
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-028	FiveGLean.TS38321.mcTimed_cfg_fb_ptm_ntn	c6a47e39abe76e7a	75dfd5c3c4b1274e	c3c60e955df8178f	TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-029	FiveGLean.TS38321.mcTimed_cfg_fb_ptm_plain	10cc685b65e9a0a9	537cc835f4bfc522	f2105506e445edc7	TimerCmd.start (MbsTimer.rttPtm h) v
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-031	FiveGLean.TS38321.mcTimed_cfg_uni_ntn	3f666f1352fb7cff	9b51f72ae6ef8bc5	eb5f7f86e23cc88f	(hcs : c.csRntiConfigured = true)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-032	FiveGLean.TS38321.mcTimed_cfg_uni_plain	53746a7d956dcadf	08c5a911b773845c	2d0077d68e7a4587	TimerCmd.start (MbsTimer.rttUni h) c.rttUniTicks
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-034	FiveGLean.TS38321.mcTimed_cfg_nofb_ntn	846f156a368668ff	a1807565145cfa60	ebba99a4e4b084c3	(hf : x.feedbackEnabled = false) (hn : x.ntn = true)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-035	FiveGLean.TS38321.mcTimed_cfg_nofb_plain	db8b8917a441d1cd	f49f35fe400f5f34	e16fab0914d85023	mcDl_cfg_nofb_plain c hm v hv x h hf hn
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-045	FiveGLean.TS38321.mcTimed_pdcch_fb_ptm_ntn	c6a47e39abe76e7a	005e5e1d5b883b71	aabe06ce10418447	(ha : mbsActiveTime c ctx.timers = true)
