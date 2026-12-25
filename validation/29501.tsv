@@ -675,3 +675,29 @@ link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.8.2-002	FiveGLean.TS29501.titl
 link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.8.2-004	FiveGLean.TS29501.errorInfoRecommended	00991ae215245367	f8cce7d1552495e3	864abd19f3d187cb	e.cause == some c
 link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.8.2-006	FiveGLean.TS29501.errorInfoRecommended	58c2052638730577	f8cce7d1552495e3	864abd19f3d187cb	rejectedParams.all (fun p => e.invalidParams.contains p)
 link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.8.2-005	FiveGLean.TS29501.isUpperWithUnderscore	c32a11162e089425	eb592c4ade924611	a19dd790f282b36f	c.isUpper
+batch	29501-4a2342a6-ff077b.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.8.2-011	FiveGLean.TS29501.errorContentType	23b5dd057130ea43	00dcea4a4c5b3633	928b3303db61c923	ErrorContent → String
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.8.2-012	FiveGLean.TS29501.errorContentType	3105e7cb536994c2	00dcea4a4c5b3633	928b3303db61c923	=> "application/problem+json"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.8.2-013	FiveGLean.TS29501.errorContentType	fd22f39647a52c58	00dcea4a4c5b3633	928b3303db61c923	| .applicationSpecific => "application/json"
+link	29501-4a2342a6-ff077b.a.k.f.c	hollow	REQ-29501-4.8.3-001	FiveGLean.TS29501.errorContentForRelease	51feb69ea845b8bf	d802cfa88cd48dcf	218650a4456cb3f3	Only a flag is mapped to an enum case; no Extended-ProblemDetails type reuses the common ProblemDetails type.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.8.3-002	FiveGLean.TS29501.errorContentType	079d84f46ce3e01a	00dcea4a4c5b3633	928b3303db61c923	.extendedProblemDetails => "application/problem+json"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-002	FiveGLean.TS29501.partialList	b1914666a9698224	611e07b535b03439	d5785b6caec2552f	self := page.1
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-003	FiveGLean.TS29501.partialList	573d17165b8d609d	611e07b535b03439	d5785b6caec2552f	next := (pages[i + 1]?).map (·.1)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-004	FiveGLean.TS29501.partialList	1ba6a4c91dd31ce4	611e07b535b03439	d5785b6caec2552f	previous := if i = 0 then none else (pages[i - 1]?).map (·.1)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-005	FiveGLean.TS29501.partialList	36b8d7a530d97f4f	611e07b535b03439	d5785b6caec2552f	child := embedChildren page.2
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-006	FiveGLean.TS29501.embedChildren	9e0b704a5e956bfa	1153475a670c5ddb	79ba64390229d5af	resources.map (fun r => { self := r.1, repr := r.2 })
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-007	FiveGLean.TS29501.embedChildren	c47ba382b89e3fb0	1153475a670c5ddb	79ba64390229d5af	{ self := r.1, repr := r.2 }
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-008	FiveGLean.TS29501.embedChildren	9c9e816dcfdc36ad	1153475a670c5ddb	79ba64390229d5af	self := r.1
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.3-011	FiveGLean.TS29501.nextRequest	8e62fd6f3c5bbad8	4c6a50960fc1682b	bc26891a27f7e5ab	p.next.map (fun u => (.get, u))
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.4-002	FiveGLean.TS29501.linkListOk	36c0bda607b1234b	62432b001cb701fb	6dd60589398d1f33	l.item.map (·.href) == requested
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.4-003	FiveGLean.TS29501.linkListOk	576d4f1ed63593e6	62432b001cb701fb	6dd60589398d1f33	l.item.map (·.href) == requested
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.4-004	FiveGLean.TS29501.linkListOk	917850912502f2cf	62432b001cb701fb	6dd60589398d1f33	l.self == returnedUri
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.4-005	FiveGLean.TS29501.requestsFromLinks	21e783cb2f568cee	2d12c9c568d95d98	591df79a2bfc8283	l.item.map (fun x => (.get, x.href))
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-002	FiveGLean.TS29501.pushConforms	76e00c58b50cf24d	71ed465c520f1d8d	0dfa6f2d5117dbcb	p.method == .get
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-003	FiveGLean.TS29501.pushConforms	af49b3c03721516c	71ed465c520f1d8d	0dfa6f2d5117dbcb	x.responses.lookup p.stream == some r.2
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-004	FiveGLean.TS29501.pushConforms	aabf5029f583d66c	71ed465c520f1d8d	0dfa6f2d5117dbcb	resources.all (fun r => x.linksInData.contains r.1)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-006	FiveGLean.TS29501.pushConforms	aabf5029f583d66c	71ed465c520f1d8d	0dfa6f2d5117dbcb	x.linksInData.contains r.1
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-005	FiveGLean.TS29501.pushAllowed	b43c2d52de7cfef7	43cd4c2b89cd3d38	9cb764d4fca77d5b	| some v => v == 1
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.5-007	FiveGLean.TS29501.consumerPushAction	266422fbb7b5ef8c	c04cf818cbfe5255	20b5761de5c669b7	if receivedInTime then none else some (.get, uri)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.6-003	FiveGLean.TS29501.recommendedDelivery	e1a9be3dd0d840e3	dc6de8ad850b16bd	23edb3f869ec3e17	producerSupportsPush && enablePush = some 1
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-4.9.6-004	FiveGLean.TS29501.pushAllowed	7e2d8bf086b324b3	43cd4c2b89cd3d38	9cb764d4fca77d5b	| none => producerDecides
