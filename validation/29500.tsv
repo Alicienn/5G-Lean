@@ -4505,3 +4505,149 @@ link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.1-025	FiveGLean.TS29500.
 link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.6-024	FiveGLean.TS29500.consumerCallbackPrefixesUnique	54a862666230000c	c32fe39d4174f5f3	c93a41e298066ba3	|| a.instanceId == b.instanceId
 link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.9-003	FiveGLean.TS29500.ReqHeaders.registrationTimerUnderOci	830e9492ae535fb5	5487b48e88253c9a	58c5d0633f7e116b	then max normal longer
 link	29500-4a2342a6-a524d9.a.k.f.c	hollow	REQ-29500-5.2.3.2.11-002	FiveGLean.TS29500.ReqHeaders.ClientCredentialsAssertion.claimsJson	90a99508f272fab6	e85a6a830fab227d	0536e02a40d43033	the introducing sentence covers the claims and one JOSE header, the encoder writes the claims only, which is the first item of the list
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.11-006	FiveGLean.TS29500.ReqHeaders.ClientCredentialsAssertion.compactSerialization	491b18919bb39a18	2dec1d953973c576	a3eb4da0e999328f	(cca.toJwt alg signature).print
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.21-004	FiveGLean.TS29500.ReqHeaders.checkNfPeerInfoDest	08864cd823ecdb48	a8e360b85c6a474d	0add0f8a61ed32b7	if pi.has .dstservinst && !pi.has .dstinst
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.21-007	FiveGLean.TS29500.ReqHeaders.checkNfPeerInfoFqdn	5c3677ff48d3df7e	31c48a61b0d9e03b	e089a6ca810f89a3	if pi.has .dstfqdn && (!isRequest || destInstKnown || !includedByClient) then
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.21-008	FiveGLean.TS29500.ReqHeaders.checkNfPeerInfoFqdn	e340f6cac19fcccc	31c48a61b0d9e03b	e089a6ca810f89a3	pi.has .srcfqdn && (isRequest || !reqHadDstFqdn || !originatedByNf)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.2.22-001	FiveGLean.TS29500.ReqHeaders.sourceNfAssertion	31d6c3209ceb6099	27b55b93401e33aa	5119b4982d102c5b	{ cca with sub := sourceNfInstanceId }.compactSerialization alg signature
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.1-018	FiveGLean.TS29500.seppEvaluateInterplmnPurpose	33cfc6f1a8415c81	5eb3ee425c9cdd88	5065978a95511083	| some h => allowed h
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.2-001	FiveGLean.TS29500.SenderTimestamp.isValid	9fcc3c24c0916eb2	6a81317cbdec3c95	fd838bff3a7af587	ts.dayName == weekdayOf ts.year ts.month ts.day
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.7-004	FiveGLean.TS29500.consumerCallbackPrefixesUnique	54a862666230000c	c32fe39d4174f5f3	c93a41e298066ba3	a.instanceId == b.instanceId
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.8-005	FiveGLean.TS29500.addAttemptedTargets	84d95e72a371af8f	0bc4405032cd2440	e7c8b2cd7ae0ddef	then ri ++ attempted
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.8-008	FiveGLean.TS29500.contextTransferredParam	79d84cf6070fb4ef	d49e08b41ed7873c	b98fb78b1e2655a3	some (.contextTransferred transferred)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.10-002	FiveGLean.TS29500.scpSelectionCandidates	d05ccec7399b44df	472e55bcd4d7425e	85f5f6fc6475e413	if supportsHeader then
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.10-003	FiveGLean.TS29500.scpSelectionCandidates	6f9ec96350bb83ab	472e55bcd4d7425e	85f5f6fc6475e413	scpApplySelectionInfo si (instanceAt (targetApiRoot.getD requestUri)) pool
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.10-004	FiveGLean.TS29500.scpSelectionCandidates	c3e138fbd51041a4	472e55bcd4d7425e	85f5f6fc6475e413	routingBinding.all (· c) && discovery.all (· c)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.12-011	FiveGLean.TS29500.checkRequestInfoCausesAndIds	d6197bc4a1cd04d6	11e29310d3b5f99e	2697f7fd1818a85b	!(hasRetransTrue && hasTempRej)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.12-019	FiveGLean.TS29500.checkRequestInfoCausesAndIds	d86d68840c8b6b0b	11e29310d3b5f99e	2697f7fd1818a85b	| .redirectionCause _ => true | _ => false) && !has3xx
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.12-013	FiveGLean.TS29500.requestInfoFlags	0eb5c0493d58a3b3	7c96b2515982a7c8	7a299f58aa5afab7	(if retransmitted then [.retrans true] else [])
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.12-014	FiveGLean.TS29500.requestInfoFlags	e8d15d517a8d5ce9	7c96b2515982a7c8	7a299f58aa5afab7	(if redirected then [.redirect true] else [])
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.12-016	FiveGLean.TS29500.previousInstanceInfo	2c158ec03f778971	0f84f253cfcd9438	811b8922c0f316af	.reason reason :: ((nfInst.map .nfInst).toList
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.12-018	FiveGLean.TS29500.previousInstanceInfo	ca93607dd5d6cf68	0f84f253cfcd9438	811b8922c0f316af	(nfServInst.map .nfServInst).toList
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.3.3.14-002	FiveGLean.TS29500.otherAccessScopesDisjoint	f7d2660536593659	a759d48f601b33ee	71e6dd9fb1493e8f	other.tokens.all (fun t => !primaryScopes.contains t)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.2-005	FiveGLean.TS29500.handleServerUnknownIes	d330ecc82930f012	9b036034a3efdd02	43ab03868e09e397	else if discards then .discardAndProcess
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.2-007	FiveGLean.TS29500.evalServerPatch	794429c5ccb3b379	95f4ac217ff164ab	44c9abf56895bdeb	let applied := if apiSpecifiesUnknown then knownAttrs ++ unknownAttrs else knownAttrs
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.2-008	FiveGLean.TS29500.evalServerPatch	8774404eb6bc1b57	95f4ac217ff164ab	44c9abf56895bdeb	if apiSpecifiesUnknown then knownAttrs ++ unknownAttrs
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.2-009	FiveGLean.TS29500.evalServerPatch	277510f10f9892cd	95f4ac217ff164ab	44c9abf56895bdeb	some { report := discarded.map discardedReportItem }
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.2-014	FiveGLean.TS29500.evalServerPatch	463b593095e3633b	95f4ac217ff164ab	44c9abf56895bdeb	d.isPatchDocument && !supportedDocs.contains d
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.3-009	FiveGLean.TS29500.canSendNewOptionalIe	9c74f0a5d3674eb2	8ed51b5fcc0a52c5	545ef333066d1e47	handleServerUnknownIes schemaProhibitsUnknown schemaConstrainsTypes true == .discardAndProcess
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.3-010	FiveGLean.TS29500.canSendNewOptionalIe	e942e9a260872660	8ed51b5fcc0a52c5	545ef333066d1e47	isOptional &&
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.3-013	FiveGLean.TS29500.handleClientUnknownIes	fd22bf0435119761	6f016dc1c649497d	6f951db6d4fb4fa3	if schemaCompliant then classifyClientAction resp mandatoryBodyExpected
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.7.3-014	FiveGLean.TS29500.handleClientUnknownIes	a83bda6179a457bb	6f016dc1c649497d	6f951db6d4fb4fa3	else .stopAndErrorHandle
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.8-010	FiveGLean.TS29500.checkClientIdempotency	83793db06de6467e	140945a4e76f60d1	5c71b3eb38aea21b	if method.isIdempotent then true
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.8-011	FiveGLean.TS29500.checkClientIdempotency	b65cae32c2b0ec68	140945a4e76f60d1	5c71b3eb38aea21b	!k.isEmpty && !usedKeys.contains k
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.8-012	FiveGLean.TS29500.checkClientIdempotency	0c49e0b0381c35e4	140945a4e76f60d1	5c71b3eb38aea21b	some k1, some k2 => k1 == k2
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-5.2.8-015	FiveGLean.TS29500.checkClientIdempotency	150e8900a56d710e	140945a4e76f60d1	5c71b3eb38aea21b	!usedKeys.contains k
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-001	FiveGLean.TS29500.pseudoHeaders	b608db012344540d	f40b73b98bc425ee	342fa50f7ad93847	.ordinary => ⟨method, some scheme, some authority, some path⟩
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-002	FiveGLean.TS29500.pseudoHeaders	8864698d08b7f00c	f40b73b98bc425ee	342fa50f7ad93847	.ordinary => ⟨method, some scheme, some authority, some path⟩
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-003	FiveGLean.TS29500.pseudoHeaders	e2560bce19fc48cc	f40b73b98bc425ee	342fa50f7ad93847	.ordinary => ⟨method, some scheme, some authority, some path⟩
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-009	FiveGLean.TS29500.pseudoHeaders	8864698d08b7f00c	f40b73b98bc425ee	342fa50f7ad93847	.serverOptions => ⟨"OPTIONS", some scheme
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-006	FiveGLean.TS29500.PseudoHeaders.valid	95d1ea0455c4ac60	b5f28ba3e0a90e58	1fb58bec105f75af	p.authority.isSome && p.scheme.isNone && p.path.isNone
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-007	FiveGLean.TS29500.PseudoHeaders.valid	98a073cf4901fa8b	b5f28ba3e0a90e58	1fb58bec105f75af	p.scheme.isNone && p.path.isNone
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-008	FiveGLean.TS29500.PseudoHeaders.valid	96b2bf4b3f933729	b5f28ba3e0a90e58	1fb58bec105f75af	p.scheme.isSome && p.authority.isSome && p.path == some "*"
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-011	FiveGLean.TS29500.PseudoHeaders.valid	340179e059bfa76b	b5f28ba3e0a90e58	1fb58bec105f75af	p.path == some "*"
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.4.1-010	FiveGLean.TS29500.pseudoHeaders_valid	e2560bce19fc48cc	8fac4b994350b7a9	3cc4f4115a82b087	(pseudoHeaders f m s a p).valid f = true
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.1.5-001	FiveGLean.TS29500.noHostHeader	2259fede316f74ae	3d4884bc4d43713b	aba4bcfb289fb74b	!headers.any (·.toLower == "host")
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.3.3.3-002	FiveGLean.TS29500.worthAdvertising	056ac819503bd861	009dc7c63bcb9cad	47d7295608a1d24b	decide (5 ≤ metricVariation old new)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.3.3.3-003	FiveGLean.TS29500.worthAdvertising	430ed6e07813a906	009dc7c63bcb9cad	47d7295608a1d24b	decide (5 ≤ metricVariation old new)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-003	FiveGLean.TS29500.dnnLoadMetric	2cb9e9c4465aba7b	548f94967f6dda89	6abdccdcc2c23983	else min 100 (used * 100 / configured)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-007	FiveGLean.TS29500.dnnLoadWithinLimits	ff3f9064d42cbe4f	39fdd987e4a75a4e	ea5d8798d0e8e137	(headers.flatMap (·.dnns)).eraseDups.length ≤ 10
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-008	FiveGLean.TS29500.dnnLoadWithinLimits	7a1647e882267b65	39fdd987e4a75a4e	ea5d8798d0e8e137	(headers.filter (!·.dnns.isEmpty)).length ≤ 10
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.4.1-011	FiveGLean.TS29500.smfOciMessageOk	306f40137ab6b415	4131937ef5303381	650934a39b1512ab	sent.all (fun a => sent.all (fun b => a.time == b.time))
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.4.1-012	FiveGLean.TS29500.smfOciMessageOk	6dc94056b6aa0689	4131937ef5303381	650934a39b1512ab	sent.all (fun a => applicable.any (·.sameKey a))
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.4.3-002	FiveGLean.TS29500.worthAdvertisingOci	1facee89163e2e17	d7af51b73ac23f5a	773803988f57d7ef	decide (6 ≤ metricVariation old new)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.4.3-003	FiveGLean.TS29500.worthAdvertisingOci	06db4b689f239f64	d7af51b73ac23f5a	773803988f57d7ef	decide (6 ≤ metricVariation old new)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.4.5.2.2-004	FiveGLean.TS29500.dnnOciWithinLimits	ac2a4df0ac927699	d4bb8a96e6029e8c	e9dfd837f380bd8f	(headers.flatMap (·.dnns)).eraseDups.length ≤ 10
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.4.5.2.2-005	FiveGLean.TS29500.dnnOciWithinLimits	a794a206f29e3dd6	d4bb8a96e6029e8c	e9dfd837f380bd8f	(headers.filter (!·.dnns.isEmpty)).length ≤ 10
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.4.3.5.1-005	FiveGLean.TS29500.acceptRedirected	025df86462409917	e77ae2a3ded737e9	f686cd6addc322d7	!(usesHeader && markedOverload) || !furtherOverloads
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.5.3.2-012	FiveGLean.TS29500.newConsumerUpdates	f08862de7315beab	385f34b7fa84ef73	d5d2020b8e443d8f	if supportsOldUri then [] else peers.map
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.5.3.2-016	FiveGLean.TS29500.scpReselect	6cefc8ae1baa8ec1	6c2bf0ce06843cda	ac076fd1ff051d1b	(routingBinding.bind (·.find? (· != target))).orElse
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.5.3.3-008	FiveGLean.TS29500.mayNotifyBinding	a68399e1ffc81ecd	cb70f30099b847d9	b93ae0368678daaf	h.callbackUriPrefix.all (fun p => underPrefix p (callbackPath callback))
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.5.3.3-012	FiveGLean.TS29500.scpReselectProducer	62d40b30fc44ef37	1418f69a85ab6abc	e344349748b61c8f	def scpReselectProducer := scpReselect
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.9.2.1-007	FiveGLean.TS29500.receiveEncoded	09366645e37ad1fd	b37b9d6d9174302d	ce89eb5792853597	then success else (415, some supported)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.9.2.1-008	FiveGLean.TS29500.receiveEncoded	f7add8bcd895b242	b37b9d6d9174302d	ce89eb5792853597	if advertise && !supported.isEmpty then some supported else none
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.2.4-030	FiveGLean.TS29500.example_prefixed_callback_request	e6a89bf1e83e606f	db2fce0a69f66c8f	4f7b7f1304aa5b83	some "/1/2/3/a/b/c/notification"
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.5.1-004	FiveGLean.TS29500.selectedSetHeaders	8a3f3c35262320a7	8c93fdcd5bccdbfe	0cecf7049d7d1e47	[disc "target-nf-set-id" i]
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.5.2-012	FiveGLean.TS29500.reselectionMayUse	6e58506f3298b957	a1d09ea1f01d7f72	25b83496601b9983	| .bindingInformation => !byScp
+link	29500-4a2342a6-a524d9.a.k.f.c	hollow	REQ-29500-6.10.7-001	FiveGLean.TS29500.indirectNotification_content	c00c62cfe167fc31	1124fdee210a1c5f	2ba6342e9584b3cb	covers only notifications of default subscriptions; nothing requires the Callback header on the other notification and callback requests sent with indirect communication
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.8.2-006	FiveGLean.TS29500.cseppRejectEncBlockIndex	a52afc488876421a	42ff8d71c53f4b7f	1e0888cd9810b0d7	then "MANDATORY_IE_INCORRECT" else "OPTIONAL_IE_INCORRECT"
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.8.2-007	FiveGLean.TS29500.cseppRejectEncBlockIndex	5ca8edb024495891	42ff8d71c53f4b7f	1e0888cd9810b0d7	originate "SEPP" fqdn 400
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.9.1-010	FiveGLean.TS29500.seppRedirect	b19b26b48fd72756	8f8c83b6f7e8a95c	f9f5ec418493e90f	if overN32 then none else some (redirectToProxy permanent true target location)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.10.3-002	FiveGLean.TS29500.forwardVia	d60ffe1a0639befd	15f215ed5902d6d8	2a04ac08b9512b0f	(viaReceivedBy e).toLower == me
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.10.3-003	FiveGLean.TS29500.forwardVia	f08fd12a566a2fd9	15f215ed5902d6d8	2a04ac08b9512b0f	.reject 400 "MSG_LOOP_DETECTED"
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-002	FiveGLean.TS29500.tokenForRequest_reuses	3692d51a58503fcb	4bca9058dad5ef89	438bfa72729fcc37	authorizationHeader true ((tokenForRequest cache a r).map encode)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-005	FiveGLean.TS29500.scopeRequest	4dc2c87cd8e4253d	e9cc516e2194dd06	11210f99640a79ef	accessScope := needed
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-008	FiveGLean.TS29500.scopeRequest	24731e73c640c8e1	e9cc516e2194dd06	11210f99640a79ef	otherScopes := other.filter (!needed.contains ·)
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-009	FiveGLean.TS29500.authRequestHeaders	572274808eea1bfe	bb8a32d2d7bb50c7	0872d297928c4a37	r.cca.map (("3gpp-Sbi-Client-Credentials", ·))
+link	29500-4a2342a6-a524d9.a.k.f.c	ok	REQ-29500-6.10.11.2.1-013	FiveGLean.TS29500.scpReusedToken	ab6fd74a5dd21a98	35135713e31c430c	a81aa91a3d1c8e1b	if reuseToken t accessScope producerRequires then some t else cached
+batch	29500-4a2342a6-b80692.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.1-015	FiveGLean.TS29500.nrfGrant	1706ba62b2925fc8	38b474465c39b46e	534f91d7859bec87	let g := requested.filter allowed.contains
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.1-016	FiveGLean.TS29500.accessTokenScope_restricted	d6408a14280a0784	7b4015cbb775703a	bbd7e07a80dac1f3	some (" ".intercalate (requested.filter allowed.contains))
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.1-018	FiveGLean.TS29500.responseWithToken	adcc5d9bc8a333c0	e6600ad38ef4643c	1be0b60dfa4621c7	if offer then [("3gpp-Sbi-Access-Token", obtained.print)] else []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-001	FiveGLean.TS29500.tokenFailure	63eb4d9f6621a332	1d74eb0c846e1c54	5a878e68904f6c83	.missingInfo p => .reject 400 "MISSING_ACCESS_TOKEN_INFO" p
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-002	FiveGLean.TS29500.tokenFailure	02bf15e5352737e3	1d74eb0c846e1c54	5a878e68904f6c83	"MISSING_ACCESS_TOKEN_INFO"
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-003	FiveGLean.TS29500.tokenFailure	d4a93d3ef91c4e7c	1d74eb0c846e1c54	5a878e68904f6c83	.reject 400 "MISSING_ACCESS_TOKEN_INFO" p
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-004	FiveGLean.TS29500.tokenFailure	7dcd4262ccfde482	1d74eb0c846e1c54	5a878e68904f6c83	else .reject 403 "ACCESS_TOKEN_DENIED" []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-006	FiveGLean.TS29500.denialAfterNrfReject	2403835cf2eb1e2d	09958bb25083ec4b	c78091f44f4e7987	accessTokenDenied scpFqdn (some nrfError)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-008	FiveGLean.TS29500.denialAfterNrfReject	d7db92f0131195c5	09958bb25083ec4b	c78091f44f4e7987	(if withRequest then some sentRequest else none)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-009	FiveGLean.TS29500.denialAfterNrfReject	f9efabed0b717e68	09958bb25083ec4b	c78091f44f4e7987	(if withNrfId then some nrfFqdn else none)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2-010	FiveGLean.TS29500.accessTokenDenied	140a7d4f839c12b5	bb598544408961bb	65557c5671b18283	"SCP-" ++ scpFqdn
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.3-001	FiveGLean.TS29500.consumerToken_refused	26eb7869d250f703	55463b7eba0a63e7	93987631cb41ebab	onChallenge .fromConsumer again = .forwardToConsumer
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.3-002	FiveGLean.TS29500.onChallenge	6019d1c66432569e	6613b0338bc9270a	c18c867af823e123	if alreadyRepeated || !scpRepeats then .forwardToConsumer else .repeatWithNewToken
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.3-003	FiveGLean.TS29500.onChallenge	cc92c9b1386a9322	6613b0338bc9270a	c18c867af823e123	| .none => if alreadyRepeated then .forwardToConsumer else .repeatWithNewToken
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-003	FiveGLean.TS29500.deniedWithDetails	aac843db7c0d9afc	181df64dbf3dec77	358a4c244ad8d0c7	accessTokenDenied scpFqdn none request nrf
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-004	FiveGLean.TS29500.deniedWithDetails	f9efabed0b717e68	181df64dbf3dec77	358a4c244ad8d0c7	accessTokenDenied scpFqdn none request nrf
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-005	FiveGLean.TS29500.deniedWithDetails	45da80fcf2e184b4	181df64dbf3dec77	358a4c244ad8d0c7	accessTokenDenied scpFqdn none request nrf
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-006	FiveGLean.TS29500.responseWithToken	23869d2067b0310e	e6600ad38ef4643c	1be0b60dfa4621c7	if offer then [("3gpp-Sbi-Access-Token", obtained.print)] else []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.3-002	FiveGLean.TS29500.tokenUsableForReselection	136a6deab3e6f9d7	9b690ee7f9c88fcf	14f6e110c6c7a28f	t.instanceSpecific.isNone && t.targetNfType == nfType
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.11.3-003	FiveGLean.TS29500.tokenUsableForReselection	271335abb7b6e36a	9b690ee7f9c88fcf	14f6e110c6c7a28f	t.targetNfType == nfType && t.nfSet.all
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-002	FiveGLean.TS29500.targetScpChoice	acb2dd66f4cc0da7	3e39121c4d8046cb	64c82751b86328d7	| none => choice.orElse fun _ => setMembers.head?
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-003	FiveGLean.TS29500.targetScpChoice	23168c9473bd8511	3e39121c4d8046cb	64c82751b86328d7	| some i => some (choice.getD i)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-005	FiveGLean.TS29500.interPlmnDefaultNotificationOk	c9e38eee886a943e	6784c645514c10b3	6031c40562cb33f3	indirectDefaultNotificationOk scpReselects binding uriPrefix n
+link	29500-4a2342a6-b80692.a.k.f.c	hollow	REQ-29500-6.10.12.2.2-006	FiveGLean.TS29500.interPlmnDefaultNotificationOk	a80505e5cebe199b	6784c645514c10b3	6031c40562cb33f3	only the PLMN case is covered: the SNPN alternative (target-snpn, requester-snpn-list) cannot be expressed, and a conforming request between SNPNs is refused
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.2.2-007	FiveGLean.TS29500.interPlmnDefaultNotificationOk	222d95e226f1651f	6784c645514c10b3	6031c40562cb33f3	n.factors.requesterPlmns == [actingFor]
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.3.3-005	FiveGLean.TS29500.cseppPrinsProtect_forwards_scpApiRoot	756b101aee41f100	32cf204276f96e02	6657b5edc9c0a7d7	(cseppPrinsProtect psepp r).encapsulated.scpApiRoot = some scp
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.3.4-007	FiveGLean.TS29500.psppRoute_to_scp	66b8cee9d2a6e2a2	f0473a2bee066ed8	951d14bbd110cdeb	psppRoute reach l p r = .viaScp q
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.3.4-009	FiveGLean.TS29500.psppRoute_to_scp	f8a2cb21b850db72	f0473a2bee066ed8	951d14bbd110cdeb	q.root = l ∧ q.targetApiRoot = some t
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.4.2-001	FiveGLean.TS29500.interPlmnToken	4a386c7274d210ef	a4c925007fc23c46	1502e48faae0f12f	if mayReselect then chosen.filter (tokenUsableForReselection · nfType set) else chosen
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.12.4.2-002	FiveGLean.TS29500.interPlmnToken	cad0979cd1d8992e	a4c925007fc23c46	1502e48faae0f12f	chosen.filter (tokenUsableForReselection · nfType set)
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.2A.3-001	FiveGLean.TS29500.interceptedRequest	f51594885551705f	beed2fc00b87b3c2	3604458bb7b1a1f3	pseudoHeaders .ordinary method "http" targetAuthority path
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.2A.3-002	FiveGLean.TS29500.interceptedRequest	719e5c4633a5b7b9	beed2fc00b87b3c2	3604458bb7b1a1f3	method "http" targetAuthority path
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.10.2A.3-004	FiveGLean.TS29500.interceptedFor_path	0dc7331b39f7fb4c	87e8b916ed3be69b	4702bb400435b433	some (pre ++ res ++ (match q with
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-005	FiveGLean.TS29500.bindingUse	3efa6262c44c4cc7	3f6582381cccb229	31b49ab451aa140f	if senderCanProduce then some .requestsFromContactedProducer else none
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-009	FiveGLean.TS29500.bindingUse	b9d9fe0eddf89cc7	3f6582381cccb229	31b49ab451aa140f	| .producerCallbackRequest => some .requestsOnContext
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-011	FiveGLean.TS29500.requestBindingHeaders	6e3ca0096305b306	cbdae25465868940	7348c936067934c7	bindings.map (("3gpp-Sbi-Binding", ·))
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-014	FiveGLean.TS29500.requestBindingHeaders	8c525e88eb4ad178	cbdae25465868940	7348c936067934c7	routing.map (("3gpp-Sbi-Routing-Binding", ·))
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-012	FiveGLean.TS29500.requestBindings	61f5cdb516ca5867	11748b3c1f74c049	6a1b83f8f323da47	makeBinding bl ids (some .otherService) none
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-022	FiveGLean.TS29500.allowedFirstTargets	97a9c19a17afb858	4c06a8a0a0e0c652	19861a62cb7a3907	| some .nfServiceSet | some .nfInstance | some .nfSet => alternativesInEntity
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-023	FiveGLean.TS29500.selectBound_preferred	cce891aff5ab0ea1	4601d0c810c75f45	7b9608df6e92dda3	∃ s, selectBound b l = some s ∧ inPreferredEntity b s = true
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-024	FiveGLean.TS29500.selectBound	a03496f1d143a712	d3db4eebb0253e6c	0ddf51b1b2ef2553	(selectionTiers b).findSome?
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-025	FiveGLean.TS29500.selectBound_backup	6ddc5fcb9f38ea4b	dc14829d8495c1d3	8de06d82c3a6d9b7	∃ s, selectBound b l = some s ∧ s.inBackup = true
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-026	FiveGLean.TS29500.selectBound_serviceSet	3c084f889f4bac7b	644526067c629c4c	348dd3029efef06b	∃ s, selectBound b l = some s ∧ s.sameServiceSet = true
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.1-031	FiveGLean.TS29500.selectBound_nfSet	a36f3255bd51fbd0	eac15bb3f7195cc3	08d395f643f60587	∃ s, selectBound b l = some s ∧ s.sameNfSet = true
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.2-005	FiveGLean.TS29500.selectBound	f275c273bd3045f0	d3db4eebb0253e6c	0ddf51b1b2ef2553	(cands.find? (fun c => c.reachable && inPreferredEntity b c)).or
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.3-010	FiveGLean.TS29500.selectBound	375bc89d482a8deb	d3db4eebb0253e6c	0ddf51b1b2ef2553	(cands.find? (fun c => c.reachable && inPreferredEntity b c)).or
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-013	FiveGLean.TS29500.selectBound	8a72bbbcc60b8066	d3db4eebb0253e6c	0ddf51b1b2ef2553	(cands.find? (fun c => c.reachable && inPreferredEntity b c)).or
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-014	FiveGLean.TS29500.lookupLevel	4f0691e8fa8a4dda	d1735b1a565c4aac	5a543a3f567cb423	b.hasParam .servname || b.hasParam .nfservinst || b.hasParam .nfserviceset
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-017	FiveGLean.TS29500.producerMayUpdateInNotification	c186ad21cc98cf13	8858844ea049e675	f8b63164ade50017	mayNotifyBinding restricted uri
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-019	FiveGLean.TS29500.producerMayUpdateInNotification	d2005aff9aa4c878	8858844ea049e675	f8b63164ade50017	mayNotifyBinding restricted uri
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-026	FiveGLean.TS29500.onBehalfBindings	280b2bcead0237d3	dc736b0fa4c35781	a58ce30a379a220f	makeBinding intermediate intermediateIds (some .subscriptionEvents) none
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-027	FiveGLean.TS29500.onBehalfBindings	a686fe2daa403093	dc736b0fa4c35781	a58ce30a379a220f	(fromSource.map asEventNotificationBinding).toList
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-028	FiveGLean.TS29500.onBehalfBindings	35f5b36372c12079	dc736b0fa4c35781	a58ce30a379a220f	(some .subscriptionEvents) none
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-029	FiveGLean.TS29500.onBehalfBindings	21044ac895951b04	dc736b0fa4c35781	a58ce30a379a220f	fromSource.map asEventNotificationBinding
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-034	FiveGLean.TS29500.forwardSourceBinding	cbc909111d9331ff	b0d033c4f869a1c6	02215de21df1efcb	if targetIsAmf then [] else (fromSource.map asEventNotificationBinding).toList
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.1-001	FiveGLean.TS29500.correlationFor	f95a9d9e28056d91	5a192edd9dc2b9c9	c756df7bb2b4dc0f	if enabled && includes then
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-001	FiveGLean.TS29500.correlationFor	cffcf57340f7b440	5a192edd9dc2b9c9	c756df7bb2b4dc0f	(supi.orElse fun _ => known.head?).toList
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-002	FiveGLean.TS29500.correlationFor	717d66ce0b5aae9b	5a192edd9dc2b9c9	c756df7bb2b4dc0f	supi.orElse
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-003	FiveGLean.TS29500.correlationFor	8dca2688a72482be	5a192edd9dc2b9c9	c756df7bb2b4dc0f	supi.orElse fun _ => known.head?
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-004	FiveGLean.TS29500.responseCorrelation	0ec1652a431747a4	da099ebdceff6bd9	7c8d49de4c6ec78f	else if !received.isEmpty then (if echo then received else [])
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-006	FiveGLean.TS29500.responseCorrelation	d4751eba563ef1db	da099ebdceff6bd9	7c8d49de4c6ec78f	else if success then own else []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-007	FiveGLean.TS29500.responseCorrelation	f9c9267feb6fb1e8	da099ebdceff6bd9	7c8d49de4c6ec78f	(if echo then received else [])
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-009	FiveGLean.TS29500.scpCorrelationRequests	349345dd8d1b4456	b3dceca3ad4ea7a7	a97eaadda001bcc3	(if discovers then [(.nrfDiscovery, received)] else [])
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-010	FiveGLean.TS29500.scpCorrelationRequests	becb15c78733026a	b3dceca3ad4ea7a7	a97eaadda001bcc3	[(.serviceRequest reselects, received)]
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.3.1-001	FiveGLean.TS29500.peerInfo_identifies_pair	b6023d7b5b4a127c	0c4bb93cc07fdbf4	4e3478cfb2c41c0f	requestPeerInfo client (some server) fqdn =
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.3.2-006	FiveGLean.TS29500.forwardPeerInfo	7c8c59b2178f97e8	dc8db53963bf6ae6	01f25a673afb7207	{ p with destination := selected.orElse (fun _ => p.destination), srcScp, dstScp }
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-001	FiveGLean.TS29500.evaluateSignalling	4871781b10f065df	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-002	FiveGLean.TS29500.evaluateSignalling	3df98e38c3ffc8d1	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-003	FiveGLean.TS29500.evaluateSignalling	3ba30fa2d8b2be91	049d5d572a74288f	40e9206b7bcd3ec7	s.source s.target
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-004	FiveGLean.TS29500.evaluateSignalling	7ab33ceddd1b7fe2	049d5d572a74288f	40e9206b7bcd3ec7	s.target s.purpose

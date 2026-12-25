@@ -332,6 +332,17 @@ theorem interceptedFor_path (m a pre res : String) (q : Option String) :
 private def disc (name value : String) : String × String :=
   ("3gpp-Sbi-Discovery-" ++ name, value)
 
+/-- Clause 6.10.12.2.2: a request from the source PLMN or SNPN to the target one carries the
+discovery header identifying the target and the one identifying the source. `sourceSnpn` and
+`targetSnpn` say which kind each network is; `source` and `target` are their header values. -/
+@[req "REQ-29500-6.10.12.2.2-006"]
+def interPlmnIdentityHeadersOk (sourceSnpn targetSnpn : Bool) (source target : String)
+    (headers : List (String × String)) : Bool :=
+  let has (h : String × String) :=
+    headers.any fun x => x.1.toLower == h.1.toLower && x.2 == h.2
+  has (disc (if targetSnpn then "target-snpn" else "target-plmn-list") target) &&
+  has (disc (if sourceSnpn then "requester-snpn-list" else "requester-plmn-list") source)
+
 /-- How the values of the structured factors are written. TS 29.510 defines the text; only the
 header that carries each factor is fixed here. -/
 structure FactorEncoding where
@@ -603,7 +614,7 @@ def indirectNotification (knownScp scpReselects : Bool) (t : DefaultTarget) :
       else []) }
 
 /-- Callback name and notification URI (header or request URI), whoever reselects. -/
-@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006" "REQ-29500-6.10.7-001"]
+@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006"]
 theorem indirectNotification_content (known scp : Bool) (t : DefaultTarget) :
     let q := indirectNotification known scp t
     ("3gpp-Sbi-Callback", callbackHeader t.operation t.major) ∈ q.headers ∧

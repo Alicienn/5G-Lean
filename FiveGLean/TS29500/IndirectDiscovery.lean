@@ -415,6 +415,14 @@ def selectWithFeatures (r : DelegatedRequest) (profiles : List ProducerProfile) 
 def callbackHeader (operation : String) (major : Nat) : String :=
   if major ≤ 1 then operation else operation ++ "; apiversion=" ++ toString major
 
+/-- Clause 6.10.7: a notification or callback request sent with indirect communication carries the
+callback header with the service operation name, and the API major version above 1. -/
+@[req "REQ-29500-6.10.7-001"]
+def indirectCallbackOk (operation : String) (major : Nat) (headers : List (String × String)) :
+    Bool :=
+  headers.any fun h =>
+    h.1.toLower == "3gpp-sbi-callback" && h.2 == callbackHeader operation major
+
 /-- Clause 6.10.7: the header is how an SCP recognizes a notification or callback. -/
 @[req "REQ-29500-6.10.7-002"]
 def isNotification (callback : Option String) : Bool := callback.isSome
