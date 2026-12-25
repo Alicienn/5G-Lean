@@ -4,6 +4,7 @@ import FiveGLean.TS38331.PagingSteps
 import FiveGLean.TS38331.ScgActivation
 import FiveGLean.TS38331.IabAndPosInfo
 import FiveGLean.TS38331.Completion
+import FiveGLean.TS38331.UeInformation
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -59,13 +60,16 @@ def dedicatedPosAssistance (config : Option (Reception.SetupRelease IabPos.Repor
 
 /-- The SCG activation (5.3.5.13a) and deactivation (5.3.5.13b) procedures that
 the steps after an `RRCReconfiguration` order, run on the SCG state. -/
-def runScgSteps (bfdAndRlm wasConnected srb3Configured srb3Released : Bool)
+def runScgSteps (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
     (steps : List Completion.Step) (s : ScgActivation.Scg) :
     ScgActivation.Scg × List ScgActivation.Action :=
   steps.foldl (fun st step =>
     match step with
     | .activateScg =>
       let r := ScgActivation.activate true st.1
+      (r.1, st.2 ++ r.2)
+    | .activateScgWithoutSn =>
+      let r := ScgActivation.activateOnReconfiguration bfdAndRlm lowerNeedsRa st.1
       (r.1, st.2 ++ r.2)
     | .deactivateScg =>
       let r := ScgActivation.deactivate bfdAndRlm wasConnected srb3Configured srb3Released st.1
@@ -78,17 +82,79 @@ message can arrive in MR-DC. -/
 @[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-132"
   "REQ-38331-5.3.5.3-136"]
 def scgAfterCompletion (c : Completion.Ctx) (m : Reception.Message)
-    (bfdAndRlm wasConnected srb3Configured srb3Released : Bool) (s : ScgActivation.Scg) :
-    ScgActivation.Scg × List ScgActivation.Action :=
-  runScgSteps bfdAndRlm wasConnected srb3Configured srb3Released (Completion.submission c m) s
+    (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (s : ScgActivation.Scg) : ScgActivation.Scg × List ScgActivation.Action :=
+  runScgSteps bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa
+    (Completion.submission c m) s
 
-#guard (scgAfterCompletion { path := .eutra false false } {} false false false false
+/-- With `scg-State` the SCG ends deactivated: for an `nr-SCG` received on SRB1
+or over SRB3, and, without `mrdc-SecondaryCellGroupConfig`, for a message over
+SRB3 within `DLInformationTransferMRDC` or on SRB1 in NR-DC. -/
+@[req "REQ-38331-5.3.5.3-140" "REQ-38331-5.3.5.3-146" "REQ-38331-5.3.5.3-149"
+  "REQ-38331-5.3.5.3-154"]
+theorem scg_deactivated_by_state (c : Completion.Ctx) (m : Reception.Message)
+    (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (s : ScgActivation.Scg) (st : c.scgState = true)
+    (h : c.path = .nrScg ∨ c.path = .srb3Transfer true ∨
+      (c.path = .srb3Transfer false ∧ m.mrdc = none) ∨
+      (c.path = .srb1 ∧ c.nrDc = true ∧ m.mrdc = none)) :
+    (scgAfterCompletion c m bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa
+      s).1.activated = false := by
+  have off : ∀ x : ScgActivation.Scg,
+      (ScgActivation.deactivate bfdAndRlm wasConnected srb3Configured srb3Released
+        x).1.activated = false := by
+    intro x
+    cases bfdAndRlm <;> simp [ScgActivation.deactivate, ScgActivation.deactivateMonitored,
+      ScgActivation.deactivateUnmonitored]
+  unfold scgAfterCompletion runScgSteps Completion.submission
+  rcases h with p | p | ⟨p, k⟩ | ⟨p, n, k⟩
+  · simp only [p, st, Completion.deactivation, Completion.when_]
+    split <;> cases Completion.scgSync m <;> simp [off]
+  · simp only [p, st, Completion.deactivation, Completion.when_]
+    cases Completion.scgSync m <;> simp [off]
+  · simp [p, st, k, Completion.when_, off]
+  · simp only [p, st, n, k, Completion.when_]
+    cases (Completion.mcgSync m && c.taReport) <;> cases c.firstAfterReestablishment <;>
+      simp [off]
+
+/-- SCG activation without SN message (5.3.5.13b1): on SRB1 in NR-DC, without
+`mrdc-SecondaryCellGroupConfig` and `scg-State`, the SCG ends activated. -/
+@[req "REQ-38331-5.3.5.3-155"]
+theorem scg_activated_without_sn_message (c : Completion.Ctx) (m : Reception.Message)
+    (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (s : ScgActivation.Scg) (p : c.path = .srb1) (n : c.nrDc = true) (k : m.mrdc = none)
+    (st : c.scgState = false) :
+    (scgAfterCompletion c m bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa
+      s).1.activated = true := by
+  have on : ∀ x : ScgActivation.Scg,
+      (ScgActivation.activateOnReconfiguration bfdAndRlm lowerNeedsRa x).1.activated = true := by
+    intro x
+    cases h : x.activated <;> simp [ScgActivation.activateOnReconfiguration,
+      ScgActivation.resume, ScgActivation.activateMonitoring, h]
+  unfold scgAfterCompletion runScgSteps Completion.submission
+  simp only [p, st, n, k, Completion.when_]
+  cases (Completion.mcgSync m && c.taReport) <;> cases c.firstAfterReestablishment <;>
+    simp [on]
+
+/-- Once the random access of the reconfiguration with sync of the SCG succeeds,
+the successful PSCell change or addition report is determined (5.7.10.7) if the
+completion ordered it. -/
+@[req "REQ-38331-5.3.5.3-138" "REQ-38331-5.3.5.3-144" "REQ-38331-5.3.5.3-151"]
+def pscellReportAfterRandomAccess (c : Completion.Ctx) (m : Reception.Message)
+    (randomAccessSucceeded : Bool) (stored : Option UeInfo.SprReport) (t : UeInfo.PsTiming)
+    (content : Nat) : Option UeInfo.SprReport :=
+  if Completion.Step.determineSuccessPsCellAfterRa ∈ Completion.submission c m ∧
+      randomAccessSucceeded = true then
+    UeInfo.newSprReport stored t content
+  else stored
+
+#guard (scgAfterCompletion { path := .eutra false false } {} false false false false false
   { activated := false }).1.activated
-#guard (scgAfterCompletion { path := .nrScg } {} false false false false
+#guard (scgAfterCompletion { path := .nrScg } {} false false false false false
   { activated := false }).1.activated
 #guard !(scgAfterCompletion { path := .eutra false false, scgState := true } {} false false
-  false false {}).1.activated
+  false false false {}).1.activated
 #guard !(scgAfterCompletion { path := .eutraSrb3Transfer, scgState := true } {} false false
-  false false {}).1.activated
+  false false false {}).1.activated
 
 end FiveGLean.TS38331.ReconfigSteps
