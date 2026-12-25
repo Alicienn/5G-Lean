@@ -378,6 +378,8 @@ inductive SlPucchAck where
   deriving Repr, DecidableEq
 
 structure SlPucchCtx where
+  /-- `sl-PUCCH-Config` is configured by RRC. -/
+  pucchConfigured : Bool := true
   /-- The Serving Cell on which the HARQ feedback is transmitted is configured with two TAGs. -/
   twoTags : Bool := false
   /-- The `timeAlignmentTimer` of the TAG containing that Serving Cell is stopped or expired. -/
@@ -405,12 +407,14 @@ structure SlPucchCtx where
   retxNotActive : Bool := false
   deriving Repr
 
-/-- Acknowledgement signalled on the PUCCH for a transmission occasion. -/
+/-- Acknowledgement signalled on the PUCCH for a transmission occasion. Nothing is signalled when
+`sl-PUCCH-Config` is not configured. -/
 @[req "REQ-38321-5.22.1.3.2-006" "REQ-38321-5.22.1.3.2-007" "REQ-38321-5.22.1.3.2-009"
   "REQ-38321-5.22.1.3.2-010" "REQ-38321-5.22.1.3.2-011" "REQ-38321-5.22.1.3.2-012"
   "REQ-38321-5.22.1.3.2-013"]
 def slPucchAck (c : SlPucchCtx) : SlPucchAck :=
-  if (!c.twoTags && c.cellTagStopped) || (c.twoTags && c.tciTagStopped) then .none
+  if !c.pucchConfigured then .none
+  else if (!c.twoTags && c.cellTagStopped) || (c.twoTags && c.tciTagStopped) then .none
   else if c.initialTxNotActive && c.grantIgnored then .positive
   else if c.pduObtained then
     if c.lastNotPrioritized then .negative
