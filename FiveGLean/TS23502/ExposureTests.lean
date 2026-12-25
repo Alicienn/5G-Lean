@@ -83,6 +83,9 @@ open FiveGLean.TS23502
 #guard TimeSync.portReport true false (some .failure) == some (false, .failure)
 #guard TimeSync.updateUeCapabilities true .other 1 2 [(1, 0)] == [(1, 2)]
 #guard TimeSync.updateUeCapabilities true .release 1 2 [(1, 0)] == []
+#guard (TimeSync.configUpdateNotify false true true [(1, 0)] 1 2 true true) == ([(1, 2)], none)
+#guard (TimeSync.configUpdateNotify true false true [] 1 2 true false).2 ==
+  some ⟨1, 2, none, some false⟩
 #guard TimeSync.amfAsksNodes (fun _ => false) (fun _ => true) [1] [30] [(10, 1), (20, 2), (30, 3)]
   == [10, 30]
 #guard TimeSync.removeImprovedScope true true [1, 2, 3] [2] == [1, 3]
