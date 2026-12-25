@@ -7657,3 +7657,29 @@ link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.4.1-003	FiveGLean.TS23502.am
 link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.4.1-007	FiveGLean.TS23502.configUpdateOnAaaRevocation	2e34ce4e0c03a067	097e1e24f6edeeaa	09b0a374d7ff0da3	if starts then some (.nssaaRevoked revokedSnssai) else none
 link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.4.2-001	FiveGLean.TS23502.amfStep	ef3c7054698ff932	106ef96735768d4c	0315171c84b65637	[.ueConfigUpdateCommand access ind params n2Mob
 link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.4.2-002	FiveGLean.TS23502.requiresConfigAck	8cc52b740188ffbe	b63afa2648006d9c	82849ebd34a5b517	def requiresConfigAck (p : UeConfigParams)
+batch	23502-4594dc00-20479c.a.k.f.c	aud-4594dc00	2026-12-25
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-003	FiveGLean.TS23502.requiresConfigAck	c1f1db6117a07dd2	b63afa2648006d9c	82849ebd34a5b517	!(p.nitz.isSome && !hasNonNitzParams p
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-012	FiveGLean.TS23502.requiresConfigAck	668f045be05c89bd	b63afa2648006d9c	82849ebd34a5b517	!slicingSubChange && !regRequested
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-025	FiveGLean.TS23502.requiresConfigAck	c51ba3b2dd699ab2	b63afa2648006d9c	82849ebd34a5b517	def requiresConfigAck (p : UeConfigParams)
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-004	FiveGLean.TS23502.requiresParameterAck	6f0e8147fb756556	4f5dab338a5d5d75	f43f61d7c084478f	hasMandatoryAckParam p || p.configuredNssai.isSome
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-005	FiveGLean.TS23502.amfMayIncludeRestrictionList	55c5beaebe496096	daa12c7c05a0bc03	e7d8ba078cb56c23	if includes then amfN2MobilityRestrictionList serviceAreaUpdated params
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-006	FiveGLean.TS23502.amfUpdateRejectedSnssais	b2101869be9a650f	a09cf9f3daac91a0	608595c66cc05cb7	{ p with rejectedSnssais := some rejected }
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-007	FiveGLean.TS23502.amfConfigUpdateIndication	db2135b683dca04c	af7424c346e1256f	edd9712fc05fa3ef	some { ackRequested := acknowledge
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-008	FiveGLean.TS23502.amfConfigUpdateIndication	b58aaa3d8912bb41	af7424c346e1256f	edd9712fc05fa3ef	networkSlicingSubscriptionChange := slicingChanged
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-009	FiveGLean.TS23502.amfConfigUpdateIndication	1751c9d9839108a3	af7424c346e1256f	edd9712fc05fa3ef	ackRequested := acknowledge
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-010	FiveGLean.TS23502.amfConfigUpdateIndication	c8ae28e6c092d3a6	af7424c346e1256f	edd9712fc05fa3ef	registrationRequested := registration
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-015	FiveGLean.TS23502.amfSliceUsagePolicy	7912cb8eea84c291	875fbc876489a6c2	e1f4ba7156ded247	!isRoaming && caps.supportsSliceUsagePolicy && includes
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-017	FiveGLean.TS23502.amfTargetNssaiForRedirection	c997a3e02ae2dcf1	5fea7a81994c0446	3366d70fc6499c8f	if needsRedirection && determines then
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-019	FiveGLean.TS23502.amfDisasterRoamingConfig	9aa78592eb7d69c4	725ad9cef2ffe44d	3130fca2af6612ab	if ueSupports && amfSupports && includes then
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-020	FiveGLean.TS23502.amfDisasterEndedNotification	e156251ddde344c2	d9bf463e96ba2e7b	50f6f9e650f6ce4b	!conditionApplicable && providesService && notifies
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-021	FiveGLean.TS23502.amfUasIndication	08c6b477ee96d0b5	00a0ed53520c21cf	bb8b3cf43469fe17	wasEnabled != isEnabled && includes
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-022	FiveGLean.TS23502.amfLadnPerDnnSnssai	82913020943bdbd3	fb16eb1bfab1ae7b	cfa5cd2b619455af	caps.supportsLadnPerDnnSnssai && includes
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-032	FiveGLean.TS23502.amfStep	939e1ea42753c761	106ef96735768d4c	0315171c84b65637	let regReq := affectsSlice || policyForceReg
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.2-035	FiveGLean.TS23502.ue_registers_after_idle	bab94b25d614dbdf	fbd68fb4a72b7db2	029f278e69063a47	includeFiveGSTmsi := false, includeGuami := false
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.3-002	FiveGLean.TS23502.ueOnPaging	33073eb78cf9e6f2	eecd43a93c1d572d	8101381b92567c33	.serviceRequest .threeGpp false
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.4.3-004	FiveGLean.TS23502.pcfReinitiatesDelivery	73a7cac2ca9e7219	3c521a06f5cece53	bf789b29f0c9ac37	if reinitiates then (pcfStep s .recvConnectivityStateConnected).2
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.5.2-003	FiveGLean.TS23502.authorizeReachabilityRequest	64c031e9c21a26d6	85d20f5803d04bf5	bce481e3773a0f83	else if discardSilently then .discarded
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.6-001	FiveGLean.TS23502.anReleaseInitiators	6ceecbfeeeda8243	d95c7202deba59bb	6dbd9ebb226db1a3	def anReleaseInitiators : AnReleaseCause
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.6-002	FiveGLean.TS23502.anReleaseInitiators	09709c5ba1604d03	d95c7202deba59bb	6dbd9ebb226db1a3	| .asRai | .satelliteOutOfPlmnArea => [.ran]
+link	23502-4594dc00-20479c.a.k.f.c	wrong	REQ-23502-4.2.6-003	FiveGLean.TS23502.anReleaseInitiators	c95dc67ffcc8f51d	d95c7202deba59bb	6dbd9ebb226db1a3	The AMF-initiated causes are given as an open list ("e.g. Unspecified Failure, etc."), but the function says the AMF cannot initiate a release for O&M intervention, user inactivity, mobility restricti
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.2.6-010	FiveGLean.TS23502.ranPagingRecommendation	fe2f6716e9717502	9a8e5fda82f27dd9	0fd7f003bab4df83	if ngEnbSupportsWus || provides then some cells else none
