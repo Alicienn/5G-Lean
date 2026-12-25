@@ -5328,3 +5328,28 @@ link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-003	FiveGLean.Crypto.Zuc.nea
 link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-004	FiveGLean.Crypto.Zuc.nia0	f579936de71da0d4	622ab858e470c4c3	f4c539671bb4c21b	def nia0 (_m : List UInt8) : UInt32 := 0
 link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-D.1-005	FiveGLean.TS33501.rrcReplayProtection	f27cfd703d8ff747	aa844ca2707ceaf7	f88afa21a621f78f	A prohibition stated by a predicate that no behaviour calls.
 link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-005	FiveGLean.TS33501.replay_protection_with_integrity	f27cfd703d8ff747	bb8db87fbbb69e54	0f15487f4e82b197	if algs.integrity = 0 then ctx.rx.accepted else c :: ctx.rx.accepted
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-006	FiveGLean.TS33501.nia0_mac_not_checked	7be7860fa678fbc1	74001bf9d8245e16	ed940677607e3c4b	check A ctx b d g ch { s with mac := mac } = check A ctx b d g ch s
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-D.1-007	FiveGLean.TS33501.nia0Allowed	d92719d5e6b65905	151475314bf15ee8	4137ce4b342b6aab	A prohibition stated by a predicate that no behaviour calls.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-D.1-008	FiveGLean.TS33501.nia0Allowed	085cb92dc590bdd6	151475314bf15ee8	4137ce4b342b6aab	A prohibition stated by a predicate that no behaviour calls.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.2.1.1-001	FiveGLean.TS33501.directionBit	4d350b58d6f89629	421dbd775288562e	de11ef33ff9a21cb	if downlink then 1 else 0
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.2.1.1-002	FiveGLean.Crypto.Snow3G.nea1_involutive	9c8dcbd11c2008a5	c136acc12bd4b4d2	36b0361de179ed6b	nea1 key count bearer dir bitLen (nea1 key count bearer dir bitLen msg) = msg
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.2.1.1-002	FiveGLean.Crypto.Zuc.eea3_involutive	9c8dcbd11c2008a5	ce8f19aea55d0a0e	447702bbec09ae43	eea3 key count bearer dir len (eea3 key count bearer dir len m)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.3.1.1-001	FiveGLean.TS33501.directionBit	4d350b58d6f89629	421dbd775288562e	de11ef33ff9a21cb	if downlink then 1 else 0
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-F.3-001	FiveGLean.TS33501.keyDerivationIdentity	c2a8e905be2ac354	116c0d384ca26386	722e6271ca2bb517	if kdfInput.startsWith "5G:" && atKdf == 1 && !fastReauth then some (identityOfSupi supi)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-F.3-002	FiveGLean.TS33501.identity_by_supi_type	170f007dc7857efe	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.imsi i) = i.toChars
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-F.3-003	FiveGLean.TS33501.identity_by_supi_type	7c3351dc3027ad07	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.nsi n) = n.toChars
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-F.3-004	FiveGLean.TS33501.identity_by_supi_type	fa91390db2f6fe1d	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.gli n) = n.toChars
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-F.3-005	FiveGLean.TS33501.identity_by_supi_type	c734544300c5f6c9	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.gci n) = n.toChars
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.1-002	FiveGLean.TS33501.clause61_parts	15b5241a2ec16de7	6bf7099c6564dbaf	15edb8d6458ff2cb	.general ∈ partsOf61 m
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.1-003	FiveGLean.TS33501.clause61_parts	5ccc17eef156425f	6bf7099c6564dbaf	15edb8d6458ff2cb	(.akaSpecific ∈ partsOf61 m ↔ m = .fiveGAka ∨ m = .eapAkaPrime)
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-I.2.2.2.2-004	FiveGLean.TS33501.snpnSuci_anonymous_only_if	a81e77f910195948	9de7773a03994de5	29a01e0b9e29605b	The support of SUPI privacy and the configuration are unnamed Bools m and c.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-I.2.2.2.2-010	FiveGLean.TS33501.udm_aborts_without_realm	d15c9343155d723c	20f33a19a3d4dc98	865caed33bccf7cb	The missing realm and the abort are only the constant none.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-I.2.2.2.2-020	FiveGLean.TS33501.chKamf_ignores_udm_supi	3caa36ed757a8779	976a3310c1921816	a995f098f753b3f3	That the SUPI received from the AAA is used is not stated, only that another one is ignored.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.2.2.2-022	FiveGLean.TS33501.kausfFromEap_msk_only	7f156ac919b3cb86	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.2.2.2-026	FiveGLean.TS33501.ch_keys_agree	7ba201c1601f7d64	f8f82ae8b0259396	feec3a71f12a5c2f	(h : c.ue.useMskForKausf = true)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.3.1-001	FiveGLean.TS33501.kausfFromEap_emsk_only	2ff7a2129c0b9988	d89126d754ef5cdc	d4b13c0918ff5def	kausfFromEap .emsk msk emsk = emsk.take 32
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.3.1-002	FiveGLean.TS33501.kausfFromEap_emsk_only	13b738687b15b28d	d89126d754ef5cdc	d4b13c0918ff5def	kausfFromEap .emsk msk emsk = emsk.take 32
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.3.2-001	FiveGLean.TS33501.kausfFromEap_msk_only	8ffbe34361763ac7	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-I.2.3.2-002	FiveGLean.TS33501.kausfFromEap_msk_only	2807fc69bd5ff338	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-I.4-001	FiveGLean.TS33501.no_cag_update_without_security	58af987c5339758e	c7e17ecdc55cf544	54d9a8f12ba1c197	The missing NAS security is an unnamed positional false.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-I.4-002	FiveGLean.TS33501.cag_list_needs_integrity	e2552dac087590d0	3e70d116a478b5f3	92936cb70d2e786b	The failed integrity verification is an unnamed positional false.
