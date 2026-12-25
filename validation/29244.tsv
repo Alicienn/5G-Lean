@@ -9624,3 +9624,28 @@ link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.1-007	FiveGLean.TS29244.Se
 link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.1-013	FiveGLean.TS29244.Session.psdbuMaySet	102fe88438d5fd37	b380cb85c7181f17	f07e5222e6f4806f	bothSupportEpfar && upNeedsDeletion
 link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.1-014	FiveGLean.TS29244.Session.lastReportAfterDeletion	c2fb55a732a38cbe	e1fbba57a72c1b84	794a44b728ee6f5b	lastReport && deletionRequestReceived
 link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.1-015	FiveGLean.TS29244.Session.pppcpFlag	17c47f127e0d6b0f	5816936ee53dedc7	f8613210283ca30f	reportTypeUisr && uplinkPayloadPending
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.2-005	FiveGLean.TS29244.Session.pagingPolicyIndication	c4a5afa25c2c8af8	e016e5d2d5a922ce	6e7082c0856bf65b	tosOrTrafficClass.toNat / 4
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.2-006	FiveGLean.TS29244.Session.qfiIncludedOverN4	c3d377398934b981	3ef46ad374f79168	ab6805916e10f9cb	fiveGc && qfiAvailable
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.2-008	FiveGLean.TS29244.Session.serviceInfoPerPdr	619e4de0984645d1	276ef9990f64d5c7	cd100671390356af	pdrIds.map info
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.2-009	FiveGLean.TS29244.Session.serviceInfoPerPdr	bc8d9a8ba988675f	276ef9990f64d5c7	cd100671390356af	pdrIds.map info
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.8.5-004	FiveGLean.TS29244.Session.nwttPortRequired	dcb0f511d5fa7e5c	052cdf011e6e294b	78f44cb507c930ab	!pmicPresent || portPresent
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.9.1-001	FiveGLean.TS29244.Session.reportResponse	8c06dcc2e59d243e	56f7738f597c2e17	5065fbf09ca05e23	def reportResponse : MessageInfo := ⟨57, .cp, ⟨true, true, true, true, true⟩⟩
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.9.1-005	FiveGLean.TS29244.Session.pfcpSessionReportResponse.updateBAR_included	8a545e3abb1312f1	31aaec741c713177	4257f63e2c07519b	modifiedOnly old new
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.9.1-015	FiveGLean.TS29244.Session.pfcpSessionReportResponse.pgwCSMFFQCSID_provisioned	722ec51fef9f0fb5	3b5a8fff748b1816	91cf080336dcc00f	replaceAll old new
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.9.1-017	FiveGLean.TS29244.Session.pfcpSessionReportResponse.groupId_provisioned	722ec51fef9f0fb5	8df9fc403a3ccc97	0a0a0ec7cfd5255b	replaceAll old new
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.5.9.2-011	FiveGLean.TS29244.Session.bufferPacket	3305d1740cd7ba45	efb0b2fa3aeefda4	3e5ee8b6df48edef	if buffer.length < limit then buffer ++ [p] else buffer
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.1-003	FiveGLean.TS29244.ErrorHandling.definedIes_new	047bd90640e0d03d	9fcffef1af50bf1e	b07bba848039618f	definedIes defined (ies ++ [(t, v)]) = definedIes defined ies
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.1-004	FiveGLean.TS29244.ErrorHandling.definedIes_new	836ad9d4833b9617	9fcffef1af50bf1e	b07bba848039618f	(v : List UInt8) (h : defined.contains t = false) :
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.1-005	FiveGLean.TS29244.ErrorHandling.definedIes	6c4ee3aaeb464c3d	e01137f0d495ec1e	c3500d4c8f71edc7	ies.filter fun ie => defined.contains ie.1
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.8-005	FiveGLean.TS29244.ErrorHandling.invalidates	3adc679cc93a2bf8	7bee1b7c8bf32282	1458bc67a8c2454b	| .reserved => true
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.8-007	FiveGLean.TS29244.ErrorHandling.invalidates	d9818abef7d58c29	7bee1b7c8bf32282	1458bc67a8c2454b	| .spare => false
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.8-006	FiveGLean.TS29244.ErrorHandling.optionalValue	8e0c9c610338bebe	348c0279b47a6919	77933b2b456eaa2f	(value.filter fun v => !invalidates v.2).map (·.1)
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.8-008	FiveGLean.TS29244.ErrorHandling.optionalValue	fe0418d2e65a31cf	348c0279b47a6919	77933b2b456eaa2f	(value.filter fun v => !invalidates v.2).map (·.1)
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.9-002	FiveGLean.TS29244.ErrorHandling.definedIes	fdad652d599e6549	e01137f0d495ec1e	c3500d4c8f71edc7	ies.filter fun ie => defined.contains ie.1
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-7.6.10-002	FiveGLean.TS29244.ErrorHandling.handledRepetitions	a61023e87bbd3ecf	9862c9b13456d03c	35a70fa98959ec17	occurrences.take allowed
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-8.1.1-001	FiveGLean.TS29244.IeGeneral.validVendorEnterprise	5cf68425bdb83354	5c917592f9170a79	ea1d15dfc4e835b7	| some eid => isValidEnterpriseId eid
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-8.1.1-002	FiveGLean.TS29244.IeGeneral.isValidEnterpriseId	110cc3324568d3c4	deeae3a9a14095e2	fb1fc7045e8d6073	eid < 2 ^ 16 && eid != threeGppEnterpriseId
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-8.1.1-003	FiveGLean.TS29244.IeGeneral.isThreeGppType	f76ae3dc96cf5647	f12047d58a4f13c8	a9c4907a3eaa776f	def isThreeGppType (t : Nat) : Bool := t ≤ threeGppTypeMax
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-8.1.1-004	FiveGLean.TS29244.IeGeneral.isVendorType	39df2e2dfeb6691c	657e063924acb17f	335ab3f791748e73	vendorTypeMin ≤ t && t ≤ vendorTypeMax
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-8.1.2-001	FiveGLean.TS29244.IeGeneral.PfcpTlvMessage.toRawMessage	7b15a6e2814cdfbd	15a5a6db28b7d7f8	fed68330caf4a937	{ header := m.header, body := encodeIEs m.ies }
+link	29244-1b252c14-4bf963.a.k.f.c	ok	REQ-29244-8.1.2-002	FiveGLean.TS29244.IeGeneral.PfcpTlvMessage.toRawMessage	2416850d856d5ece	15a5a6db28b7d7f8	fed68330caf4a937	{ header := m.header, body := encodeIEs m.ies }
