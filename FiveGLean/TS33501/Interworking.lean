@@ -640,13 +640,29 @@ structure EpsAsKeys where
   kUpEnc : Octets
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-8.3.2-018" "REQ-33501-8.3.2-019"]
+@[req "REQ-33501-8.3.2-019"]
 def ueEpsAsKeys (f : ForwardedEps) (pci earfcn : Nat) (asAlgs : Nat × Nat) : EpsAsKeys :=
   let k := Crypto.KdfEps.keNBStar f.nh pci earfcn
   { keNbStar := k
     kRrcEnc := Crypto.KdfEps.epsAlgKey k .rrcEnc (UInt8.ofNat asAlgs.1) 128
     kRrcInt := Crypto.KdfEps.epsAlgKey k .rrcInt (UInt8.ofNat asAlgs.2) 128
     kUpEnc := Crypto.KdfEps.epsAlgKey k .upEnc (UInt8.ofNat asAlgs.1) 128 }
+
+/-- The {NH, NCC} pair the UE derives at the handover and the K_eNB* it takes from it. -/
+structure UeEpsNextHop where
+  nh : Octets
+  ncc : Nat
+  keNbStar : Octets
+  deriving DecidableEq, Repr
+
+/-- The UE derives NH twice from K'_ASME (TS 33.401 Annex A.4), the first time from the
+initial K_eNB, which gives the pair {NH, NCC = 2}, and from that NH the K_eNB* of the target
+cell (Annex A.5). -/
+@[req "REQ-33501-8.3.2-018"]
+def ueDeriveNextHopAndKeNb (kasme initialKeNb : Octets) (pci earfcn : Nat) : UeEpsNextHop :=
+  let nhOfNccOne := Crypto.KdfEps.nextHopEps kasme initialKeNb
+  let nhOfNccTwo := Crypto.KdfEps.nextHopEps kasme nhOfNccOne
+  { nh := nhOfNccTwo, ncc := 2, keNbStar := Crypto.KdfEps.keNBStar nhOfNccTwo pci earfcn }
 
 /-- The UE derives the EPS NAS keys from K'_ASME as the MME does, with the EPS NAS algorithms
 stored in the ME that the AMF provisioned in an earlier NAS SMC. -/
@@ -823,10 +839,13 @@ theorem target_amf_container (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat
       out.1.mac = m out.2.kamf (2 ^ 32 - 1) { out.1 with mac := [] } :=
   ⟨rfl, rfl, rfl, rfl⟩
 
+/-- After the NAS Container the AMF's downlink NAS COUNT is one more than the downlink COUNT
+of the mapped context it built. -/
 @[req "REQ-33501-8.4.2-012"]
-theorem target_amf_downlink (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
-    (m : Octets → Nat → NasContainer → Octets) :
-    (targetAmfFromEps k i mme e n m).2.downlink = 1 :=
+theorem target_amf_increments_downlink_count (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
+    (epsAlgs nas : Nat × Nat) (mac : Octets → Nat → NasContainer → Octets) :
+    (targetAmfFromEps kasme eksi mme epsAlgs nas mac).2.downlink =
+      (mapTo5gs kasme eksi (.handover mme.nh) nas).counts.downlink + 1 :=
   rfl
 
 /-- The AMF moves to NCC 1, derives the next NH and stores the pair. -/
@@ -1026,9 +1045,14 @@ def oldAmfOnContextRequest {α : Type} (contexts : List (Nat × α)) (integrityC
     (r : PostHandoverContextRequest) : Option α :=
   if r.ueValidated || integrityCheck then contexts.lookup r.additionalGuti else none
 
+/-- When the request says the UE is validated, the old AMF returns the native context it
+retrieves with the 5G-GUTI, whatever an integrity check would give. -/
 @[req "REQ-33501-8.4.2-030"]
-theorem validated_ue_context_transferred {α : Type} (contexts : List (Nat × α)) (g : Nat) :
-    oldAmfOnContextRequest contexts false ⟨g, true⟩ = contexts.lookup g :=
+theorem validated_ue_context_transferred_without_check {α : Type} (contexts : List (Nat × α))
+    (guti : Nat) (integrityCheck : Bool) :
+    oldAmfOnContextRequest contexts integrityCheck
+        { additionalGuti := guti, ueValidated := true } =
+      contexts.lookup guti :=
   rfl
 
 /-- What the AMF does with the native context after the handover: without one, it runs a
@@ -1082,8 +1106,18 @@ structure TauRequest where
   mac : Octets
   deriving DecidableEq, Repr
 
+/-- The NAS MAC of the TAU Request is computed as for a 5G NAS message over 3GPP access: the
+integrity algorithm and K_NASint of the current 5G context, the 5G uplink NAS COUNT, BEARER 1
+(the NAS connection identifier of 3GPP access) and the uplink direction. -/
+@[req "REQ-33501-8.5.2-001"]
+def ueTauNasMac (A : FiveGLean.TS24501.Security.Algorithms)
+    (current5gAlgs : FiveGLean.TS24501.Security.Algs) (kamf : Octets)
+    (uplinkCount5g : FiveGLean.TS24501.Security.NasCount) (tau : Octets) : BitVec 32 :=
+  FiveGLean.TS24501.Security.computeMac A current5gAlgs kamf uplinkCount5g (bearer := 1)
+    (dir := .uplink) uplinkCount5g.sqn tau
+
 /-- The TAU request is protected as a 5G NAS message with the 5G uplink COUNT. -/
-@[req "REQ-33501-8.5.2-001" "REQ-33501-8.5.2-002"]
+@[req "REQ-33501-8.5.2-002"]
 def ueTauRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (tau : Octets) : TauRequest :=
   ⟨uplink5g, tau, mac uplink5g tau⟩
 
