@@ -206,7 +206,7 @@ def onResponse (m : Mme) (usesNewGuti : Bool) : Mme :=
 structure Reinitiation where
   mayReallocate : Bool
   shallReallocate : Bool
-  identificationBeforeReallocation : Bool
+  mayIdentifyFirst : Bool
   deriving DecidableEq, Repr
 
 /-- On a response the network may reallocate again, must when the tracking area is in both lists,
@@ -214,16 +214,18 @@ and may identify the UE first when it uses the old GUTI. -/
 @[req "REQ-24301-5.4.1.6-005", req "REQ-24301-5.4.1.6-006", req "REQ-24301-5.4.1.6-012"]
 def reinitiates (inBothLists usesOldGuti : Bool) : Reinitiation :=
   { mayReallocate := true, shallReallocate := inBothLists,
-    identificationBeforeReallocation := usesOldGuti }
+    mayIdentifyFirst := usesOldGuti }
 
-/-- With eDRX the identity whose paging window comes first is paged first, and the other one when
-no response comes. -/
+/-- With eDRX the network may page first with the identity whose paging window comes first, and,
+when no response comes, may then use the other one. -/
 @[req "REQ-24301-5.4.1.6-013", req "REQ-24301-5.4.1.6-014"]
-def edrxPagingOrder (edrxAccepted : Bool) (oldWindowStart newWindowStart : Nat) :
-    List PageWith :=
-  if !edrxAccepted then []
-  else if oldWindowStart ≤ newWindowStart then [.oldTmsi, .newTmsi]
-  else [.newTmsi, .oldTmsi]
+def edrxPagingOrder (edrxAccepted useFirstWindow useOtherWindow : Bool)
+    (oldWindowStart newWindowStart : Nat) : List PageWith :=
+  if !(edrxAccepted && useFirstWindow) then []
+  else
+    let order : PageWith × PageWith :=
+      if oldWindowStart ≤ newWindowStart then (.oldTmsi, .newTmsi) else (.newTmsi, .oldTmsi)
+    if useOtherWindow then [order.1, order.2] else [order.1]
 
 /-- T3415 covers the paging attempts of both eDRX cycles. -/
 @[req "REQ-24301-5.4.1.6-015"]
@@ -235,16 +237,19 @@ inductive Expiry where
   | abort
   deriving DecidableEq, Repr
 
-/-- The `n`-th expiry. -/
+/-- The `n`-th expiry: retransmission up to the fourth; on the fifth the reallocation is aborted and
+the old and new values stay valid as after a lower layer failure. -/
 @[req "REQ-24301-5.4.1.6-016", req "REQ-24301-5.4.1.6-017"]
-def onT3450 (n : Nat) : Expiry := if n ≤ 4 then .resend else .abort
+def onT3450 (n : Nat) (m : Mme) : Expiry × Option Valid :=
+  if n ≤ 4 then (.resend, none) else (.abort, some (bothValid true false m))
 
 /-- A procedure colliding with the reallocation. -/
 inductive Collision where
   | attach
   | detach
   | trackingAreaUpdate
-  | extendedService
+  /-- An EXTENDED SERVICE REQUEST for CS fallback or 1xCS fallback. -/
+  | csFallbackService
   deriving DecidableEq, Repr
 
 /-- What the network does with it: abort the reallocation, or progress both. -/
@@ -260,21 +265,21 @@ structure Handling where
 def onCollision : Collision → Handling
   | .attach => ⟨true, true, true⟩
   | .detach | .trackingAreaUpdate => ⟨true, false, true⟩
-  | .extendedService => ⟨false, false, true⟩
+  | .csFallbackService => ⟨false, false, true⟩
 
 /-- After an abort a new reallocation may follow. -/
 def mayReallocateAgain (aborted : Bool) : Bool := aborted
 
 /-- Lower layer delivery failure. -/
 inductive Failure where
-  | intraMmeHandover (targetInList : Bool)
+  | intraMmeHandoverSucceeded (targetInList : Bool)
   | handoverFailure (s1Exists : Bool)
   deriving DecidableEq, Repr
 
 /-- The MME retransmits the command. -/
 @[req "REQ-24301-5.4.1.6-023", req "REQ-24301-5.4.1.6-024"]
 def retransmits : Failure → Bool
-  | .intraMmeHandover inList => inList
+  | .intraMmeHandoverSucceeded inList => inList
   | .handoverFailure s1 => s1
 
 /-! ## Identification -/

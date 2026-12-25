@@ -8,8 +8,12 @@ import FiveGLean.TS24301.EmmRemaining
 
 namespace FiveGLean.TS24301
 
-#guard Identity.onT3450 4 = .resend
-#guard Identity.onT3450 5 = .abort
+#guard (Identity.onT3450 4 ⟨some 1, 2, none, [3], true, 4, none⟩).1 = .resend
+#guard (Identity.onT3450 5 ⟨some 1, 2, none, [3], true, 5, none⟩).2 = some ⟨[1, 2], [[3]]⟩
+#guard Identity.edrxPagingOrder true true false 5 2 = [.newTmsi]
+#guard Identity.edrxPagingOrder true true true 1 2 = [.oldTmsi, .newTmsi]
+#guard Identity.edrxPagingOrder true false true 1 2 = []
+#guard (Identity.reinitiates false true).mayIdentifyFirst
 #guard Identity.restart .trackingAreaUpdate false true = .tau
 #guard (Identity.onInformation false [1]).emmStatusCause = some 97
 #guard (Identity.withRacs true true none (Identity.command 1 none none).1).capabilityId = none
