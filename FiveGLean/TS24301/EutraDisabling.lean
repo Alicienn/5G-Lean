@@ -55,12 +55,22 @@ inductive Rat where
   | ngRan
   deriving DecidableEq, Repr
 
-/-- The access technology taken instead of E-UTRA: not restricted, of the registered or an
-equivalent PLMN, and NG-RAN only while the N1 mode capability is not disabled. -/
+/-- An access technology of some PLMN that the UE could move to. -/
+structure Candidate where
+  rat : Rat
+  registeredOrEquivalentPlmn : Bool
+  restricted : Bool
+  deriving DecidableEq, Repr
+
+/-- When the disabling is not due to a required redirection to the 5GCN, the access technology
+taken instead of E-UTRA: not restricted, of the registered or an equivalent PLMN, and NG-RAN only
+while the N1 mode capability is not disabled. -/
 @[req "REQ-24301-4.5-004"]
-def maySelectInstead (rat : Rat) (registeredOrEquivalentPlmn restricted n1Disabled : Bool) :
-    Bool :=
-  registeredOrEquivalentPlmn && !restricted && (rat != .ngRan || !n1Disabled)
+def selectInstead (redirectionRequired n1Disabled : Bool) (candidates : List Candidate) :
+    Option Candidate :=
+  if redirectionRequired then none
+  else candidates.find? fun c =>
+    c.registeredOrEquivalentPlmn && !c.restricted && (c.rat != .ngRan || !n1Disabled)
 
 /-- What remains when no such access technology is found. -/
 inductive Fallback where
@@ -68,11 +78,14 @@ inductive Fallback where
   | otherRatOfChosenPlmn
   deriving DecidableEq, Repr
 
-/-- Without another access technology of those PLMNs, or without a registered PLMN: a PLMN
-selection or, as an implementation option, another access technology of the chosen PLMN. -/
+/-- When the disabling is not due to a required redirection: without another access technology of
+those PLMNs, or without a registered PLMN, a PLMN selection or, as an implementation option,
+another access technology of the chosen PLMN. -/
 @[req "REQ-24301-4.5-005"]
-def fallbacks (otherRatFound registeredPlmn : Bool) : List Fallback :=
-  if !otherRatFound || !registeredPlmn then [.plmnSelection, .otherRatOfChosenPlmn] else []
+def fallbacks (redirectionRequired otherRatFound registeredPlmn : Bool) : List Fallback :=
+  if !redirectionRequired && (!otherRatFound || !registeredPlmn) then
+    [.plmnSelection, .otherRatOfChosenPlmn]
+  else []
 
 /-- With no allowed combination at all: re-enable both modes, re-enable E-UTRA, or possibly
 re-enable. -/
