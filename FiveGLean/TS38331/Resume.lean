@@ -75,9 +75,11 @@ def releases : Reest.Releases :=
 /-! ## Initiation -/
 
 structure InitCtx where
-  /-- The UE is in NE-DC or NR-DC and supports maintaining the SCG. -/
+  /-- The UE is in NE-DC or NR-DC. -/
   dualConnectivity : Bool := false
+  /-- The UE supports maintaining the SCG configuration upon resumption. -/
   keepsScg : Bool := false
+  /-- The UE supports maintaining the MCG SCell configurations. -/
   keepsMcgSCells : Bool := false
   /-- L2 U2N Remote UE or L2 Intermediate U2N Relay UE. -/
   sidelinkSrb1 : Bool := false
@@ -293,11 +295,18 @@ theorem sidelink_srb1 (c : InitCtx) (d : Config) (h : c.sidelinkSrb1 = true) :
       .defaultSrap ∈ (initiate c d).2 := by
   refine ⟨fun k => ?_, ?_, ?_, ?_⟩ <;> simp [initiate, instructions, srb1Defaults, *]
 
-@[req "REQ-38331-5.3.13.2-028" "REQ-38331-5.3.13.2-029" "REQ-38331-5.3.13.2-030"]
+@[req "REQ-38331-5.3.13.2-029" "REQ-38331-5.3.13.2-030"]
 theorem uu_srb1 (c : InitCtx) (d : Config) (h : c.sidelinkSrb1 = false) :
     .defaultL1FromSib1 ∈ (initiate c d).2 ∧ .defaultSrb1 ∈ (initiate c d).2 ∧
       .defaultMac ∈ (initiate c d).2 := by
   refine ⟨?_, ?_, ?_⟩ <;> simp [initiate, instructions, srb1Defaults, h]
+
+/-- The default L1 parameter values applied at the resume of a UE that is not
+relayed: those for which `SIB1` does not provide a value. -/
+@[req "REQ-38331-5.3.13.2-028"]
+def resumeL1Defaults (c : InitCtx) (l1Defaults : List (Nat × Nat)) (sib1Provided : List Nat) :
+    List (Nat × Nat) :=
+  if c.sidelinkSrb1 then [] else l1Defaults.filter fun p => !sib1Provided.contains p.1
 
 @[req "REQ-38331-5.3.13.2-076" "REQ-38331-5.3.13.2-077" "REQ-38331-5.3.13.2-078"
   "REQ-38331-5.3.13.2-079"]
