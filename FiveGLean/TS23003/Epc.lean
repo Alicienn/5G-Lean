@@ -5,6 +5,7 @@ import FiveGLean.TS23003.Basic
 import FiveGLean.TS23003.Plmn
 import FiveGLean.TS23003.EpcFqdn
 import FiveGLean.TS23003.EpcNai
+import FiveGLean.TS23003.FqdnCodec
 
 /-!
 # TS 23.003 clause 19 (Evolved Packet Core): identifiers other than FQDNs and NAIs
@@ -239,7 +240,7 @@ example : String.ofList (LocalAtDomain.toChars
 
 /-- The TWAN Operator Name is a realm in the form of an Internet domain name: labels of
 letters, digits and hyphens, beginning and ending with a letter or a digit. -/
-@[req "REQ-23003-19.8-001" "REQ-23003-19.8-002" "REQ-23003-19.8-003"]
+@[req "REQ-23003-19.8-002" "REQ-23003-19.8-003"]
 def TwanOperatorName : Type := {ls : List Label // ls ≠ [] ∧ VL ls}
 
 instance : DecidableEq TwanOperatorName := inferInstanceAs (DecidableEq (Subtype _))
@@ -247,6 +248,12 @@ instance : DecidableEq TwanOperatorName := inferInstanceAs (DecidableEq (Subtype
 namespace TwanOperatorName
 
 def toChars (t : TwanOperatorName) : List Char := joinSep '.' t.val
+
+/-- The name is encoded as a realm in the form of an Internet domain name: besides the label
+rules, the whole name is at most 255 octets long (IETF RFC 1035). -/
+@[req "REQ-23003-19.8-001"]
+def IsInternetDomainName (t : TwanOperatorName) : Prop :=
+  FiveGLean.TS23003.Fqdn.IsFqdn t.toChars
 
 def parse? (cs : List Char) : Option TwanOperatorName :=
   if h : splitSep '.' cs ≠ [] ∧ VL (splitSep '.' cs) then some ⟨splitSep '.' cs, h⟩ else none
