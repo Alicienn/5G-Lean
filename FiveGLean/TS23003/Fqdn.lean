@@ -1347,12 +1347,28 @@ theorem parseAmfSetFqdnDomain?_amfSetFqdnDomain (setId : AmfSetId) (region : Amf
   "REQ-23003-28.3.2.8-005"]
 def amfInstanceFqdn (k : AmfInstanceKey) : List Char := amfInstance.print [] k
 
-/-- The AMF Instance FQDN uniquely identifies an AMF instance. -/
+/-- The AMF Instance FQDN uniquely identifies an AMF instance, when the MNCs of one MCC do
+not overlap (clause 2.2). -/
 @[req "REQ-23003-28.3.2.8-001"]
 theorem amfInstanceFqdn_injective {k l : AmfInstanceKey}
-    (hl : k.plmn.mnc.length = l.plmn.mnc.length) (h : amfInstanceFqdn k = amfInstanceFqdn l) :
-    k = l :=
-  (amfInstance.print_injective (by simp) (by simp) (by simp [amfInstance, hl]) h).2
+    (hn : k.plmn.mcc = l.plmn.mcc → ¬ Mnc.Overlaps k.plmn.mnc l.plmn.mnc)
+    (h : amfInstanceFqdn k = amfInstanceFqdn l) : k = l := by
+  have hw : ∀ x : AmfInstanceKey,
+      amfInstanceFqdn x = amfInstanceFqdn { x with plmn := x.plmn.widen } := by
+    intro x
+    obtain ⟨⟨c, m⟩, i, s, r⟩ := x
+    cases m <;> rfl
+  have hlen : k.plmn.widen.mnc.length = l.plmn.widen.mnc.length := by
+    obtain ⟨⟨_, m⟩, _, _, _⟩ := k
+    obtain ⟨⟨_, n⟩, _, _, _⟩ := l
+    cases m <;> cases n <;> rfl
+  rw [hw k, hw l] at h
+  have e := (amfInstance.print_injective (a := { k with plmn := k.plmn.widen })
+    (a' := { l with plmn := l.plmn.widen }) (by simp) (by simp) (by simp [amfInstance, hlen]) h).2
+  obtain ⟨p, i, s, r⟩ := k
+  obtain ⟨q, i', s', r'⟩ := l
+  simp only [AmfInstanceKey.mk.injEq] at e ⊢
+  exact ⟨PlmnId.eq_of_widen_eq hn e.1, e.2.1, e.2.2.1, e.2.2.2⟩
 
 theorem amfSetFqdn_injective {k l : AmfSetKey PlmnId}
     (hl : k.net.mnc.length = l.net.mnc.length) (h : amfSetFqdn k = amfSetFqdn l) : k = l :=
