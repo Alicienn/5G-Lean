@@ -709,9 +709,8 @@ def checkGtpuMeasurementPeriod (info : GtpuPathQosControlInfo) : CheckResult :=
       | none => .ok
   | none => .ok
 
-/-- Check threshold-based reporting optional fields (avg/min/max delay and min waiting time). -/
-@[req "REQ-29244-7.4.4.1.3-011" "REQ-29244-7.4.4.1.3-012"
-  "REQ-29244-7.4.4.1.3-013" "REQ-29244-7.4.4.1.3-014"]
+/-- Report threshold IEs that do not belong to the reporting trigger, for the error log. The
+receiver drops them (`discardGtpuThresholds`). -/
 def checkGtpuThresholds (info : GtpuPathQosControlInfo) : CheckResult :=
   let hasThresholdField :=
     info.avgPacketDelayThreshold.isSome || info.minPacketDelayThreshold.isSome ||
@@ -768,7 +767,6 @@ def checkProtoConfigPort (p : ProtocolSpecificConfigParams) : CheckResult :=
   | some port => if port ≤ 65535 then .ok else .err (.invalidValue ieTypeMeasEndpointPort)
 
 /-- Check optional STAMP Security Mode (allowed only when protocol is STAMP). -/
-@[req "REQ-29244-7.4.4.1.4-019"]
 def checkProtoConfigStampSecurity (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.stampSecurityMode, p.protocol with
   | none, _ => .ok
@@ -776,7 +774,6 @@ def checkProtoConfigStampSecurity (p : ProtocolSpecificConfigParams) : CheckResu
   | some _, _ => .err (.unexpectedIe ieTypeStampSecurityMode)
 
 /-- Check optional STAMP HMAC Key (allowed only when protocol is STAMP, non-empty). -/
-@[req "REQ-29244-7.4.4.1.4-021"]
 def checkProtoConfigStampHmacKey (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.stampHmacKey, p.protocol with
   | none, _ => .ok
@@ -785,7 +782,6 @@ def checkProtoConfigStampHmacKey (p : ProtocolSpecificConfigParams) : CheckResul
   | some _, _ => .err (.unexpectedIe ieTypeStampHmacKey)
 
 /-- Check optional STAMP Session Reflector Mode (allowed only when protocol is STAMP). -/
-@[req "REQ-29244-7.4.4.1.4-023"]
 def checkProtoConfigStampReflector (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.stampReflectorMode, p.protocol with
   | none, _ => .ok
@@ -793,7 +789,6 @@ def checkProtoConfigStampReflector (p : ProtocolSpecificConfigParams) : CheckRes
   | some _, _ => .err (.unexpectedIe ieTypeStampReflectorMode)
 
 /-- Check optional OWAMP/TWAMP Security Mode (allowed only when protocol is OWAMP or TWAMP). -/
-@[req "REQ-29244-7.4.4.1.4-025"]
 def checkProtoConfigOwampSecurity (p : ProtocolSpecificConfigParams) : CheckResult :=
   match p.owampTwampSecurityMode, p.protocol with
   | none, _ => .ok
@@ -802,7 +797,7 @@ def checkProtoConfigOwampSecurity (p : ProtocolSpecificConfigParams) : CheckResu
   | some _, _ => .err (.unexpectedIe ieTypeOwampTwampSecurityMode)
 
 /-- Check optional OWAMP/TWAMP Key ID and Shared Secret pairs (allowed only for OWAMP/TWAMP). -/
-@[req "REQ-29244-7.4.4.1.4-027" "REQ-29244-7.4.4.1.4-028" "REQ-29244-7.4.4.1.4-029"]
+@[req "REQ-29244-7.4.4.1.4-028" "REQ-29244-7.4.4.1.4-029"]
 def checkProtoConfigOwampKeyPairs (p : ProtocolSpecificConfigParams) : CheckResult :=
   if p.owampTwampKeyPairs.isEmpty then .ok
   else
@@ -906,9 +901,8 @@ def checkN6MeasPeriod (info : N6DelayMeasControlInfo) : CheckResult :=
       | none => .ok
   | _ => .ok
 
-/-- Check optional event-triggered threshold fields (avg/min/max delay and min waiting time). -/
-@[req "REQ-29244-7.4.4.1.4-012" "REQ-29244-7.4.4.1.4-013"
-  "REQ-29244-7.4.4.1.4-014" "REQ-29244-7.4.4.1.4-015"]
+/-- Report threshold IEs that do not belong to the reporting type, for the error log. The
+receiver drops them (`discardN6Thresholds`). -/
 def checkN6EventThresholds (info : N6DelayMeasControlInfo) : CheckResult :=
   let hasThreshold :=
     info.avgPacketDelayThreshold.isSome || info.minPacketDelayThreshold.isSome ||
@@ -996,7 +990,7 @@ def checkUeIpUsageNetworkInstance (u : UeIpUsageInfo) : CheckResult :=
   | some ni => if ni.isEmpty then .err (.invalidValue ieTypeNetworkInstance) else .ok
 
 /-- Check optional UE IP Address Pool Id field (IE 177). -/
-@[req "REQ-29244-7.4.4.3.1-009" "REQ-29244-7.4.4.3.1-010"]
+@[req "REQ-29244-7.4.4.3.1-010"]
 def checkUeIpUsagePoolId (ctx : SenderContext) (u : UeIpUsageInfo) : CheckResult :=
   match u.poolId with
   | none => .ok
@@ -1006,7 +1000,6 @@ def checkUeIpUsagePoolId (ctx : SenderContext) (u : UeIpUsageInfo) : CheckResult
     else .ok
 
 /-- Check optional S-NSSAI field (IE 257). -/
-@[req "REQ-29244-7.4.4.3.1-011"]
 def checkUeIpUsageSnssai (ctx : SenderContext) (u : UeIpUsageInfo) : CheckResult :=
   match u.snssai with
   | none => .ok
@@ -1902,16 +1895,126 @@ def applyUpdateReqToStored (stored : AssocStoredInfo) (req : AssocUpdateRequest)
     ueIpUsage := usage
     packetInspection := req.packetInspection.orElse (fun _ => stored.packetInspection) }
 
+/-! ## Discarding unexpected IEs (clauses 7.4.4 and 7.6.9)
+
+An IE that is only allowed under a condition, received when the condition does not hold, is
+discarded and the rest of the message is processed. -/
+
+/-- The GTP-U delay thresholds and the Minimum Waiting Time are kept only with threshold based
+reporting. -/
+@[req "REQ-29244-7.4.4.1.3-011" "REQ-29244-7.4.4.1.3-012"
+  "REQ-29244-7.4.4.1.3-013" "REQ-29244-7.4.4.1.3-014"]
+def discardGtpuThresholds (info : GtpuPathQosControlInfo) : GtpuPathQosControlInfo :=
+  match info.reportTrigger with
+  | some trig =>
+    if trig.thresholdBased then info
+    else { info with
+      avgPacketDelayThreshold := none
+      minPacketDelayThreshold := none
+      maxPacketDelayThreshold := none
+      minWaitingTime := none }
+  | none => info
+
+/-- The N6 delay thresholds and the Minimum Waiting Time are kept only with event triggered
+reporting. -/
+@[req "REQ-29244-7.4.4.1.4-012" "REQ-29244-7.4.4.1.4-013"
+  "REQ-29244-7.4.4.1.4-014" "REQ-29244-7.4.4.1.4-015"]
+def discardN6Thresholds (info : N6DelayMeasControlInfo) : N6DelayMeasControlInfo :=
+  match info.reportingType with
+  | some .eventTriggered => info
+  | some _ =>
+    { info with
+      avgPacketDelayThreshold := none
+      minPacketDelayThreshold := none
+      maxPacketDelayThreshold := none
+      minWaitingTime := none }
+  | none => info
+
+/-- The STAMP parameters are kept only when the Measurement Protocol is STAMP. -/
+@[req "REQ-29244-7.4.4.1.4-019" "REQ-29244-7.4.4.1.4-021" "REQ-29244-7.4.4.1.4-023"]
+def discardStampIes (p : ProtocolSpecificConfigParams) : ProtocolSpecificConfigParams :=
+  match p.protocol with
+  | some .stamp => p
+  | _ => { p with stampSecurityMode := none, stampHmacKey := none, stampReflectorMode := none }
+
+/-- The OWAMP/TWAMP parameters are kept only when the Measurement Protocol is OWAMP or TWAMP. -/
+@[req "REQ-29244-7.4.4.1.4-025" "REQ-29244-7.4.4.1.4-027"]
+def discardOwampTwampIes (p : ProtocolSpecificConfigParams) : ProtocolSpecificConfigParams :=
+  match p.protocol with
+  | some .owamp => p
+  | some .twamp => p
+  | _ => { p with owampTwampSecurityMode := none, owampTwampKeyPairs := [] }
+
+/-- Drop the unexpected IEs of an N6 Delay Measurement Control Information IE. -/
+def discardN6Unexpected (info : N6DelayMeasControlInfo) : N6DelayMeasControlInfo :=
+  let info := discardN6Thresholds info
+  { info with
+    protocolParams := info.protocolParams.map (fun p => discardOwampTwampIes (discardStampIes p)) }
+
+/-- The UE IP address pool identity and the S-NSSAI are kept only when the UPF has pools
+configured, respectively supports per slice UP resource management. -/
+@[req "REQ-29244-7.4.4.3.1-009" "REQ-29244-7.4.4.3.1-011"]
+def discardUeIpUsageIes (ctx : SenderContext) (u : UeIpUsageInfo) : UeIpUsageInfo :=
+  { u with
+    poolId := if ctx.ueIpPoolsConfigured then u.poolId else none
+    snssai := if ctx.perSliceUpResourceMgmt then u.snssai else none }
+
+/-- The Association Setup Request without the IEs its sender was not expected to include. -/
+def discardUnexpectedSetupReq (ctx : SenderContext) (req : AssocSetupRequest) :
+    AssocSetupRequest :=
+  let advertisesSet := match req.cpFeatures with
+    | some f => f.sset || f.mpas
+    | none => false
+  { req with
+    altSmfAddrs := if advertisesSet then req.altSmfAddrs else []
+    ueIpPools := if ctx.role == .up && ctx.ueIpPoolsConfigured then req.ueIpPools else []
+    gtpuPathQos := if ctx.role == .cp then req.gtpuPathQos.map discardGtpuThresholds else []
+    clockDrift := if ctx.role == .cp then req.clockDrift else []
+    flags := req.flags.filter (fun f => !f.uupsi || ctx.role == .up)
+    n6DelayCtrl := if ctx.role == .cp then req.n6DelayCtrl.map discardN6Unexpected else []
+    opConfigCaps := if ctx.role == .up && ctx.supportsOpConfigCaps then req.opConfigCaps else []
+    packetInspection := if ctx.role == .up then req.packetInspection else none }
+
+/-- The Association Update Request without the IEs its sender was not expected to include. -/
+def discardUnexpectedUpdateReq (ctx : SenderContext) (req : AssocUpdateRequest) :
+    AssocUpdateRequest :=
+  let advertisesSet := match req.cpFeatures with
+    | some f => f.sset || f.mpas
+    | none => false
+  let mpas := match req.cpFeatures with
+    | some f => f.mpas
+    | none => false
+  { req with
+    upFeatures := if ctx.role == .up then req.upFeatures else none
+    cpFeatures := if ctx.role == .cp then req.cpFeatures else none
+    flags := req.flags.filter (fun f => !f.parps || ctx.bothSupportEpfar)
+    altSmfAddrs := if advertisesSet then req.altSmfAddrs else []
+    smfSetId :=
+      if ctx.role == .cp && mpas && ctx.smfSetIdChanged then req.smfSetId else none
+    ueIpPools := if ctx.role == .up && ctx.ueIpPoolsConfigured then req.ueIpPools else []
+    gtpuPathQosUpdate := req.gtpuPathQosUpdate.map fun
+      | .stopAll => .stopAll
+      | .replace items => .replace (items.map discardGtpuThresholds)
+    ueIpUsage :=
+      if ctx.role == .up && ctx.bothSupportUeIpUsage then
+        req.ueIpUsage.map (discardUeIpUsageIes ctx)
+      else []
+    n6DelayUpdate := req.n6DelayUpdate.map fun
+      | .stopAll => .stopAll
+      | .replace items => .replace (items.map discardN6Unexpected)
+    packetInspection := if ctx.role == .up then req.packetInspection else none }
+
 /-! ## Receiver decision functions -/
 
 /-- Handle an incoming PFCP Association Setup Request.
-Rejects with the cause corresponding to the first validation error (without
+Discards the unexpected IEs, then rejects with the cause corresponding to the first validation error (without
 modifying node state), or accepts with `requestAccepted` and establishes the
 association via `NodeProc.assocSetup`. -/
 @[req "REQ-29244-7.4.4.2-002" "REQ-29244-7.4.4.2-001" "REQ-29244-7.4.4.2-003"]
 def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
-    (senderCtx : SenderContext) (localCtx : SenderContext) (req : AssocSetupRequest) :
+    (senderCtx : SenderContext) (localCtx : SenderContext) (received : AssocSetupRequest) :
     PfcpNodeState × AssocStoredInfo × AssocSetupResponse :=
+  let req := discardUnexpectedSetupReq senderCtx received
   let baseResp : AssocSetupResponse :=
     { nodeId := some state.nodeId
       recoveryTimestamp := some state.recoveryTimestamp }
@@ -1937,12 +2040,13 @@ def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (state', stored', { baseResp with cause := some .requestAccepted, flags := flags })
 
 /-- Handle an incoming PFCP Association Update Request.
-Rejects invalid requests with the validation cause; rejects unassociated peers
+Discards the unexpected IEs, then rejects invalid requests with the validation cause; rejects unassociated peers
 with `noEstablishedPfcpAssoc`; otherwise applies updates and replies `requestAccepted`. -/
 @[req "REQ-29244-7.4.4.4-002" "REQ-29244-7.4.4.4-001" "REQ-29244-5.18.1-004"]
 def recvAssocUpdateRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
-    (senderCtx : SenderContext) (req : AssocUpdateRequest) :
+    (senderCtx : SenderContext) (received : AssocUpdateRequest) :
     PfcpNodeState × AssocStoredInfo × AssocUpdateResponse :=
+  let req := discardUnexpectedUpdateReq senderCtx received
   let baseResp : AssocUpdateResponse := { nodeId := some state.nodeId }
   match checkAssocUpdateReq senderCtx req with
   | .err e =>
@@ -1994,7 +2098,8 @@ theorem assocSetupReq_missing_nodeId_rejected (state : PfcpNodeState) (stored : 
     (sCtx lCtx : SenderContext) (req : AssocSetupRequest) (h : req.nodeId = none) :
     let (s', st', resp) := recvAssocSetupRequest state stored sCtx lCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .mandatoryIeMissing := by
-  simp [recvAssocSetupRequest, checkAssocSetupReq, checkSetupReqNodeId, h, seqCheck,
+  have h' : (discardUnexpectedSetupReq sCtx req).nodeId = none := h
+  simp [recvAssocSetupRequest, checkAssocSetupReq, checkSetupReqNodeId, h', seqCheck,
     ValidationError.toCause]
 
 /-- A Setup Request missing Recovery Time Stamp is rejected with `mandatoryIeMissing`. -/
@@ -2003,8 +2108,10 @@ theorem assocSetupReq_missing_recoveryTs_rejected (state : PfcpNodeState) (store
     (hn : req.nodeId = some nid) (hne : nid.isEmpty = false) (hr : req.recoveryTimestamp = none) :
     let (s', st', resp) := recvAssocSetupRequest state stored sCtx lCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .mandatoryIeMissing := by
+  have hn' : (discardUnexpectedSetupReq sCtx req).nodeId = some nid := hn
+  have hr' : (discardUnexpectedSetupReq sCtx req).recoveryTimestamp = none := hr
   simp [recvAssocSetupRequest, checkAssocSetupReq, checkSetupReqNodeId,
-    checkSetupReqRecoveryTs, presenceToCheck, checkPresence, hn, hne, hr, seqCheck,
+    checkSetupReqRecoveryTs, presenceToCheck, checkPresence, hn', hne, hr', seqCheck,
     ValidationError.toCause]
 
 /-- A Setup Response missing Node ID fails validation with `mandatoryIeMissing`. -/
@@ -2033,7 +2140,8 @@ theorem assocUpdateReq_missing_nodeId_rejected (state : PfcpNodeState) (stored :
     (sCtx : SenderContext) (req : AssocUpdateRequest) (h : req.nodeId = none) :
     let (s', st', resp) := recvAssocUpdateRequest state stored sCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .mandatoryIeMissing := by
-  simp [recvAssocUpdateRequest, checkAssocUpdateReq, checkUpdateReqNodeId, h, seqCheck,
+  have h' : (discardUnexpectedUpdateReq sCtx req).nodeId = none := h
+  simp [recvAssocUpdateRequest, checkAssocUpdateReq, checkUpdateReqNodeId, h', seqCheck,
     ValidationError.toCause]
 
 /-- An Update Response missing Node ID fails validation with `mandatoryIeMissing`. -/
@@ -2072,28 +2180,34 @@ theorem assocReleaseResp_missing_cause_rejected (resp : AssocReleaseResponse)
 /-- A valid Setup Request is accepted with `requestAccepted` and establishes the association. -/
 theorem assocSetupReq_valid_accepted (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx lCtx : SenderContext) (req : AssocSetupRequest) (peer : NodeId)
-    (hval : checkAssocSetupReq sCtx req = .ok) (hn : req.nodeId = some peer) :
+    (hval : checkAssocSetupReq sCtx (discardUnexpectedSetupReq sCtx req) = .ok)
+    (hn : req.nodeId = some peer) :
     let (s', _, resp) := recvAssocSetupRequest state stored sCtx lCtx req
     resp.cause = some .requestAccepted ∧ s'.isAssociated peer = true := by
-  simp [recvAssocSetupRequest, hval, hn, assocSetup_establishes]
+  have hn' : (discardUnexpectedSetupReq sCtx req).nodeId = some peer := hn
+  simp [recvAssocSetupRequest, hval, hn', assocSetup_establishes]
 
 /-- A valid Update Request from an associated peer is accepted with `requestAccepted`. -/
 theorem assocUpdateReq_valid_accepted (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx : SenderContext) (req : AssocUpdateRequest) (peer : NodeId)
-    (hval : checkAssocUpdateReq sCtx req = .ok) (hn : req.nodeId = some peer)
+    (hval : checkAssocUpdateReq sCtx (discardUnexpectedUpdateReq sCtx req) = .ok)
+    (hn : req.nodeId = some peer)
     (hass : state.isAssociated peer = true) :
     let (_, _, resp) := recvAssocUpdateRequest state stored sCtx req
     resp.cause = some .requestAccepted := by
-  simp [recvAssocUpdateRequest, hval, hn, hass]
+  have hn' : (discardUnexpectedUpdateReq sCtx req).nodeId = some peer := hn
+  simp [recvAssocUpdateRequest, hval, hn', hass]
 
 /-- An Update Request from an unassociated peer is rejected with `noEstablishedPfcpAssoc`. -/
 theorem assocUpdateReq_unassociated_rejected (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx : SenderContext) (req : AssocUpdateRequest) (peer : NodeId)
-    (hval : checkAssocUpdateReq sCtx req = .ok) (hn : req.nodeId = some peer)
+    (hval : checkAssocUpdateReq sCtx (discardUnexpectedUpdateReq sCtx req) = .ok)
+    (hn : req.nodeId = some peer)
     (hno : state.isAssociated peer = false) :
     let (s', st', resp) := recvAssocUpdateRequest state stored sCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .noEstablishedPfcpAssoc := by
-  simp [recvAssocUpdateRequest, hval, hn, hno]
+  have hn' : (discardUnexpectedUpdateReq sCtx req).nodeId = some peer := hn
+  simp [recvAssocUpdateRequest, hval, hn', hno]
 
 /-- A valid Release Request from an associated peer is accepted and removes the association. -/
 theorem assocReleaseReq_valid_accepted (state : PfcpNodeState) (req : AssocReleaseRequest)
@@ -2114,10 +2228,24 @@ theorem assocReleaseReq_unassociated_rejected (state : PfcpNodeState) (req : Ass
 /-- A rejected Setup Request never alters `PfcpNodeState` or `AssocStoredInfo`. -/
 theorem assocSetupReq_rejected_preserves_state (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx lCtx : SenderContext) (req : AssocSetupRequest) (e : ValidationError)
-    (herr : checkAssocSetupReq sCtx req = .err e) :
+    (herr : checkAssocSetupReq sCtx (discardUnexpectedSetupReq sCtx req) = .err e) :
     let (s', st', resp) := recvAssocSetupRequest state stored sCtx lCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some e.toCause := by
   simp [recvAssocSetupRequest, herr]
+
+/-- A CP function that sends UP Function Features in an Update Request is not rejected for it: the
+IE is discarded and the rest of the message is processed. -/
+theorem discardUnexpectedUpdateReq_upFeatures (ctx : SenderContext) (req : AssocUpdateRequest)
+    (h : ctx.role = .cp) : (discardUnexpectedUpdateReq ctx req).upFeatures = none := by
+  simp [discardUnexpectedUpdateReq, h]
+
+/-- Delay thresholds received without threshold based reporting pass the check once discarded. -/
+theorem checkGtpuThresholds_discard (info : GtpuPathQosControlInfo) :
+    checkGtpuThresholds (discardGtpuThresholds info) = .ok := by
+  cases h : info.reportTrigger with
+  | none => simp [checkGtpuThresholds, discardGtpuThresholds, h]
+  | some trig =>
+    cases ht : trig.thresholdBased <;> simp [checkGtpuThresholds, discardGtpuThresholds, h, ht]
 
 /-- Conditional UP Function Features missing on a UP sender triggers `conditionalIeMissing`. -/
 theorem checkSetupReqUpFeatures_missing_conditional (ctx : SenderContext) (req : AssocSetupRequest)

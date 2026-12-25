@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2449 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2455 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -80,7 +80,14 @@ write next; a data type alone does not cover them.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
 - Annex D: N16 and I-SMF handling.
 - 7.4.5 and 7.4.6: no sender of a node message is restricted to its function and reference point,
-  and a Session Set Deletion Request deletes no session.
+  and a Session Set Deletion Request deletes no session (the sessions would have to keep their
+  FQ-CSIDs, see TS 23.007).
+- 5.8.2 and 5.8.3: the UP function sending load and overload control information, announcing a
+  graceful shutdown or an out of service state, and both functions rejecting a session related
+  message from a peer without an association (only the establishment is rejected).
+- 5.22.3: the common SMF Set ID of the SMFs of a set, and the UP function accepting a session
+  modification or deletion from another association of the same set (the handlers do not identify
+  the sender).
 
 ## Unlinked IDs by clause
 
@@ -156,7 +163,7 @@ write next; a data type alone does not cover them.
 | 5.21.3.2 | 5 | 001 003-004 006-007 |
 | 5.22.1 | 6 | 001 003-007 |
 | 5.22.2 | 10 | 001-003 008-009 012 017-018 020 025 |
-| 5.22.3 | 15 | 003-005 008-009 013 018 020 024-025 029-030 034-036 |
+| 5.22.3 | 17 | 002-005 008-009 013 018-020 024-025 029-030 034-036 |
 | 5.22.4 | 6 | 001-004 007 009 |
 | 5.23.1 | 7 | 001-007 |
 | 5.23.2 | 4 | 001-003 005 |
@@ -268,7 +275,8 @@ write next; a data type alone does not cover them.
 | 5.6.2 | 1 | 001 |
 | 5.6.3 | 8 | 001-007 010 |
 | 5.8.1 | 8 | 003 005 008-012 014 |
-| 5.8.2 | 4 | 001 003 009 011 |
+| 5.8.2 | 6 | 001 003 007 009-011 |
+| 5.8.3 | 2 | 001-002 |
 | 5.9 | 1 | 002 |
 | 6.2.3.1 | 1 | 001 |
 | 6.2.3.2 | 1 | 001 |

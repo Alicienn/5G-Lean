@@ -518,6 +518,12 @@ def buildMatchedResponseHeader (msgType : Nat) (seid : Option Seid)
     priority := reqHeader.priority
     followOn := false }
 
+/-- A response carries the message priority of its request. -/
+@[req "REQ-29244-6.2.4.5.2-006"]
+theorem buildMatchedResponseHeader_priority (msgType : Nat) (seid : Option Seid)
+    (reqHeader : Header) :
+    (buildMatchedResponseHeader msgType seid reqHeader).priority = reqHeader.priority := rfl
+
 /-- SEID that the peer gave for the session of local SEID `seid`, and 0 when the session is
 unknown or the peer's SEID is not available. -/
 def peerSeidOf (s : SessionProcState) (seid : Seid) : Seid :=
@@ -977,10 +983,13 @@ def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId) (otherSetAsso
       epfarAllowed (s.features.mpas && a.peerFeatures.mpas) (!otherSetAssoc)
     let (seq, s') := s.allocSeq
     let hdr : Header := { messageType := msgTypeAssocUpdateReq, seid := none, sequence := seq }
+    let s'' := if epfarFlag then
+      { s' with drainingPeers := upPeer :: s'.drainingPeers }
+    else s'
     some ({ header := hdr
             nodeId := s.nodeId
             features := newFeatures
-            releasePrepStart := epfarFlag }, s')
+            releasePrepStart := epfarFlag }, s'')
 
 /-- Build a UP-initiated PFCP Association Update Request (for feature changes,
 graceful release request, EPFAR release preparation start, or URSS). The URSS flag is
@@ -1076,7 +1085,7 @@ def handleCpAssocUpdateReq (s : SessionProcState) (req : AssocUpdateReqMsg) :
       urssReceived := a.urssReceived || req.urssFlag
     }
     let draining' :=
-      if req.requestRelease || req.gracefulReleasePeriod.isSome then
+      if req.requestRelease || req.gracefulReleasePeriod.isSome || req.releasePrepStart then
         if s.drainingPeers.contains req.nodeId then s.drainingPeers
         else req.nodeId :: s.drainingPeers
       else s.drainingPeers
@@ -2174,6 +2183,93 @@ theorem cpInitiatedAssocSetup_provisions_features (cp up : SessionProcState)
   simp [cpInitiatedAssocSetup, buildCpAssocSetupReq, handleUpAssocSetupReq, upStoreAssociation,
     SessionProcState.allocSeq, h, assocLookup_set_self]
 
+/-- The CP function stops establishing new sessions in a UP function after it received a PFCP
+Association Release Preparation Start indication from it, and after it sent one to it. -/
+@[req "REQ-29244-5.18.1-003"]
+theorem cp_no_session_after_releasePrep (s : SessionProcState) (rules : List PfcpRule)
+    (ts : Bool) :
+    (∀ (req : AssocUpdateReqMsg) (a : SessionAssocRecord),
+      assocLookup s.associations req.nodeId = some a → req.releasePrepStart = true →
+      buildCpSessionEstReq (handleCpAssocUpdateReq s req).1 req.nodeId rules ts = none) ∧
+    (∀ (upPeer : NodeId) (other : Bool) (feats : Option SessFeatures) (msg : AssocUpdateReqMsg)
+        (s' : SessionProcState),
+      buildCpAssocUpdateReq s upPeer other feats true = some (msg, s') →
+      msg.releasePrepStart = true →
+      buildCpSessionEstReq s' upPeer rules ts = none) := by
+  refine ⟨?_, ?_⟩
+  · intro req a ha hp
+    have hd : (handleCpAssocUpdateReq s req).1.drainingPeers.contains req.nodeId = true := by
+      simp only [handleCpAssocUpdateReq, ha, hp, Bool.or_true, ite_true]
+      split
+      · assumption
+      · simp
+    simp only [buildCpSessionEstReq, hd, Bool.or_true, ite_true]
+  · intro upPeer other feats msg s' hb hm
+    have hd : s'.drainingPeers.contains upPeer = true := by
+      unfold buildCpAssocUpdateReq at hb
+      split at hb
+      · cases hb
+      · dsimp only at hb
+        simp only [Option.some.injEq, Prod.mk.injEq] at hb
+        obtain ⟨hmsg, hs⟩ := hb
+        subst hmsg
+        dsimp only at hm
+        rw [← hs, hm]
+        simp
+    simp only [buildCpSessionEstReq, hd, Bool.or_true, ite_true]
+
+/-- After the Association Setup, initiated by either side, the CP function holds the list of
+features that the UP function supports. -/
+@[req "REQ-29244-5.8.2-006"]
+theorem assocSetup_updates_cp_with_up_features (cp up : SessionProcState)
+    (h : cp.supportedVersion = up.supportedVersion) :
+    (assocLookup (cpInitiatedAssocSetup cp up).1.associations up.nodeId).map (·.peerFeatures) =
+        some up.features ∧
+      ∀ (req : AssocSetupReqMsg) (up' : SessionProcState) (upIp : EntityAddr),
+        buildUpAssocSetupReq up cp.nodeId = some (req, up') →
+        (assocLookup (handleCpAssocSetupReq cp upIp req).1.associations up.nodeId).map
+          (·.peerFeatures) = some up.features := by
+  refine ⟨?_, ?_⟩
+  · simp [cpInitiatedAssocSetup, buildCpAssocSetupReq, handleUpAssocSetupReq,
+      handleCpAssocSetupResp, PfcpSessCause.isSuccess, SessionProcState.allocSeq,
+      SessionProcState.dropSessions, h, assocLookup_set_self]
+  · intro req up' upIp hb
+    unfold buildUpAssocSetupReq at hb
+    split at hb
+    · cases hb
+    · simp only [Option.some.injEq, Prod.mk.injEq] at hb
+      obtain ⟨rfl, _⟩ := hb
+      simp [handleCpAssocSetupReq, upAssocSetupReqOptional, advertisedUpFeatures, h,
+        assocLookup_set_self]
+
+/-- A UP function with an association accepts the session related messages of that CP function:
+an establishment and a modification whose rules it can all store, and the deletion of a session it
+holds. -/
+@[req "REQ-29244-5.8.2-008"]
+theorem up_accepts_session_messages (s : SessionProcState) (valid : PfcpRule → Bool) :
+    (∀ (req : SessionEstReqMsg) (a : SessionAssocRecord) (rules : List PfcpRule),
+      assocLookup s.associations req.nodeId = some a →
+      admitOps (psuccWith s req.nodeId) [] (req.rules.map .create)
+        ((req.rules.filter fun r => !valid r).map PfcpRule.key) = .full rules →
+      (handleUpSessionEstReq s valid req).2.cause = .requestAccepted) ∧
+    (∀ (req : SessionModReqMsg) (ctx : SessionContext) (rules : List PfcpRule),
+      assocLookup s.sessions req.upFseid.seid = some ctx →
+      admitOps (psuccWith s ctx.peer) ctx.rules req.ops
+        (req.ops.filterMap fun op => match op with
+          | .create r => if valid r then none else some r.key
+          | _ => none) = .full rules →
+      (handleUpSessionModReq s req valid).2.cause = .requestAccepted) ∧
+    (∀ (req : SessionDelReqMsg) (ctx : SessionContext),
+      assocLookup s.sessions req.upFseid.seid = some ctx →
+      (handleUpSessionDelReq s req).2.cause = .requestAccepted) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro req a rules ha hadm
+    simp only [handleUpSessionEstReq, ha, hadm]
+  · intro req ctx rules hc hadm
+    simp only [handleUpSessionModReq, hc, hadm]
+  · intro req ctx hc
+    simp only [handleUpSessionDelReq, hc]
+
 /-- A protocol version mismatch in CP-initiated Association Setup triggers a
 Version Not Supported Response echoing the request sequence number. -/
 theorem up_assoc_setup_version_mismatch (s : SessionProcState) (ip : EntityAddr)
@@ -2327,7 +2423,7 @@ theorem no_session_during_graceful_release (s : SessionProcState) (req : AssocUp
     buildCpSessionEstReq (handleCpAssocUpdateReq s req).1 req.nodeId rules rts = none := by
   have hd : (handleCpAssocUpdateReq s req).1.drainingPeers.contains req.nodeId = true := by
     unfold handleCpAssocUpdateReq
-    simp only [hknown, hg, Bool.or_true, ↓reduceIte]
+    simp only [hknown, hg, Bool.or_true, Bool.true_or, ite_true]
     by_cases hc : req.nodeId ∈ s.drainingPeers <;> simp [hc]
   simp only [buildCpSessionEstReq, hd, Bool.or_true, ↓reduceIte]
 

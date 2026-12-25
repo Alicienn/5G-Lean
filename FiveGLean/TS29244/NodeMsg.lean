@@ -1307,6 +1307,99 @@ theorem pfdMgmtReq_no_papfd_leaves_table (localNid : NodeId) (iface : NodeMsgInt
     table' = table ∧ resp.cause = some c := by
   simp [handlePfdMgmtReq, hif, hv, he, hbad, hnopapfd]
 
+/-- With PAPFD supported by both functions, and at least one good and one bad entry, the UP
+function installs the good ones, answers "Request partially accepted" and identifies every failed
+application with the cause of its failure. -/
+@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003"]
+theorem pfdMgmtReq_partial_identifies_failures (localNid : NodeId) (iface : NodeMsgInterface)
+    (table : List (AppId × List PfdEntry))
+    (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
+    (hif : pfdMgmtInterfaceAllowed iface = true)
+    (hv : validatePfdMgmtReq req = .ok)
+    (hgood : ∃ a ∈ req.appIdsPfds, checkApp a = none)
+    (hbad : ∃ a ∈ req.appIdsPfds, (checkApp a).isSome = true) :
+    let r := handlePfdMgmtReq localNid iface table true true checkApp req
+    r.1 = applyAppIdsPfdsList table (req.appIdsPfds.filter fun a => (checkApp a).isNone) ∧
+      r.2.cause = some .requestPartiallyAccepted ∧
+      ∀ a ∈ req.appIdsPfds, ∀ c, checkApp a = some c →
+        ({ applicationId := a.applicationId, failureCause := some c } :
+          PfdPartialFailureInfoIE) ∈ r.2.partialFailures := by
+  obtain ⟨g, hg, hgn⟩ := hgood
+  obtain ⟨b, hb, hbs⟩ := hbad
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 hbs
+  cases he : req.appIdsPfds with
+  | nil => simp [he] at hg
+  | cons x xs =>
+    rw [he] at hg hb
+    have hvalid : ((x :: xs).filter fun a => (checkApp a).isNone).isEmpty = false := by
+      rw [List.isEmpty_eq_false_iff]
+      exact List.ne_nil_of_mem (List.mem_filter.2 ⟨hg, by simp [hgn]⟩)
+    have hmem : ∀ a ∈ x :: xs, ∀ c, checkApp a = some c →
+        ({ applicationId := a.applicationId, failureCause := some c } :
+          PfdPartialFailureInfoIE) ∈ (x :: xs).filterMap fun a =>
+            (checkApp a).map fun c =>
+              ({ applicationId := a.applicationId, failureCause := some c } :
+                PfdPartialFailureInfoIE) := by
+      intro a ha c hac
+      exact List.mem_filterMap.2 ⟨a, ha, by simp [hac]⟩
+    cases hf : (x :: xs).filterMap fun a =>
+        (checkApp a).map fun c =>
+          ({ applicationId := a.applicationId, failureCause := some c } :
+            PfdPartialFailureInfoIE) with
+    | nil =>
+      have h := hmem b hb c hc
+      rw [hf] at h
+      cases h
+    | cons f fs =>
+      rw [hf] at hmem
+      simp only [handlePfdMgmtReq, hif, hv, he, hf, hvalid, Bool.not_true, Bool.false_eq_true,
+        ↓reduceIte, Bool.and_self, Bool.not_false]
+      exact ⟨trivial, trivial, hmem⟩
+
+/-- When the CP function or the UP function does not support PAPFD, a request with at least one
+failing entry is rejected with the cause of a failure and nothing is installed. -/
+@[req "REQ-29244-5.42-005"]
+theorem pfdMgmtReq_no_papfd_rejects_any_failure (localNid : NodeId) (iface : NodeMsgInterface)
+    (table : List (AppId × List PfdEntry))
+    (upP cpP : Bool) (hnopapfd : (upP && cpP) = false)
+    (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
+    (hif : pfdMgmtInterfaceAllowed iface = true)
+    (hv : validatePfdMgmtReq req = .ok)
+    (hbad : ∃ a ∈ req.appIdsPfds, (checkApp a).isSome = true) :
+    let r := handlePfdMgmtReq localNid iface table upP cpP checkApp req
+    r.1 = table ∧ ∃ a ∈ req.appIdsPfds, ∃ c, checkApp a = some c ∧ r.2.cause = some c := by
+  obtain ⟨b, hb, hbs⟩ := hbad
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 hbs
+  cases he : req.appIdsPfds with
+  | nil => simp [he] at hb
+  | cons x xs =>
+    rw [he] at hb
+    cases hf : (x :: xs).filterMap fun a =>
+        (checkApp a).map fun c =>
+          ({ applicationId := a.applicationId, failureCause := some c } :
+            PfdPartialFailureInfoIE) with
+    | nil =>
+      have h : ({ applicationId := b.applicationId, failureCause := some c } :
+          PfdPartialFailureInfoIE) ∈ (x :: xs).filterMap fun a =>
+            (checkApp a).map fun c =>
+              ({ applicationId := a.applicationId, failureCause := some c } :
+                PfdPartialFailureInfoIE) :=
+        List.mem_filterMap.2 ⟨b, hb, by simp [hc]⟩
+      rw [hf] at h
+      cases h
+    | cons f fs =>
+      have hfm : f ∈ (x :: xs).filterMap fun a =>
+          (checkApp a).map fun c =>
+            ({ applicationId := a.applicationId, failureCause := some c } :
+              PfdPartialFailureInfoIE) := by
+        rw [hf]
+        exact List.mem_cons_self
+      obtain ⟨a, ha, hfa⟩ := List.mem_filterMap.1 hfm
+      obtain ⟨c', hc', rfl⟩ := Option.map_eq_some_iff.1 hfa
+      simp only [handlePfdMgmtReq, hif, hv, he, hf, hnopapfd, Bool.not_true, Bool.false_eq_true,
+        ↓reduceIte, Bool.false_and]
+      exact ⟨trivial, a, ha, c', hc', rfl⟩
+
 /-- Setting CKDR with an empty Clock Drift Report list fails validation with
 Conditional IE missing. -/
 theorem nodeReport_ckdr_empty_rejected (req : NodeReportReqBody)

@@ -174,7 +174,6 @@ theorem released_after_reports (s : ReleasePhase) (e : ReleaseEvent)
 
 /-- No new session is established once preparation started; both update requests
 are answered successfully. -/
-@[req "REQ-29244-5.18.1-003"]
 def mayEstablish (s : ReleasePhase) : Bool := s == .associated
 
 /-- A Session Report Request used to delete a session. -/
