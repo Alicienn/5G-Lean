@@ -3671,3 +3671,29 @@ link	29500-4ee324d4-7a95fc.a.k.f.c	ok	REQ-29500-6.10.9.1-003	FiveGLean.TS29500.r
 link	29500-4ee324d4-7a95fc.a.k.f.c	ok	REQ-29500-6.10.9.1-004	FiveGLean.TS29500.followRedirect	f7141c0dc4c47456	1afef6f1b80c7e24	e9fe5bd125e9e60f	else (r.location.map .retryAt).getD .fail
 link	29500-4ee324d4-7a95fc.a.k.f.c	ok	REQ-29500-6.10.9.1-005	FiveGLean.TS29500.scpOnRedirect	22f2a86a61d1e11a	c6c7e2d8490a1c67	34da07b0e97a0637	uriPath location == uriPath sentUri && followByPolicy
 link	29500-4ee324d4-7a95fc.a.k.f.c	ok	REQ-29500-6.10.9.1-006	FiveGLean.TS29500.scpFollowedReply	0df0cddb3aae353b	7f7ba2ff639f3abe	269cbb4ed33ba793	| none => { location := none, targetApiRoot := some targetRoot }
+batch	29500-4a2342a6-ecc730.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-4.1-001	FiveGLean.TS29500.NetworkFunction.wellFormed	8ae4e64b1f8445aa	c28365c5c15344ea	04766ca68ad2cb0f	!nf.controlPlane || nf.usesSbi
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-4.1-002	FiveGLean.TS29500.NetworkFunction.wellFormed	cb9afdfe31d223c2	c28365c5c15344ea	04766ca68ad2cb0f	!s.operations.isEmpty
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-4.1-004	FiveGLean.TS29500.NfService.selfContained	d1f54aa64a54d74a	90ace1f52d978652	2ad87b0f866787f3	s.managedWith.isEmpty
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-4.3.2-001	FiveGLean.TS29500.advertisementBody	ca64d56f8ad4023c	534c50793aeee6b5	cf0b07ea15ce9c43	m.hasBody && policy && expectsConsumption
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.1-001	FiveGLean.TS29500.HopSecurity.ok	9b5199046cfa9a6d	1b3397643fb72a7d	f5476a6ea0c561a3	h.withinPlmn && !h.protectedOtherwise
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.HttpVersion.isHttp2	0f1f320b5aa1b0e7	a18297a11a61cc5e	42471c2d757e5c2f	.http2 => true
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkHeaderCaps	0f1f320b5aa1b0e7	826b808cd9b582e8	e231878e894167d7	caps.version.isHttp2
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.1-001	FiveGLean.TS29500.checkHeaderCaps	d0900e05f20c1c62	826b808cd9b582e8	e231878e894167d7	mandatoryReqHeaders.filter
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-001	FiveGLean.TS29500.checkHeaderCaps	ad140452560bda62	826b808cd9b582e8	e231878e894167d7	mandatoryRespHeaders.filter
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.checkHeaderCaps	7d470e1819bfc614	826b808cd9b582e8	e231878e894167d7	mandatoryCacheDirectives.filter
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-004	FiveGLean.TS29500.hasValidUserAgentPattern	6c4108056599a018	f0f73c3c8389be4c	006271b0efddcdc3	allowedNfTypes.any (fun t => t.toUpper == prefixTok)
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.hasValidUserAgentPattern	df47db77ebe2372d	f0f73c3c8389be4c	006271b0efddcdc3	if mustBeScp then prefixTok == "SCP"
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-005	FiveGLean.TS29500.userAgentObligation	49f3fb7a550f30bb	d81ad3d37aa05ca3	4365e072cc8b9e5b	.indirectSelectionAtScp | .scpToNrf => .shall
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.parseCacheDirective	7d470e1819bfc614	d4c3a85410f2ddb3	11b65efaee34862f	some .mustRevalidate
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.extractCacheDirectives	7d470e1819bfc614	967bd989fe4c8919	99ff1ea7a95dfdc7	filterMap parseCacheDirective
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.parseCacheDirective_roundtrip	7d470e1819bfc614	ffc9245efb5a696b	51ff32f6c3c7c9af	parseCacheDirective d.toString = some d
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.2.2-031	FiveGLean.TS29500.checkResponseWwwAuth	b007f7302ff6abe7	acaac1fff0520d8c	35175bd79b274b23	resp.status == 401 && !resp.hasHeader "www-authenticate"
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isForbiddenTokenChar	5e82153d96a7000e	8cc40db68aa7352c	57d9485e236fd3a3	forbiddenTokenChars.contains c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isTchar	5e82153d96a7000e	a84b7115ecfc46d5	3e4772e5d3e46b8f	!isForbiddenTokenChar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isToken	5e82153d96a7000e	f29d84e80652e9ab	720371771844d833	!s.isEmpty && strAll s isTchar
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-002	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group1	d4d7a4f695d29570	d70296d444f84f72	9969761a94eb1037	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-003	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group1	64e454d550fb7072	d70296d444f84f72	9969761a94eb1037	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-004	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group1	b47d990c10cd1246	d70296d444f84f72	9969761a94eb1037	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-005	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group1	3ed401af71e4aa9b	d70296d444f84f72	9969761a94eb1037	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-006	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group2	ac235f0e31b3ec63	50060b6566b8a356	17d4db1e4039698f	isForbiddenTokenChar c && !isTchar c
