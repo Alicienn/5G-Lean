@@ -16116,3 +16116,27 @@ link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.4.5-019	FiveGLean.TS2450
 link	24501-a2d4644a-59ad76.a.k.f.c	hollow	REQ-24501-5.4.1.2.4.5-026	FiveGLean.TS24501.MM.Eap.networkPassed	842382877c56a5a9	fab0f59fb7dfdaa2	5ffd928e42f19393	the sentence closes the T3520 expiry case of an emergency UE; the declaration only marks the UE as registered for emergency services when a SECURITY MODE COMMAND arrives
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-004	FiveGLean.TS24501.MM.Eap.amfHandle	5517af9f676cb679	4aef305317dfdee3	0b330c1437b02937	if ksiAllowed s k then
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-012	FiveGLean.TS24501.MM.Eap.onRequest	7ec40ae781061267	8b337713179ebcef	7fef6d40a83515a3	| some m => withContext cfg u ksi (kamfOf cfg ab m)
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-013	FiveGLean.TS24501.MM.Eap.onRequest	788aa4eafa5d03af	8b337713179ebcef	7fef6d40a83515a3	| some m => withContext cfg u ksi (kamfOf cfg ab m)
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-021	FiveGLean.TS24501.MM.Eap.onReject	996233fb0f85ba6e	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r0 := Aka.rejectAccepted acfg d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-022	FiveGLean.TS24501.MM.Eap.onReject	ecf2d4fae4bf4a40	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r0 := Aka.rejectAccepted acfg d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-024	FiveGLean.TS24501.MM.Eap.onReject	28558e2d18867e68	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r0 := Aka.rejectAccepted acfg d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-025	FiveGLean.TS24501.MM.Eap.onReject	27aaff2e0f31ba66	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r0 := Aka.rejectAccepted acfg d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-026	FiveGLean.TS24501.MM.Eap.onReject	2942e75608462212	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r0 := Aka.rejectAccepted acfg d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-027	FiveGLean.TS24501.MM.Eap.onReject	e92d566c7208b012	1560fdc5b7bd50ee	8f80ba9e612b3feb	if cfg.t3247Running then [] else [.inr (.startT3247 acfg.t3247)]
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-029	FiveGLean.TS24501.MM.Eap.onReject	bf47de83066eb283	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-030	FiveGLean.TS24501.MM.Eap.onReject	1e4a23018a360eee	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-032	FiveGLean.TS24501.MM.Eap.onReject	e4b1e7565cf6383d	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-033	FiveGLean.TS24501.MM.Eap.onReject	e10a2ef27135019e	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-034	FiveGLean.TS24501.MM.Eap.onReject	84d7e56c3d7bc4d4	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-035	FiveGLean.TS24501.MM.Eap.onReject	a488ae8e996660f5	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-037	FiveGLean.TS24501.MM.Eap.onReject	44baa40bffa61014	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-038	FiveGLean.TS24501.MM.Eap.onReject	936f61152f17d2f7	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r' := eapRejectTail cfg d.1 r
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-040	FiveGLean.TS24501.MM.Eap.onSuccess	48aa46f94c591815	3e035d24a6d7faef	b9aac6fafeda435b	let a1 : UeEap := { a with valid := fresh1, fresh := none
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-043	FiveGLean.TS24501.MM.Eap.onSuccess	66408f28197a803b	3e035d24a6d7faef	b9aac6fafeda435b	(r.1, r.2.1, .inr (.complete .success) :: r.2.2)
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-044	FiveGLean.TS24501.MM.Eap.ueHandle	161028422dcba85d	33856180f6daa347	6ab7cb8040368c33	(dropExchange cfg s.1 s.2, [], [.inr (.complete .failure)])
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3A.1-045	FiveGLean.TS24501.MM.Eap.ueHandle	66408f28197a803b	33856180f6daa347	6ab7cb8040368c33	(dropExchange cfg s.1 s.2, [], [.inr (.complete .failure)])
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-002	FiveGLean.TS24501.MM.Eap.amfHandle	5517af9f676cb679	4aef305317dfdee3	0b330c1437b02937	if ksiAllowed s k then
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-011	FiveGLean.TS24501.MM.Eap.onReject	15a78af68ac3a186	1560fdc5b7bd50ee	8f80ba9e612b3feb	if cfg.t3247Running then [] else [.inr (.startT3247 acfg.t3247)]
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-013	FiveGLean.TS24501.MM.Eap.onReject	09b5b613c47abf50	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-014	FiveGLean.TS24501.MM.Eap.onReject	a67d632ee80b9d32	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r' := eapRejectTail cfg d.1 r
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-015	FiveGLean.TS24501.MM.Eap.onSuccess	cd322fe0b37d53b9	3e035d24a6d7faef	b9aac6fafeda435b	(r.1, r.2.1, .inr (.complete .success) :: r.2.2)
