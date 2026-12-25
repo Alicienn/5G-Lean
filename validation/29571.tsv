@@ -2794,3 +2794,28 @@ link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-003	FiveGLean.TS29571.Pr
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-005	FiveGLean.TS29571.ProblemDetails.accessTokenErrorValidInContext	ea8833f10b4672dc	37084b78d6b581e1	435f9c8734f5878f	!ctx.scpTokenRejectedByNrf || p.accessTokenError.isSome
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-006	FiveGLean.TS29571.ProblemDetails.accessTokenErrorValidInContext	89a37fdfe976867e	37084b78d6b581e1	435f9c8734f5878f	| some e, some exp => e == exp
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsFormatValid	beeb18e45b0de704	2ef6e5849dde7e70	173f5049eaefe36f	!vs.isEmpty && vs.all isValidApiVersionInUri
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.ProblemDetails.valid	beeb18e45b0de704	03a27341cced6678	9f07860979f07a47	p.supportedApiVersionsFormatValid
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.3-001	FiveGLean.TS29571.PatchItem.apply	ccb4ed57759d86ec	c5062dd54d2fcb19	b006348eca765cd7	match parseJsonPointer? item.path with
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.3-002	FiveGLean.TS29571.PatchItem.valid	84f6bd8451c27c86	067ac454e374fdce	38836f7253bed553	| .move | .copy =>
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.3-003	FiveGLean.TS29571.PatchItem.valid	c6be446e8b2ea679	067ac454e374fdce	38836f7253bed553	| .add | .replace | .test => item.value.isSome
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.3-005	FiveGLean.TS29571.PatchItem.validWithType	759ab638c9641f1e	bc80005fccffe6c6	7a303fe76bf97c2f	| some .null => true
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.6-006	FiveGLean.TS29571.failedOpReason	0e30b49b7d47cdbe	ffc10f1fff808d4e	90b2b98ec6dcdf0f	" [failed operation index: " ++ toString index
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.8-001	FiveGLean.TS29571.ChangeItem.fromValid	0bdce395bbd25e10	aa79bc7eca640555	f71a6abeea1733cb	match item.fromPtr with
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.8-002	FiveGLean.TS29571.ChangeItem.origValueValid	b98696710e5f0d55	c0259f9add038b85	4a6e459030ad2d73	| .add => item.origValue.isNone
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.8-003	FiveGLean.TS29571.ChangeItem.newValuePresent	bc9e5c6bbdd94a3a	617dfbd14dae2f9f	9f8ebf9cf3efed1b	| .add | .replace => item.newValue.isSome
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.8-005	FiveGLean.TS29571.ChangeItem.validWithType	759ab638c9641f1e	6f13b8ac8838ae6b	5119949dcdeea5c7	| some .null => true
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.9-001	FiveGLean.TS29571.applyChanges	2a1aa609f25a7d70	1da0a498f74a83dc	9d0d5ab2db32deaf	match c.apply doc with
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.11-001	FiveGLean.TS29571.Cnf.eval	c205a1f234f3e6c0	a4b457c056f8b1aa	f3e5c0b5b9e755f3	c.cnfUnits.all (CnfUnit.eval env)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.12-001	FiveGLean.TS29571.Dnf.eval	529249c161165118	ab6aa22a99abcf9b	9190934725081c5b	d.dnfUnits.any (DnfUnit.eval env)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.13-001	FiveGLean.TS29571.CnfUnit.eval	30a7910e9fb5dd2b	5ba82344aef478c7	f1539a6efe4abe2f	u.cnfUnit.any (Atom.eval env)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.14-001	FiveGLean.TS29571.DnfUnit.eval	7aa11a7a4108cf2b	8a585ff4bc322403	4d0372504327455b	u.dnfUnit.all (Atom.eval env)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.18-001	FiveGLean.TS29571.failedOpReason	a0b0472c0dce47f3	ffc10f1fff808d4e	90b2b98ec6dcdf0f	" [failed operation index: " ++ toString index
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.19-001	FiveGLean.TS29571.HalTemplate.resolveMethod	de140c306f4654db	8bf70fe1c27fec4e	8de2877581d73c5b	(HttpMethod.ofString? raw).getD .get
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.19-002	FiveGLean.TS29571.HalTemplate.resolveMethod	02a51676066bdd51	8bf70fe1c27fec4e	8de2877581d73c5b	(HttpMethod.ofString? raw).getD .get
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.19-003	FiveGLean.TS29571.HalTemplate.resolveContentType	626255fb1ddadbc4	feb4f004ab9382cc	8ec1cd58a7a0e56f	if recognized.contains ct then ct
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.19-004	FiveGLean.TS29571.HalTemplate.resolveContentType	531c6105a9fb0946	feb4f004ab9382cc	8ec1cd58a7a0e56f	| none => "application/json"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	wrong	REQ-29571-5.2.4.20-001	FiveGLean.TS29571.Property.valid	eacc0557b8558c21	a7a0bf530086f9f3	1a637e9b8ed1c2cb	the sentence asks for a JSON string; the code parses the content as any JSON text, so it rejects the plain string abc and accepts the number 42
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.21-001	FiveGLean.TS29571.RedirectResponse.validFor	0701c30ac5fd4bcb	7df92d7135821db6	73fff522a34d98c3	| .scpToScp => r.cause == some "SCP_REDIRECTION"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.21-002	FiveGLean.TS29571.RedirectResponse.validFor	509d10b1d6a16fcc	7df92d7135821db6	73fff522a34d98c3	| .seppToSeppNonN32 => r.cause == some "SEPP_REDIRECTION"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.24-001	FiveGLean.TS29571.StringMatchingRule.matches	d0902d4eff6612fb	95a1d94b531238dd	6473a8ccaf6d750f	r.stringMatchingConditions.all (fun c => c.matches candidate)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.2.4.25-001	FiveGLean.TS29571.StringMatchingCondition.valid	5974597d073d0b38	4f8ad7304452b663	52d6b592ffc5eeaf	| _ => c.matchingString.isSome
