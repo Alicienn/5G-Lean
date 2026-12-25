@@ -4798,3 +4798,28 @@ link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-086	FiveGLean.TS33501.
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-087	FiveGLean.TS33501.rg_messages_over_wcp	a77b463ba3cba310	a04f51205ca7dd6c	d49d30c6423a598f	s.src = .rg ∨ s.dst = .rg → s.via = .wcp
 link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-088	FiveGLean.TS33501.rg_registration_forwarded	eff191806f95b153	eb8c1897e2630b53	a12f10f45b365483	the UE security capabilities and the SUCI are hidden behind c.request
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-091	FiveGLean.TS33501.rg_registration_forwarded	63330b0af8242a00	eb8c1897e2630b53	a12f10f45b365483	⟨.wagf, .amf, .n2, .registration c.request⟩
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-096	FiveGLean.TS33501.rg_authenticated_by_both_methods	5996331d20b7e035	c3e9905ea18e99ab	f151425fac472acb	the method is not stated, only a bare authentication step and the accept
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-101	FiveGLean.TS33501.rg_anchor_key	97d10c914671584b	2ffa28fdabe9e0ae	d4619d7d5c1aa087	the EAP-Success is an unnamed positional flag of the anchor key message
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-102	FiveGLean.TS33501.rg_smc	c12403c6b09da6eb	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .rg, .wcp, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ rgTrace c
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-103	FiveGLean.TS33501.rg_smc	03de493dd81e42e9	749c4f6f13794f5d	dc5feda2adcd7553	the EAP-Success is an unnamed positional flag of the SMC message
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-104	FiveGLean.TS33501.rg_smc	c6160809f328cb4d	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .rg, .wcp, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ rgTrace c
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-105	FiveGLean.TS33501.rg_smc	33a7d793a3c10bd8	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .amf, .n2, .smcComplete⟩ ∈ rgTrace c
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-106	FiveGLean.TS33501.kn3iwf	06674a8be5c7a819	67d3ac2452fd63d7	da5c637c146aba07	the NAS COUNT is a free argument, nothing ties it to NAS connection identifier 0x02
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-109	FiveGLean.TS33501.rg_messages_over_wcp	29fa6613eaaeba71	a04f51205ca7dd6c	d49d30c6423a598f	s.src = .rg ∨ s.dst = .rg → s.via = .wcp
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-123	FiveGLean.TS33501.fnrg_null_scheme	9c43f6d2a36c385e	ceb7051265e905c9	8921dc387ef25443	the null scheme is the unnamed literal 0
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-125	FiveGLean.TS33501.aun3_identity_exchange	d98be006f2aab688	e8a4e50b2c01dfb6	1276d93fc7c313b7	only the case of a device without SUPI privacy is stated
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-126	FiveGLean.TS33501.aun3_identity_exchange	55dd8d8f060aad9b	e8a4e50b2c01dfb6	1276d93fc7c313b7	⟨.aun3, .rg, .l2, .identityResponse (.nai c.nai)⟩
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-127	FiveGLean.TS33501.aun3_private_identity	12a69455b31c6e1b	7f77342ba6d58b41	2de6abe1f1cf57a3	that the device supports SUPI privacy is the unnamed literal true
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-128	FiveGLean.TS33501.rg_builds_null_scheme	6099a7a4eb77b24c	4bc9bbe5589cd62e	d241130e1bf2a647	the null scheme is the unnamed literal 0
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-129	FiveGLean.TS33501.aun3_registration_and_requests	456a62d6bfd017fd	1ef423ed911572a1	08003f5a7f27b54b	the AUN3 device indicator is an unnamed true inside an anonymous constructor
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-130	FiveGLean.TS33501.aun3_registration_and_requests	1821686e6c41b653	1ef423ed911572a1	08003f5a7f27b54b	the AUN3 device indicator is an unnamed positional literal
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-7.2.1-131	FiveGLean.TS33501.aun3_registration_and_requests	26392e9df79830c7	1ef423ed911572a1	08003f5a7f27b54b	the AUN3 device indicator is an unnamed positional literal
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-133	FiveGLean.TS33501.udm_vector_with_ani	a985774653bc311d	46740ad4798999a5	6ea55e107021d52f	some (ckIkPrime c.ck c.ik c.ani c.sqnAk)
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-135	FiveGLean.TS33501.msk_indicator_follows_subscription	b0cabe21779f4a4d	bcaa32ed77d23be0	ca6e23a442836f33	.udmResponse true c.mskIndicator (some c.vector)
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-137	FiveGLean.TS33501.challenge_to_device	6bda5c93bd0a8f65	6881d513ac2cbc04	7fe62e957a7b9acb	⟨c.selectAusf c.suci, .amf, .sba, .challenge⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-138	FiveGLean.TS33501.challenge_to_device	2432abd36b47f910	6881d513ac2cbc04	7fe62e957a7b9acb	⟨.amf, .rg, .n1, .challenge⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-139	FiveGLean.TS33501.challenge_to_device	0d3c8346756ab128	6881d513ac2cbc04	7fe62e957a7b9acb	⟨.rg, .aun3, .l2, .challenge⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-141	FiveGLean.TS33501.response_to_ausf	7952233a118677e8	81e783de76ff7743	6d61fb21ad529aaf	⟨.aun3, .rg, .l2, .challengeResponse⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-142	FiveGLean.TS33501.response_to_ausf	3a2d168248239d7a	81e783de76ff7743	6d61fb21ad529aaf	⟨.rg, .amf, .n1, .challengeResponse⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-143	FiveGLean.TS33501.response_to_ausf	46b1a446e5443f4c	81e783de76ff7743	6d61fb21ad529aaf	⟨.amf, c.selectAusf c.suci, .sba, .challengeResponse⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-147	FiveGLean.TS33501.msk_path	e7b05c5aa017fb9a	99ff12686e7d7034	686d079c2213010f	∀ s ∈ aun3Trace c, ∀ k, s.msg ≠ .kamfTransfer k
