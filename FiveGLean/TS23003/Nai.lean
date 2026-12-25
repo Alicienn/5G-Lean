@@ -1172,7 +1172,6 @@ theorem Username.withMps_of_not (u : Username) (a m : Bool) (h : (a && m) = fals
 abbrev GutiNai := UserRealm GutiUsername
 
 /-- The printed 5G-GUTI NAI, `username@realm`. -/
-@[req "REQ-23003-28.7.8-001"]
 def GutiNai.toChars (n : GutiNai) : List Char := n.user.toChars ++ '@' :: n.realm
 
 theorem GutiNai.parse?_toChars (n : GutiNai) :
@@ -1306,8 +1305,7 @@ abbrev DecoratedSuciNai (pre : List Char) := DecoratedNai pre SuciUsername
 /-- A decorated NAI built from the NAI format of a SUCI (clause 28.7.3): the
 username is the username of the SUCI NAI, the home realm is built from the
 network of its realm and `pre` are the use case specific labels. -/
-@[req "REQ-23003-28.7.9.1-001" "REQ-23003-28.7.9.1-002" "REQ-23003-28.7.9.1-003"
-  "REQ-23003-28.7.9.1-004"]
+@[req "REQ-23003-28.7.9.1-002" "REQ-23003-28.7.9.1-003" "REQ-23003-28.7.9.1-004"]
 def DecoratedSuciNai.ofSuci (pre : List Char) (s : ImsiSuciNai) (visited : NetId) :
     DecoratedSuciNai pre :=
   ⟨s.net, s.user, visited⟩

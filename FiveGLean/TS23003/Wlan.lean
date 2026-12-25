@@ -1399,4 +1399,14 @@ def SuciNaiOfNsiConforms (s : Nai.SupiNai) (n : Nai.SuciNai) : Prop :=
 @[req "REQ-23003-28.7.5-001"]
 def AlternativeNaiConforms (n : Nai.AlternativeNai) : Prop := IsNaiForm n.toNai.toChars
 
+/-- The NAI of a 5G-GUTI takes the form `username@realm` of a NAI. -/
+@[req "REQ-23003-28.7.8-001"]
+def GutiNaiConforms (n : Nai.GutiNai) : Prop := IsNaiForm (Nai.GutiNai.toChars n)
+
+/-- The decorated NAI of a SUCI, `Homerealm!username@otherrealm`, takes the form of a NAI,
+whatever the use case specific labels `pre` are. -/
+@[req "REQ-23003-28.7.9.1-001"]
+def DecoratedSuciNaiConforms {pre : List Char} (d : Nai.DecoratedSuciNai pre) : Prop :=
+  IsNaiForm (Nai.DecoratedNai.toChars d)
+
 end FiveGLean.TS23003.Wlan
