@@ -9321,3 +9321,28 @@ link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-8.2.139-010	FiveGLean.TS29244.Pc
 link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-8.2.139-011	FiveGLean.TS29244.Pcc.enforceInWindow	75a625a48a47cde9	ec80dd7257b3d55b	18d6a4601c724c37	| .dl => { ps with remainingDl := some (r - 1) }
 link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.1.1-006	FiveGLean.TS29244.AnnexB.declaredTypes	266a9e1e332878a1	709e0dfdef8be93a	b60e4c140f87989b	if cpDedicated || (!ups.isEmpty && ups.all (!·.usageTypes.isEmpty)) then
 link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.1.1-007	FiveGLean.TS29244.AnnexB.declaredTypes	3fa70a5eeef5eb9e	709e0dfdef8be93a	b60e4c140f87989b	cpSupported.filter fun t => ups.all fun u => u.usageTypes.isEmpty || u.usageTypes.contains t
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.2-002	FiveGLean.TS29244.AnnexB.eligibleSgw	d9131c198735700c	cc55398a69a75517	8a11914a2d05c823	u.area.contains r.location && r.capabilities.all u.capabilities.contains &&
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.2-003	FiveGLean.TS29244.AnnexB.eligibleSgw	1a83bbb805b094e5	cc55398a69a75517	8a11914a2d05c823	r.capabilities.all u.capabilities.contains
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.2-004	FiveGLean.TS29244.AnnexB.eligibleSgw	6703a021ba88b538	cc55398a69a75517	8a11914a2d05c823	(u.usageTypes.isEmpty || r.usageType.any u.usageTypes.contains)
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.2-005	FiveGLean.TS29244.AnnexB.rank	6c915a292d605766	6a48b610d0ae47ad	0bcf2281bfa6778f	u.load * 1000
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.2-006	FiveGLean.TS29244.AnnexB.rank	6a422d91160a8320	6a48b610d0ae47ad	0bcf2281bfa6778f	(999 - min u.capacity 999)
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.2-007	FiveGLean.TS29244.AnnexB.rank	d4e79a145ee382b5	6a48b610d0ae47ad	0bcf2281bfa6778f	(if r.wantNr && !u.optimizedNr then 1000000 else 0)
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.3-005	FiveGLean.TS29244.AnnexB.eligiblePgw	b9f10710a4942ff5	8a87e7ecebd6c495	0ce96e483de9b16f	eligibleSgw r u && u.apns.contains r.apn
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.3-008	FiveGLean.TS29244.AnnexB.selectPgw	be9d8f1871c50314	fc07ecc63e608596	0ccdbfb781b14e93	(assignedPgw assigned ue r.apn).orElse fun _ =>
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.3-010	FiveGLean.TS29244.AnnexB.selectPgw	8265684c38475b33	fc07ecc63e608596	0ccdbfb781b14e93	(assignedPgw assigned ue r.apn).orElse fun _ =>
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.3-012	FiveGLean.TS29244.AnnexB.selectPgw	decb8a64ab6de615	fc07ecc63e608596	0ccdbfb781b14e93	pickBest r ((pgwCandidates r ups).filter supportsRequestedAddress)
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.3-011	FiveGLean.TS29244.AnnexB.selectPgwForAddress	d461df293efa4ad7	d98ad070df7a9cff	3cab77d4877e1cd3	(paaIpv4.filter (· != 0)).all (supportsIpv4 u) &&
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-B.2.6.2-002	FiveGLean.TS29244.AnnexB.selectSgwForPgw	e2747e316bd16ab1	4b89c1a7794361c6	c917662f4309af87	| some pgw => selectSgwNear (nonRoamingOrLbo && preferred) pgw r ups
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-D.1-009	FiveGLean.TS29244.AnnexD.inRange_distinct	226d6de35fdb427b	14fefdcf857cdeec	7f03cdb8580f1433	a.id ≠ b.id ∧ a.precedence ≠ b.precedence
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-D.2.1-018	FiveGLean.TS29244.AnnexD.smfUlTrafficEndpoint	6b82c342329e525d	310e8727e50b2bbc	68fab66c6c172a83	⟨endpoint, none, none⟩
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-D.2.1-028	FiveGLean.TS29244.AnnexD.install	6e4f37213e2c8666	891cacaeb4bde1ae	5bd05514084fcfb7	if sameUpf then [fromSmf ++ ismfRules]
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-D.2.7-012	FiveGLean.TS29244.AnnexD.forwardingInfo	4ded92c1df71ba59	79ab92e4327d64fe	6e3dd31c3438efeb	⟨true, ids, timer, pNew, pNew - 1⟩
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-D.2.7-014	FiveGLean.TS29244.AnnexD.forwardingInfo	7abb3363b60e8de5	79ab92e4327d64fe	6e3dd31c3438efeb	⟨true, ids, timer, pNew, pNew - 1⟩
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-D.2.7-013	FiveGLean.TS29244.AnnexD.forwardingInfoOf	3c5c2cb3aa89ba13	0acd02f87346a9ae	c40e391022a86d9b	((request.filter fun r => r.2.uplink && establishesForwarding r.1).map (·.1)) timer pNew
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-005	FiveGLean.TS29244.Atsss.combinationAllowed	330f6c2fd7d4ae7f	d3dc625f889ef255	6d2b7b5d1119bf5b	| .fiveGC, .epdg => ueSupports
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-010	FiveGLean.TS29244.Atsss.Steering.isMpquic	3e602d9da282f9e2	f591f9345d733102	b66a6394be6ef68f	| .mpquicUdp | .mpquicIp | .mpquicE => true
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-011	FiveGLean.TS29244.Atsss.Steering.isMpquic	4f23b6c69fde23ec	f591f9345d733102	b66a6394be6ef68f	| .mpquicUdp | .mpquicIp | .mpquicE => true
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-012	FiveGLean.TS29244.Atsss.Steering.isMpquic	25de0fc5d18a2c45	f591f9345d733102	b66a6394be6ef68f	| .mpquicUdp | .mpquicIp | .mpquicE => true
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-014	FiveGLean.TS29244.Atsss.flowAssignmentValid	d8b6b1da4d17ecb8	fcbf1dffb6160edf	b130898472a0300f	decide (flows.map (·.1)).Nodup && flows.all (fun f => usableFor t f.2)
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-015	FiveGLean.TS29244.Atsss.usableFor	8bfa743219d77e60	e5a712b00bb57610	0d7f832f88f49a23	| .ethernet, .atsssLl => true
+link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-017	FiveGLean.TS29244.Atsss.selectUpf	87244a2903ae0530	02198576bb169acb	4204020abc5d9037	ups.find? fun f => wanted.all f.supported.contains && (!needRedundant || f.redundantSteering)
