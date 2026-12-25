@@ -229,22 +229,25 @@ structure CellSearch where
 
 /-- Handover failure information is stored for E-UTRA when the UE supports the
 inter-RAT report. -/
-@[req "REQ-38331-5.4.3.5-002" "REQ-38331-5.4.3.5-008"]
 def storesHoFailure (c : Command) (supportsReport : Bool) : Bool :=
   c.target == .eutra && supportsReport
 
-@[req "REQ-38331-5.4.3.5-006" "REQ-38331-5.4.3.5-007" "REQ-38331-5.4.3.5-009"
-  "REQ-38331-5.4.3.5-010"]
 def backToSource (sourceConfig : Nat) : Recovery := .revertAndReestablish sourceConfig
 
 /-- After a fallback that failed to connect, an E-UTRA cell found ends in
 `RRC_IDLE`; none found goes back to the source. -/
-@[req "REQ-38331-5.4.3.5-003" "REQ-38331-5.4.3.5-004" "REQ-38331-5.4.3.5-005"]
+@[req "REQ-38331-5.4.3.5-004" "REQ-38331-5.4.3.5-005"]
 def afterFallbackSearch (search : CellSearch) (sourceConfig : Nat) : Recovery :=
   if search.suitableSelected || (search.acceptableForEmergency && search.ongoingEmergencyCall)
   then .toIdle "RRC connection failure"
   else .revertAndReestablish sourceConfig
 
+/-- What a failed mobility from NR leads to. A voice or emergency fallback that
+does not connect searches an E-UTRA cell. Every other case, whether the UE could
+not connect, could not comply with the command or met a protocol error, goes
+back to the source configuration and re-establishes. -/
+@[req "REQ-38331-5.4.3.5-006" "REQ-38331-5.4.3.5-007" "REQ-38331-5.4.3.5-009"
+  "REQ-38331-5.4.3.5-010"]
 def recovery (f : Failure) (c : Command) (search : CellSearch) (sourceConfig : Nat) : Recovery :=
   if f = .cannotConnect ∧ (c.voiceFallback || c.emergencyFallback) = true then
     afterFallbackSearch search sourceConfig

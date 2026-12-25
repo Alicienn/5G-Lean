@@ -479,4 +479,24 @@ def interRatSuccessReport (s : MobNr.Source) (target : MobNr.Target) (t316WasRun
     SuccessHoContent.causes { timing with syncReconfiguration := false }
   else []
 
+/-- A failed mobility from NR towards E-UTRA makes a UE that supports the
+inter-RAT report store the handover failure information of 5.3.10.5. -/
+@[req "REQ-38331-5.4.3.5-002" "REQ-38331-5.4.3.5-008"]
+def mobilityFailureReport (c : MobNr.Command) (supportsReport : Bool)
+    (m : RlfReport.Mobility) : Option RlfReport.MobilityReport :=
+  if MobNr.storesHoFailure c supportsReport then
+    some (RlfReport.mobilityFailure
+      { m with toEutra := true, eutraReport := true,
+               voiceFallbackIndication := c.voiceFallback })
+  else none
+
+/-- After a fallback that did not connect, a selected E-UTRA cell makes the UE
+perform the actions of 5.3.11 with release cause 'RRC connection failure'. -/
+@[req "REQ-38331-5.4.3.5-003"]
+def fallbackFailureGoesIdle (ctx : FiveGLean.Core.TCtx T) (search : MobNr.CellSearch)
+    (sourceConfig : Nat) : Option Reaction :=
+  match MobNr.afterFallbackSearch search sourceConfig with
+  | .toIdle _ => some (goIdle ctx .rrcConnectionFailure none)
+  | .revertAndReestablish _ => none
+
 end FiveGLean.TS38331.ReconfigSteps
