@@ -297,9 +297,18 @@ def failureForMacOrSeparation : AutnCheck → Option (Nat × Char)
   | .separationBitZero => some (26, 'd')
   | _ => none
 
+/-- The AUTHENTICATION FAILURE for an SQN out of range: cause, re-synchronization token and the
+item of clause 5.4.2.7 that the UE then follows. -/
+structure SynchFailure where
+  emmCause : Nat
+  auts : Nat
+  followsItem : Char
+  deriving DecidableEq, Repr
+
+/-- SQN out of range: cause #21 with the AUTS provided by the USIM, then item e. -/
 @[req "REQ-24301-5.4.2.6-007" "REQ-24301-5.4.2.6-008"]
-def failureForSqn : AutnCheck → Option (Nat × Char × Bool)
-  | .sqnOutOfRange => some (21, 'e', true)
+def failureForSqn (usimAuts : Nat) : AutnCheck → Option SynchFailure
+  | .sqnOutOfRange => some { emmCause := 21, auts := usimAuts, followsItem := 'e' }
   | _ => none
 
 /-- Returning an AUTHENTICATION FAILURE deletes the stored RAND and RES and stops T3416. -/
@@ -308,16 +317,21 @@ def afterAuthenticationFailure (_st : RandStore) : RandStore := {}
 
 /-! ## 5.4.2.7 Abnormal cases -/
 
-/-- Lower layer failure before the response: the network aborts; on the fifth expiry of T3460 it
-aborts the procedure and releases the NAS signalling connection, otherwise it retransmits and
-restarts T3460. -/
+/-- An EMM specific procedure that can be ongoing around an authentication. -/
+inductive SpecificProcedure where
+  | attach | detach | trackingAreaUpdating
+  deriving DecidableEq, Repr
+
+/-- On an expiry of T3460: retransmission, or the abort of the authentication procedure and of the
+ongoing EMM specific procedure with the release of the NAS signalling connection. -/
 inductive T3460Action where
-  | retransmitAndRestartT3460 | abortAndRelease
+  | retransmitAndRestartT3460
+  | abortAndRelease (abortedSpecificProcedure : Option SpecificProcedure)
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.4.2.7-002" "REQ-24301-5.4.2.7-003"]
-def onT3460Expiry (expiryCount : Nat) : T3460Action :=
-  if expiryCount ≥ 5 then .abortAndRelease else .retransmitAndRestartT3460
+def onT3460Expiry (expiryCount : Nat) (ongoing : Option SpecificProcedure) : T3460Action :=
+  if expiryCount ≥ 5 then .abortAndRelease ongoing else .retransmitAndRestartT3460
 
 /-- The failure item: cause, timer started and whether retransmission timers are stopped. -/
 structure FailureResponse where

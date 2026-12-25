@@ -40,9 +40,10 @@ namespace FiveGLean.TS24301.Auth
 #guard (mmeAfterReject true true false).map (·.deactivatesNonEmergencyAt) == some .authenticationCompletion
 #guard failureForMacOrSeparation .macInvalid == some (20, 'c')
 #guard failureForMacOrSeparation .separationBitZero == some (26, 'd')
-#guard failureForSqn .sqnOutOfRange == some (21, 'e', true) && failureForSqn .ok == none
+#guard failureForSqn 9 .sqnOutOfRange == some ⟨21, 9, 'e'⟩ && failureForSqn 9 .ok == none
 #guard afterAuthenticationFailure { rand := some 1, res := some 2 } == {}
-#guard onT3460Expiry 1 == .retransmitAndRestartT3460 && onT3460Expiry 5 == .abortAndRelease
+#guard onT3460Expiry 1 none == .retransmitAndRestartT3460
+#guard onT3460Expiry 5 (some .attach) == .abortAndRelease (some .attach)
 #guard (macFailureResponse .macInvalid).map (·.startsTimer) == some 3418
 #guard (synchFailureResponse .sqnOutOfRange).map (·.startsTimer) == some 3420
 #guard (nonEpsFailureResponse .separationBitZero).map (·.cause) == some 26
