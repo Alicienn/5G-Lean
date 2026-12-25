@@ -590,39 +590,67 @@ def withBackoff (p : Plan) (r : RejectedSnssai) (value : Option TimerValue) : Re
       if p.nssaiIe == some .extendedRejectedNssai && p.backoffAllowed && r.cause == .maxUesReached
       then value else none }
 
-/-- The 5GMM cause for a UE where the network is not allowed to operate: #78, for a PLMN
-via satellite NG-RAN access, or via an NG-RAN access where the PLMN supports selected
-satellite features and the UE has indicated NonSATLSP supported. -/
+/-- The network determines that the UE is where it is not allowed to operate (the trigger
+stands for the determination for a PLMN via satellite NG-RAN access, or via an NG-RAN access
+where the PLMN supports selected satellite features and the UE has indicated NonSATLSP
+supported): the request the AMF builds carries 5GMM cause #78. -/
 @[req "REQ-24501-5.5.2.3.1-012"]
-def locationCause (satelliteAccess plmnSatelliteFeatures nonSatLsp notAllowedHere : Bool) :
-    Option Nat :=
-  if notAllowedHere && (satelliteAccess || (plmnSatelliteFeatures && nonSatLsp)) then some 78
-  else none
+theorem plan_location_cause (i : NetFacts) (hi : i.trigger = .notAllowedAtLocation)
+    (p : Plan) (hp : plan i = some p) : p.req.cause = some 78 := by
+  unfold plan at hp
+  rw [hi] at hp
+  split at hp
+  · simp at hp
+  · simp at hp
+    subst hp
+    rfl
 
-/-- The request that updates the access technology utilization control information: over
-3GPP access, #15, with the IE. -/
+/-- The update of the access technology utilization control information (the trigger stands
+for a UE supporting the control whose information the AMF needs to update under the operator
+policy): the request goes over 3GPP access, with 5GMM cause #15 and the Access technology
+utilization control IE. -/
 @[req "REQ-24501-5.5.2.3.1-013"]
-def atucPlan (ueSupportsAtuc updateNeeded : Bool) : Option Plan :=
-  if ueSupportsAtuc && updateNeeded then
-    some { req := { target := .threeGpp, reReg := false, cause := some 15 },
-           atucMarksCurrent := true, threeGppOnly := true }
-  else none
+theorem plan_access_tech_control (i : NetFacts) (hi : i.trigger = .accessTechControl)
+    (p : Plan) (hp : plan i = some p) :
+    p.req.target = .threeGpp ∧ p.threeGppOnly = true ∧ p.req.cause = some 15 ∧
+      p.atucMarksCurrent = true := by
+  unfold plan at hp
+  rw [hi] at hp
+  split at hp
+  · simp at hp
+  · simp at hp
+    subst hp
+    exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- The request for a MINT UE when the disaster condition no longer applies: #11 if the
-PLMN of the AMF is a forbidden PLMN of the UE, #13 if it is an allowable PLMN; a disaster
-return wait range may be included. -/
-@[req "REQ-24501-5.5.2.3.1-016" "REQ-24501-5.5.2.3.1-017"]
-def disasterEndPlan (target : Target) (ueSupportsMint disasterNoLongerApplies forbiddenPlmn
-    allowablePlmn : Bool) : Option Plan :=
-  if ueSupportsMint && disasterNoLongerApplies then
-    if forbiddenPlmn then
-      some { req := { target := target, reReg := false, cause := some 11 },
-             disasterReturnWaitMay := true }
-    else if allowablePlmn then
-      some { req := { target := target, reReg := false, cause := some 13 },
-             disasterReturnWaitMay := true }
-    else none
-  else none
+/-- A disaster condition no longer applies to a UE supporting MINT and the PLMN of the AMF is
+a forbidden PLMN of the UE: 5GMM cause #11, and a disaster return wait range may be included
+(the AMF's choice `wait`). -/
+@[req "REQ-24501-5.5.2.3.1-016"]
+theorem plan_disaster_forbidden (i : NetFacts) (wait : Bool) (hi : i.trigger = .disaster true wait)
+    (p : Plan) (hp : plan i = some p) :
+    p.req.cause = some 11 ∧ p.disasterReturnWaitMay = wait := by
+  unfold plan at hp
+  rw [hi] at hp
+  split at hp
+  · simp at hp
+  · simp at hp
+    subst hp
+    exact ⟨rfl, rfl⟩
+
+/-- A disaster condition no longer applies to a UE supporting MINT and the PLMN of the AMF is
+an allowable PLMN of the UE: 5GMM cause #13, and a disaster return wait range may be included
+(the AMF's choice `wait`). -/
+@[req "REQ-24501-5.5.2.3.1-017"]
+theorem plan_disaster_allowable (i : NetFacts) (wait : Bool) (hi : i.trigger = .disaster false wait)
+    (p : Plan) (hp : plan i = some p) :
+    p.req.cause = some 13 ∧ p.disasterReturnWaitMay = wait := by
+  unfold plan at hp
+  rw [hi] at hp
+  split at hp
+  · simp at hp
+  · simp at hp
+    subst hp
+    exact ⟨rfl, rfl⟩
 
 /-- A UE not supporting CAG that is de-registered for CAG restrictions gets a 5GMM cause,
 and not #76. -/
@@ -743,5 +771,35 @@ theorem barred_all_sent (cfg : Ue.Config) (u : UeMm) (s : Ue.St) (b : Reg.Barrin
     cases b <;> simp_all
   unfold Ue.onBarred Ue.onLowerLayerFailure
   cases ho : s.ongoing <;> simp [hr]
+
+/-! ## T3521 in the abnormal cases -/
+
+/-- Lower layer failure (case a), change in the current TAI leaving the TAI list (case f),
+transmission failure with a change in the current TAI (case g) and suspension of the RRC
+connection (case i): an ongoing de-registration stops T3521. -/
+@[req "REQ-24501-5.5.2.2.6-032"]
+theorem t3521_stopped_cases_a_f_g_i (cfg : Ue.Config) (u : UeMm) (s : Ue.St) (r : Ue.Req)
+    (t3519 inList : Bool) (h : s.ongoing = some r) :
+    .stop .t3521 ∈ (Ue.onLowerLayerFailure cfg u s).2.1 ∧
+      .stop .t3521 ∈ (Ue.onTaiChanged cfg u s false).2.1 ∧
+      .stop .t3521 ∈ (Ue.onTransmissionFailure cfg u s t3519 true inList).2.1 ∧
+      .stop .t3521 ∈ (Ue.onSuspended cfg u s).2.1 := by
+  have hout : .stop .t3521 ∈ (Ue.abortTaiOut cfg u s r).2.1 := by
+    unfold Ue.abortTaiOut
+    split <;> simp [Ue.finishAs]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [Ue.onLowerLayerFailure, h, Ue.finishAs]
+  · simpa [Ue.onTaiChanged, h] using hout
+  · unfold Ue.onTransmissionFailure
+    rw [h]
+    cases inList
+    · simpa using hout
+    · simp
+  · unfold Ue.onSuspended
+    rw [h]
+    simp only []
+    split
+    · split <;> simp [Ue.finish, Ue.finishAs]
+    · simp
 
 end FiveGLean.TS24501.MM.Dereg.Clauses

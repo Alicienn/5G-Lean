@@ -422,7 +422,6 @@ def idle (s : St) : St :=
 
 /-- Local de-registration: the accesses of the request enter the final state,
 the timer T3521 is stopped. -/
-@[req "REQ-24501-5.5.2.2.6-032"]
 def finishAs (st : UeState) (u : UeMm) (s : St) (r : Req) (extra : List Out) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   ((setScope u r.scope st, idle s), [.stop .t3521], extra)
