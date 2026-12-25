@@ -219,6 +219,25 @@ theorem amfRejectReason_steersToEps (cfg : RegAmfConfig) (s : RegAmfState) (n2 :
   | none => simp [amfCheckSteerToEps, hsteer, hepc]
   | some pb => simp [hb pb h, amfCheckSteerToEps, hsteer, hepc]
 
+/-- The AMF steers the UE away from 5GC only after weighing its Preferred against the Supported
+Network Behaviour and the availability of EPC. -/
+@[req "REQ-23502-4.2.2.2.2-129"]
+theorem amfRejectReason_steering_weighs (cfg : RegAmfConfig) (s : RegAmfState)
+    (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
+    (rejected : List RegRejectedSnssai) (authFailed : Bool)
+    (h : amfRejectReason cfg s n2 req sub = some (.steeringToEps, rejected, authFailed)) :
+    (∀ pb, req.preferredNetworkBehaviour = some pb →
+      pb.compatibleWith cfg.supportedNetworkBehaviour = true) ∧ cfg.epcAvailable = true := by
+  refine ⟨fun pb hpb => ?_, ?_⟩
+  · cases hc : pb.compatibleWith cfg.supportedNetworkBehaviour
+    · simp [amfRejectReason, hpb, hc] at h
+    · rfl
+  · cases he : cfg.epcAvailable
+    · simp only [amfRejectReason, amfCheckSteerToEps, he, Bool.and_false] at h
+      repeat' split at h
+      all_goals simp_all
+    · rfl
+
 /-- What the AMF does with the N2 connection for a UE in MICO mode. -/
 structure RegMicoHold where
   /-- Extended Connected Time provided to the RAN. -/
@@ -230,7 +249,6 @@ structure RegMicoHold where
 /-- With MICO accepted and mobile terminated data or signalling pending, the AMF maintains
 the N2 connection for at least the Extended Connected Time and provides that time to the
 RAN. -/
-@[req "REQ-23502-4.2.2.2.2-130"]
 def amfMicoConnectionHold (micoAccepted mtPending : Bool) (extendedTime : Nat) :
     RegMicoHold :=
   if micoAccepted && mtPending then

@@ -1290,7 +1290,6 @@ def amfPostNssaaAction (allowed : List RegSnssai) (remainingDefaults : List RegS
 
 /-- Check whether the AMF should steer the UE away from 5GC to EPS, taking
 Preferred/Supported Network Behaviour compatibility and EPC availability into account. -/
-@[req "REQ-23502-4.2.2.2.2-129"]
 def amfCheckSteerToEps (cfg : RegAmfConfig) (compatOk : Bool) : Bool :=
   compatOk && cfg.steerToEps && cfg.epcAvailable
 
@@ -1481,7 +1480,7 @@ def amfDetermineExtendedConnectedTime (cfg : RegAmfConfig) (req : RegRequest) :
 
 /-- Determine WUS, PEIPS, LP-WUSPS assistance information and LP-WUS Disabled indication
 based on UE capabilities and network support. -/
-@[req "REQ-23502-4.2.2.2.2-132" "REQ-23502-4.2.2.2.2-133" "REQ-23502-4.2.2.2.2-134"
+@[req "REQ-23502-4.2.2.2.2-132" "REQ-23502-4.2.2.2.2-134"
   "REQ-23502-4.2.2.2.2-135"]
 def amfSelectPagingAssistance (cfg : RegAmfConfig) (req : RegRequest) :
     Option Nat × Option Nat × Option Nat × Bool :=

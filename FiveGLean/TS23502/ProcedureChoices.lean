@@ -37,6 +37,13 @@ def amfMayIncludeSliceUsagePolicies (includes : Bool) (cfg : RegAmfConfig) (req 
     (sub : RegSubscriptionData) : List RegSliceUsagePolicy :=
   if includes then amfSelectSliceUsagePolicies cfg req sub else []
 
+/-- A supporting AMF may provide the PEIPS Assistance Information to a UE that sent the Paging
+Subgrouping Support Indication. `some id`: the AMF chooses to, with the Paging Subgroup ID. -/
+@[req "REQ-23502-4.2.2.2.2-133"]
+def amfMayProvidePeipsAssistance (subgroupId : Option Nat) (cfg : RegAmfConfig)
+    (req : RegRequest) : Option Nat :=
+  if req.pagingCaps.peipsSubgrouping && cfg.peipsSupported then subgroupId else none
+
 /-- When some but not all of the TAIs received from the NG-RAN are forbidden, by subscription
 or by operator policy, the AMF includes the forbidden ones in the Registration Accept. -/
 @[req "REQ-23502-4.2.2.2.2-148"]
