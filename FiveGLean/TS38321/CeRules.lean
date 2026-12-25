@@ -313,11 +313,14 @@ def AperiodicCsiTriggerStateSubselection.codepoint (x : AperiodicCsiTriggerState
   if x.selected i then some (1 + (List.range i).countP x.selected) else none
 
 /-- The DCI Transmission Configuration Indication codepoint of the TCI state `i`: the ordinal
-position among the activated states, the first being codepoint 0. -/
+position among the activated states, the first being codepoint 0. A bit for which there is no TCI
+state with that `TCI-StateId` (`configured`) is ignored: it has no codepoint and is not counted. -/
 @[req "REQ-38321-6.1.3.14-004" "REQ-38321-6.1.3.14-002" "REQ-38321-6.1.3.14-003"]
-def TciStatesActivationDeactivationPdsch.codepoint (x : TciStatesActivationDeactivationPdsch)
-    (i : Nat) : Option Nat :=
-  if x.activated i then some ((List.range i).countP x.activated) else none
+def TciStatesActivationDeactivationPdsch.codepoint (configured : Nat → Bool)
+    (x : TciStatesActivationDeactivationPdsch) (i : Nat) : Option Nat :=
+  if configured i && x.activated i then
+    some ((List.range i).countP fun j => configured j && x.activated j)
+  else none
 
 /-- The TCI state IDs of a TCI codepoint of the Enhanced TCI States Activation/Deactivation CE:
 `ID_{i,1}`, and `ID_{i,2}` when `C_i = 1`. -/
