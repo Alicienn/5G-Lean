@@ -26,8 +26,7 @@ def epsAkaShouldBeUsed (definedByTs33401 : Bool) : Bool := definedByTs33401
 /-- The UE proceeds with an EPS authentication challenge only if a USIM is present. -/
 def mayProceedWithChallenge (usimPresent : Bool) : Bool := usimPresent
 
-/-- The eKSI in the AUTHENTICATION REQUEST differs from the eKSI of the initial NAS message, and
-from the eKSI of the stored security context in a new authentication procedure. -/
+/-- The eKSI in the AUTHENTICATION REQUEST differs from the eKSI of the initial NAS message. -/
 @[req "REQ-24301-5.4.2.2-001"]
 def eksiDiffersFromInitial (initialEksi : Option Nat) (chosen : Nat) : Bool := initialEksi != some chosen
 

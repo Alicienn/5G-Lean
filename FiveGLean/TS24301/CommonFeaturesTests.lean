@@ -59,5 +59,17 @@ namespace FiveGLean.TS24301
 #guard Ciot.netStarts true true 600 true true ⟨false, false, false⟩ = some 360
 #guard (Ciot.store [] 1 2 3).length = 1
 #guard Ciot.lookup (Ciot.store [] 1 2 3) 4 2 = none
+#guard (Ciot.request true false true .attach).racsBit = false
+#guard (Ciot.request true true true .attach).available
+#guard Ciot.onNewConfiguration true false true true = none
+#guard Ciot.inSecurityModeComplete true true true (some 7) = some 7
+#guard Ciot.inSecurityModeComplete true false true (some 7) = none
+#guard Ciot.onAssigned true false [] 1 2 (some 3) = []
+#guard Ciot.onAssigned true true [] 1 2 (some 3) = [(1, 2, 3)]
+#guard (Ciot.onDeletion true false true .tauAccept [(1, 2, 3)] 1 false).2 = none
+#guard !Ciot.netDeletionIndication true false true .attachAccept
+#guard Ciot.netRetrieval true false .attach ⟨true, true, false, false⟩ false = .nothing
+#guard Ciot.assign true true true none .attachAccept = none
+#guard Ciot.assign true true true (some 5) .attachAccept = some 5
 
 end FiveGLean.TS24301
