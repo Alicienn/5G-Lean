@@ -262,3 +262,4 @@ self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-008	FiveGLean.TS24301.SecCt
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-009	FiveGLean.TS24301.SecCtx.attachFromN1
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-019	FiveGLean.TS24301.SecCtx.reestablishmentChoices
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-022	FiveGLean.TS24301.SecCtx.reestablishmentChoices
+self	24301-429346d7-49f6a4.a.k.f.c	REQ-24301-4.4.3.5-001	FiveGLean.TS24301.NasProt.onCloseToWrap
