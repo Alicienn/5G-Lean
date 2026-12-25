@@ -5025,3 +5025,28 @@ link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-001	FiveGLean.TS33501.m
 link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.3.4-002	FiveGLean.TS33501.mayEstablishN32	fa9571e6efc4d4e2	48fc3538f6e21a16	ccd3c1c390f6fbcb	the predicate is called by no behaviour
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-004	FiveGLean.TS33501.ModificationPolicy	e0cc6f639d2aa3fb	a225804d33554287	5b852d61d745c1f0	allowedPaths : List String
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-005	FiveGLean.TS33501.segCovers_wildcard	7ad0132fec2a867c	1d3ddcd0c199669e	e005a64b5b82308f	segCovers ("*" :: ps) (s :: ss) = segCovers ps ss
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-006	FiveGLean.TS33501.policyFor	405518a1c9133f0b	0b09c0e7c3537394	2ec782b66d690433	(findModification s.modifications (some partner) provider).or
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-008	FiveGLean.TS33501.incomingModification	4c554a0a5765a5e3	edf60f96fd24f4af	8e12b38739298307	(s.incomingModifications.find? fun x => x.1 == partner && x.2.provider == provider).map (·.2)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.4-010	FiveGLean.TS33501.encRefsInPlace	6f65b87be1d7e8f3	deb338a70c4b13cd	6b70c0ff155da223	| .inr i => sent.contains (x.1, .inr i)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.5-003	FiveGLean.TS33501.effectivePolicy	47aed063e4fd3f10	54d6e26ef9b678c4	274cf946ba199923	(s.perPartner.lookup partner).getD s.generic
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.5-004	FiveGLean.TS33501.effectivePolicy	78fb1d92e9a8acec	54d6e26ef9b678c4	274cf946ba199923	(s.perPartner.lookup partner).getD s.generic
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.5-005	FiveGLean.TS33501.mappingFor	865b143baeec8601	08f1aa9053c95434	3ddf72bb9b5f67ef	s.mappings.find? (·.api == api)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.5-006	FiveGLean.TS33501.policyFor	39ba84ed80255ff8	0b09c0e7c3537394	2ec782b66d690433	(findModification s.modifications (some partner) provider).or
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.5-008	FiveGLean.TS33501.incomingEncryption	0d6cd47edd079085	8f297b89551247ac	53e2561d9edd961b	s.incomingEncryption.lookup partner
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.5-009	FiveGLean.TS33501.incomingModification	7213e7daf269ed9b	edf60f96fd24f4af	8e12b38739298307	(s.incomingModifications.find? fun x => x.1 == partner && x.2.provider == provider).map (·.2)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.6-001	FiveGLean.TS33501.onReceivedPolicies	a00cbf550796ba0b	55a3fc4da010d9e7	b3902a992df1b1c7	if incomingEncryption s partner == some encryption &&
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.6-002	FiveGLean.TS33501.onReceivedPolicies	dc8d220ae02aa253	55a3fc4da010d9e7	b3902a992df1b1c7	else if operatorSendsError then .sendError else .warn
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.3.6-004	FiveGLean.TS33501.onReceivedPolicies	d54c837bf9718949	55a3fc4da010d9e7	b3902a992df1b1c7	else if operatorSendsError then .sendError else .warn
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.4.1-002	FiveGLean.TS33501.seppSend	8c005e419c43b62a	0031a021d34ee3e2	ac36e91f34495e43	the FQDN rewriting is hidden behind SendingSepp.blocks
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.4.1-003	FiveGLean.TS33501.seppSend	7c81502d9ccb3a7d	0031a021d34ee3e2	ac36e91f34495e43	the reformatting is hidden behind SendingSepp.blocks
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-004	FiveGLean.TS33501.seppSend	b67cd5dff5f7322d	0031a021d34ee3e2	ac36e91f34495e43	jwe := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m) }, x.2)
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.4.1-005	FiveGLean.TS33501.seppSend_post	c5527e3d6cea7b6d	3ec9cf72f8f5720b	cd5c1519ba5bac4b	the JWE object as the body of the message is not stated
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-006	FiveGLean.TS33501.relay	1bc92a0a99668ed1	9e1c686975a1a747	ee665fe062e3d4d7	route.foldl (fun m r => riProcess jws r m) m
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-007	FiveGLean.TS33501.relay	faaf1ee0bcc2d07f	9e1c686975a1a747	ee665fe062e3d4d7	route.foldl (fun m r => riProcess jws r m) m
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-009	FiveGLean.TS33501.riProcess	9640dd65d194337a	37010c1eddb23a66	4b0480e7e5b6ba2f	(modification r.name m.jwe.tag (r.changes (currentClear m)))] }
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-010	FiveGLean.TS33501.riProcess	45435a8d6cf347f1	37010c1eddb23a66	4b0480e7e5b6ba2f	mods := m.mods ++ [signModification jws r.privateKey
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-011	FiveGLean.TS33501.riProcess	0a57da743f35501a	37010c1eddb23a66	4b0480e7e5b6ba2f	nextHop := r.nextHop
+link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.4.1-012	FiveGLean.TS33501.pSeppReceive_verified	32cbd315c6ad5196	10202f5c31ef7579	3e05c567da6d988f	the conformance to the modification policy is hidden behind chainOkFull
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-014	FiveGLean.TS33501.no_clear_copy	188468c4b86925d2	118fd83ecf83134c	c1ba4715b738196b	v ∉ (reformat (closeSensitive attrs)).ciphered := by
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-015	FiveGLean.TS33501.encRefsInPlace	2c74b41fadcd1686	deb338a70c4b13cd	6b70c0ff155da223	| .inr i => sent.contains (x.1, .inr i)
+link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.3.1.1-001	FiveGLean.TS33501.reformat_one_entry_per_attribute	6c4d95cb19a2836d	58de4907028b5691	7b073adea7033a47	(reformat attrs).clear.map (·.1) = attrs.map (·.path) := by
