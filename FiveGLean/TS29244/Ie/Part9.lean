@@ -42,13 +42,11 @@ def mpquicUdpOrIpRequired (control : Env) : Bool :=
 
 /-- For an IPv4v6 PDU session requiring MPQUIC-UDP or MPQUIC-IP steering both proxy
 addresses are included in the MPQUIC Address Information. -/
-@[req "REQ-29244-8.2.226-008"]
 def mpquicAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
   !(ipv4v6 && mpquicUdpOrIpRequired control) || (bitAt vs 0 1 && bitAt vs 0 2)
 
 /-- In the same case the Link-Specific Multipath IP Address carries all four
 addresses, IPv4 and IPv6 for 3GPP and non-3GPP access. -/
-@[req "REQ-29244-8.2.158-009"]
 def multipathAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
   !(ipv4v6 && mpquicUdpOrIpRequired control) || numAt vs 0 == 0x0F
 
@@ -79,7 +77,7 @@ def upfMultipathAddresses (hasV4 hasV6 : Bool) (v4 v6 nv4 nv6 : List UInt8) : En
     if hasV4 then some (.bytes nv4) else none, if hasV6 then some (.bytes nv6) else none]
 
 /-- For an IPv4v6 session the UPF allocates both MPQUIC proxy addresses. -/
-@[req "REQ-29244-5.20.2A.2-010"]
+@[req "REQ-29244-5.20.2A.2-010" "REQ-29244-8.2.226-008"]
 theorem upfMpquicAddressInfo_complete (hasV4 hasV6 : Bool) (control : Env) (proxyType port : Nat)
     (v4 v6 : List UInt8) :
     mpquicAddressesComplete (hasV4 && hasV6) control
@@ -89,7 +87,7 @@ theorem upfMpquicAddressInfo_complete (hasV4 hasV6 : Bool) (control : Env) (prox
   exact Or.inr (by decide)
 
 /-- For an IPv4v6 session the UPF allocates all four link-specific multipath addresses. -/
-@[req "REQ-29244-5.20.2A.2-011"]
+@[req "REQ-29244-5.20.2A.2-011" "REQ-29244-8.2.158-009"]
 theorem upfMultipathAddresses_complete (hasV4 hasV6 : Bool) (control : Env)
     (v4 v6 nv4 nv6 : List UInt8) :
     multipathAddressesComplete (hasV4 && hasV6) control

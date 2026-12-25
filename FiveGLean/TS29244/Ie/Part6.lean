@@ -401,9 +401,21 @@ def ueSupportsPmfRtt (mptcpAnyMode atsssLlActiveStandbyOnly : Bool) : Bool :=
   !(mptcpAnyMode && atsssLlActiveStandbyOnly)
 
 /-- DRTTI is set when the UE does not support PMF RTT measurements. -/
-@[req "REQ-29244-8.2.156-004"]
 def pmfDrttiOk (mptcpAnyMode atsssLlActiveStandbyOnly : Bool) (vs : Env) : Bool :=
   ueSupportsPmfRtt mptcpAnyMode atsssLlActiveStandbyOnly || bitAt vs 0 2
+
+/-- The flags of the PMF Control Information the SMF sends for a UE, without per QoS flow
+measurement: DRTTI follows the PMF RTT capability of the UE. -/
+def pmfControlForUe (pmfi mptcpAnyMode atsssLlActiveStandbyOnly : Bool) : Env :=
+  [some (.num (pmfi.toNat +
+    2 * (!ueSupportsPmfRtt mptcpAnyMode atsssLlActiveStandbyOnly).toNat)), none]
+
+/-- What the SMF sends has DRTTI set when the UE does not support PMF RTT measurements. -/
+@[req "REQ-29244-8.2.156-004"]
+theorem pmfControlForUe_drtti (pmfi mptcpAnyMode atsssLlActiveStandbyOnly : Bool) :
+    pmfDrttiOk mptcpAnyMode atsssLlActiveStandbyOnly
+      (pmfControlForUe pmfi mptcpAnyMode atsssLlActiveStandbyOnly) = true := by
+  cases pmfi <;> cases mptcpAnyMode <;> cases atsssLlActiveStandbyOnly <;> decide
 
 /-! ## 8.2.157 MPTCP Address Information -/
 
