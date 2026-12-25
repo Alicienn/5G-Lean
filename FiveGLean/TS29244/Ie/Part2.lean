@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29212.FlowDescription
 import FiveGLean.TS29244.Ie.Basic
 
 /-!
@@ -368,13 +369,22 @@ theorem fqdnOctets_cons (l : List UInt8) (ls : List (List UInt8)) :
 
 /-- PFD Contents. Fields: flags (FD, URL, DN, CP, DNP, AFD, AURL, ADNP), spare
 octet, then one length-prefixed string per flag; DNP requires DN. -/
-@[req "REQ-29244-8.2.39-001" "REQ-29244-8.2.39-010" "REQ-29244-8.2.39-011" "REQ-29244-8.2.39-012"]
+@[req "REQ-29244-8.2.39-001" "REQ-29244-8.2.39-011" "REQ-29244-8.2.39-012"]
 def pfdContents : IeDef :=
   { type := 61,
     layout := [flags 255, flags 0,
       (sized 2).ifBit 0 1, (sized 2).ifBit 0 2, (sized 2).ifBit 0 3, (sized 2).ifBit 0 4,
       (sized 2).ifBit 0 5, (sized 2).ifBit 0 6, (sized 2).ifBit 0 7, (sized 2).ifBit 0 8],
     valid := fun vs => !bitAt vs 0 5 || bitAt vs 0 3 }
+
+/-- Content of the Flow Description field of a PFD (TS 29.251 clause 6.4.3.7): the text of an
+IPFilterRule carrying the protocol, server address and server port. The rule is written from
+the server towards the UE, in the form of TS 29.212 clause 5.4.2. -/
+@[req "REQ-29244-8.2.39-010"]
+def pfdFlowDescriptionOctets (protocol : TS29212.Protocol) (server : String)
+    (port : Option TS29212.PortSpec) : List UInt8 :=
+  ({ protocol, source := .literal server, sourcePort := port, destination := .unused } :
+    TS29212.FlowDescription).print.toUTF8.toList
 
 /-- Presence follows bit 1 of octet 5. -/
 @[req "REQ-29244-8.2.39-002"]
