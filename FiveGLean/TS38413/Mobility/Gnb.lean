@@ -695,7 +695,7 @@ def TgtSt.prepared? : TgtSt → Option (Nat × Nat × Bool)
 uses Full Configuration; otherwise the DRB status is applied (UL COUNT: no uplink packet
 below it is delivered, DL COUNT: first downlink packet without PDCP SN; the Receive Status of UL
 PDCP SDUs may be used in a Status Report). -/
-@[req "REQ-38413-8.4.7.2-001" "REQ-38413-8.4.7.2-002" "REQ-38413-8.4.7.2-003"
+@[req "REQ-38413-8.4.7.2-001" "REQ-38413-8.4.7.2-003"
   "REQ-38413-8.4.7.2-004" "REQ-38413-8.4.7.3-001"]
 def tgtStatus (_cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt.prepared? with
@@ -706,6 +706,28 @@ def tgtStatus (_cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
         let ds := msgDrbs m
         (s, [], [.inr (.applyStatus ds (ds.any fun d => receiveStatusPresent d.ul))])
   | none => ign s .noPreparedHandover
+
+/-- The HFN and PDCP-SN of the COUNT value of a DRB status, when it can be read. -/
+def countPair : Val → Option (Nat × Nat)
+  | .choice _ (.seq (some (.seq (some sn :: some hfn :: _) _) :: _) _) => do
+      return (← hfn.nat?, ← sn.nat?)
+  | _ => none
+
+/-- Whether the target delivers the uplink packet of DRB `drb` with COUNT `(hfn, sn)` once it
+has applied the DOWNLINK RAN STATUS TRANSFER `m`: not when the packet is below the UL COUNT
+received for that DRB. -/
+@[req "REQ-38413-8.4.7.2-002"]
+def ulDeliverable (m : NgMsg) (drb hfn sn : Nat) : Bool :=
+  (msgDrbs m).all fun d =>
+    d.drb != drb || (countPair d.ul).all fun c => !(hfn < c.1 || (hfn == c.1 && sn < c.2))
+
+/-- A packet below the received UL COUNT of its DRB is not delivered. -/
+theorem lower_uplink_not_delivered (m : NgMsg) (d : DrbStatus) (hfn sn lim : Nat)
+    (hd : d ∈ msgDrbs m) (hc : countPair d.ul = some (hfn, lim)) (h : sn < lim) :
+    ulDeliverable m d.drb hfn sn = false := by
+  unfold ulDeliverable
+  rw [List.all_eq_false]
+  exact ⟨d, hd, by simp [hc, h]⟩
 
 /-- DOWNLINK RAN EARLY STATUS TRANSFER: the FIRST DL COUNT is the COUNT of the first downlink
 SDU forwarded by the source; ignored when no prepared handover exists. -/
