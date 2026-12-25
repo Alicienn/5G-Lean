@@ -1069,7 +1069,6 @@ def serviceDomainOfImpi (impiDomain : Labels) : Labels :=
 /-- Home network labels when the UE has a USIM and no ISIM:
 `ims.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, the MNC padded with a leading `0`
 to three digits when it has two significant digits. -/
-@[req "REQ-23003-13.9.1.2-011" "REQ-23003-13.12.2-011"]
 def usimOnlyDomain (p : PlmnId) : Labels :=
   [imsLabel, mncLabel p, mccLabel p, pubLabel, l3gppLabel, orgLabel]
 
@@ -1086,8 +1085,7 @@ def serviceHostLabels (first : Label) (impi : Option Nai) (imsi : Imsi) : Labels
 
 /-- The home network domain that the UE derives: from the domain name of the IMPI when
 there is an ISIM, from the IMSI otherwise. -/
-@[req "REQ-23003-13.9.1.2-006" "REQ-23003-13.12.2-006" "REQ-23003-13.9.1.2-010"
-  "REQ-23003-13.12.2-010"]
+@[req "REQ-23003-13.9.1.2-006" "REQ-23003-13.12.2-006"]
 def homeNetworkLabels (impi : Option Nai) (imsi : Imsi) : Labels :=
   match impi with
   | some n => serviceDomainOfImpi (impiDomain n)
@@ -1103,32 +1101,60 @@ def serviceUri (first : Label) (preconfigured : Option (List Char)) (impi : Opti
   preconfigured.getD (httpScheme ++ text (serviceHostLabels first impi imsi))
 
 /-- The XCAP Root URI `http://xcap.<domain>`. -/
-@[req "REQ-23003-13.9.1.2-001" "REQ-23003-13.9.1.2-003" "REQ-23003-13.9.1.2-002"
-  "REQ-23003-13.9.1.2-004"]
 def xcapRootUri (preconfigured : Option (List Char)) (impi : Option Nai) (imsi : Imsi) :
     List Char :=
   serviceUri xcapLabel preconfigured impi imsi
 
 /-- The Default WWSF URI `http://wwsf.<domain>`. -/
-@[req "REQ-23003-13.12.2-001" "REQ-23003-13.12.2-003" "REQ-23003-13.12.2-002"
-  "REQ-23003-13.12.2-004"]
 def wwsfUri (preconfigured : Option (List Char)) (impi : Option Nai) (imsi : Imsi) :
     List Char :=
   serviceUri wwsfLabel preconfigured impi imsi
 
 /-- A preconfigured or provisioned XCAP Root URI is used when available. -/
+@[req "REQ-23003-13.9.1.2-002"]
 theorem xcapRootUri_preconfigured (u : List Char) (impi : Option Nai) (imsi : Imsi) :
     xcapRootUri (some u) impi imsi = u := rfl
 
 /-- A preconfigured or provisioned WWSF URI is used when available. -/
+@[req "REQ-23003-13.12.2-002"]
 theorem wwsfUri_preconfigured (u : List Char) (impi : Option Nai) (imsi : Imsi) :
     wwsfUri (some u) impi imsi = u := rfl
 
+/-- Without a preconfigured or provisioned value, the UE creates the XCAP Root
+URI `http://<host>`, the host starting with `xcap`. -/
+@[req "REQ-23003-13.9.1.2-001" "REQ-23003-13.9.1.2-003"]
+theorem xcapRootUri_created (impi : Option Nai) (imsi : Imsi) :
+    xcapRootUri none impi imsi =
+      "http://".toList ++ text (serviceHostLabels "xcap".toList impi imsi) := rfl
+
+/-- Without a preconfigured or provisioned value, the UE creates the Default
+WWSF URI `http://<host>`, the host starting with `wwsf`. -/
+@[req "REQ-23003-13.12.2-001" "REQ-23003-13.12.2-003"]
+theorem wwsfUri_created (impi : Option Nai) (imsi : Imsi) :
+    wwsfUri none impi imsi =
+      "http://".toList ++ text (serviceHostLabels "wwsf".toList impi imsi) := rfl
+
+/-- A UE with a USIM and no ISIM uses the home network
+`ims.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, MNC and MCC taken from its IMSI. -/
+@[req "REQ-23003-13.9.1.2-010" "REQ-23003-13.12.2-010"]
+theorem homeNetworkLabels_usim_only (imsi : Imsi) :
+    homeNetworkLabels none imsi =
+      ["ims".toList, mncLabel imsi.plmn, mccLabel imsi.plmn, "pub".toList,
+        "3gppnetwork".toList, "org".toList] := rfl
+
+/-- A two-digit MNC gets a `0` on the left in the second label of that name. -/
+@[req "REQ-23003-13.9.1.2-011" "REQ-23003-13.12.2-011"]
+theorem usimOnlyDomain_two_digit_mnc (mcc : Mcc) (d1 d2 : Digit) :
+    (usimOnlyDomain ⟨mcc, .two d1 d2⟩)[1]? =
+      some ("mnc".toList ++ ['0', d1.toChar, d2.toChar]) := rfl
+
 /-- The first label of the created XCAP root host is `xcap`. -/
+@[req "REQ-23003-13.9.1.2-004"]
 theorem xcap_first_label (impi : Option Nai) (imsi : Imsi) :
     (serviceHostLabels xcapLabel impi imsi).head? = some "xcap".toList := rfl
 
 /-- The first label of the created WWSF host is `wwsf`. -/
+@[req "REQ-23003-13.12.2-004"]
 theorem wwsf_first_label (impi : Option Nai) (imsi : Imsi) :
     (serviceHostLabels wwsfLabel impi imsi).head? = some "wwsf".toList := rfl
 
