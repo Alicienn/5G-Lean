@@ -8965,3 +8965,28 @@ link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-002	FiveGLean.TS38321.measG
 link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-003	FiveGLean.TS38321.measGap_uplink	fa9c565b804c61ac	151d8b32ba5594fb	035f72c207ab49cb	(measGapBehavior true false true m ra csi).csi = csi
 link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-004	FiveGLean.TS38321.measGap_uplink	b16d50ac55c20f69	151d8b32ba5594fb	035f72c207ab49cb	(measGapBehavior true false true m ra csi).srs = false
 link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-005	FiveGLean.TS38321.measGap_ulSch	c6850cc0ce042da6	fdf25ca06220e3cc	f2cc960e756a878f	(measGapBehavior true false true m ra csi).ulSch = m
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-006	FiveGLean.TS38321.measGap_downlink	569f9782263022f4	a2dbf8643e36fd6a	cd19dc431893e1f3	(ra.raResponseWindow || ra.raContentionResolutionTimer || ra.msgBResponseWindow ||
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-007	FiveGLean.TS38321.measGap_downlink	a4701b945c53cd6d	a2dbf8643e36fd6a	cd19dc431893e1f3	ra.rachLessLtmSwitch || ra.rachLessHandover)
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-008	FiveGLean.TS38321.measGap_downlink	cf2033e92f4256dc	a2dbf8643e36fd6a	cd19dc431893e1f3	= (measGapBehavior true false true m ra csi).pdcch
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.14-009	FiveGLean.TS38321.measGap_lpWus	d15618c2b9d270bc	1b73c5dcc7707c26	0ae66b4b2731e553	(measGapBehavior true false true m ra csi).lpWus = false
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-004	FiveGLean.TS38321.behavior_ulSch_iff_active	8ee573da446d2e44	e2f2dc6067758497	0badb0d19e799433	(bwpBehaviorOfCond c r p s l o).ulSch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-023	FiveGLean.TS38321.behavior_ulSch_iff_active	e0b23321bd93bc12	e2f2dc6067758497	0badb0d19e799433	.ulSch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-029	FiveGLean.TS38321.behavior_ulSch_iff_active	e0b23321bd93bc12	e2f2dc6067758497	0badb0d19e799433	ulSch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-006	FiveGLean.TS38321.behavior_pdcch_iff_active	e7462a26893a6a21	80f4e4e451d81bca	7250ff0d5d2fda1b	(bwpBehaviorOfCond c r p s l o).pdcch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-017	FiveGLean.TS38321.behavior_pdcch_iff_active	4903e0fb18868e0f	80f4e4e451d81bca	7250ff0d5d2fda1b	.pdcch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-018	FiveGLean.TS38321.behavior_pdcch_iff_active	777e0317e6f21dd7	80f4e4e451d81bca	7250ff0d5d2fda1b	pdcch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-031	FiveGLean.TS38321.behavior_pdcch_iff_active	4903e0fb18868e0f	80f4e4e451d81bca	7250ff0d5d2fda1b	l o).pdcch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-009	FiveGLean.TS38321.behavior_csiLogging	f5c52c65598c3d03	abe1ca942ebae706	d799989f318cc087	= (c.isActive && csiLoggingConfigured)
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-021	FiveGLean.TS38321.behavior_csiLogging	06b0e62259bc40ff	abe1ca942ebae706	d799989f318cc087	(c.isActive && csiLoggingConfigured)
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-034	FiveGLean.TS38321.behavior_csiLogging	06b0e62259bc40ff	abe1ca942ebae706	d799989f318cc087	c.isActive && csiLoggingConfigured
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-010	FiveGLean.TS38321.behavior_srs	a4af7ef1937d7469	a34c37909623b505	a31ae0bb7906f54b	.srs = (c.isActive && srsConfigured)
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-022	FiveGLean.TS38321.behavior_srs	b1d1f57a38cec5e7	a34c37909623b505	a31ae0bb7906f54b	(c.isActive && srsConfigured)
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-035	FiveGLean.TS38321.behavior_srs	b1d1f57a38cec5e7	a34c37909623b505	a31ae0bb7906f54b	c.isActive && srsConfigured
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-011	FiveGLean.TS38321.behavior_dlSch_iff_active	dbdc3e0e34d1b7f6	83a80f054fb0c6d1	e207bccdd9be5113	(bwpBehaviorOfCond c r p s l o).dlSch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-019	FiveGLean.TS38321.behavior_dlSch_iff_active	2aba51a1c06baecb	83a80f054fb0c6d1	e207bccdd9be5113	.dlSch = c.isActive
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-012	FiveGLean.TS38321.type1ReinitOnBwp	af1cc302d03f1829	d01aa54c80af7894	daac11edaf1b6137	if c.isActive then stored.map (type1Init p) else none
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-013	FiveGLean.TS38321.lbtHandle_bwpActivated	e97408cb2dbc2f90	a48ed835f45d0753	f09e69cb98169c37	r.2.1 = [.stop .lbtFailureDetectionTimer]
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-014	FiveGLean.TS38321.lbtHandle_bwpActivated	494c598971f10237	a48ed835f45d0753	f09e69cb98169c37	r.1.counter = 0
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-015	FiveGLean.TS38321.lbtHandle_bwpActivated	787b85029c4da4e0	a48ed835f45d0753	f09e69cb98169c37	(lbtHandle cfg ctx r.1 (.input .lbtFailure)).1.counter = 1
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-020	FiveGLean.TS38321.bwpCsiReporting	cb6685d742d5da95	e97e1633d468217b	802766394699242f	{ onTheBwp := c.isActive, forTheBwp := bwpCsiReport c aperiodicOrModeAUeInitiated }
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-028	FiveGLean.TS38321.bwpMonitorsMultiCellDci	9776c967b492b5f1	862f6cbfbf3dd84a	05673c38a87d7087	!(c.isDormant && scheduledInSet && sameSearchSpaceId)
