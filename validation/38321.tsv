@@ -6894,3 +6894,29 @@ link	38321-3a6bbde1-586439.a.k.f.c	ok	REQ-38321-5.1.4-020	FiveGLean.TS38321.onRa
 link	38321-3a6bbde1-586439.a.k.f.c	ok	REQ-38321-5.1.4-021	FiveGLean.TS38321.onRar_power	44aeeba30831f10e	2390bb746d65e3e7	5c3f242358b7c68f	(indicatedTargetPower4 (cfg.forSet s.v.setId) s.v r.ulGrantInSbfd) ∈ (onRar cfg s r).2.2
 link	38321-3a6bbde1-586439.a.k.f.c	ok	REQ-38321-5.1.4-022	FiveGLean.TS38321.onRar_power	8208ecbf3b906815	2390bb746d65e3e7	5c3f242358b7c68f	(indicatedTargetPower4 (cfg.forSet s.v.setId) s.v r.ulGrantInSbfd) ∈ (onRar cfg s r).2.2
 link	38321-3a6bbde1-586439.a.k.f.c	ok	REQ-38321-5.1.4-023	FiveGLean.TS38321.onRar_power	8a16a605d33f4687	2390bb746d65e3e7	5c3f242358b7c68f	(indicatedTargetPower4 (cfg.forSet s.v.setId) s.v r.ulGrantInSbfd) ∈ (onRar cfg s r).2.2
+batch	38321-3a6bbde1-18d025.a.k.f.c	aud-3a6bbde1	2026-12-25
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-025	FiveGLean.TS38321.onRar_grant	a51f01e669a5edbd	3b1f9c0182b92924	e71c56ca0fa4de43	RaOutput.ulGrant (!s.onSpCell && r.puschNotConfigured)
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-026	FiveGLean.TS38321.onRar_contention_free	f5250915fed829e7	7886028aa3031675	393c9ba652ec82cb	(onRar cfg s r).1.phase = .done true
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-027	FiveGLean.TS38321.onRar_temp_crnti	ede0d9db118dfdf6	0a7ed310e91b91a9	8dd0c72965902dc7	RaOutput.setTempCRnti r.tempCRnti ∈ (onRar cfg s r).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-028	FiveGLean.TS38321.onRar_temp_crnti	9f1c8b3ef949a7ab	0a7ed310e91b91a9	8dd0c72965902dc7	RaOutput.includeCRntiCe ∈ (onRar cfg s r).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-029	FiveGLean.TS38321.onRar_bfr_ce	46c9e4d7db9c3e86	fbd3b044fcf38752	6449eb0011a4586b	RaOutput.includeBfrCe s.init.anyCellTwoBfdSets ∈ (onRar cfg s r).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-030	FiveGLean.TS38321.onRar_bfr_ce	a00e959ddeed7dda	fbd3b044fcf38752	6449eb0011a4586b	RaOutput.includeBfrCe s.init.anyCellTwoBfdSets ∈ (onRar cfg s r).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-031	FiveGLean.TS38321.onRar_bfr_ce	46c9e4d7db9c3e86	fbd3b044fcf38752	6449eb0011a4586b	RaOutput.includeBfrCe true ∈ (onRar cfg s r).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-032	FiveGLean.TS38321.onRar_stores_msg3	62d7e8b6f7fb3d7e	4cef2c4f4d983b76	12fb06ee1294c183	RaOutput.storeMsg3Buffer ∈ (onRar cfg s r).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	hollow	REQ-38321-5.1.4-033	FiveGLean.TS38321.onRar_stops_window	110936157494beb5	cb7b7efe9c615944	d946f054557fda5b	the sentence is a may and the theorem forces the window to be stopped, no choice is left
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-035	FiveGLean.TS38321.raHandle_msgA_transmitted	d71235574d71945c	4b776f16b9dd1c5f	b2954db946e1261b	{ config := .rachConfigCommon, anchor := .pdcchOccasion,
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-036	FiveGLean.TS38321.raHandle_msgA_transmitted	777d3ac5c3a1d486	4b776f16b9dd1c5f	b2954db946e1261b	monitor := [.spCellMsgbRnti] ++
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-037	FiveGLean.TS38321.raHandle_msgA_transmitted	5c484785ba957857	4b776f16b9dd1c5f	b2954db946e1261b	(if s.cRntiCeIncluded then [.spCellCRnti] else [])
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-038	FiveGLean.TS38321.onMsgBCRnti	1eac5d963324fc3e	9340b53bd2e05850	2d2c184be1b4f5af	onMsgBCRntiBfr s
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-039	FiveGLean.TS38321.onMsgBCRnti	d77fc6501c8b55d7	9340b53bd2e05850	2d2c184be1b4f5af	onMsgBCRntiBfr s
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-040	FiveGLean.TS38321.onMsgBCRnti	48c158cc61fc4fe8	9340b53bd2e05850	2d2c184be1b4f5af	onMsgBCRntiBfr s
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-041	FiveGLean.TS38321.onMsgBCRnti_timing_advance	1eac5d963324fc3e	6deb305a08dea1ef	916f72208328a7b7	(onMsgBCRnti s p).1.phase = .done true
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-042	FiveGLean.TS38321.onMsgBCRnti_timing_advance	d77fc6501c8b55d7	6deb305a08dea1ef	916f72208328a7b7	TimerCmd.stop RaTimer.msgBResponseWindow ∈ (onMsgBCRnti s p).2.1
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-043	FiveGLean.TS38321.onMsgBCRnti_timing_advance	48c158cc61fc4fe8	6deb305a08dea1ef	916f72208328a7b7	(onMsgBCRnti s p).1.phase = .done true
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-044	FiveGLean.TS38321.onMsgBCRnti_absolute_ta	fd642ff67d8dae19	b34e1770fa426333	e296ba2439f2554b	RaOutput.processTimingAdvance p.taCommand ∈ (onMsgBCRnti s p).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-045	FiveGLean.TS38321.onMsgBCRnti_absolute_ta	1eac5d963324fc3e	b34e1770fa426333	e296ba2439f2554b	(onMsgBCRnti s p).1.phase = .done true
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-046	FiveGLean.TS38321.onMsgBCRnti_absolute_ta	d77fc6501c8b55d7	b34e1770fa426333	e296ba2439f2554b	TimerCmd.stop RaTimer.msgBResponseWindow ∈ (onMsgBCRnti s p).2.1
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-047	FiveGLean.TS38321.onMsgBCRnti_absolute_ta	53e75794777c38a0	b34e1770fa426333	e296ba2439f2554b	RaOutput.finishDisassembly ∈ (onMsgBCRnti s p).2.2
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-048	FiveGLean.TS38321.msgBBackoff	461f858da961fee7	c5fceec0d8619d7f	a2b59b2ecf90f243	(backoffFromBi i s.v.scalingFactorBi).getD 0
+link	38321-3a6bbde1-18d025.a.k.f.c	ok	REQ-38321-5.1.4-049	FiveGLean.TS38321.msgBBackoff	adcef96c0b2c3088	c5fceec0d8619d7f	a2b59b2ecf90f243	| none => 0
+link	38321-3a6bbde1-18d025.a.k.f.c	hollow	REQ-38321-5.1.4-050	FiveGLean.TS38321.onMsgB_fallback	1eac5d963324fc3e	2f5be66a859d78f1	da15eb899a2a8c93	the match of the fallbackRAR identifier is a free Boolean and the statement does not say that the reception is successful

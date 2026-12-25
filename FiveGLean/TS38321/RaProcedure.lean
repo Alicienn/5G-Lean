@@ -1031,7 +1031,6 @@ theorem onRar_stores_msg3 (cfg : RaConfig) (s : RaState) (r : RarInfo)
   simp [onRar, onRarCbStoreAndWindow, hm, ho, hcb, hf]
 
 /-- `ra-ResponseWindow` is stopped after a response with the matching RAPID. -/
-@[req "REQ-38321-5.1.4-033"]
 theorem onRar_stops_window (cfg : RaConfig) (s : RaState) (r : RarInfo)
     (hm : r.rapidMatches = true) : TimerCmd.stop RaTimer.raResponseWindow ∈ (onRar cfg s r).2.1 := by
   cases ho : r.rapidOnly <;>
@@ -1160,7 +1159,7 @@ def onMsgB (cfg : RaConfig) (s : RaState) (m : MsgBInfo) : RaStep :=
 
 /-- A fallbackRAR with the matching RAPID: the reception is successful, the Timing Advance
 Command processed, and the MSGA target power and power ramping indicated to lower layers. -/
-@[req "REQ-38321-5.1.4-050" "REQ-38321-5.1.4-051" "REQ-38321-5.1.4-052"]
+@[req "REQ-38321-5.1.4-051" "REQ-38321-5.1.4-052"]
 theorem onMsgB_fallback (cfg : RaConfig) (s : RaState) (m : MsgBInfo)
     (h : m.fallbackMatches = true) :
     RaOutput.processTimingAdvance m.fallbackTaCommand ∈ (onMsgB cfg s m).2.2 ∧
