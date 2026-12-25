@@ -8788,3 +8788,29 @@ link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-049	FiveGLean.TS38321.phr_
 link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-050	FiveGLean.TS38321.phr_generates_single	4627635d60d8a278	7b62d0e905de1381	4ce5ee211cedddd3	if c.assumedPusch then .singleAssumedPusch else .single
 link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-051	FiveGLean.TS38321.phr_generates_single	6cd88dcf572b52be	7b62d0e905de1381	4ce5ee211cedddd3	then .singleAssumedPusch else .single)]
 link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-052	FiveGLean.TS38321.phr_report_timers	8339d61eb999898c	62093ed80ac0497d	8930f20917e741f3	TimerCmd.start PhrTimer.mpeProhibit c.mpeProhibitTicks
+batch	38321-ec1b10cb-e659f5.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.6-053	FiveGLean.TS38321.phr_report_cancels	7995808688369e4d	98f758820d01ad53	3994d193ba025487	.1.mpeTriggered = false
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.6-056	FiveGLean.TS38321.phr_report_cancels	233e80c64906d84d	98f758820d01ad53	3994d193ba025487	.1.triggered = false
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.6-054	FiveGLean.TS38321.phr_report_timers	ce1433aef3fb9afa	62093ed80ac0497d	8930f20917e741f3	TimerCmd.start PhrTimer.periodic v
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.6-055	FiveGLean.TS38321.phr_report_timers	5169225675dd3e5a	62093ed80ac0497d	8930f20917e741f3	TimerCmd.start PhrTimer.prohibit c.prohibitTicks
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.7-007	FiveGLean.TS38321.preemptiveBsrAction	0af41b336b874fa8	bc52187bfbb9efea	0277fdb4957eaa0f	.generatePreemptiveBsrCe (preemptiveBsrKind iabExt)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.7-008	FiveGLean.TS38321.preemptiveBsrAction	098b486a44a60efa	bc52187bfbb9efea	0277fdb4957eaa0f	else .triggerSr
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.7-010	FiveGLean.TS38321.preemptiveBsrPendingAfter	8a5911a08def4cd6	82caea31cf027da7	21d0cc8f2a51c50f	pending && !transmittedPduIncludesPreemptiveBsrCe
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.8-001	FiveGLean.TS38321.tarTrigger	3d6b891cb0e61095	32c26adf25b2b81a	70c492f66b863ba3	(justConfigured && offsetThreshold.isSome && !everReported)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.8-003	FiveGLean.TS38321.tarAction	009b1244d0c506d1	64a56f4577c4b831	8c2d21edc5c02c8f	else if available && accommodates then .generateTimingAdvanceReportCe
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.8-004	FiveGLean.TS38321.tarAction	098b486a44a60efa	64a56f4577c4b831	8c2d21edc5c02c8f	else if timingAdvanceSrEnabled then .triggerSr else .nothing
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.8-007	FiveGLean.TS38321.tarPendingAfter	1bf4d7f4359e5181	c34192d4a346e1ff	392ccfe47eb75247	pending && !transmittedPduIncludesTaReportCe
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-001	FiveGLean.TS38321.dsrTrigger	f0e5c4cf24c5c613	fe9f0fde5ca8022c	4b2eabc2d77cf987	lcgConfigured && !alreadyPending &&
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-002	FiveGLean.TS38321.dsrTrigger	e10fd7489537cafe	fe9f0fde5ca8022c	4b2eabc2d77cf987	then some (.triggerDsr logicalChannel) else none
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-003	FiveGLean.TS38321.dsrAction	536d5856a263a485	0701d5445f62ee8b	ef01574927b9ec23	if !pending then .nothing
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-004	FiveGLean.TS38321.dsrAction	a0fce670233b5d3b	0701d5445f62ee8b	ef01574927b9ec23	then .generateMultipleEntryCe
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-005	FiveGLean.TS38321.dsrAction	e3e2c17924889048	0701d5445f62ee8b	ef01574927b9ec23	then .generateSingleEntryCe
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-006	FiveGLean.TS38321.dsrAction	098b486a44a60efa	0701d5445f62ee8b	ef01574927b9ec23	else if !srAlreadyPending then .triggerSr
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-007	FiveGLean.TS38321.dsrAction	098b486a44a60efa	0701d5445f62ee8b	ef01574927b9ec23	else if !srAlreadyPending then .triggerSr
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.4.9-010	FiveGLean.TS38321.dsrPendingAfter	de100383ec746199	939f310739763622	c90381fc7727bdc7	pending && !allSdusDiscarded && !transmittedPduHasDsrCeCovering && !transmittedPduIncludesAllSdus
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.5-002	FiveGLean.TS38321.pchReceive	3e1521e0fda09bd1	6acd0beb28de8be6	52b91817b1028cd3	.attemptDecodePch pdcchInformation ::
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.5-003	FiveGLean.TS38321.pchReceive	f39f2ce7276d159f	6acd0beb28de8be6	52b91817b1028cd3	(if decoded then [.deliverToUpperLayers] else [])
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.6-002	FiveGLean.TS38321.bchReceive	92d1ab38948199be	2e9769f5ed491813	82fca460a27bcfd3	.receiveAndAttemptDecodeBch ::
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.6-003	FiveGLean.TS38321.bchReceive	f39f2ce7276d159f	2e9769f5ed491813	82fca460a27bcfd3	(if decoded then [.deliverToUpperLayers] else [])
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-004	FiveGLean.TS38321.short_cycle_followed_for_shortCycleTimer	635eee443b2be413	5e5e87109bd5a9b6	944ae1e5b84eaa83	= [.start .shortCycle (c.shortCycleTimerCycles * sc)]
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-007	FiveGLean.TS38321.mbs_monitor_unicast_without_drx	0a15bf3b1d755f20	de3891775c116f83	7f92b38b2b373bcb	= [.monitorPdcchUnicast]
