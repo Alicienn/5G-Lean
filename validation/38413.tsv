@@ -4269,3 +4269,29 @@ link	38413-422c44c7-e5b569.a.k.f.c	ok	REQ-38413-8.3.4.2-025	FiveGLean.TS38413.Ue
 link	38413-422c44c7-e5b569.a.k.f.c	ok	REQ-38413-8.3.4.2-026	FiveGLean.TS38413.UeContext.modResultStep	77f52ce2666801f3	e3d298fbf3ecff27	139d8d138a42a333	report := reportOfMod cfg c m
 link	38413-422c44c7-e5b569.a.k.f.c	ok	REQ-38413-8.3.4.2-027	FiveGLean.TS38413.UeContext.modResultStep	a66d3bdc16c3f0db	e3d298fbf3ecff27	139d8d138a42a333	effOuts effs ++ [.inl resp]
 link	38413-422c44c7-e5b569.a.k.f.c	ok	REQ-38413-8.3.4.2-029	FiveGLean.TS38413.UeContext.recvMod	2308542a2c5de254	aa89b987862a6b68	58c65412dc552083	amfId := some n.toNat
+batch	38413-422c44c7-53078d.a.k.f.c	aud-422c44c7	2026-12-25
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-045	FiveGLean.TS38413.UeContext.modRules	c640163d100fe33b	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idLTEUESidelinkAggregateMaximumBitrate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-047	FiveGLean.TS38413.UeContext.modRules	b00b8fc265c25cc3	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idNRA2XUEPC5AggregateMaximumBitRate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-048	FiveGLean.TS38413.UeContext.modRules	0c8b3126dd571ae0	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idNRA2XUEPC5AggregateMaximumBitRate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-050	FiveGLean.TS38413.UeContext.modRules	7e2857e6ef42a1de	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idLTEA2XUEPC5AggregateMaximumBitRate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-051	FiveGLean.TS38413.UeContext.modRules	6313b283bdcf659d	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idLTEA2XUEPC5AggregateMaximumBitRate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-052	FiveGLean.TS38413.UeContext.modRules	dffd44315af0640b	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idPC5QoSParameters)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-053	FiveGLean.TS38413.UeContext.modRules	32b6c255970e094a	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idA2XPC5QoSParameters)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-054	FiveGLean.TS38413.UeContext.modRules	48ed82c833e2c09f	fc806b8c93929ad3	89161aea0ed2649b	supUse (T idUERadioCapabilityID)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-055	FiveGLean.TS38413.UeContext.modRules	c296e3d8c759acb4	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idTimeSyncAssistanceInfo)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-056	FiveGLean.TS38413.UeContext.modRules	7b6dafb8766749df	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idQMCConfigInfo)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-060	FiveGLean.TS38413.UeContext.modRules	59d280c257f541e1	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idUESliceMaximumBitRateList)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-061	FiveGLean.TS38413.UeContext.modRules	b65ef46f19b3a652	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idUESliceMaximumBitRateList)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-062	FiveGLean.TS38413.UeContext.modRules	fba817a0170e4bf4	fc806b8c93929ad3	89161aea0ed2649b	as := T idManagementBasedMDTPLMNList, use := true
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-063	FiveGLean.TS38413.UeContext.modRules	c56a5d63390770f1	fc806b8c93929ad3	89161aea0ed2649b	authRule (T idFiveGProSeAuthorized)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-064	FiveGLean.TS38413.UeContext.modRules	313a2f988a028cc1	fc806b8c93929ad3	89161aea0ed2649b	authRule (T idFiveGProSeAuthorized)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-066	FiveGLean.TS38413.UeContext.modRules	1d8bf55010a66bc5	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idFiveGProSeUEPC5AggregateMaximumBitRate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-067	FiveGLean.TS38413.UeContext.modRules	6b014d14cdfc8f81	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idFiveGProSeUEPC5AggregateMaximumBitRate)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-068	FiveGLean.TS38413.UeContext.modRules	fbe9ec33bee4d87d	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idFiveGProSePC5QoSParameters)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-069	FiveGLean.TS38413.UeContext.modRules	233d40cdaa005f27	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idNetworkControlledRepeaterAuthorized)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-070	FiveGLean.TS38413.UeContext.modRules	2cfead8827ebfa80	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idAerialUEsubscriptionInformation)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-071	FiveGLean.TS38413.UeContext.modRules	4457590b9e0b9d09	fc806b8c93929ad3	89161aea0ed2649b	supStoreUse (T idSLPositioningRangingServiceInfo)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-072	FiveGLean.TS38413.UeContext.modRules	95c1b943b035c1ce	fc806b8c93929ad3	89161aea0ed2649b	{ key := .sub idSLPositioningRangingServiceInfo (.root 0), cond := .supported, stop := true }
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-058	FiveGLean.TS38413.UeContext.deactivateQmc	43e2a3a729bf70fb	54b87ab56f18a0c9	36c36b95d8608c13	| some v => s.put (.top idQMCConfigInfo) v
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-073	FiveGLean.TS38413.UeContext.rrcStateStep	4d03464bdf44daa0	7122d2c43f176396	8908e13d9d102723	| some .single => c.rrc == .inactive && st == .connected
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-074	FiveGLean.TS38413.UeContext.rrcStateStep	b1f24f18d41772cc	7122d2c43f176396	8908e13d9d102723	| some .subsequent => entersOrLeaves
