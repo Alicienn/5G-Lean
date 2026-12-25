@@ -11548,3 +11548,6 @@ link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.3-111	FiveGLean.TS38331.Co
 link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.3-112	FiveGLean.TS38331.Completion.laterAvailability	60e80a878bcdd8e2	ef2230d7bcc5869f	0ccccc22cdac71f3	opt (flightPathNews c.flightPath) .flightPathAvailable
 link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.3-113	FiveGLean.TS38331.Completion.laterAvailability	6706252320ce1dc1	ef2230d7bcc5869f	0ccccc22cdac71f3	opt c.appIdleUnsent .appReportAvailable
 link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.3-114	FiveGLean.TS38331.Completion.ltmAndLocation	758ef31e4a18c3e6	68707df40503cc31	660c9889a1063c43	.appliedLtmCandidate id ::
+link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.3-020	FiveGLean.TS38331.Reception.secondary	65aa3b0daec2b7ec	141b4aec8028aa2e	c974a0ae0d674dc7	(fun d => (d, [.eutraScgReconfiguration container]))
+link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.5.2-001	FiveGLean.TS38331.CellGroup.reconfigWithSync	e4c11b78168a1b54	164ac4826e03da9c	0bb15fd9b7b73123	def reconfigWithSync (c : Ctx) (m : ReconfigSync) (g : Group) : Step :=
+link	38331-3c61655a-2ebd4b.a.k.f.c	ok	REQ-38331-5.3.5.5.3-002	FiveGLean.TS38331.CellGroup.releaseRlcBearers	43c9fafea3a26d8d	f174e82e99aa4d54	cb89b3840335c5ab	[.releaseRlc b.lcid, .releaseLch b.lcid]
