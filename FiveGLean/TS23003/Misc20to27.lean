@@ -895,11 +895,21 @@ namespace RelayFqdn
 
 def shape : Shape := ⟨["eutran-rn", "oam"], ["3gppnetwork", "org"]⟩
 
-@[req "REQ-23003-23.3.2.2-002" "REQ-23003-23.3.2.2-003" "REQ-23003-23.3.2.2-004"]
+@[req "REQ-23003-23.3.2.2-004"]
 def text (r : RelayFqdn) : List Char :=
   "tac-lb".toList ++ (hexFixed 2 (r.tac.val % 256) ++ (".tac-hb".toList ++
     (hexFixed 2 (r.tac.val / 256) ++ (".imei-tac".toList ++
       (r.imeiTac.toChars ++ ('.' :: shape.text r.plmn))))))
+
+/-- `tac-lb<lb>.tac-hb<hb>.imei-tac<IMEI-TAC>.eutran-rn.oam.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-23.3.2.2-002" "REQ-23003-23.3.2.2-003"]
+theorem text_form (r : RelayFqdn) :
+    text r = "tac-lb".toList ++ hexFixed 2 (r.tac.val % 256) ++ ".tac-hb".toList ++
+      hexFixed 2 (r.tac.val / 256) ++ ".imei-tac".toList ++ r.imeiTac.toChars ++
+      ".eutran-rn.oam.mnc".toList ++ r.plmn.mnc.toChars3 ++ ".mcc".toList ++
+      r.plmn.mcc.toChars ++ ".3gppnetwork.org".toList := by
+  simp [text, shape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+    PlmnId.labels]
 
 def parse? (isTwo : Bool) (cs : List Char) : Option RelayFqdn := do
   let r1 ← stripPrefix? "tac-lb".toList cs
@@ -1002,10 +1012,22 @@ def WellFormed (f : Fqdn) : Prop :=
   | none => True
 
 /-- Printer. -/
-@[req "REQ-23003-23.3.2.3.1-002" "REQ-23003-23.3.2.3.1-003" "REQ-23003-23.3.2.3.2-001" "REQ-23003-23.3.2.3.3-001" "REQ-23003-23.3.2.3.4-001"]
+@[req "REQ-23003-23.3.2.3.1-002" "REQ-23003-23.3.2.3.1-003"]
 def text (f : Fqdn) : List Char :=
   (match f.vendor with | some v => "vendor".toList ++ v ++ ['.'] | none => []) ++
     f.system.label ++ '.' :: Oam.realm f.plmn
+
+/-- The CA/RA server: the label `cara` in front of the OAM realm. -/
+@[req "REQ-23003-23.3.2.3.2-001"]
+theorem text_cara (p : PlmnId) : text ⟨none, .cara, p⟩ = "cara.".toList ++ Oam.realm p := rfl
+
+/-- The Security Gateway: the label `segw` in front of the OAM realm. -/
+@[req "REQ-23003-23.3.2.3.3-001"]
+theorem text_segw (p : PlmnId) : text ⟨none, .segw, p⟩ = "segw.".toList ++ Oam.realm p := rfl
+
+/-- The Element Manager: the label `em` in front of the OAM realm. -/
+@[req "REQ-23003-23.3.2.3.4-001"]
+theorem text_em (p : PlmnId) : text ⟨none, .em, p⟩ = "em.".toList ++ Oam.realm p := rfl
 
 /-- Parser. -/
 def parse? (isTwo : Bool) (cs : List Char) : Option Fqdn := do
@@ -1693,13 +1715,20 @@ theorem parseNid?_nidUpper (n : Nid) : parseNid? (nidUpper n) = some n := by
   simp [parseNid?, nidUpper_lower, Nid.parse?_toChars]
 
 /-- The labels of the operator part. -/
-@[req "REQ-23003-24.2.3-002" "REQ-23003-24.2.3-003" "REQ-23003-24.2.4-001" "REQ-23003-24.2.4-002"]
+@[req "REQ-23003-24.2.3-002" "REQ-23003-24.2.4-001" "REQ-23003-24.2.4-002"]
 def Operator.labels : Operator → List (List Char)
   | .plmn mcc mnc => ["mcc".toList ++ mcc.toChars, "mnc".toList ++ mnc.toChars]
   | .country mcc => ["mcc".toList ++ mcc.toChars, "mnc*".toList]
   | .global => ["mcc*".toList, "mnc*".toList]
   | .snpn mcc mnc nid =>
     ["mcc".toList ++ mcc.toChars, "mnc".toList ++ mnc.toChars, "nid".toList ++ nidUpper nid]
+
+/-- In the PLMN ID part the MCC and the MNC are represented by 3 digits. -/
+@[req "REQ-23003-24.2.3-003"]
+theorem Operator.plmn_digits (mcc : Mcc) (mnc : Mnc3) :
+    (Operator.plmn mcc mnc).labels =
+        ["mcc".toList ++ mcc.toChars, "mnc".toList ++ mnc.toChars] ∧
+      mcc.toChars.length = 3 ∧ mnc.toChars.length = 3 := ⟨rfl, rfl, rfl⟩
 
 /-- Reads an `mcc` label: `none` is the wild card. -/
 def parseMccLabel? (l : List Char) : Option (Option Mcc) := do
@@ -1898,12 +1927,21 @@ theorem plmnId_unique {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.m
   cases n1 <;> cases n2 <;> simp_all [PlmnId.widen, Mnc.widen, Mnc.padded]
 
 /-- Clause 24.2.3 and 24.2.6: the labels of a PLMN ID part and of an SNPN ID part. -/
-@[req "REQ-23003-24.2.6-002" "REQ-23003-24.2.6-003" "REQ-23003-24.2.6-004"]
+@[req "REQ-23003-24.2.6-002" "REQ-23003-24.2.6-004"]
 theorem snpnId_labels (s : SnpnId) :
     (Operator.ofSnpn s).labels =
       ["mcc".toList ++ s.plmn.mcc.toChars, "mnc".toList ++ (Mnc3.ofMnc s.plmn.mnc).toChars,
         "nid".toList ++ nidUpper s.nid] ∧ (nidUpper s.nid).length = 11 :=
   ⟨rfl, nidUpper_length _⟩
+
+/-- In the SNPN ID part the MCC and the MNC are represented by 3 digits. -/
+@[req "REQ-23003-24.2.6-003"]
+theorem snpnId_digits (s : SnpnId) :
+    (Operator.ofSnpn s).labels.take 2 =
+        ["mcc".toList ++ s.plmn.mcc.toChars,
+          "mnc".toList ++ (Mnc3.ofMnc s.plmn.mnc).toChars] ∧
+      s.plmn.mcc.toChars.length = 3 ∧ (Mnc3.ofMnc s.plmn.mnc).toChars.length = 3 :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- The SNPN ID identifies the SNPN uniquely, when the MNCs of one MCC do not overlap
 (clause 2.2). -/
