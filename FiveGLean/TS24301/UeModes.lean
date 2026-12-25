@@ -104,9 +104,18 @@ theorem dual_case_not_low (s : Situation) (hd : s.dualPriority = true)
     lowPriorityIndicator true s = some ⟨false⟩ := by
   rcases h with h | h | h <;> simp [lowPriorityIndicator, dualException, hd, h]
 
-/-- The network may use the indication for congestion control. -/
+/-- The kinds of NAS level congestion control that may use the low priority indication. -/
+inductive CongestionControl where
+  | mobilityManagement
+  | apnBased
+  deriving DecidableEq, Repr
+
+/-- With the indication given, the network may use it for either kind of congestion control, or
+not at all. -/
 @[req "REQ-24301-4.2A-010"]
-def congestionCandidate (indicator controlActive : Bool) : Bool := indicator && controlActive
+def usesLowPriority (indication : Bool) (choice : Option CongestionControl) :
+    Option CongestionControl :=
+  if indication then choice else none
 
 /-! ## Modes of operation -/
 

@@ -113,24 +113,35 @@ inductive Emm where
 
 /-- The one common registration for GMM and EMM of a UE with both enabled, indicating whether it
 is registered for packet services. -/
-@[req "REQ-24301-5.1.4-001"]
 structure Reg where
   registered : Bool
   gmm : Gmm
   emm : Emm
   deriving DecidableEq, Repr
 
-/-- An unregistered UE is deregistered in both; a successful attach in S1 mode gives GMM
-NO-CELL-AVAILABLE and EMM NORMAL-SERVICE, a successful GPRS attach the other way round. -/
-@[req "REQ-24301-5.1.4-002", req "REQ-24301-5.1.4-003", req "REQ-24301-5.1.4-004"]
+/-- A registration is consistent only if a UE that is not registered is in GMM-DEREGISTERED and
+in EMM-DEREGISTERED. -/
+@[req "REQ-24301-5.1.4-002"]
+def Reg.consistent (r : Reg) : Bool :=
+  r.registered || (r.gmm = .deregistered && r.emm = .deregistered)
+
+/-- A successful attach in S1 mode gives GMM NO-CELL-AVAILABLE and EMM NORMAL-SERVICE, a
+successful GPRS attach the other way round; without success the UE stays unregistered. -/
+@[req "REQ-24301-5.1.4-003", req "REQ-24301-5.1.4-004"]
 def afterAttach (success s1 : Bool) : Reg :=
   if !success then ⟨false, .deregistered, .deregistered⟩
   else if s1 then ⟨true, .noCell, .normalService⟩ else ⟨true, .normal, .noCellAvailable⟩
 
-/-- The next step at an inter-system change to S1 mode without an active PDP context. -/
-inductive Change where
-  | deregisterBothAndAttach
-  | registeredAndUpdate
+/-- Every registration after an attach is consistent. -/
+theorem afterAttach_consistent (success s1 : Bool) : (afterAttach success s1).consistent = true := by
+  cases success <;> cases s1 <;> rfl
+
+/-- The states entered and the procedure initiated at an inter-system change to S1 mode without
+an active PDP context. -/
+structure Change where
+  emm : Emm
+  gmm : Gmm
+  initiates : Procedure
   deriving DecidableEq, Repr
 
 /-- The change to S1 mode with no active PDP context: without support of EMM-REGISTERED without
@@ -139,7 +150,8 @@ GMM NO-CELL-AVAILABLE and a tracking area update. -/
 @[req "REQ-24301-5.1.4-005", req "REQ-24301-5.1.4-006"]
 def toS1 (pdpContextActive withoutPdnSupportedByBoth : Bool) : Option Change :=
   if pdpContextActive then none
-  else some (if withoutPdnSupportedByBoth then .registeredAndUpdate else .deregisterBothAndAttach)
+  else some (if withoutPdnSupportedByBoth then ⟨.normalService, .noCell, .trackingAreaUpdate⟩
+    else ⟨.deregistered, .deregistered, .attach⟩)
 
 /-- With ISR both registrations and periodic timers are kept. -/
 def keepsBoth (isr : Bool) : Bool := isr

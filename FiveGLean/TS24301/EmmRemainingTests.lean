@@ -13,7 +13,9 @@ namespace FiveGLean.TS24301
 #guard Identity.restart .trackingAreaUpdate false true = .tau
 #guard (Identity.onInformation false [1]).emmStatusCause = some 97
 #guard EmmExtra.mayInitiate .noCell .attach = false
-#guard EmmExtra.toS1 false false = some .deregisterBothAndAttach
+#guard EmmExtra.toS1 false false = some ⟨.deregistered, .deregistered, .attach⟩
+#guard EmmExtra.toS1 false true = some ⟨.normalService, .noCell, .trackingAreaUpdate⟩
+#guard (EmmExtra.Reg.mk false .normal .deregistered).consistent = false
 #guard (EmmExtra.tauMessage 1 2).updateType = "TA updating"
 #guard EmmExtra.onStatus 3 97 = 3
 
