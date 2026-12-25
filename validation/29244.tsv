@@ -6509,3 +6509,29 @@ link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.4.5.1.6-004	FiveGLean.TS29244.
 link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.4.5.1.7-001	FiveGLean.TS29244.NodeMsg.validatePeerUpRestartReport	fa883c3d883a756c	18692368656f631a	7aad3ce2e459635b	validateRemoteGtpuPeers r.remoteGtpuPeers
 link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.4.5.1.7-002	FiveGLean.TS29244.NodeMsg.validatePeerUpRestartReport	58e95ad7908dab08	18692368656f631a	7aad3ce2e459635b	| _ :: _ => validateRemoteGtpuPeers r.remoteGtpuPeers
 link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-7.4.5.1.8-001	FiveGLean.TS29244.NodeMsg.validateN6DelayMeasReport	4e446f1b21c4da12	8b634e555b5e7cf1	78d25f51cc67ae07	| none => .err .mandatoryIeMissing ieTypeMeasEndpointAddress
+batch	29244-16c1aef1-b77729.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-7.4.5.1.8-006	FiveGLean.TS29244.NodeMsg.validateN6DelayMeasReport	a7be1ccfd06ac6dc	8b634e555b5e7cf1	78d25f51cc67ae07	ctx.measurementSucceeded && r.measurementInfo.isNone
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-7.4.5.1.8-008	FiveGLean.TS29244.NodeMsg.validateN6DelayMeasReport	c299fdc0be21f835	8b634e555b5e7cf1	78d25f51cc67ae07	!ctx.measurementSucceeded && r.failureInfo.isNone
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-7.4.5.2.1-002	FiveGLean.TS29244.NodeMsg.handleNodeReportReq	a2653884cb0e3af1	b699dd36cc8b4ee8	59af23768268edc7	nodeId := some localNodeId
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-7.4.5.2.1-003	FiveGLean.TS29244.NodeMsg.handleNodeReportReq	c8e599518b02a081	b699dd36cc8b4ee8	59af23768268edc7	cause := some .requestAccepted
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-7.4.5.2.1-004	FiveGLean.TS29244.NodeMsg.handleNodeReportReq	30a5e9edb51a7e62	b699dd36cc8b4ee8	59af23768268edc7	offendingIe := some off
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-005	FiveGLean.TS29244.Forwarding.evalIpMulticastJoin	d6cf7f3ffc900a34	da68267b24535594	67bd7cd44b7dc92f	if a.ipma then some true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-007	FiveGLean.TS29244.Forwarding.evalMbsBranches	81e8552021e4fc4c	5558a3fda80bb839	6c3e12ef1513ed0f	f.mbsUnicastParams.map (fun up => (up, pkt))
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-009	FiveGLean.TS29244.Forwarding.setFarApplyAction	a5048f8b35b1220b	f186939cafa3aba5	7bd2d2bd6cdcd0ab	{ f with applyAction := action }
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-024	FiveGLean.TS29244.Forwarding.Pdr.effectivePrecedence	ae1960933234753e	8485ad27bd5a3fed	c9fb3573374e4fd7	then lowestPrecedence else p.precedence
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-038	FiveGLean.TS29244.Forwarding.matchField	99ff860cb74caced	7dc56b970cb38bdc	c03eb958a58ec787	| none => true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-039	FiveGLean.TS29244.Forwarding.matchField	d51a7b797e82e522	7dc56b970cb38bdc	c03eb958a58ec787	| none => actual == fm.value
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-040	FiveGLean.TS29244.Forwarding.matchField	10ca9ea64df3293e	7dc56b970cb38bdc	c03eb958a58ec787	(actual &&& m) == (fm.value &&& m)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-037	FiveGLean.TS29244.Urr.splitReports_announces	31642ada1efd9f2b	dc3e6e1a070253fe	61c5ae3924a54db7	if useAuri then { auri := true }
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-038	FiveGLean.TS29244.Urr.splitReports_announces	f363891ba4e04a82	dc3e6e1a070253fe	61c5ae3924a54db7	if useAuri then { auri := true }
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-039	FiveGLean.TS29244.Urr.splitReports_announces	9dc140a411e488f9	dc3e6e1a070253fe	61c5ae3924a54db7	totalAdditionalReports := some (reports.length - cap)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-048	FiveGLean.TS29244.Urr.terminateSessionReports	f39bc58098436aa5	9971cee0265fc734	87617b10f946de8f	generateReport features st { termr := true }
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-051	FiveGLean.TS29244.Urr.terminateSessionReports	9c6abe859b0a0a2d	9971cee0265fc734	87617b10f946de8f	else SessionDelCause.moreUsageReportToSend
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-054	FiveGLean.TS29244.Urr.terminateSessionReports	8a2ddf99d00a4372	9971cee0265fc734	87617b10f946de8f	splitReportsForResponse allReps responseCapacity useAuriInResponse true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.3.1-056	FiveGLean.TS29244.Urr.terminateSessionReports	dfc59162e0c8c721	9971cee0265fc734	87617b10f946de8f	puru := hasPendingUnacked
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-004	FiveGLean.TS29244.Forwarding.evalForwardBranch	404b8f1c390d0f43	81e4cf4f95c6b156	ae82c13928b70fa3	if f.applyAction.forw then
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-005	FiveGLean.TS29244.Forwarding.evalMbsBranches	3d53ab7fb26a09b6	5558a3fda80bb839	6c3e12ef1513ed0f	if f.applyAction.fssm then
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-006	FiveGLean.TS29244.Forwarding.evalMbsBranches	eb9d11208bef498a	5558a3fda80bb839	6c3e12ef1513ed0f	if f.applyAction.mbsu then
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-008	FiveGLean.TS29244.Forwarding.nocpTriggered	34de16d555d20c0f	4ae9b60e159c44f8	08dbb2aa7283a937	a.buff && a.nocp && (dir == .downlink)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-010	FiveGLean.TS29244.Forwarding.bdpnTriggered	fbe7ed42ea8a908c	2931823d414b7664	7da95fe42e73448f	caps.ddds && a.bdpn && (dir == .downlink)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-011	FiveGLean.TS29244.Forwarding.evalDuplicateBranch	dcb7a46f9a39f2c8	2b7f007f9bce5670	24a7819a7d85c52f	if f.applyAction.dupl then
