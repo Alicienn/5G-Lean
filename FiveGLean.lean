@@ -287,6 +287,7 @@ import FiveGLean.TS38331.CellGroup
 import FiveGLean.TS38331.KeyUpdate
 import FiveGLean.TS38331.ScgRelease
 import FiveGLean.TS38331.OtherConfig
+import FiveGLean.TS38331.ReconfigSteps
 import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.Bap
 import FiveGLean.TS38331.Conditional
