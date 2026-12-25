@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.HomeControl
 import FiveGLean.TS33501.Non3gpp
+import FiveGLean.Crypto.Ecies
 
 /-!
 # TS 33.501 annexes M, N, O and S: integrated access and backhaul, redundant
@@ -103,10 +104,25 @@ def iabSplitIkeAuth (keys : IabSplitKeys) (peer : IabCuPlane) (duIp : Octets) : 
 
 /-- F1 with the CU-CP is set up with K_IAB-CU-CP on both sides, and F1 with the CU-UP
 with the K_IAB-CU-UP that the CU-CP provided over E1. -/
-@[req "REQ-33501-M.3.3.2-009" "REQ-33501-M.3.3.2-010"]
 theorem split_cu_f1_psks (kgnb cuCpIp cuUpIp duIp : Octets) :
     (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuCp duIp).psk =
         (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 ∧
+      (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuUp duIp).psk =
+        (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp := ⟨rfl, rfl⟩
+
+/-- F1 with the CU-CP: the node DU and the donor CU-CP use K_IAB-CU-CP as pre-shared key. -/
+@[req "REQ-33501-M.3.3.2-009"]
+theorem cu_cp_f1_psk_is_kiab_cu_cp (kgnb cuCpIp cuUpIp duIp : Octets) :
+    (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuCp duIp).psk =
+        kiabCuCp kgnb cuCpIp duIp ∧
+      (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 = kiabCuCp kgnb cuCpIp duIp := ⟨rfl, rfl⟩
+
+/-- The donor CU-CP provides K_IAB-CU-UP to the CU-UP in the E1 message, and F1 with the
+CU-UP uses that key. -/
+@[req "REQ-33501-M.3.3.2-010"]
+theorem cu_cp_provides_kiab_cu_up_over_e1 (kgnb cuCpIp cuUpIp duIp : Octets) :
+    (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2 =
+        ({ kiabCuUp := kiabCuUp kgnb cuUpIp duIp } : E1KiabTransfer) ∧
       (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuUp duIp).psk =
         (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp := ⟨rfl, rfl⟩
 
@@ -352,13 +368,33 @@ def ueNswoIdentity (s : NswoSupi) (rid : FiveGLean.TS23003.DigitString 1 4)
 
 /-- For an IMSI the username holds the scheme output, the protected MSIN, and the realm
 holds the MCC and MNC of the IMSI. -/
-@[req "REQ-33501-S.3.2-002"]
 theorem imsi_nswo_identity (p : FiveGLean.TS23003.PlmnId) (nid : Option FiveGLean.TS23003.Nid)
     (rid schid output) :
     ueNswoIdentity (.imsi p nid) rid schid output =
       FiveGLean.TS23003.Nai.nswoNaiChars
         (FiveGLean.TS23003.Nai.SuciUsername.toChars ⟨0, rid, schid, output⟩)
         ⟨FiveGLean.TS23003.Nai.Plmn3.ofPlmnId p, nid⟩ := rfl
+
+/-- An octet string as the hexadecimal digits of a SUCI. -/
+def suciHexDigits (octets : Octets) : List FiveGLean.TS23003.HexDigit :=
+  octets.flatMap fun b => [Fin.ofNat 16 (b.toNat / 16), Fin.ofNat 16 b.toNat]
+
+/-- The NSWO identity of an IMSI subscriber: the MSIN is encrypted with the home network
+public key, the username carries the ECIES scheme output of the MSIN and the realm the MCC
+and MNC of the IMSI. -/
+@[req "REQ-33501-S.3.2-002"]
+def imsiNswoNai (plmn : FiveGLean.TS23003.PlmnId) (nid : Option FiveGLean.TS23003.Nid)
+    (rid : FiveGLean.TS23003.DigitString 1 4) (schid : FiveGLean.TS23003.DigitString 1 2)
+    (hnkey : FiveGLean.TS23003.DigitString 1 3) (profile : FiveGLean.Crypto.Ecies.Profile)
+    (hnPub ephPriv msin : Octets) : Option (List Char) :=
+  (FiveGLean.Crypto.Ecies.conceal profile hnPub ephPriv msin).bind fun sealedMsin =>
+    (FiveGLean.Crypto.Ecies.splitOutput profile.pubLen sealedMsin).map
+      fun (eccKey, encryptedMsin, mac) =>
+        FiveGLean.TS23003.Nai.nswoNaiChars
+          (FiveGLean.TS23003.Nai.SuciUsername.toChars
+            ⟨0, rid, schid, .ecies hnkey (suciHexDigits eccKey) (suciHexDigits encryptedMsin)
+              (suciHexDigits mac)⟩)
+          ⟨FiveGLean.TS23003.Nai.Plmn3.ofPlmnId plmn, nid⟩
 
 /-- The non-roaming example of TS 23.003 clause 28.7.9.2: IMSI 234150999999999, Routing
 Indicator 678, null scheme. -/
@@ -496,10 +532,27 @@ structure NswoChallengeSignal where
 
 /-- At receipt of the challenge, the ME takes the access network identity from the EAP
 signalling and the USIM checks the received AUTN. -/
-@[req "REQ-33501-S.3.2-014"]
 def ueOnNswoChallenge (usim : Usim) (mskOf : Octets → Octets → Octets)
     (s : NswoChallengeSignal) : Except FailureCause (NswoUeKeys × NswoMessage) :=
   ueNswoChallenge usim mskOf s.accessNetworkId s.rand s.autn
+
+/-- The USIM checks whether the received AUTN can be accepted: a MAC or synchronisation
+failure ends the procedure, and only an accepted AUTN yields a response and keys, bound to
+the access network identity received in the EAP signalling. -/
+@[req "REQ-33501-S.3.2-014"]
+theorem nswo_usim_checks_autn (usim : Usim) (mskOf : Octets → Octets → Octets)
+    (s : NswoChallengeSignal) :
+    (usim s.rand s.autn = .macFailure → ueOnNswoChallenge usim mskOf s = .error .macFailure) ∧
+      (∀ auts, usim s.rand s.autn = .syncFailure auts →
+        ueOnNswoChallenge usim mskOf s = .error (.syncFailure auts)) ∧
+      ∀ res ck ik, usim s.rand s.autn = .ok res ck ik →
+        ∃ keys, ueOnNswoChallenge usim mskOf s = .ok (keys, .eapResponse res) ∧
+          (keys.ck', keys.ik') = FiveGLean.Crypto.Kdf.ckIkPrime ck ik
+            (FiveGLean.Crypto.Kdf.utf8 s.accessNetworkId) (sqnXorAk s.autn) := by
+  refine ⟨fun h => ?_, fun auts h => ?_, fun res ck ik h => ?_⟩
+  · simp [ueOnNswoChallenge, ueNswoChallenge, h]
+  · simp [ueOnNswoChallenge, ueNswoChallenge, h]
+  · simp [ueOnNswoChallenge, ueNswoChallenge, h]
 
 /-- The UE sends the EAP-Response/AKA'-Challenge to the WLAN access network and
 holds no K_AUSF. -/

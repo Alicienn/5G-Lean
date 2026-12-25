@@ -64,7 +64,6 @@ def easDnsUsable (m : Mechanism) (server : PeerCheck) (easdf : String) : Bool :=
   (mandatory .ueEasdf).contains m && server.chainValid && server.certificateIdentity == easdf
 
 /-- A DNS connection the UE uses is authenticated and encrypted. -/
-@[req "REQ-33501-T.3-002" "REQ-33501-T.4-002"]
 theorem eas_dns_authenticated_and_encrypted (m : Mechanism) (server : PeerCheck)
     (easdf : String) (h : easDnsUsable m server easdf = true) :
     server.chainValid = true ∧ server.certificateIdentity = easdf ∧
@@ -73,6 +72,15 @@ theorem eas_dns_authenticated_and_encrypted (m : Mechanism) (server : PeerCheck)
     decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨rfl, hc⟩, hi⟩ := h
   exact ⟨hc, hi, rfl⟩
+
+/-- The UE sends a DNS query to the EASDF, or to the V-EASDF when roaming, only over a
+connection that is authenticated and encrypted. -/
+@[req "REQ-33501-T.3-002" "REQ-33501-T.4-002"]
+def ueSendDnsQuery (m : Mechanism) (server : PeerCheck) (easdf : String)
+    (query : List UInt8) : Option (Mechanism × List UInt8) :=
+  let authenticated := server.chainValid && server.certificateIdentity == easdf
+  let encrypted := m.gives.confidentiality
+  if authenticated && encrypted then some (m, query) else none
 
 /-- Properties of a protocol proposed for N6 delay measurement. -/
 structure MeasurementProtocol where
@@ -317,10 +325,20 @@ structure MbsModificationCommand where
 /-- The SMF provides the security context it received from the MB-SMF in the N1 SM
 container of the PDU Session Modification Command, if the UE is authorized to use the
 multicast service. -/
-@[req "REQ-33501-W.4.1.2-008"]
 def smfModificationCommand (fromMbSmf : Option MbsContext) (ueAuthorized : Bool) :
     MbsModificationCommand :=
   ⟨smfModificationContext fromMbSmf ueAuthorized⟩
+
+/-- The command carries the security context when it was received from the MB-SMF and the
+UE is authorized to use the multicast service, and none otherwise. -/
+@[req "REQ-33501-W.4.1.2-008"]
+theorem smf_provides_mbs_context_to_authorized_ue (context : MbsContext) :
+    (smfModificationCommand (fromMbSmf := some context)
+        (ueAuthorized := true)).securityContext = some context ∧
+      (smfModificationCommand (fromMbSmf := some context)
+        (ueAuthorized := false)).securityContext = none ∧
+      ∀ ueAuthorized, (smfModificationCommand (fromMbSmf := none)
+        ueAuthorized).securityContext = none := ⟨rfl, rfl, fun _ => rfl⟩
 
 /-- The UE takes a new MTK from an MTK message it can open and sends nothing
 back, whether it can open it or not. -/
@@ -488,9 +506,25 @@ def nrfAuthorizeProxy (producers : List NfProfile) (policy : TokenRequest → Bo
 
 /-- The token request an NF sends to the NRF for a service of the analytics function,
 whether to request analytics or to provide analytics data to it. -/
-@[req "REQ-33501-X.1-015"]
 def analyticsTokenRequest (consumerId consumerType service : String) : TokenRequest :=
   { consumerId, consumerType, scope := [service], producerType := "NWDAF" }
+
+/-- What an NF does with a service of an analytics function. -/
+inductive AnalyticsUse where
+  | requestAnalytics
+  | provideAnalyticsData
+  deriving DecidableEq, Repr
+
+/-- An NF requests analytics, or provides analytics data, only with an access token that it
+obtained from the NRF. -/
+@[req "REQ-33501-X.1-015"]
+def nfAnalyticsExchange (nrfAccessToken : TokenRequest → Option AccessToken)
+    (consumerId consumerType service : String) (use : AnalyticsUse) :
+    Option (AnalyticsUse × AccessToken) :=
+  let obtained := nrfAccessToken (analyticsTokenRequest consumerId consumerType service)
+  match use with
+  | .requestAnalytics => obtained.map fun token => (.requestAnalytics, token)
+  | .provideAnalyticsData => obtained.map fun token => (.provideAnalyticsData, token)
 
 /-- A request is executed only with a token whose protection by the NRF verifies. -/
 theorem analytics_needs_token (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest)
@@ -637,7 +671,6 @@ def roamingNwdafAnswer (p : RoamingNwdafp) (env : VerifyEnv) (visitedPlmn : Stri
 
 /-- With token based authorization the service is consumed only with an acquired token;
 without it an allowed request is served with no token. -/
-@[req "REQ-33501-X.8.2.1-002"]
 theorem roaming_token_when_token_based (p : RoamingNwdafp) (env : VerifyEnv) (v : String)
     (i : Nat) :
     roamingNwdafAnswer p env v true none i = none ∧
@@ -645,6 +678,24 @@ theorem roaming_token_when_token_based (p : RoamingNwdafp) (env : VerifyEnv) (v 
         roamingNwdafAnswer p env v false none i = some (p.handling v i)) := by
   refine ⟨rfl, fun h => ?_⟩
   simp [roamingNwdafAnswer, h]
+
+/-- With token based authorization the NWDAFc is served only when it has acquired an access
+token, one that verifies at the producer PLMN and names the PLMN of the NWDAFc. -/
+@[req "REQ-33501-X.8.2.1-002"]
+theorem nwdafc_needs_acquired_token (p : RoamingNwdafp) (env : VerifyEnv) (v : String)
+    (i : Nat) :
+    roamingNwdafAnswer p env v (tokenBased := true) (token := none) i = none ∧
+      ∀ (acquired : AnalyticsToken) (r : RoamingHandling),
+        roamingNwdafAnswer p env v (tokenBased := true) (token := some acquired) i = some r →
+          tokenValid env acquired.base = true ∧ acquired.base.consumerPlmn = some v := by
+  refine ⟨rfl, fun t r h => ?_⟩
+  change roamingNwdafServe p env v t i = some r at h
+  unfold roamingNwdafServe at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    exact ⟨hc.1.1, hc.1.2⟩
+  · simp at h
 
 @[req "REQ-33501-X.8.2.2-004"]
 theorem roaming_served_by_policy (p : RoamingNwdafp) (e : VerifyEnv) (v : String)
@@ -672,10 +723,18 @@ structure MlProvisionRequest where
 
 /-- The Nnwdaf_MLModelProvision request of a consumer that asks on behalf of another one
 also carries the NF instance ID and Vendor ID of that consumer, and its CCA. -/
-@[req "REQ-33501-X.10-002"]
 def mlProvisionOnBehalf (token : AnalyticsToken) (consumer : MlModelConsumer)
     (consumerCca : Cca) : MlProvisionRequest :=
   ⟨token, some (consumer, consumerCca)⟩
+
+/-- The request made on behalf of another consumer contains the NF instance ID, the Vendor
+ID and the CCA of that ML model consumer. -/
+@[req "REQ-33501-X.10-002"]
+theorem ml_provision_names_other_consumer (token : AnalyticsToken)
+    (nfInstanceId vendorId : String) (cca : Cca) :
+    (mlProvisionOnBehalf token { nfInstanceId := nfInstanceId, vendorId := vendorId }
+        cca).onBehalfOf.map (fun other => (other.1.nfInstanceId, other.1.vendorId, other.2)) =
+      some (nfInstanceId, vendorId, cca) := rfl
 
 /-- The NF profiles of MTLF and LMF relevant to model retrieval. -/
 structure PositioningRegistry where
@@ -789,11 +848,30 @@ def vflProtection (externalAf : Bool) (otherwiseSecured : Bool) : List Mechanism
 /-- A channel of the VFL process. With an external AF, the NEF and the AF authenticate each
 other with certificates (clause 12.2) before TLS (clause 12.3); between participants inside
 the domain, the protection of clause 13.1 applies. -/
-@[req "REQ-33501-X.12.4-001"]
 def vflChannel (externalAf otherwiseSecured : Bool) (nefAllowed afAllowed : List String)
     (nef af : PeerCheck) : Option (List Mechanism) :=
   if externalAf && !nefAfAuthentication nefAllowed afAllowed nef af then none
   else some (vflProtection externalAf otherwiseSecured)
+
+/-- With an external AF the NEF and the AF authenticate each other and then use TLS; among
+participants TLS protects the traffic unless the network is secured by other means. -/
+@[req "REQ-33501-X.12.4-001"]
+theorem vfl_uses_current_sba_mechanisms (otherwiseSecured : Bool)
+    (nefAllowed afAllowed : List String) (nef af : PeerCheck) :
+    vflChannel (externalAf := true) otherwiseSecured nefAllowed afAllowed nef af =
+        (if nefAfAuthentication nefAllowed afAllowed nef af then some [.tls] else none) ∧
+      vflChannel (externalAf := false) (otherwiseSecured := false) nefAllowed afAllowed nef
+        af = some [.tls] := by
+  cases h : nefAfAuthentication nefAllowed afAllowed nef af <;>
+    simp [vflChannel, vflProtection, mandatory, useTlsInPlmn, h]
+
+/-- A message on MSGin5G-2, -4, -7 or -8 is sent only over TLS, unless network security is
+provided by other means; `protection` is what protects the transport. -/
+@[req "REQ-33501-Y.3-005"]
+def msgin5gSend (interface : Nat) (otherwiseSecured : Bool) (protection : Option Mechanism)
+    (data : List UInt8) : Option (Option Mechanism × List UInt8) :=
+  if [2, 4, 7, 8].contains interface && !otherwiseSecured && protection != some .tls then none
+  else some (protection, data)
 
 /-- The MSGin5G-3 interface: inside the operator domain the protection of the
 service based interfaces, outside it that of the NEF-AF interface. -/
@@ -854,7 +932,7 @@ inductive Aun3Response where
 /-- With EAP-AKA' the AV is generated with the access network identity as KDF
 input and returned with the SUPI; else the SUPI and the selected method; the MSK
 indicator follows the AUN3 subscription data. -/
-@[req "REQ-33501-Z.2-003" "REQ-33501-Z.2-004" "REQ-33501-Z.2-005" "REQ-33501-7.2.1-134"]
+@[req "REQ-33501-Z.2-003" "REQ-33501-Z.2-004" "REQ-33501-7.2.1-134"]
 def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNetworkId : String)
     (lacksKeyHierarchy : Bool) (supi : Aun3Supi) : Option Aun3Response :=
   if method = .eapAkaPrime then
@@ -862,6 +940,20 @@ def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNet
     (udmAvPrime v.rand v.autn v.xres v.ck v.ik (FiveGLean.Crypto.Kdf.utf8 accessNetworkId)).map
       fun av => .akaPrime supi av lacksKeyHierarchy
   else some (.otherMethod supi method lacksKeyHierarchy)
+
+/-- The AUN3 subscription data of the UDM as far as the Get response reads it. -/
+structure Aun3SubscriptionData where
+  mskIndicator : Bool
+  deriving DecidableEq, Repr
+
+/-- According to the AUN3 subscription data the UDM also sends the MSK indicator to the
+AUSF, in the Get response. -/
+@[req "REQ-33501-Z.2-005"]
+def udmAun3GetForSubscription (subscription : Aun3SubscriptionData) (method : SnpnMethod)
+    (arpf : Aun3Supi → NswoArpfAv) (accessNetworkId : String) (supi : Aun3Supi) :
+    Option Aun3Response :=
+  let mskIndicator := subscription.mskIndicator
+  udmAun3Get method arpf accessNetworkId mskIndicator supi
 
 /-- For a device with the 5G key hierarchy and EAP-AKA', the response carries the vector
 RAND, AUTN, XRES, CK', IK' built from that of the ARPF, and the SUPI. -/
