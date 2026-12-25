@@ -11652,3 +11652,29 @@ link	38331-3c61655a-5b90b0.a.k.f.c	ok	REQ-38331-5.3.5.5.4-003	FiveGLean.TS38331.
 link	38331-3c61655a-5b90b0.a.k.f.c	ok	REQ-38331-5.3.5.5.4-004	FiveGLean.TS38331.CellGroup.modifyRlc	197b639c743a53f8	b562d11bbeb1d688	8da541329827bbf3	(if m.reestablishRlc then [.reestablishRlc m.lcid] else []) ++
 link	38331-3c61655a-5b90b0.a.k.f.c	ok	REQ-38331-5.3.5.5.4-005	FiveGLean.TS38331.CellGroup.addModRlc	0ce8c565f0eb9e75	6d771df82523244c	d416b6a17bcdfdf3	(g, modifyRlc c b m)
 link	38331-3c61655a-5b90b0.a.k.f.c	ok	REQ-38331-5.3.5.5.4-006	FiveGLean.TS38331.CellGroup.addModRlc	c95dc90944095315	6d771df82523244c	d416b6a17bcdfdf3	(g, modifyRlc c b m)
+batch	38331-3c61655a-d84c79.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.4-007	FiveGLean.TS38331.CellGroup.addModRlc	e04ab8ed5a2938f4	6d771df82523244c	d416b6a17bcdfdf3	(g, modifyRlc c b m)
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.4-008	FiveGLean.TS38331.CellGroup.establishRlcEntity	363180da592c803b	ea32b8a7cdbcee26	c0e2524c276ecdab	if m.served.isSrb && !m.rlcConfig then [.establishDefaultRlc m.lcid]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.4-009	FiveGLean.TS38331.CellGroup.establishRlcEntity	38d79911015d39b4	ea32b8a7cdbcee26	c0e2524c276ecdab	else [.establishRlc m.lcid]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.4-010	FiveGLean.TS38331.CellGroup.establishLogicalChannel	bd512acff8664bd0	315f9b6f63e2afc9	e45df3f55a0c49a3	if m.served.isSrb && !m.macConfig then [.configureDefaultLch m.lcid]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.4-011	FiveGLean.TS38331.CellGroup.establishLogicalChannel	0d460f48818654bf	315f9b6f63e2afc9	e45df3f55a0c49a3	else [.configureLch m.lcid]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.4-012	FiveGLean.TS38331.CellGroup.establishRlcBearer	7822982b09efd3ef	b25382962973ba24	db7fcf3c562f8c2f	establishRlcEntity m ++ establishLogicalChannel m ++ [.associatePdcp m.lcid m.served]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.5-002	FiveGLean.TS38331.CellGroup.macMain	e6667f6f40a4e08e	9d686d1ab146325b	14ec89e279bc915b	if !c.mcg && !g.hasMac then [.createScgMac] else []
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.5-003	FiveGLean.TS38331.CellGroup.macMain	ee4075faedf9757e	9d686d1ab146325b	14ec89e279bc915b	(if c.dapsConfigured then [.reconfigureTargetMacMain]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.5-004	FiveGLean.TS38331.CellGroup.macMain	1bbbd77f3a07feac	9d686d1ab146325b	14ec89e279bc915b	else [.reconfigureMacMain])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.5-005	FiveGLean.TS38331.CellGroup.tagConfig	402479b46bb27291	a7c307283e4b4ab6	471249646af25247	(g.tags.filter (fun t => t ∈ m.tagRelease)).map Action.releaseTag ++
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.5-006	FiveGLean.TS38331.CellGroup.tagConfig	f83c39f88ceae990	a7c307283e4b4ab6	471249646af25247	else .addTag t
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.5-007	FiveGLean.TS38331.CellGroup.tagConfig	d5bd7632c0bc986e	a7c307283e4b4ab6	471249646af25247	if t ∈ kept then .reconfigureTag t
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-002	FiveGLean.TS38331.CellGroup.rlfRelease	63094b89cdbd90b9	c0557f400932b577	c784248794bbe937	[.useSib1Values c.dapsConfigured]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-003	FiveGLean.TS38331.CellGroup.rlfRelease	126ce944f6df0cfc	c0557f400932b577	c784248794bbe937	[.useSib1Values c.dapsConfigured]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-004	FiveGLean.TS38331.CellGroup.rlfDedicated	89aec9893d51ebd6	ddcc88aab6f702a1	2d9991edb60653af	[.useDedicatedValues c.dapsConfigured]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-005	FiveGLean.TS38331.CellGroup.rlfDedicated	2e8dfb7e952a08d6	ddcc88aab6f702a1	2d9991edb60653af	[.useDedicatedValues c.dapsConfigured]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-006	FiveGLean.TS38331.CellGroup.rlfRestart	34636b332a83634d	b3816e05bf2d0652	171abe84a0b89183	else [.stopT310, .stopT312, .resetN310N311]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-007	FiveGLean.TS38331.CellGroup.rlfRestart	06b412ade0490743	b3816e05bf2d0652	171abe84a0b89183	else [.stopT310, .stopT312, .resetN310N311]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.6-008	FiveGLean.TS38331.CellGroup.rlfRestart	9f53f2b30676a897	b3816e05bf2d0652	171abe84a0b89183	else [.stopT310, .stopT312, .resetN310N311]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.7-002	FiveGLean.TS38331.CellGroup.remoteUeTimers	d04e3fe6f665e730	0350f26aabb6c03e	f783f82c7fc1054b	| some .setup => [.useDedicatedT311]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.7-003	FiveGLean.TS38331.CellGroup.remoteUeTimers	8e82738b503b7990	0350f26aabb6c03e	f783f82c7fc1054b	| some .release => [.useSib1T311]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.7-004	FiveGLean.TS38331.CellGroup.spCellTimers	63c6f0f4bb0e2cce	a8c7e8a250a618cd	b0950ae84c078b97	| some r => rlfSetting c r
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.7-005	FiveGLean.TS38331.CellGroup.spCellTimers	63094b89cdbd90b9	a8c7e8a250a618cd	b0950ae84c078b97	| none => if sp.rlfConfigured then [] else [.useSib1Values c.dapsConfigured]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.7-006	FiveGLean.TS38331.CellGroup.spCellTimers	126ce944f6df0cfc	a8c7e8a250a618cd	b0950ae84c078b97	| none => if sp.rlfConfigured then [] else [.useSib1Values c.dapsConfigured]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.7-007	FiveGLean.TS38331.CellGroup.spCellDedicated	db5904cb16ac9d0f	c6e4c24989f133df	c6f3ed54f52560d3	[.configureSpCellDedicated] ++ activeBwps c d ++ loggedCsi d ++ rlmReconfigured d
