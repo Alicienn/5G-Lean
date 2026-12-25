@@ -920,8 +920,12 @@ def IsUtf8Octets (b : List Octet) : Prop :=
 
 /-- The generated part of a temporary identity is UTF-8, except for the reserved octet
 value `FF`. -/
-@[req "REQ-23003-14.5-003"]
 def TempBodyConformsUtf8 (body : List Octet) : Prop := TempBodyConforms IsUtf8Octets body
+
+/-- The generated part is UTF-8 or else exactly the reserved octet `FF`. -/
+@[req "REQ-23003-14.5-003"]
+theorem tempBodyConformsUtf8_iff (body : List Octet) :
+    TempBodyConformsUtf8 body ↔ IsUtf8Octets body ∨ body = [255] := Iff.rfl
 
 /-- A temporary identity takes the form of a NAI username (RFC 4282 clause 2.1, updated
 by RFC 7542 clause 2.2): the username octets are UTF-8 text of `atext` characters
@@ -963,6 +967,7 @@ theorem TempIdentity.usernameOctets_noAt (t : TempIdentity) (h : ∀ o ∈ t.bod
 def altRealm : List Char := "unreachable.3gppnetwork.org".toList
 
 /-- An Alternative NAI: a non-null username and the fixed realm. -/
+@[req "REQ-23003-14.6-004"]
 structure AltNai where
   user : List Char
   ne : user ≠ []
@@ -972,8 +977,13 @@ structure AltNai where
 def AltNai.NotImsiDerived (n : AltNai) : Prop := ¬ ∃ m i, n.user = imsiUser m i
 
 /-- `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-14.6-001" "REQ-23003-14.6-004" "REQ-23003-14.6-005" "REQ-23003-14.6-006"]
+@[req "REQ-23003-14.6-001"]
 def AltNai.chars (n : AltNai) : List Char := n.user ++ '@' :: altRealm
+
+/-- The result is `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
+@[req "REQ-23003-14.6-005" "REQ-23003-14.6-006"]
+theorem AltNai.chars_form (n : AltNai) :
+    n.chars = n.user ++ '@' :: "unreachable.3gppnetwork.org".toList := rfl
 
 /-- Reads an Alternative NAI. -/
 def parseAltNai? (cs : List Char) : Option AltNai :=
@@ -1038,9 +1048,24 @@ def ReservedLabelsAgreed {Op Svc : Type} (roaming : Op → Op → Prop)
 
 /-- The default W-APN Operator Identifier
 `w-apn.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with three digit MNC and MCC. -/
-@[req "REQ-23003-14.7.2-003" "REQ-23003-14.7.2-004" "REQ-23003-14.7.2-005"
-  "REQ-23003-14.7.2-006"]
 def defaultOi (p : PlmnId) : List Char := realmChars "w-apn".toList true p
+
+/-- The default W-APN Operator Identifier has the format
+`w-apn.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, `<MNC>` and `<MCC>` being three
+characters long. -/
+@[req "REQ-23003-14.7.2-003" "REQ-23003-14.7.2-004" "REQ-23003-14.7.2-005"]
+theorem defaultOi_form (p : PlmnId) :
+    defaultOi p = "w-apn.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+        ".pub.3gppnetwork.org".toList ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  obtain ⟨mcc, mnc⟩ := p
+  cases mnc <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- A two-digit MNC gets one `0` on the left in the W-APN OI. -/
+@[req "REQ-23003-14.7.2-006"]
+theorem defaultOi_pads_mnc (mcc : Mcc) (d1 d2 : Digit) :
+    defaultOi ⟨mcc, .two d1 d2⟩ = "w-apn.mnc".toList ++ ['0', d1.toChar, d2.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".pub.3gppnetwork.org".toList := rfl
 
 /-- The default Operator Identifier is composed of six labels. -/
 theorem defaultOi_labels (p : PlmnId) :
