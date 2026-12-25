@@ -187,6 +187,10 @@ private def setupInvalidOptional := recvAssocSetupRequest sampleUpState {} cpCtx
   .err (.missingConditional ieTypeTimeOffsetThreshold)
 #guard shouldReportTimeOffset 10 100 110 == false
 #guard shouldReportTimeOffset 10 100 111 == true
+#guard shouldReportTimeOffset 10 (-5) 6 == true
+#guard shouldReportTimeOffset 10 (-100) (-111) == true
+#guard shouldReportRateRatio 10 (-5) 5 == false
+#guard shouldReportRateRatio 10 5 (-6) == true
 
 #guard checkGtpuPathQosControlInfo validGtpuQos false == .ok
 #guard checkGtpuPathQosControlInfo { validGtpuQos with remotePeers := [] } false ==
