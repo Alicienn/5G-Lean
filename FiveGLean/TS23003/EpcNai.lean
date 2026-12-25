@@ -215,9 +215,14 @@ def username (r : RootNai) : List Char := r.method.rootDigit :: digitsToChars r.
 
 /-- The Root NAI `0<IMSI>@nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (EAP-AKA), `6<IMSI>@...`
 (EAP-AKA'), and the emergency variant `0<IMSI>@sos.nai.epc...` of clause 19.3.9. -/
-@[req "REQ-23003-19.3.2-001" "REQ-23003-19.3.2-002" "REQ-23003-19.3.2-003"
-  "REQ-23003-19.3.2-004" "REQ-23003-19.3.9-001"]
+@[req "REQ-23003-19.3.2-001" "REQ-23003-19.3.9-001"]
 def toNai (r : RootNai) : Nai := ⟨r.username, naiRealm r.sos r.plmn⟩
+
+/-- The realm part is the domain name of clause 19.2 made from the MCC and MNC of
+the IMSI, with the label `nai` in front. -/
+@[req "REQ-23003-19.3.2-002" "REQ-23003-19.3.2-003" "REQ-23003-19.3.2-004"]
+theorem toNai_realm (m : EapMethod) (p : PlmnId) (msin : List Digit) :
+    (toNai ⟨m, false, p, msin⟩).realm = "nai".toList ++ '.' :: homeRealm.toChars p := rfl
 
 /-- Reads an IMSI-based NAI. -/
 def parse? (two : Bool) (n : Nai) : Option RootNai :=
@@ -334,12 +339,12 @@ def OtherRealm.chars : OtherRealm → List Char
 
 /-- Decorated NAI for an IMSI-based permanent username: `homerealm!0<IMSI>@otherrealm`.
 When the service provider has a PLMN-Id the steps are those of the Root NAI. -/
-@[req "REQ-23003-19.3.3-002"]
 def decoratedRoot (r : RootNai) (other : OtherRealm) : DecoratedNai :=
   ⟨[naiRealm false r.plmn], r.username, other.chars⟩
 
 /-- With a service provider that has a PLMN-Id, the realm of the Decorated NAI is the realm
 of the Root NAI of that PLMN, and the username is the Root NAI username. -/
+@[req "REQ-23003-19.3.3-002"]
 theorem decoratedRoot_plmn (r : RootNai) (q : PlmnId) :
     (decoratedRoot r (.plmn q)).realm = (RootNai.toNai ⟨r.method, false, q, r.msin⟩).realm ∧
     (decoratedRoot r (.plmn q)).user = r.toNai.user := ⟨rfl, rfl⟩
@@ -393,10 +398,18 @@ def TempKind.digit : TempKind → EapMethod → Char
 
 /-- The username portion of a temporary identity: the digit of the method and kind is
 prepended. -/
-@[req "REQ-23003-19.3.4-005" "REQ-23003-19.3.4-006" "REQ-23003-19.3.5-005"
-  "REQ-23003-19.3.5-006"]
 def tempUsername (k : TempKind) (m : EapMethod) (username : List Char) : List Char :=
   k.digit m :: username
+
+/-- The digit prepended is `4` (EAP-AKA) or `8` (EAP-AKA') for a fast
+re-authentication identity, `2` or `7` for a pseudonym. -/
+@[req "REQ-23003-19.3.4-005" "REQ-23003-19.3.4-006" "REQ-23003-19.3.5-005"
+  "REQ-23003-19.3.5-006"]
+theorem tempUsername_digits (u : List Char) :
+    tempUsername .fastReauth .aka u = '4' :: u ∧
+      tempUsername .fastReauth .akaPrime u = '8' :: u ∧
+      tempUsername .pseudonym .aka u = '2' :: u ∧
+      tempUsername .pseudonym .akaPrime u = '7' :: u := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- What the 3GPP AAA server returns: a bare username or a complete NAI. -/
 inductive AaaTempId where
@@ -469,10 +482,16 @@ def PseudonymUsername (isUtf8 : List (Fin 256) → Prop) (b : List (Fin 256)) : 
 
 /-- The pseudonym part follows the UTF-8 transformation format, except for the reserved
 octet value `FF`. -/
-@[req "REQ-23003-19.3.5-003"]
 def PseudonymUsernameUtf8 (b : List (Fin 256)) : Prop :=
   PseudonymUsername
     (fun x => ByteArray.validateUTF8 ⟨(x.map fun o => UInt8.ofNat o.val).toArray⟩ = true) b
+
+/-- The pseudonym part is UTF-8 or else exactly the reserved octet `FF`. -/
+@[req "REQ-23003-19.3.5-003"]
+theorem pseudonymUsernameUtf8_iff (b : List (Fin 256)) :
+    PseudonymUsernameUtf8 b ↔
+      ByteArray.validateUTF8 ⟨(b.map fun o => UInt8.ofNat o.val).toArray⟩ = true ∨
+        b = [255] := Iff.rfl
 
 /-- The network shall not allocate a temporary identity whose whole username is FF. -/
 @[req "REQ-23003-19.3.5-004"]

@@ -393,7 +393,6 @@ def plmnCodec {β : Type} (pre : β → List Label) (parsePre : List Label → O
 /-! ## 19.2 Home Network Realm/Domain -/
 
 /-- Home Network Realm/Domain `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-19.2-004" "REQ-23003-19.2-005"]
 def homeRealm : Codec PlmnId :=
   let c := plmnCodec (β := Unit) (fun _ => [L "epc"])
     (fun ls => match ls with | l :: r => if isLit "epc" l then some ((), r) else none | [] => none)
@@ -403,6 +402,23 @@ def homeRealm : Codec PlmnId :=
     parseL := fun two ls => (c.parseL two ls).map At.plmn
     roundtrip := by intro p; simp [c.roundtrip ⟨p, ()⟩]
     wf := fun p => c.wf ⟨p, ()⟩ }
+
+/-- The name is `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, `<MNC>` and `<MCC>`
+being those of the PLMN, three characters long. -/
+@[req "REQ-23003-19.2-004"]
+theorem homeRealm_form (p : PlmnId) :
+    homeRealm.toChars p = "epc.mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+        p.mcc.toChars ++ ".3gppnetwork.org".toList ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  obtain ⟨mcc, mnc⟩ := p
+  cases mnc <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- A two-digit MNC gets a `0` at the beginning in the Home Network Realm. -/
+@[req "REQ-23003-19.2-005"]
+theorem homeRealm_pads_mnc (mcc : Mcc) (d1 d2 : Digit) :
+    homeRealm.toChars ⟨mcc, .two d1 d2⟩ = "epc.mnc".toList ++
+      ['0', d1.toChar, d2.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".3gppnetwork.org".toList := rfl
 
 /-! ## 19.4.2.3 TAI FQDN -/
 
@@ -1287,9 +1303,31 @@ def imsiPlmn? (imsi : List Digit) (twoDigitMnc : Bool) : Option PlmnId :=
   | _ => none
 
 /-- The Home Network Realm/Domain of an IMSI. -/
-@[req "REQ-23003-19.2-008" "REQ-23003-19.2-009" "REQ-23003-19.2-006" "REQ-23003-19.2-007"]
+@[req "REQ-23003-19.2-006"]
 def imsiHomeRealm (imsi : List Digit) (twoDigitMnc : Bool) : Option (List Char) :=
   (imsiPlmn? imsi twoDigitMnc).map homeRealm.toChars
+
+/-- The first 5 or 6 digits of the IMSI give the MCC and the MNC, a two digit
+MNC with a zero at the beginning. -/
+@[req "REQ-23003-19.2-007"]
+theorem imsiPlmn?_steps (a b c d e f : Digit) (rest : List Digit) :
+    (imsiPlmn? (a :: b :: c :: d :: e :: rest) true).map
+        (fun p => (p.mcc.digits, p.mnc.padded)) = some ([a, b, c], [0, d, e]) ∧
+      (imsiPlmn? (a :: b :: c :: d :: e :: f :: rest) false).map
+        (fun p => (p.mcc.digits, p.mnc.padded)) = some ([a, b, c], [d, e, f]) := ⟨rfl, rfl⟩
+
+/-- The realm of an IMSI is `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, made of that
+MCC and MNC, with the label `epc` added at the beginning. -/
+@[req "REQ-23003-19.2-008" "REQ-23003-19.2-009"]
+theorem imsiHomeRealm_form (imsi : List Digit) (twoDigitMnc : Bool) :
+    imsiHomeRealm imsi twoDigitMnc = (imsiPlmn? imsi twoDigitMnc).map (fun p =>
+      "epc".toList ++ '.' :: ("mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+        p.mcc.toChars ++ ".3gppnetwork.org".toList)) := by
+  unfold imsiHomeRealm
+  congr 1
+  funext p
+  obtain ⟨mcc, mnc⟩ := p
+  cases mnc <;> rfl
 
 theorem imsiPlmn?_digits (p : PlmnId) (msin : List Digit) (hm : 1 ≤ msin.length) :
     imsiPlmn? (p.digits ++ msin) (decide (p.mnc.length = 2)) = some p := by
@@ -1327,6 +1365,23 @@ theorem isDnsLabel_append (pre x : List Char) (hp : isDnsLabel pre = true) (hx :
 clause 2.1): letters, digits and hyphens, beginning and ending with a letter or
 a digit. -/
 def VL (ls : List Label) : Prop := ∀ l ∈ ls, isDnsLabel l = true
+
+/-- Each label of a valid FQDN consists of letters, digits and hyphens, and
+begins and ends with a letter or a digit. -/
+@[req "REQ-23003-19.2-002" "REQ-23003-19.2-003"]
+theorem VL.labels {ls : List Label} (h : VL ls) : ∀ l ∈ ls,
+    (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
+      ∃ a z, l.head? = some a ∧ l.getLast? = some z ∧
+        a.isAlphanum = true ∧ z.isAlphanum = true := by
+  intro l hl
+  have h' := h l hl
+  unfold isDnsLabel at h'
+  split at h'
+  · rename_i a z ha hz
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+      beq_iff_eq] at h'
+    exact ⟨h'.1.1.2, a, z, ha, hz, h'.1.2, h'.2⟩
+  · simp at h'
 
 instance : DecidablePred VL := fun ls => inferInstanceAs (Decidable (∀ l ∈ ls, isDnsLabel l = true))
 
@@ -1459,7 +1514,7 @@ theorem ucmfFqdn_valid (p : PlmnId) : VL (ucmfFqdn.labels p) := by
 
 /-- The FQDN syntax of clause 19.4.2.1 (and the realm syntax of clauses 19.2 and
 19.8): a domain name whose labels are valid DNS labels. -/
-@[req "REQ-23003-19.2-002" "REQ-23003-19.2-003" "REQ-23003-19.4.2.1-002" "REQ-23003-19.4.2.1-003"]
+@[req "REQ-23003-19.4.2.1-002" "REQ-23003-19.4.2.1-003"]
 def ValidFqdn (ls : List Label) : Prop := ls ≠ [] ∧ VL ls
 
 /-- The Home Network Realm/Domain of any PLMN is a valid FQDN. -/
