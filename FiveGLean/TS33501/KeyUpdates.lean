@@ -766,7 +766,7 @@ structure Reroute where
   context : ContextResponse
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.6-001" "REQ-33501-6.9.6-002"]
+@[req "REQ-33501-6.9.6-002"]
 def initialAmfReroute (clearRequest : Octets) (h : HeldContext) (horizontal : Bool)
     (ulCount : UInt32) (ksi : Ksi) (caps : UeSecurityCapabilities) : Reroute :=
   { registrationRequest := clearRequest,

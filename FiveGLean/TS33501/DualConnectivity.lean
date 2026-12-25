@@ -383,12 +383,6 @@ theorem sn_follows_mn_decision (v : MrDc) (s : Bool) (p : UpPolicy) (d : UpActiv
     (prefer : Bool) : snActivation v s p (some d) prefer = some d :=
   rfl
 
-@[req "REQ-33501-6.10.4-011"]
-theorem neDc_sn_integrity_off (p : UpPolicy) (prefer : Bool) (a : UpActivation)
-    (h : snActivation .neDc false p none prefer = some a) : a.integrity = false := by
-  cases hi : p.integrity <;> cases hc : p.confidentiality <;>
-    simp [snActivation, hi, hc, activate] at h <;> simp [← h]
-
 /-- A UE that supports integrity protection with ng-eNB gets the policy's decision in every
 variant. -/
 theorem supported_integrity_by_policy (v : MrDc) (p : UpPolicy) (prefer : Bool)
@@ -446,8 +440,16 @@ theorem snAck_highest_priority_algorithms (cfg : NodeConfig) (v : MrDc) (s prefe
   rw [← Option.some.inj a]
   exact ⟨he, hi⟩
 
-/-- The SN applies the UP security policy and reports the activation of every DRB. -/
+/-- When the SN can choose algorithms and can satisfy the UP security policy, it answers, and
+the activation that it decides from the policy applies to every DRB of the session. -/
 @[req "REQ-33501-6.10.2.1-010"]
+theorem sn_activates_up_policy (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : SnRequest)
+    (algs : ChosenAlgs) (a : UpActivation) (chosen : nodeChooseAs cfg r.caps = some algs)
+    (decided : snActivation v s r.upPolicy r.upDecision prefer = some a) :
+    snHandleRequest cfg v s prefer r = some { algs, indications := r.drbs.map (·, a) } := by
+  simp [snHandleRequest, chosen, decided]
+
+/-- The SN applies the UP security policy and reports the activation of every DRB. -/
 theorem snAck_indications (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : SnRequest)
     (ack : SnAck) (h : snHandleRequest cfg v s prefer r = some ack) :
     ∃ a, snActivation v s r.upPolicy r.upDecision prefer = some a ∧
@@ -567,7 +569,8 @@ theorem notNeeded_mn_and_sn_deactivate (cfg : NodeConfig) (v : MrDc) (s prefer :
     (mnPolicy : UpPolicy) (notNeededAtMn : mnPolicy.integrity = .notNeeded) (mnDrbs : List Nat)
     (mn : List (Nat × UpActivation))
     (hm : mnIndications v s prefer mnPolicy mnDrbs = some mn) (r : SnRequest)
-    (notNeededAtSn : r.upPolicy.integrity = .notNeeded) (noMnDecision : r.upDecision = none)
+    (notNeededAtSn : r.upPolicy.integrity = .notNeeded)
+    (decision : r.upDecision = none ∨ r.upDecision = mn.head?.map (·.2))
     (ack : SnAck) (h : snHandleRequest cfg v s prefer r = some ack) :
     (∀ x ∈ mn, x.2.integrity = false) ∧ ∀ x ∈ ack.indications, x.2.integrity = false := by
   have off : ∀ (p : UpPolicy) (a : UpActivation), p.integrity = .notNeeded →
@@ -581,11 +584,27 @@ theorem notNeeded_mn_and_sn_deactivate (cfg : NodeConfig) (v : MrDc) (s prefer :
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
     exact off _ _ notNeededAtMn ha
   · obtain ⟨a, ha, hi⟩ := snAck_indications _ _ _ _ _ _ h
-    rw [noMnDecision] at ha
+    have : a.integrity = false := by
+      cases hd : r.upDecision with
+      | none =>
+        rw [hd] at ha
+        exact off _ _ notNeededAtSn ha
+      | some d =>
+        rw [hd] at ha decision
+        have head : mn.head?.map (·.2) = some d := by
+          rcases decision with h' | h'
+          · cases h'
+          · exact h'.symm
+        obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp head
+        have : a = x.2 := by simpa [snActivation] using ha.symm
+        obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.mp hm
+        obtain ⟨_, _, rfl⟩ := List.mem_map.mp (List.mem_of_head? hx)
+        rw [this]
+        exact off _ _ notNeededAtMn he
     intro x hx
     rw [hi] at hx
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
-    exact off _ _ notNeededAtSn ha
+    exact this
 
 /-- With a UE that supports integrity protection with ng-eNB, in every MR-DC scenario the MN
 and the SN each decide integrity protection by the UP security policy of the PDU sessions that
@@ -619,22 +638,72 @@ theorem mn_and_sn_ciphering_by_policy (cfg : NodeConfig) (v : MrDc) (s prefer : 
   obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
   exact ciphering_by_policy v s mnPolicy prefer a ha
 
-/-- For a split PDU session the MN sends its decision, and the DRBs at the SN get the same
-activation as those at the MN. -/
-@[req "REQ-33501-6.10.4-002" "REQ-33501-6.10.4-003"]
-theorem split_session_uniform (m : MnKeys) (refreshed : Octets) (cfg : NodeConfig) (v : MrDc)
-    (s prefer : Bool) (caps : UeSecurityCapabilities) (p : UpPolicy) (mn : UpActivation)
-    (drbs : List Nat) (ack : SnAck)
-    (h : snHandleRequest cfg v s prefer (mnSnRequest m refreshed caps p (some mn) drbs).1 =
-      some ack) :
-    ∀ x ∈ ack.indications, x.2 = mn := by
+/-- NE-DC, a UE without integrity protection with ng-eNB, and every DRB of the session at
+the MN with integrity off: the SN indicates integrity off, whether the MN sent its activation
+with the request or not. -/
+@[req "REQ-33501-6.10.4-011"]
+theorem neDc_sn_integrity_off (cfg : NodeConfig) (prefer : Bool)
+    (mnDrbs : List (Nat × UpActivation)) (off : ∀ x ∈ mnDrbs, x.2.integrity = false)
+    (r : SnRequest)
+    (decision : r.upDecision = none ∨ r.upDecision = mnDrbs.head?.map (·.2)) (ack : SnAck)
+    (h : snHandleRequest cfg .neDc (ueSupportsNgEnbUpIp := false) prefer r = some ack) :
+    ∀ x ∈ ack.indications, x.2.integrity = false := by
   obtain ⟨a, ha, hi⟩ := snAck_indications _ _ _ _ _ _ h
-  have : a = mn := by
-    simpa [mnSnRequest, snActivation] using ha.symm
+  have : a.integrity = false := by
+    cases hd : r.upDecision with
+    | none =>
+      rw [hd] at ha
+      cases hi : r.upPolicy.integrity <;> cases hc : r.upPolicy.confidentiality <;>
+        simp [snActivation, hi, hc, activate] at ha <;> simp [← ha]
+    | some d =>
+      rw [hd] at ha decision
+      have head : mnDrbs.head?.map (·.2) = some d := by
+        rcases decision with h' | h'
+        · cases h'
+        · exact h'.symm
+      obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp head
+      have : a = x.2 := by simpa [snActivation] using ha.symm
+      rw [this]
+      exact off x (List.mem_of_head? hx)
   intro x hx
   rw [hi] at hx
   obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
   exact this
+
+/-- For a split PDU session the MN sends the SN, with the DRBs it offloads, the activation
+of the DRBs of that session that terminate at the MN. -/
+@[req "REQ-33501-6.10.4-003"]
+def mnSplitRequest (m : MnKeys) (refreshed : Octets) (caps : UeSecurityCapabilities)
+    (p : UpPolicy) (mnDrbs : List (Nat × UpActivation)) (offloaded : List Nat) :
+    SnRequest × MnKeys :=
+  mnSnRequest m refreshed caps p (mnDrbs.head?.map (·.2)) offloaded
+
+/-- The DRBs of a split PDU session that terminate at the MN and those that terminate at the
+SN all have the same activation. -/
+@[req "REQ-33501-6.10.4-002"]
+theorem split_session_uniform (m : MnKeys) (refreshed : Octets) (cfg : NodeConfig) (v : MrDc)
+    (s prefer : Bool) (caps : UeSecurityCapabilities) (p mnPolicy : UpPolicy)
+    (mnIds offloaded : List Nat) (split : mnIds ≠ []) (mn : List (Nat × UpActivation))
+    (hm : mnIndications v s prefer mnPolicy mnIds = some mn) (ack : SnAck)
+    (h : snHandleRequest cfg v s prefer
+      (mnSplitRequest m refreshed caps p mn offloaded).1 = some ack) :
+    ∀ x ∈ mn ++ ack.indications, ∀ y ∈ mn ++ ack.indications, x.2 = y.2 := by
+  obtain ⟨d, _, rfl⟩ := Option.map_eq_some_iff.mp hm
+  obtain ⟨a, ha, hi⟩ := snAck_indications _ _ _ _ _ _ h
+  have : a = d := by
+    cases mnIds with
+    | nil => exact absurd rfl split
+    | cons _ _ => simpa [mnSplitRequest, mnSnRequest, snActivation] using ha.symm
+  have all : ∀ x ∈ mnIds.map (·, d) ++ ack.indications, x.2 = d := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+      rfl
+    · rw [hi] at hx
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+      exact this
+  intro x hx y hy
+  rw [all x hx, all y hy]
 
 /-! ## The reconfiguration of the UE -/
 
@@ -652,7 +721,7 @@ def mnReconfiguration (counter : Option Nat) (ack : SnAck) : MrDcReconfiguration
   { snCounter := counter, algs := ack.algs, indications := ack.indications
     integrityProtected := true }
 
-@[req "REQ-33501-6.10.3.3-004" "REQ-33501-6.10.4-016" "REQ-33501-6.10.2.2.2-003"]
+@[req "REQ-33501-6.10.3.3-004" "REQ-33501-6.10.4-016"]
 theorem mnReconfiguration_content (counter : Option Nat) (ack : SnAck) :
     (mnReconfiguration counter ack).algs = ack.algs ∧
       (mnReconfiguration counter ack).indications = ack.indications ∧
@@ -738,6 +807,15 @@ theorem ue_activates_rrc_and_up (node : SnNode) (k : Octets) (s : UeSn) (v : Nat
 used for it. -/
 def mnReconfigurationFor (r : SnRequest) (ack : SnAck) : MrDcReconfiguration :=
   mnReconfiguration (some r.snCounter) ack
+
+/-- The reconfiguration as the MN sends it to the UE: it carries the SN Counter value from
+which the K_SN of the request was derived, and a message authentication code computed with
+the K_RRCint of the MN. -/
+@[req "REQ-33501-6.10.2.2.2-003"]
+def mnSendReconfiguration (mac : Octets → MrDcReconfiguration → BitVec 32) (kRrcInt : Octets)
+    (r : SnRequest) (ack : SnAck) : MrDcReconfiguration × BitVec 32 :=
+  let message := mnReconfigurationFor r ack
+  (message, mac kRrcInt message)
 
 /-- The MN includes the SN Counter of the K_SN that it sent to the SN, and the UE computes
 the same K_SN from it. -/
@@ -995,7 +1073,6 @@ theorem ue_stores_new_sequences (old : List (Nat × ScpacList))
 
 /-- The pairs of counter value and K_SN that the MN sends to a candidate SN, which replace
 those it held. -/
-@[req "REQ-33501-6.10.2.4.2-007" "REQ-33501-6.10.2.4.2-010"]
 def configureCandidate (kgnbKey : Octets) (values : List Nat) (_old : List (Nat × Octets)) :
     List (Nat × Octets) := values.map fun v => (v, deriveKsn kgnbKey v)
 
@@ -1026,6 +1103,12 @@ def mnScpacAdditionRequests (kgnbKey : Octets) (sequences : List (Nat × List Na
     List ScpacSnAdditionRequest :=
   sequences.map fun (sn, values) =>
     { sn, counterAndKsn := values.map fun v => (v, deriveKsn kgnbKey v) }
+
+/-- A candidate SN deletes the pairs it held and stores those of the SN Addition Request it
+received: each K_SN together with its SN Counter value. -/
+@[req "REQ-33501-6.10.2.4.2-007" "REQ-33501-6.10.2.4.2-010"]
+def snStoreKsn (_old : List (Nat × Octets)) (received : ScpacSnAdditionRequest) :
+    List (Nat × Octets) := received.counterAndKsn
 
 /-- The RRC Reconfiguration Complete of the UE names the counter value it used. -/
 structure ScpacComplete where
