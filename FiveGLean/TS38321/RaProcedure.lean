@@ -316,7 +316,7 @@ by the MAC sublayer or RRC, when it also carries a UL grant for a new
 transmission. With a CCCH SDU in Msg3: a PDCCH addressed to the Temporary
 C-RNTI with a decoded MAC PDU succeeds only if it carries a UE Contention
 Resolution Identity MAC CE that matches the CCCH SDU, else it fails. -/
-@[req "REQ-38321-5.1.5-007" "REQ-38321-5.1.5-021"]
+@[req "REQ-38321-5.1.5-007"]
 def crDecide (trig : RaTrigger) (cRntiCeIncluded ccchIncluded : Bool) (p : CrPdcchInfo) :
     CrResult :=
   if cRntiCeIncluded then crDecideCRnti trig p
@@ -688,7 +688,7 @@ def cfraProvidedOf (trig : RaTrigger) (init : RaInitFacts) (f : RaSelFacts) : Bo
 attempt (clause 5.1.5): `roSwitch` then `repSwitch` on the sets of the BWP; the
 repetition switch compares with the set in force after the RO type switch. A
 newly selected set initializes the partition parameters from its values. -/
-@[req "REQ-38321-5.1.5-043" "REQ-38321-5.1.5-030" "REQ-38321-5.1.5-036" "REQ-38321-5.1.5-042"]
+@[req "REQ-38321-5.1.5-043" "REQ-38321-5.1.5-042"]
 def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
   let cur := s.v.setId.bind fun i => cfg.sets.find? (·.id == i)
   let cfraOrSi := s.cfraProvided
@@ -729,7 +729,6 @@ private theorem initTypeVars_setId (cfg : RaConfig) (v : RaVars) (trig : RaTrigg
 
 /-- When the RO type switch fires in a 4-step procedure and no repetition switch is configured,
 the set of Random Access resources is the one of the switch. -/
-@[req "REQ-38321-5.1.5-031" "REQ-38321-5.1.5-037"]
 theorem switchSets_roSwitch_set (cfg : RaConfig) (s : RaState) (c : RaSet) (sw : RoSwitch)
     (ht : s.v.raType = .fourStep)
     (hc : (s.v.setId.bind fun i => cfg.sets.find? (·.id == i)) = some c)
@@ -762,7 +761,7 @@ theorem switchSets_roSwitch_offset (cfg : RaConfig) (s : RaState) (c : RaSet) (s
 
 /-- An RO type switch with `sbfd-RACH-DualConfig` re-initializes the ramping step and
 `SCALING_FACTOR_BI` from the values configured for the selected set. -/
-@[req "REQ-38321-5.1.5-033" "REQ-38321-5.1.5-034" "REQ-38321-5.1.5-039" "REQ-38321-5.1.5-040"]
+@[req "REQ-38321-5.1.5-034" "REQ-38321-5.1.5-040"]
 theorem switchSets_roSwitch_reinit (cfg : RaConfig) (s : RaState) (c : RaSet) (sw : RoSwitch)
     (ht : s.v.raType = .fourStep)
     (hc : (s.v.setId.bind fun i => cfg.sets.find? (·.id == i)) = some c)
@@ -940,7 +939,6 @@ def onRarCbStoreAndWindow (first : Bool) : List (TimerCmd RaTimer) × List RaOut
 /-- A Random Access Response reception is successful when the response contains a MAC subPDU
 with a Random Access Preamble identifier corresponding to the transmitted `PREAMBLE_INDEX`
 (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-015"]
 def rarReceptionSuccessful (r : RarInfo) : Bool := r.rapidMatches
 
 /-- Reception of a RAR on the RA-RNTI (clause 5.1.4): a RAR with a matching RAPID is
@@ -1032,7 +1030,6 @@ theorem onRar_stores_msg3 (cfg : RaConfig) (s : RaState) (r : RarInfo)
   simp [onRar, onRarCbStoreAndWindow, hm, ho, hcb, hf]
 
 /-- `ra-ResponseWindow` is stopped after a response with the matching RAPID. -/
-@[req "REQ-38321-5.1.4-033"]
 theorem onRar_stops_window (cfg : RaConfig) (s : RaState) (r : RarInfo)
     (hm : r.rapidMatches = true) : TimerCmd.stop RaTimer.raResponseWindow ∈ (onRar cfg s r).2.1 := by
   cases ho : r.rapidOnly <;>
@@ -1161,7 +1158,7 @@ def onMsgB (cfg : RaConfig) (s : RaState) (m : MsgBInfo) : RaStep :=
 
 /-- A fallbackRAR with the matching RAPID: the reception is successful, the Timing Advance
 Command processed, and the MSGA target power and power ramping indicated to lower layers. -/
-@[req "REQ-38321-5.1.4-050" "REQ-38321-5.1.4-051" "REQ-38321-5.1.4-052"]
+@[req "REQ-38321-5.1.4-051" "REQ-38321-5.1.4-052"]
 theorem onMsgB_fallback (cfg : RaConfig) (s : RaState) (m : MsgBInfo)
     (h : m.fallbackMatches = true) :
     RaOutput.processTimingAdvance m.fallbackTaCommand ∈ (onMsgB cfg s m).2.2 ∧
@@ -1230,7 +1227,6 @@ def onCrSuccessCcch (s : RaState) : RaStep :=
 /-- Contention resolution failed on PDCCH (identity not matching, or a PDSCH too wide): stop the
 timer, discard `TEMPORARY_C-RNTI` and the MAC PDU if one was decoded, flush the Msg3 HARQ buffer
 and count the failure (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-026" "REQ-38321-5.1.5-027" "REQ-38321-5.1.5-028"]
 def onCrFailurePdcch (cfg : RaConfig) (s : RaState) (decoded : Bool) : RaStep :=
   let s1 := { s with v := { s.v with tempCRnti := none } }
   let r := onFailure cfg s1 false true
@@ -1274,7 +1270,7 @@ theorem onCrPdcch_ccch_decoded (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
 
 /-- That MAC PDU with a matching UE Contention Resolution Identity is disassembled, and either
 the SI request is acknowledged to upper layers or the C-RNTI is set to the Temporary C-RNTI. -/
-@[req "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
+@[req "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
 theorem onCrPdcch_ccch_identity (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
     (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
     (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = true)
@@ -1451,7 +1447,6 @@ theorem onLbtFailure2Step_fallback_outputs (cfg : RaConfig) (s : RaState) (m : N
 
 /-- The procedure state is then that of the fall back: variables specific to the Random Access
 type initialized again and resources selected again. -/
-@[req "REQ-38321-5.1.3-038"]
 theorem onLbtFailure2Step_fallback_state (cfg : RaConfig) (s : RaState) (m : Nat)
     (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
     (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
@@ -1471,7 +1466,6 @@ def crExpiryOutputs : List RaOutput :=
 discarded, the Contention Resolution is not successful, the HARQ buffer of the Msg3
 MAC PDU is flushed and the failure is counted. On a non-terrestrial network a Msg3
 retransmission grant received after the timer started keeps the procedure waiting. -/
-@[req "REQ-38321-5.1.5-027" "REQ-38321-5.1.5-028"]
 def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
   if s.phase == .awaitContentionResolution && !(s.facts.ntn && s.facts.msg3RetxGrantReceived) then
     let s1 := { s with v := { s.v with tempCRnti := none } }
@@ -1482,7 +1476,7 @@ def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
 /-- On expiry of the timer while Contention Resolution is awaited, except on a non-terrestrial
 network after a Msg3 retransmission grant: `TEMPORARY_C-RNTI` is discarded, the Contention
 Resolution is not successful and the Msg3 HARQ buffer is flushed. -/
-@[req "REQ-38321-5.1.5-022" "REQ-38321-5.1.5-023" "REQ-38321-5.1.5-026"]
+@[req "REQ-38321-5.1.5-022" "REQ-38321-5.1.5-023"]
 theorem onCrExpiry_outputs (cfg : RaConfig) (s : RaState)
     (hp : s.phase = .awaitContentionResolution)
     (hn : ¬ (s.facts.ntn = true ∧ s.facts.msg3RetxGrantReceived = true)) :
@@ -1497,7 +1491,6 @@ theorem onCrExpiry_outputs (cfg : RaConfig) (s : RaState)
 /-- New measurements and random draws. When the criteria to select contention-free
 Random Access Resources become met during the backoff time, the resource selection is
 performed at once instead of after the backoff (clauses 5.1.4, 5.1.4a and 5.1.5). -/
-@[req "REQ-38321-5.1.4-079" "REQ-38321-5.1.4-101" "REQ-38321-5.1.5-045" "REQ-38321-5.1.5-053"]
 def onFacts (cfg : RaConfig) (s : RaState) (f : RaSelFacts) : RaStep :=
   let s1 := { s with facts := f }
   if s.phase == .backoff && f.cfraCriteriaMet then
@@ -1703,7 +1696,6 @@ theorem raHandle_crExpiry_terrestrial (cfg : RaConfig) (ctx : TCtx RaTimer) (s :
 /-- When the Contention Resolution is not successful for a procedure triggered for SI request
 and `PREAMBLE_TRANSMISSION_COUNTER` reaches `preambleTransMax + 1`, the procedure is
 unsuccessfully completed (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-029"]
 theorem onCrFailurePdcch_siRequest (cfg : RaConfig) (s : RaState) (decoded : Bool)
     (ht : s.trig = .siRequest) (hc : s.v.preambleTransmissionCounter + 1 = s.v.transMax + 1) :
     (onCrFailurePdcch cfg s decoded).1.phase = .done false := by

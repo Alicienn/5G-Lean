@@ -38,6 +38,15 @@ private theorem applyRoSwitch_raType (cfg : RaConfig) (v : RaVars) (sw : RoSwitc
     | exact ht
     | exact initTypeVars_raType4 _ _ _ _ _ ht
 
+private theorem initTypeVars_raType4_sw (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw b d : Bool) (ht : v.raType = .fourStep) :
+    (initTypeVars cfg v trig sw b d).raType = .fourStep := by
+  cases sw
+  · exact initTypeVars_raType4 _ _ _ _ _ ht
+  · simp only [initTypeVars, ht, applyPrio4_raType, ite_true]
+    unfold initFourStepBfr initFourStepBase
+    split <;> exact ht
+
 /-- A switch of set after a failed attempt keeps the Random Access type of a 4-step
 procedure. -/
 theorem switchSets_raType (cfg : RaConfig) (s : RaState) (ht : s.v.raType = .fourStep) :
@@ -197,5 +206,32 @@ theorem onLbtFailure2Step_fallback_initializes (cfg : RaConfig) (s : RaState) (m
           msgAEmpty := true
           firstMsgADone := false }).1 :=
   (onLbtFailure2Step_falls_back cfg s m hr h2 hm hc hn).1
+
+/-- After that initialization the resource selection procedure of clause 5.1.2 (4-step RA) is
+performed (clause 5.1.3a). -/
+@[req "REQ-38321-5.1.3-038"]
+theorem onLbtFailure2Step_fallback_selects (cfg : RaConfig) (s : RaState) (m : Nat)
+    (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
+    (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
+    (hn : ¬ (s.v.preambleTransmissionCounter = s.v.transMax ∧
+      (s.trig = .siRequest ∨ s.onSpCell = false))) :
+    let c := cfg.forSet s.v.setId
+    let v : RaVars :=
+      { s.v with preambleTransmissionCounter := s.v.preambleTransmissionCounter + 1 }
+    let s1 : RaState :=
+      { s with
+        v := initTypeVars c
+          { v with raType := .fourStep, msgAPowerRampingStep := v.powerRampingStep }
+          s.trig true c.bfrParams.isSome (raDedicatedInit s.trig s.init.ltmRecovery)
+        switched := true
+        msg3Empty := false
+        msgAEmpty := true
+        firstMsgADone := false }
+    (onLbtFailure2Step cfg s).1 = (startSelection4Step (c.forSet s1.v.setId) s1).1 := by
+  intro c v s1
+  have h4 : s1.v.raType = .fourStep := initTypeVars_raType4_sw _ _ _ _ _ _ rfl
+  refine (onLbtFailure2Step_fallback_initializes cfg s m hr h2 hm hc hn).trans ?_
+  show (startSelection c s1).1 = _
+  simp only [startSelection, h4]
 
 end FiveGLean.TS38321
