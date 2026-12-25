@@ -1853,3 +1853,29 @@ link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-005	FiveGLean.TS23003.Mis
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-006	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	48c5af4529b001f7	d29ba54616191cc6	41d89496f90aa9d3	i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-007	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	23e4120ee4957513	d29ba54616191cc6	41d89496f90aa9d3	some ("ics.mnc".toList
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.3-001	FiveGLean.TS23003.Misc20to27.Ics.privateId	5d591a20456122b2	b88af3cf3b1dbb84	80c5bcd8f85e476f	imsiChars i ++ '@' :: homeDomain i.plmn
+batch	23003-4a2342a6-15772f.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.3-002	FiveGLean.TS23003.Misc20to27.Ics.privateId	78d4a3a0119ad229	b88af3cf3b1dbb84	80c5bcd8f85e476f	imsiChars i ++ '@' :: homeDomain i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.3-003	FiveGLean.TS23003.Misc20to27.Ics.privateId	4d0774dcbfc2b079	b88af3cf3b1dbb84	80c5bcd8f85e476f	imsiChars i ++ '@' :: homeDomain i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.3-004	FiveGLean.TS23003.Misc20to27.Ics.privateId	b51463ebfbe56157	b88af3cf3b1dbb84	80c5bcd8f85e476f	'@' :: homeDomain i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.4-001	FiveGLean.TS23003.Misc20to27.Ics.publicId	2edff134a02dea52	37f45f48f61d3c10	8a14c4e1b21d124b	"sip:".toList ++ privateId i
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.4-002	FiveGLean.TS23003.Misc20to27.Ics.publicId	d7ccbf91810f053e	37f45f48f61d3c10	8a14c4e1b21d124b	"sip:".toList ++ privateId i
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.4-003	FiveGLean.TS23003.Misc20to27.Ics.publicId	f839d68b8c14cb91	37f45f48f61d3c10	8a14c4e1b21d124b	"sip:".toList ++ privateId i
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-20.3.5-001	FiveGLean.TS23003.Misc20to27.Ics.confFactoryUri	6dec4a2b8e4f7633	ae20782f3c115a1d	9d21799f1288868f	"conf-factory.".toList
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.1-001	FiveGLean.TS23003.Misc20to27.Dsmip.HaApn.WellFormed	a3e330e633ccaf36	4b4f9e97c6848c1d	4b33e8fcf7cb2d5b	a.octets.length ≤ 100
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.1-002	FiveGLean.TS23003.Misc20to27.Dsmip.HaApn.WellFormed	5649dc3afe9dd200	4b4f9e97c6848c1d	4b33e8fcf7cb2d5b	∀ l ∈ a.ni, isDnsLabel l = true
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.1-003	FiveGLean.TS23003.Misc20to27.Dsmip.HaApn.WellFormed	b49ec5290310ebd2	4b4f9e97c6848c1d	4b33e8fcf7cb2d5b	∀ l ∈ a.ni, isDnsLabel l = true
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.1-004	FiveGLean.TS23003.Misc20to27.Dsmip.encoding	10012badf2ed07dd	820acc4e0650ca45	ca626d453cce6907	| some f => f a
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.2-001	FiveGLean.TS23003.Misc20to27.Dsmip.NiAllowed	5f692f95aa59d545	65d6e5cf0639abc2	a2882227f818e25b	isInfixB "ha-apn.".toList ((joinDots ni).map Char.toLower) = false
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.2-002	FiveGLean.TS23003.Misc20to27.Dsmip.ServiceAccess	af820d9455e2c744	79a424c9463322dc	5bdfa51b4ff2b7ab	byReservedLabel (ni) (h : IndicatesHaByService reserved ni)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.2-003	FiveGLean.TS23003.Misc20to27.Dsmip.ServiceAccess	fdc8d1c090053fc5	79a424c9463322dc	5bdfa51b4ff2b7ab	byReservedLabel (ni) (h : IndicatesHaByService reserved ni)
+link	23003-4a2342a6-15772f.a.k.f.c	wrong	REQ-23003-21.2.2-004	FiveGLean.TS23003.Misc20to27.Dsmip.ServiceAccess	028089f014d25f6f	79a424c9463322dc	5bdfa51b4ff2b7ab	matches the Network Identifier against the HA FQDNs case-sensitively, while domain names and HA-APN labels are compared without case (clause 21.2.1)
+link	23003-4a2342a6-15772f.a.k.f.c	wrong	REQ-23003-21.2.2-005	FiveGLean.TS23003.Misc20to27.Dsmip.IndicatesHaByService	f4246ad9a3e87656	efcc84bec54461f7	ddf742cdd3c31fcb	compares the first label with the Reserved Service Label case-sensitively, while the case of HA-APN labels is not significant (clause 21.2.1)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.2-006	FiveGLean.TS23003.Misc20to27.Dsmip.ReservedLabelsAgreed	b8139b59c12640ca	a4734d3b25ef026d	680b1acaea610583	(table a).lookup label = (table b).lookup label
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.3-001	FiveGLean.TS23003.Misc20to27.Dsmip.oi_lastThreeLabels	6e1c81c1b3d51699	79c8733c66178809	1d6a6183f5450b6f	(oiShape.labels p).drop 3
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.3-003	FiveGLean.TS23003.Misc20to27.Dsmip.defaultOi	f45b271768d9f836	097a43767b2d50a0	0c346fcd72839e37	oiShape.text i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.3-004	FiveGLean.TS23003.Misc20to27.Dsmip.defaultOi	56681a7f216b36e3	097a43767b2d50a0	0c346fcd72839e37	oiShape.text i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.3-005	FiveGLean.TS23003.Misc20to27.Dsmip.defaultOi	16491653d35cb5fd	097a43767b2d50a0	0c346fcd72839e37	oiShape.text i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.3-006	FiveGLean.TS23003.Misc20to27.Dsmip.defaultOi	2c9f8356e7ddd2da	097a43767b2d50a0	0c346fcd72839e37	oiShape.text i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-001	FiveGLean.TS23003.Misc20to27.Andsf.last3	6e1c81c1b3d51699	707063ec0426ea37	cd2a2127b8ecb35b	(shape.labels p).drop 3
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-003	FiveGLean.TS23003.Misc20to27.Andsf.firstLabel	7bcf385bc1fd3232	0b06eba8f71a45a8	cdc089c79a906447	(shape.labels p)[0]? = some "andsf".toList
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-004	FiveGLean.TS23003.Misc20to27.Andsf.Target.plmn	facb5616ffaddb71	781d490ce95e3c4b	f42a0ea0ba2c9e8f	| .visited v => v
