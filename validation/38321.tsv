@@ -9445,3 +9445,28 @@ link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-022	FiveGLean.TS38321.scgRa
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-023	FiveGLean.TS38321.scgRachAndPdcch	5a68b298f6c5e699	9268f137d07b8132	a9b77ec0154bbe1b	if s.active then [.rach, .pdcchMonitoring] else []
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-001	FiveGLean.TS38321.fr2GapPermits	80aa58d14907fb82	81027dd34b588c05	061095e7a6b1b62f	inGap && fr2GapRestricts singleCcOrIntraBand interBandCa txSupportUlGapFr2
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-002	FiveGLean.TS38321.fr2GapPermits_access_cg_modeB	b377e5b7616937b3	eee6a27103ae79dc	61a1b35a76619787	Fr2UlTx.prach
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-003	FiveGLean.TS38321.fr2GapPermits_access_cg_modeB	a63d675694b3619e	eee6a27103ae79dc	61a1b35a76619787	.msg3OrMsgAPayload
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-004	FiveGLean.TS38321.fr2GapPermits_access_cg_modeB	577bac6fc8154677	eee6a27103ae79dc	61a1b35a76619787	.ulSchConfiguredGrant
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-005	FiveGLean.TS38321.fr2GapPermits_access_cg_modeB	4bc51ca72f8011ac	eee6a27103ae79dc	61a1b35a76619787	.modeBUeInitiatedCsiReport
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-006	FiveGLean.TS38321.fr2GapPermits_csi_iff	96aa0b8ef9c8a909	92bc8d7f8aa0e6d6	9973c8cc88645b23	cqi ≠ 0 ∧ 10 ≤ ms
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-007	FiveGLean.TS38321.fr2GapPermits_l1Rsrp_iff	c03298a4e5d0568a	b291c522dc9b6f0b	76c1661ad89044d3	lowest = false ∧ 10 ≤ ms
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-008	FiveGLean.TS38321.fr2GapPermits_pucch	14a1473859964514	74e7dbbf0f878650	2715cd0b39da0e4b	.pucchSrUeInitiatedLrr = true
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-001	FiveGLean.TS38321.slLbtHandleOpt	dc747c83f915e06b	ba04ea090cc66095	d3a63956d33995b7	| none => (s, [], [])
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-003	FiveGLean.TS38321.slLbt_detection_started	f3ee829ff0839cd5	09282719570f22f9	d600e5c6be45c14b	.start (.detection r) c.detectionTicks
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-004	FiveGLean.TS38321.slLbt_counter_increments	9fa754518c64a1e1	c778167b599c0b63	0831b20db5fba56b	.counter r = s.counter r + 1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-005	FiveGLean.TS38321.slLbt_trigger_iff	c596a1e36cab592e	e97bc267a5df2578	c8a3aa023bc0655b	c.instanceMaxCount ≤ s.counter r + 1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-006	FiveGLean.TS38321.slLbtHandle	dbd12dcc996386dc	d5032399fb7cbcdc	7fba96de7b35590f	if slAllFailed c s2 then [.rlfUnicast] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-007	FiveGLean.TS38321.slLbt_counter_reset	faca144c5046be2a	62f92acc04e93aa1	37a357e7ef2ba087	.counter r = 0
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-008	FiveGLean.TS38321.slLbt_reconfig_resets	a97498a1461efc87	ca79c928add81075	c1a194fe03fc1fcb	.reconfigDetection)).1.counter r = 0
+link	38321-ec1b10cb-5503e7.a.k.f.c	hollow	REQ-38321-5.31.2-010	FiveGLean.TS38321.slLbt_recovery_timer_started	e709d459da53f2a5	58400e46312e4d28	022fca333e70338f	one ceGenerated flag for all RB sets: a failure triggered after the CE was generated for another RB set does not start the timer
+link	38321-ec1b10cb-5503e7.a.k.f.c	hollow	REQ-38321-5.31.2-011	FiveGLean.TS38321.slLbt_evaluate_generates_ce	c7e56a431f713d7d	86531508acee59aa	88076b75faea3e43	one ceGenerated flag for all RB sets: no CE is generated for a failure triggered after the CE of another RB set
+link	38321-ec1b10cb-5503e7.a.k.f.c	hollow	REQ-38321-5.31.2-012	FiveGLean.TS38321.slLbt_evaluate_triggers_sr	1093dce192e8ccf4	29f5a5fd4b784d60	75824421f1425133	one ceGenerated flag for all RB sets: no SR is triggered for a failure triggered after the CE of another RB set
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-013	FiveGLean.TS38321.slLbt_pdu_cancels	901ecf466b6a252c	2143d093df89d23f	b78aad47890c9c9b	.1.triggered r = false
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-014	FiveGLean.TS38321.slLbt_recovery_expiry_cancels	07c2091f3cdf31a8	26281a7bc9fd0540	0badf55abcfd1423	.expiry .recovery)).1.triggered r = false
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.31.2-015	FiveGLean.TS38321.slLbt_reconfigRecovery_cancels	b035a7a1ca1555e4	4a582042008a2c7f	4666453ff3365b23	.reconfigRecovery)).1.triggered r = false
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-002	FiveGLean.TS38321.rachlessHo	b1dfa057822f5f21	6fda3f50c165dc1a	da570ce1432c9c2f	.selectConfiguredGrant
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-003	FiveGLean.TS38321.rachlessHo	0a841b426e294a2d	6fda3f50c165dc1a	da570ce1432c9c2f	.firstPuschInCgOccasion
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-004	FiveGLean.TS38321.rachlessHo	53237ba2e82405f3	6fda3f50c165dc1a	da570ce1432c9c2f	.monitorPdcchCg
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-005	FiveGLean.TS38321.rachlessHo	8fc237bcee4989b3	6fda3f50c165dc1a	da570ce1432c9c2f	[.indicateTciState t]
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-006	FiveGLean.TS38321.rachlessHo	e237d9c24391ff60	6fda3f50c165dc1a	da570ce1432c9c2f	[.indicateSsbIndex i]
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-007	FiveGLean.TS38321.rachlessHo	7962b630f2c4994b	6fda3f50c165dc1a	da570ce1432c9c2f	++ [.monitorPdcch]
