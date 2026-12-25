@@ -9394,3 +9394,29 @@ link	38321-ec1b10cb-1b7121.a.k.f.c	ok	REQ-38321-5.28.2-005	FiveGLean.TS38321.slS
 link	38321-ec1b10cb-1b7121.a.k.f.c	ok	REQ-38321-5.28.2-006	FiveGLean.TS38321.slSelectInactivityTimer	7358d62f114acb15	9db9a6f108f65527	f80872a80456ec9b	if cast = .groupcast then slSelectTimer
 link	38321-ec1b10cb-1b7121.a.k.f.c	ok	REQ-38321-5.28.2-007	FiveGLean.TS38321.slSelectInactivityTimer	f3264c5fe0562d63	9db9a6f108f65527	f80872a80456ec9b	if cast = .groupcast then slSelectTimer
 link	38321-ec1b10cb-1b7121.a.k.f.c	ok	REQ-38321-5.28.2-009	FiveGLean.TS38321.slDrxHandle	5947f2d2579a1992	0918017e76ec31e6	0e4d7d56885ef88f	if h ∈ s.pendingRetx then [.start (.retx h) c.retxTicks]
+batch	38321-ec1b10cb-5503e7.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-011	FiveGLean.TS38321.slDrxHandle	0379f3671edb2674	0918017e76ec31e6	0e4d7d56885ef88f	else (s, [.start .slotOffset c.slotOffsetTicks], [])
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-013	FiveGLean.TS38321.slDrxHandle	4527a4054b39722c	0918017e76ec31e6	0e4d7d56885ef88f	(s, [.start .inactivityDelay 1], [])
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-014	FiveGLean.TS38321.slDrxHandle	38904d84fde6b7a0	0918017e76ec31e6	0e4d7d56885ef88f	(s, [.start .inactivityDelay 1], [])
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-012	FiveGLean.TS38321.slMonitorSci	4c093bf28d03d75f	fa9e2c73b0ae31a2	f727f40ca207061b	slActiveTime ts f || otherClauses
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-015	FiveGLean.TS38321.slRttDurationOnSci_nextRetx	7349a1934242b913	2f02f6b97c424532	04cdf98d0129c6ab	some (retxSlot - nowSlot)
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-016	FiveGLean.TS38321.slRttDurationOnSci_psfch	645dcb30932a48d0	fde5622a98c25cf0	8b11b3fc4e581617	.unicast none nowSlot true false = some t.unicast2
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-017	FiveGLean.TS38321.slRttDurationOnSci_noPsfch	4d2033b407b7c541	01b596a5a1167882	c6d5605c9cc905ab	cast none nowSlot false enabled = some 0
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-018	FiveGLean.TS38321.slRttStartOnSci_noPsfch	d83a3561e8ea6d5a	86e84dea48bff37e	882a7dd91381dcd3	some .afterPssch
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-019	FiveGLean.TS38321.slRttStartOnSci_unicast	ae6fe55fe00587ab	5a01eff8de968a23	9049096acfef57ef	.unicast neg true ack true retx = some .afterPsfchTx
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-020	FiveGLean.TS38321.slRttStartOnSci_unicast	77161a6825d4d76a	5a01eff8de968a23	9049096acfef57ef	.unicast neg true ack false retx = some .afterLastOccasion
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-021	FiveGLean.TS38321.slRttStartOnSci_unicast	efcc02a142902f06	5a01eff8de968a23	9049096acfef57ef	.unicast neg false ack true retx = some .afterPsfchTx
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-022	FiveGLean.TS38321.slRttStartOnSci_unicast	d3bab5f25ff20c2c	5a01eff8de968a23	9049096acfef57ef	.unicast neg false ack false retx = some .afterPsfchResource
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-023	FiveGLean.TS38321.slRttStartOnSci_groupPosNeg	69b45785c2ae48a9	b8fcb8d92cc2152c	7de2871a02391807	.groupcast false true ack sent retx = some .afterLastOccasion
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-024	FiveGLean.TS38321.slRttStartOnSci_groupPosNeg	efcc02a142902f06	b8fcb8d92cc2152c	7de2871a02391807	.groupcast false false ack true retx = some .afterPsfchTx
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-025	FiveGLean.TS38321.slRttStartOnSci_groupPosNeg	68dd1e5953a58fab	b8fcb8d92cc2152c	7de2871a02391807	some .afterPsfchResource
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-026	FiveGLean.TS38321.slRttStartOnSci_groupNegOnly	efcc02a142902f06	61784bc80162786e	f199b3aad51249a3	.groupcast true occ false true retx = some .afterPsfchTx
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-027	FiveGLean.TS38321.slRttStartOnSci_groupNegOnly	d280ca4e48cf70d2	61784bc80162786e	f199b3aad51249a3	.groupcast true occ false false retx
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-028	FiveGLean.TS38321.slRttStartOnSci_groupNegOnly	50b98c80b280bb07	61784bc80162786e	f199b3aad51249a3	.groupcast true occ true sent retx
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-029	FiveGLean.TS38321.slRttStartOnSci_disabled	eeb747b062b97113	07840e7d8a3e21a3	93b605e2d6f9251b	neg true ack sent false = some .afterLastOccasion
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-030	FiveGLean.TS38321.slRttStartOnSci_disabled	5f9083b8cd8b7252	07840e7d8a3e21a3	93b605e2d6f9251b	neg false ack sent false = some .afterPsfchResource
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.2-031	FiveGLean.TS38321.slRttStartOnSci_disabled	d83a3561e8ea6d5a	07840e7d8a3e21a3	93b605e2d6f9251b	neg occ ack sent true = some .afterPssch
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-001	FiveGLean.TS38321.slTxActive	f32691002e0c5ff1	aba4f93f836c86e7	d34714c4af1fa907	slActiveTime ts f || future
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-002	FiveGLean.TS38321.slGroupcastInitialTxAllowed	0c37665a5ef82dfe	8f7b2d127dea9806	726d5f47a66297c3	(ts.isRunning .onDuration || ts.isRunning .inactivity)
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-004	FiveGLean.TS38321.slGroupcastTxInactivity	a7f53622ac19dd72	458af3a3a4c49f49	90c1ad7749f76f97	if newTx && cast == .groupcast then [.start .inactivityDelay 1]
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-006	FiveGLean.TS38321.slDrxCommandStep	b2cce0033135863c	cae14a71af3498e5	434afc0419d3ba47	slCeStep triggered accommodates true mode1
