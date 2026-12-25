@@ -6181,3 +6181,28 @@ link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-015	FiveGLean.TS29244.Smf
 link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.3-016	FiveGLean.TS29244.SmfSet.fSeidUnique	3b30dd816c523ad7	51ab5eefbebe6c45	fd622ae1179a6eb7	a uniqueness check that no establishment calls, so nothing keeps the CP F-SEID unique
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-017	FiveGLean.TS29244.SmfSet.mayRequest	fad4d9a9397f625d	2694dc9ca0f8cc75	43af64ff245f279b	requesterSet == s.smfSet
 link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.3-019	FiveGLean.TS29244.SmfSet.mayRequest	8bc689fe869f9f60	2694dc9ca0f8cc75	43af64ff245f279b	a comparison that no session handler calls, so the UPF obligation is not applied anywhere
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-023	FiveGLean.TS29244.SmfSet.requestToNewEntity	0122ef0fb6bdef51	537af667be96ba7e	4da01e51f369be8f	⟨0, some (s.cpAddress, s.cpSeid)⟩
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-027	FiveGLean.TS29244.SmfSet.requestToNewEntity	f71b227c09fcd24e	537af667be96ba7e	4da01e51f369be8f	⟨0, some (s.cpAddress, s.cpSeid)⟩
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-026	FiveGLean.TS29244.SmfSet.selectAlternative	117dfcab4f984e39	987454dbb9b29754	b2117322ebb4c9b7	e.preferred && e.alive
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-031	FiveGLean.TS29244.SmfSet.setMoveReport	df40f731418d7b79	e30bdbee9e0d22ab	a3a036b2ee047bd7	moveReport other pendingUplink
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-032	FiveGLean.TS29244.SmfSet.setMoveReport	2e4c0909276404c7	e30bdbee9e0d22ab	a3a036b2ee047bd7	moveReport other pendingUplink
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-033	FiveGLean.TS29244.SmfSet.setMoveReport	6274d323f8209eec	e30bdbee9e0d22ab	a3a036b2ee047bd7	moveReport other pendingUplink
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.3-037	FiveGLean.TS29244.SmfSet.upfValid	9d7e970c481221ce	8917cd3743525a95	6710757bc1eae7a3	a Boolean check of the flags restating the sentence, called by nothing
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.4-005	FiveGLean.TS29244.SmfSet.setGroupId	bf8562d63d74d2e3	a3be0195c2e8a8b3	b7d35616eda67dc7	{ s with groupId := some g }
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.4-006	FiveGLean.TS29244.SmfSet.setGroupId	00ae1760be1ab152	a3be0195c2e8a8b3	b7d35616eda67dc7	{ s with groupId := some g }
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.4-010	FiveGLean.TS29244.SmfSet.onReportResponse	bf1385bad7d55f62	5bd9f6e0a943d360	192a11f3931ffbef	fqCsid := csid.orElse fun _ => s.fqCsid
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.23.2-006	FiveGLean.TS29244.VnGroup.groupLevelDestinations	bbb6e21d182375fc	2919f19f1caf8b06	20315e3f0b44326f	if !n19 && includesDn then [.dn] else []
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.2-003	FiveGLean.TS29244.Redundancy.addRedundantUl	8ece0daa4017f3a0	957f64a2d29041b6	3c67b8ab82c2f913	ni.getD p.primary.networkInstance
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.2-004	FiveGLean.TS29244.Redundancy.addRedundantUl	5083b1c891284558	957f64a2d29041b6	3c67b8ab82c2f913	{ p with redundant := some ⟨teid, address
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.2-005	FiveGLean.TS29244.Redundancy.duplicateFar	aef7395546f7b54e	6ba935148310449a	722e90fecd9263d7	redundant := some remote, forward := true, duplicate := true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.2-011	FiveGLean.TS29244.Redundancy.stop	eac5d8d3d2bf5a95	545c03ed6abad9de	8a80f89282c7f7c3	duplicate := false, eliminate := false
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.2-012	FiveGLean.TS29244.Redundancy.stop	b9d66a8c641bba18	545c03ed6abad9de	8a80f89282c7f7c3	({ p with redundant := none }
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.3-002	FiveGLean.TS29244.Redundancy.duplicateFar	b339d5a5f7231dab	6ba935148310449a	722e90fecd9263d7	redundant := some remote
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.3-003	FiveGLean.TS29244.Redundancy.duplicateFar	e53431945b75e5c5	6ba935148310449a	722e90fecd9263d7	forward := true, duplicate := true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.2.3-005	FiveGLean.TS29244.Redundancy.replicate	b42e18a4d4fcc844	dd22f86bb71b5914	d23500fd0826060f	if f.duplicate then [(r, sequence)] else []
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.3-002	FiveGLean.TS29244.Redundancy.selectTransportRedundant	9ba4a9748f118173	eee2316f857bdae2	40129dd4d1e1586b	ups.find? fun u => !needed || u.2
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.4.3-003	FiveGLean.TS29244.Redundancy.onMeasurement	f59a9785d01eff03	bbf205bbbafaa05f	2dec67f53bb3655b	exceeds f.control d && f.waited now
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.2-009	FiveGLean.TS29244.Redundancy.pathDelay	ad0a7ce5129183f2	a06d9a5d3f8c5a63	82fac6cd54bac913	(received - sent) / 2 + processing
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.2-011	FiveGLean.TS29244.Redundancy.monitoredPeers	1b7d05b6587e32fb	75bf8a7a5b74032a	da4861e1f380b38f	fars.filter fun f => types.contains f.1
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.3-002	FiveGLean.TS29244.Redundancy.transportRequest	e6494cb9c11370da	3315946f7082b940	73c3aecd468857ab	gtpuPath := true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.4-003	FiveGLean.TS29244.Redundancy.endToEnd	769e7cb34f7c4ad0	45ac61065750c373	0fb6e60aa4ba0f33	transport.sum + ran
