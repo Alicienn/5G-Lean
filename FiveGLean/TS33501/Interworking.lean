@@ -48,8 +48,14 @@ def udmOnRegistration (policy : UdmAuthPolicy) (mobilityFromEps : Bool) (supi : 
   else none
 
 /-- Without N26, the UE uses the context of the target system when it has one. -/
-@[req "REQ-33501-8.7-001" "REQ-33501-8.7-002"]
 def noN26Context {α : Type} (c : DualContexts α) (target : SystemKind) : Option α := c.use target
+
+/-- Without N26, a UE that moves to EPC starts to use its current EPS security context, and a
+UE that moves to 5GC its current 5G NAS security context, when it has one. -/
+@[req "REQ-33501-8.7-001" "REQ-33501-8.7-002"]
+theorem no_n26_uses_context_of_target_system {α : Type} (c : DualContexts α) :
+    noN26Context c (target := .eps) = c.eps ∧ noN26Context c (target := .fiveGs) = c.fiveGs :=
+  ⟨rfl, rfl⟩
 
 /-! ## Context mapping (clause 8.6) -/
 
@@ -80,7 +86,7 @@ inductive Move where
 
 /-- 5G to EPS: K'_ASME from K_AMF, the eKSI takes the ngKSI value with the mapped
 type, the COUNTs carry over and the EPS algorithms are those signalled earlier. -/
-@[req "REQ-33501-8.6.1-001" "REQ-33501-8.6.1-002" "REQ-33501-8.6.1-003" "REQ-33501-8.6.1-004"]
+@[req "REQ-33501-8.6.1-001" "REQ-33501-8.6.1-003" "REQ-33501-8.6.1-004"]
 def mapToEps (move : Move) (kamf : Octets) (ksi : Nat) (c : Counts) (signalled : Nat × Nat) :
     MappedContext :=
   { key := match move with
@@ -104,10 +110,34 @@ def kamfFromEps (kasme : Octets) : FromEps → Octets
 
 /-- EPS to 5G: K'_AMF from K_ASME (A.15), the ngKSI takes the eKSI value with the
 mapped type and the 5G COUNTs start at 0. -/
-@[req "REQ-33501-8.6.2-001" "REQ-33501-8.6.2-002" "REQ-33501-8.6.2-003"]
+@[req "REQ-33501-8.6.2-003"]
 def mapTo5gs (kasme : Octets) (eksi : Nat) (input : FromEps) (algs : Nat × Nat) :
     MappedContext :=
   { key := kamfFromEps kasme input, ksi := ⟨eksi, true⟩, counts := ⟨0, 0⟩, algs := algs }
+
+/-- The eKSI of the mapped K'_ASME takes its value from the ngKSI, with the type "mapped". -/
+@[req "REQ-33501-8.6.1-002"]
+theorem mapped_eksi_from_ngksi (move : Move) (kamf : Octets) (ngKsi : Nat) (c : Counts)
+    (signalled : Nat × Nat) :
+    (mapToEps move kamf ngKsi c signalled).ksi = { value := ngKsi, mapped := true } :=
+  rfl
+
+/-- The ngKSI of the mapped K'_AMF takes its value from the eKSI, with the type "mapped". -/
+@[req "REQ-33501-8.6.2-002"]
+theorem mapped_ngksi_from_eksi (kasme : Octets) (eksi : Nat) (input : FromEps)
+    (algs : Nat × Nat) :
+    (mapTo5gs kasme eksi input algs).ksi = { value := eksi, mapped := true } :=
+  rfl
+
+/-- The mapped K'_AMF is derived from K_ASME (A.15) with the EPS uplink NAS COUNT of the
+enclosed TAU message in idle mode, and with the NH at handover. -/
+@[req "REQ-33501-8.6.2-001"]
+theorem mapped_kamf_from_tau_count_or_nh (kasme : Octets) (eksi tauUplinkCount : Nat)
+    (nh : Octets) (algs : Nat × Nat) :
+    (mapTo5gs kasme eksi (.idle tauUplinkCount) algs).key =
+        kamfFromKasmeIdle kasme (natBE 4 tauUplinkCount) ∧
+      (mapTo5gs kasme eksi (.handover nh) algs).key = kamfFromKasmeHo kasme nh :=
+  ⟨rfl, rfl⟩
 
 theorem mapped_types (m : Move) (k : Octets) (i : Nat) (c : Counts) (a : Nat × Nat)
     (f : FromEps) :
@@ -1116,6 +1146,19 @@ def ueTauNasMac (A : FiveGLean.TS24501.Security.Algorithms)
   FiveGLean.TS24501.Security.computeMac A current5gAlgs kamf uplinkCount5g (bearer := 1)
     (dir := .uplink) uplinkCount5g.sqn tau
 
+/-- The AMF takes the 5G context that the eKSI value names and checks the MAC of the TAU
+Request as that of a 5G NAS message over 3GPP access: BEARER 1, uplink. -/
+@[req "REQ-33501-8.5.2-003"]
+def amfVerifyTauNasMac (A : FiveGLean.TS24501.Security.Algorithms)
+    (contextOfEksi : List (Nat × (FiveGLean.TS24501.Security.Algs × Octets))) (eksi : Nat)
+    (uplinkCount5g : FiveGLean.TS24501.Security.NasCount) (tau : Octets)
+    (received : BitVec 32) : Bool :=
+  match contextOfEksi.lookup eksi with
+  | some (algs, kamf) =>
+    FiveGLean.TS24501.Security.computeMac A algs kamf uplinkCount5g (bearer := 1)
+      (dir := .uplink) uplinkCount5g.sqn tau == received
+  | none => false
+
 /-- The TAU request is protected as a 5G NAS message with the 5G uplink COUNT. -/
 @[req "REQ-33501-8.5.2-002"]
 def ueTauRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (tau : Octets) : TauRequest :=
@@ -1124,7 +1167,7 @@ def ueTauRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (tau : Octet
 /-- The AMF finds the 5G context by the eKSI value of the TAU Request, verifies the message
 with it as a 5G NAS message with the COUNT it estimates, and returns in the Context Response a
 mapped EPS context derived with that COUNT only; no 5G parameter leaves the 5G system. -/
-@[req "REQ-33501-8.5.2-003" "REQ-33501-8.5.2-004" "REQ-33501-8.5.2-005"
+@[req "REQ-33501-8.5.2-004" "REQ-33501-8.5.2-005"
   "REQ-33501-8.5.2-006"]
 def amfOnContextRequest (mac : Octets → Nat → Octets → Octets) (contexts : List (Nat × Octets))
     (ksi estimated downlink : Nat) (indicated : Nat × Nat) (r : TauRequest) :
@@ -1163,10 +1206,12 @@ def ueAttachRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (attach :
     TauRequest :=
   ueTauRequest mac uplink5g attach
 
+/-- The Initial Attach Request is built exactly as a TAU Request is, with the same
+protection. -/
 @[req "REQ-33501-8.5.2-015"]
-theorem attach_protected_as_tau (mac : Nat → Octets → Octets) (u : Nat) (m : Octets) :
-    (ueAttachRequest mac u m).mac = mac u m ∧ (ueAttachRequest mac u m).count = u :=
-  ⟨rfl, rfl⟩
+theorem initial_attach_uses_tau_security (mac : Nat → Octets → Octets) (uplink5g : Nat)
+    (attach : Octets) : ueAttachRequest mac uplink5g attach = ueTauRequest mac uplink5g attach :=
+  rfl
 
 /-- When the AMF accepts a TAU request that the UE built, they hold the same mapped K'_ASME
 and eKSI, provided the MAC on this request does not collide between the COUNT the UE used and

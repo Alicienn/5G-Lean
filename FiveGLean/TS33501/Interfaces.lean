@@ -119,10 +119,20 @@ theorem non_sba_ipsec_used_unless_otherwise_protected (i : Interface)
 
 /-- Without other means of security, a mechanism that gives integrity, confidentiality and
 replay protection is in use on every interface. -/
-@[req "REQ-33501-9.2-001" "REQ-33501-9.3-001" "REQ-33501-9.4-001" "REQ-33501-9.9-001"]
+@[req "REQ-33501-9.3-001" "REQ-33501-9.4-001" "REQ-33501-9.9-001"]
 theorem transport_protected (i : Interface) :
     useMechanism i false ≠ [] ∧ ∀ m ∈ useMechanism i false, m.gives = required i := by
   refine ⟨by cases i <;> decide, fun m _ => by cases m <;> rfl⟩
+
+/-- On N2 a mechanism is in use, whatever other protection there is, and every mechanism in
+use gives integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-9.2-001"]
+theorem n2_control_plane_protected (otherwiseProtected : Bool) :
+    useMechanism .n2 otherwiseProtected ≠ [] ∧
+      ∀ m ∈ useMechanism .n2 otherwiseProtected,
+        m.gives.integrity = true ∧ m.gives.confidentiality = true ∧ m.gives.antiReplay = true := by
+  refine ⟨?_, fun m _ => by cases m <;> exact ⟨rfl, rfl, rfl⟩⟩
+  cases otherwiseProtected <;> decide
 
 /-- Unless security is provided otherwise, the mandatory mechanism is used. -/
 theorem used_unless_otherwise_protected (i : Interface) : useMechanism i false = mandatory i := by
@@ -144,10 +154,14 @@ theorem air_side_never_skipped (p : Bool) : useMechanism .n2 p = mandatory .n2 :
   cases p <;> decide
 
 /-- A security gateway may end the tunnel on the core network or CU side. -/
-@[req "REQ-33501-9.2-002" "REQ-33501-9.3-002" "REQ-33501-9.5-004" "REQ-33501-9.9-005"]
+@[req "REQ-33501-9.3-002" "REQ-33501-9.5-004" "REQ-33501-9.9-005"]
 def segAllowed : Interface → Bool
   | .xnC | .xnU | .nefAf => false
   | _ => true
+
+/-- A security gateway may terminate the IPsec tunnel of N2 on the core network side. -/
+@[req "REQ-33501-9.2-002"]
+theorem n2_tunnel_may_end_on_seg : segAllowed .n2 = true := rfl
 
 @[req "REQ-33501-9.10-001" "REQ-33501-9.8.2-003" "REQ-33501-9.8.3-006"]
 theorem seg_on_these : segAllowed .w5gan ∧ segAllowed .f1C ∧ segAllowed .e1 := by decide
