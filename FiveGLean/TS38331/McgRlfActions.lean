@@ -64,7 +64,6 @@ def mcgRecovery (s : Situation) : Bool :=
 def mpRecovery (s : Situation) (p : IndirectPath) : Bool :=
   s.t316 && !p.suspended && !p.changing
 
-@[req "REQ-38331-5.3.10.3-026" "REQ-38331-5.3.10.3-028"]
 def action (s : Situation) : Action :=
   if !s.securityActivated then .idle "other"
   else if !s.bearersSetUp then .idle "RRC connection failure"
@@ -100,8 +99,7 @@ theorem fast_recovery_needs_usable_scg (s : Situation) (a : s.securityActivated 
   · simp at h
 
 /-- Why fast MCG recovery was not possible, for the report. -/
-@[req "REQ-38331-5.3.10.3-032" "REQ-38331-5.3.10.3-033" "REQ-38331-5.3.10.3-034"
-  "REQ-38331-5.3.10.3-035"]
+@[req "REQ-38331-5.3.10.3-032" "REQ-38331-5.3.10.3-033" "REQ-38331-5.3.10.3-034"]
 def report (s : Situation) : Report :=
   if s.mp.isSome || !(s.fastRecoveryReport && s.t316) then {}
   else
@@ -112,7 +110,6 @@ def report (s : Situation) : Report :=
         elapsedScgFailure := some elapsed }
     | _ => {}
 
-@[req "REQ-38331-5.3.10.3-036"]
 theorem elapsed_only_after_scg_failure (s : Situation) (n : Nat) :
     (report s).elapsedScgFailure = some n ↔
       s.mp = none ∧ s.fastRecoveryReport = true ∧ s.t316 = true ∧
