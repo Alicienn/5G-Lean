@@ -170,11 +170,32 @@ theorem srcPrepFailure_enabled (s : GnbState) (m : NgMsg)
 
 /-- After the source node initiated the Handover Cancel procedure, a HANDOVER COMMAND and a
 HANDOVER PREPARATION FAILURE for this UE are both ignored: no state change and no message. -/
-@[req "REQ-38413-8.4.1.3-004"]
 theorem ignored_after_cancel (cfg : Cfg) (s : GnbState) (m : NgMsg) (r : Bool)
     (hs : s.src = .cancelling r) (hi : s.srcIds m = true) :
     srcCommand cfg s m = ign s .afterCancel ∧ srcPrepFailure cfg s m = ign s .afterCancel := by
   simp [srcCommand, srcPrepFailure, hs, hi]
+
+/-- From the initiation of the Handover Cancel procedure on, while the cancellation is pending
+and once it has completed, a HANDOVER COMMAND and a HANDOVER PREPARATION FAILURE for this UE
+are ignored. -/
+@[req "REQ-38413-8.4.1.3-004"]
+theorem late_command_and_failure_ignored (cfg : Cfg) (s : GnbState) (m : NgMsg)
+    (cause : Cause) (resume : Bool) (ht : _)
+    (hs : s.src = .preparing ht ∨ s.src = .prepared ht) (hi : s.srcIds m = true) :
+    let pending := (srcCancel s cause resume).1
+    let done := (srcCancelDone pending).1
+    srcCommand cfg pending m = ign pending .afterCancel ∧
+      srcPrepFailure cfg pending m = ign pending .afterCancel ∧
+      srcCommand cfg done m = ign done .noContext ∧
+      srcPrepFailure cfg done m = ign done .noContext := by
+  have hp : (srcCancel s cause resume).1 = { s with src := .cancelling resume } := by
+    rcases hs with hs | hs <;> simp [srcCancel, hs]
+  have hd : (srcCancelDone { s with src := .cancelling resume }).1 = { s with src := .idle } := by
+    simp [srcCancelDone]
+  have h1 : ({ s with src := .cancelling resume } : GnbState).srcIds m = true := hi
+  have h2 : ({ s with src := .idle } : GnbState).srcIds m = true := hi
+  simp only [hp, hd]
+  simp [srcCommand, srcPrepFailure, h1, h2]
 
 /-- (b) The cancellation ends in `idle`. -/
 theorem srcCancelDone_idle (s : GnbState) (r : Bool) (h : s.src = .cancelling r) :
