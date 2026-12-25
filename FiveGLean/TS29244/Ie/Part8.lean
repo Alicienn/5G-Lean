@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29244.Ie.Part6
+import FiveGLean.TS24501.IE.Mm2A
 
 /-!
 # TS 29.244 information elements, clauses 8.2.191 to 8.2.225
@@ -239,7 +240,7 @@ def predefinedRulesNameValue (name : List UInt8) : Env := [some (.bytes name)]
 Source Specific IP Multicast Address (the distribution address and the source
 address, each preceded by its Address Type and Address Length octet, coded as in
 the Multicast Transport Information IE) and the NID (11 hexadecimal digits). -/
-@[req "REQ-29244-8.2.206-006" "REQ-29244-8.2.206-007"]
+@[req "REQ-29244-8.2.206-007"]
 def mbsSessionIdentifier : IeDef :=
   { type := 305,
     layout := [flags 0x07, (octets 6).ifBit 0 1, (uint 1).ifBit 0 2,
@@ -275,19 +276,32 @@ theorem mbsSessionIdentifier_nid {vs : Env} {v : Option Val} (h : mbsSessionIden
   rw [IeDef.present _ h 8 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
+/-- The TMGI octets, coded as octets 3 to 8 of Figure 10.5.154 of TS 24.008: the MBMS Service ID
+on three octets, most significant first, then the MCC and MNC digits. -/
+def tmgiOctets (serviceId : Fin (2 ^ 24)) (plmn : TS24501.IE.Mm2.PlmnId) : List UInt8 :=
+  Bytes.beEncode 3 serviceId.val ++ plmn.encode
+
+/-- An MBS Session Identifier that carries a TMGI. -/
+@[req "REQ-29244-8.2.206-006"]
+def mbsSessionIdentifierOfTmgi (serviceId : Fin (2 ^ 24)) (plmn : TS24501.IE.Mm2.PlmnId) : Env :=
+  [some (.num 1), some (.bytes (tmgiOctets serviceId plmn)), none, none, none, none, none, none,
+    none]
+
 /-- Spare bits of octet 5 are discarded by the receiver. -/
 theorem mbsSessionIdentifier_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x07).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) :=
   Field.decode_num_ignores_spare 1 0x07 r tail (by simpa using h)
 
-/-- Spare bits 4 to 8 of octet 5: a sender puts them at zero and a receiver discards
-whatever they carry. -/
+/-- Spare bits 4 to 8 of octet 5, the first field of the identifier: a sender puts them at zero
+and a receiver discards whatever they carry. -/
 @[req "REQ-29244-8.2.206-005"]
-theorem mbsSessionIdentifier_spare_both (n r : Nat) (tail : List UInt8)
-    (h : (Field.num 1 0x07).fits (.num n) = true) (hr : r < 256 ^ 1) :
-    readNat 1 ((Field.num 1 0x07).encode (.num n) ++ tail) = some (n &&& 0x07, tail) ∧
-      (Field.num 1 0x07).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) :=
-  ⟨Field.encode_num_spare_zero 1 0x07 n tail h, Field.decode_num_ignores_spare 1 0x07 r tail hr⟩
+theorem mbsSessionIdentifier_spare_both (s : Slot) (hs : mbsSessionIdentifier.layout[0]? = some s)
+    (n r : Nat) (tail : List UInt8) (h : s.field.fits (.num n) = true) (hr : r < 256 ^ 1) :
+    readNat 1 (s.field.encode (.num n) ++ tail) = some (n &&& 0x07, tail) ∧
+      s.field.decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) := by
+  obtain rfl : s = flags 0x07 := (Option.some.inj hs).symm
+  exact ⟨Field.encode_num_spare_zero 1 0x07 n tail h,
+    Field.decode_num_ignores_spare 1 0x07 r tail hr⟩
 
 /-- The NID digits fill six octets, most significant first, the last low nibble being zero. -/
 @[req "REQ-29244-8.2.206-008"]

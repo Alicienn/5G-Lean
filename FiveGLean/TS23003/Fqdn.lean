@@ -1041,13 +1041,14 @@ def nrfFqdn (p : PlmnId) : List Char := nfFqdn "nrf" p
 /-- NRF FQDN of an SNPN for scenarios where the NID is available. -/
 def nrfFqdnSnpn (s : SnpnId) : List Char := nfFqdnSnpn "nrf" s
 
-/-- The SUPI type decides how the NRF of an SNPN is addressed (clause 28.3.2.3.2):
-for an IMSI the NID is not available and the NRF is the one of the PLMN that owns the
-MCC and MNC; for another SUPI type (for example an NSI) with NID the SNPN NRF FQDN is
-used. -/
+/-- The NRF FQDN of an SNPN: the one pre-configured in the NF if there is one. Otherwise
+the SUPI type decides how it is constructed (clause 28.3.2.3.2): for an IMSI the NID is
+not available and the NRF is the one of the PLMN that owns the MCC and MNC; for another
+SUPI type (for example an NSI) with NID the SNPN NRF FQDN is used. -/
 @[req "REQ-23003-28.3.2.3.2-003"]
-def nrfFqdnForSupi (supiIsImsi : Bool) (s : SnpnId) : List Char :=
-  if supiIsImsi then nrfFqdn s.plmn else nrfFqdnSnpn s
+def nrfFqdnForSupi (preconfigured : Option (List Char)) (supiIsImsi : Bool) (s : SnpnId) :
+    List Char :=
+  preconfigured.getD (if supiIsImsi then nrfFqdn s.plmn else nrfFqdnSnpn s)
 
 /-- For an NSI-style SUPI (`user@operator.com`) the NRF is `nrf.operator.com`. -/
 def nrfFqdnOfRealm (realm : List Char) : List Char := lit "nrf" ++ '.' :: realm
@@ -1056,9 +1057,15 @@ def nrfFqdnOfRealm (realm : List Char) : List Char := lit "nrf" ++ '.' :: realm
 @[req "REQ-23003-28.3.2.4.2-001" "REQ-23003-28.3.2.4.2-002"]
 def nssfFqdn (p : PlmnId) : List Char := nfFqdn "nssf" p
 
-/-- NSSF FQDN of an SNPN, if not pre-configured. -/
-@[req "REQ-23003-28.3.2.4.2-003" "REQ-23003-28.3.2.4.2-004"]
+/-- The constructed NSSF FQDN of an SNPN. -/
+@[req "REQ-23003-28.3.2.4.2-004"]
 def nssfFqdnSnpn (s : SnpnId) : List Char := nfFqdnSnpn "nssf" s
+
+/-- The NSSF FQDN of an SNPN used by an NF: the one pre-configured in the NF if there is
+one, otherwise the constructed one. -/
+@[req "REQ-23003-28.3.2.4.2-003"]
+def nssfFqdnSnpnFor (preconfigured : Option (List Char)) (s : SnpnId) : List Char :=
+  preconfigured.getD (nssfFqdnSnpn s)
 
 theorem nrfFqdn_eq (p : PlmnId) : nrfFqdn p = "nrf.".toList ++ homeNetworkDomain p := by
   rw [nrfFqdn, nfFqdn_eq]; rfl
@@ -1075,9 +1082,9 @@ theorem nssfFqdnSnpn_eq (s : SnpnId) :
   rw [nssfFqdnSnpn, nfFqdnSnpn_eq]; rfl
 
 /-- IMSI based discovery: the NRF FQDN of an SNPN is the one of the PLMN. -/
-theorem nrfFqdnForSupi_imsi (s : SnpnId) : nrfFqdnForSupi true s = nrfFqdn s.plmn := rfl
+theorem nrfFqdnForSupi_imsi (s : SnpnId) : nrfFqdnForSupi none true s = nrfFqdn s.plmn := rfl
 
-theorem nrfFqdnForSupi_other (s : SnpnId) : nrfFqdnForSupi false s = nrfFqdnSnpn s := rfl
+theorem nrfFqdnForSupi_other (s : SnpnId) : nrfFqdnForSupi none false s = nrfFqdnSnpn s := rfl
 
 /-- Reads an NRF FQDN. -/
 def parseNrfFqdn? (two : Bool) (cs : List Char) : Option PlmnId := parseNfFqdn? "nrf" two cs
@@ -1113,19 +1120,13 @@ theorem nrfFqdnSnpn_isDomainName (s : SnpnId) : isDomainName (nrfFqdnSnpn s) = t
 theorem nssfFqdnSnpn_isDomainName (s : SnpnId) : isDomainName (nssfFqdnSnpn s) = true :=
   homeSnpn.print_isDomainName _ s (by simp) (by decide) (by decide)
 
-/-- The operations an NF performs towards a PLMN level NRF: registering when it is
-instantiated, and discovering other NF instances, possibly in another PLMN. -/
-inductive NrfOp where
-  | register
-  | discover (target : PlmnId)
-
-/-- The NRF an NF of PLMN `home` queries: its own PLMN level NRF to register and to
-discover in its own PLMN, and the self-constructed NRF FQDN of the target PLMN (for
-example the hNRF reached from the vNRF) for discovery across PLMNs (clause 28.3.2.3.1). -/
+/-- The PLMN level NRF an NF of PLMN `home` registers with and queries to discover other
+NF instances: the one provisioned into the NF if there is one, otherwise the
+self-constructed NRF FQDN (clause 28.3.2.3.1). For another PLMN, that NRF constructs the
+FQDN of the target NRF (`vnrfSelfConstruct`). -/
 @[req "REQ-23003-28.3.2.3.1-001" "REQ-23003-28.3.2.3.1-002"]
-def nrfTarget (home : PlmnId) (known : PlmnId → Option (List Char)) : NrfOp → List Char
-  | .register => nrfFqdn home
-  | .discover t => (known t).getD (nrfFqdn t)
+def nrfTarget (home : PlmnId) (provisioned : Option (List Char)) : List Char :=
+  provisioned.getD (nrfFqdn home)
 
 /-- The vNSSF reaches the hNSSF at the NSSF FQDN of the home PLMN (clause 28.3.2.4.1). -/
 def nssfRoamingTarget (hplmn : PlmnId) : List Char := nssfFqdn hplmn
@@ -1237,9 +1238,16 @@ def amfNameFqdn (id : Labels) (p : PlmnId) : List Char :=
   homePlmn.print (id.labels ++ [lit "amf"]) p
 
 /-- `<AMF-id>.amf.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org` within an SNPN. -/
-@[req "REQ-23003-28.3.2.5-006" "REQ-23003-28.3.2.5-007" "REQ-23003-28.3.2.5-008"]
+@[req "REQ-23003-28.3.2.5-007" "REQ-23003-28.3.2.5-008"]
 def amfNameFqdnSnpn (id : Labels) (s : SnpnId) : List Char :=
   homeSnpn.print (id.labels ++ [lit "amf"]) s
+
+/-- The AMF Name FQDN of an SNPN used by an NF: the one pre-configured in the NF if there
+is one, otherwise the constructed one. -/
+@[req "REQ-23003-28.3.2.5-006"]
+def amfNameFqdnSnpnFor (preconfigured : Option (List Char)) (id : Labels) (s : SnpnId) :
+    List Char :=
+  preconfigured.getD (amfNameFqdnSnpn id s)
 
 /-- Reads an AMF Name FQDN of a PLMN. -/
 def parseAmfName? (two : Bool) (cs : List Char) : Option (Labels × PlmnId) :=

@@ -326,6 +326,15 @@ def completeMsg (u : UeState) (c : Command) : SmcMsg :=
     | none => none
   .complete cont (if c.imeisvRequested then some u.imeisv else none)
 
+/-- An initial NAS message that was sent without a valid 5G NAS security context is
+carried entirely in the NAS message container IE of the SECURITY MODE COMPLETE
+message. -/
+@[req "REQ-24501-5.5.1.3.2-158"]
+theorem completeMsg_without_ctx (u : UeState) (c : Command) (m : Bytes)
+    (h : u.initialMsg = some (m, true)) :
+    ∃ imeisv, completeMsg u c = .complete (some m) imeisv :=
+  ⟨if c.imeisvRequested then some u.imeisv else none, by simp [completeMsg, h]⟩
+
 /-- The SECURITY MODE REJECT, protected with the context in use before the
 procedure, if any (ciphered once the secure exchange is established), plain
 otherwise. -/

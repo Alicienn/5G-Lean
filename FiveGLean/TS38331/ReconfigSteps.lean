@@ -11,6 +11,7 @@ import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.RlfReport
 import FiveGLean.TS38331.SubsequentCpac
+import FiveGLean.TS38331.KeyUpdate
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -271,19 +272,22 @@ structure CpacUe where
   deriving Repr, DecidableEq
 
 /-- Execution of a selected entry that has a `subsequentCondReconfig`
-(5.3.5.13.5): the configuration is reduced, the default values are taken and the
-keys, bearers and stored reconfiguration are handled as in 5.3.5.13.8. -/
-@[req "REQ-38331-5.3.5.13.5-006"]
-def subsequentCpacExecution (c : SubsequentCpac.Candidate) (e : Conditional.Entry) (u : CpacUe) :
-    CpacUe × List SubsequentCpac.Defaults × List SubsequentCpac.Action :=
+(5.3.5.13.5): the configuration is reduced, the default values are taken, the
+keys and bearers are handled as in 5.3.5.13.8 and the stored `condRRCReconfig`
+is applied by the reconfiguration procedure. -/
+@[req "REQ-38331-5.3.5.13.5-006" "REQ-38331-5.3.5.13.8-096"]
+def subsequentCpacExecution (stored : List (Nat × Reception.Message)) (ctx : Reception.Ctx)
+    (c : SubsequentCpac.Candidate) (e : Conditional.Entry) (u : CpacUe) (d : Reception.Config) :
+    CpacUe × List SubsequentCpac.Defaults × List SubsequentCpac.Action × Reception.Step :=
   match Conditional.execute e with
-  | .applyStored _ => (u, [], [])
-  | .subsequentCpac _ =>
+  | .applyStored _ => (u, [], [], (d, []))
+  | .subsequentCpac id =>
     let r := SubsequentCpac.execute { c with securitySet := e.securityCellSetId } u.sk
     ({ items := u.items.filter (SubsequentCpac.survives c.stored),
        bearers := u.bearers.map (SubsequentCpac.strip c.stored),
        sk := r.1 },
-      [SubsequentCpac.mcgDefaults c.stored, SubsequentCpac.scgDefaults c.stored], r.2)
+      [SubsequentCpac.mcgDefaults c.stored, SubsequentCpac.scgDefaults c.stored], r.2,
+      Reception.when_ (stored.lookup id) (Reception.receive ctx) d)
 
 /-- Execution of a selected entry without `subsequentCondReconfig`: the stored
 `condRRCReconfig` is applied by the reconfiguration procedure. -/
@@ -297,8 +301,39 @@ def applyStoredCondReconfiguration (stored : List (Nat × Reception.Message)) (c
     | none => (d, [])
   | .subsequentCpac _ => (d, [])
 
-#guard (subsequentCpacExecution { stored := .scg }
-  { id := 1, measIds := [], target := .pscell 3, subsequent := true, securityCellSetId := some 2 }
-  { sk := { lists := [(2, [7])] } }).1.sk.serving = some 2
+/-- Selection of the `sk-Counter` value of a subsequent CPAC candidate
+(5.3.5.13.8): the first value of a set other than the serving one is selected and
+the security key update procedure of 5.3.5.7 is performed with it. -/
+@[req "REQ-38331-5.3.5.13.8-024"]
+def selectSkCounterAndUpdateKey (set : Option Nat) (s : SubsequentCpac.SkState) :
+    SubsequentCpac.SkState × List KeyUpdate.Action :=
+  let r := SubsequentCpac.skStep set s
+  (r.1, r.2.flatMap fun a =>
+    match a with
+    | .selectSkCounter v => KeyUpdate.keyUpdate (.skCounter v)
+    | _ => [])
+
+#guard (selectSkCounterAndUpdateKey (some 2) { lists := [(2, [7])] }).2 =
+  KeyUpdate.secondaryUpdate 7
+
+/-- What the PDCP entity of an SRB is configured to apply with the keys of the
+secondary key (`S-KgNB`). -/
+inductive SrbProtection where
+  /-- The integrity protection algorithm and `KRRCint`. -/
+  | integrity (srb : Nat)
+  /-- The ciphering algorithm and `KRRCenc`. -/
+  | ciphering (srb : Nat)
+  deriving Repr, DecidableEq
+
+/-- With a new `sk-Counter` value, SRB3 and SRB5 of an MCG entry apply the
+integrity protection and the ciphering of the secondary key (5.3.5.13.8). -/
+@[req "REQ-38331-5.3.5.13.8-043" "REQ-38331-5.3.5.13.8-044"]
+def snSrbProtection (st : SubsequentCpac.Stored) (newCounter : Bool) (srbs : List Nat) :
+    List SrbProtection :=
+  if newCounter then
+    (SubsequentCpac.snSrbs st srbs).flatMap fun i => [.integrity i, .ciphering i]
+  else []
+
+#guard snSrbProtection .mcg true [1, 3] = [.integrity 3, .ciphering 3]
 
 end FiveGLean.TS38331.ReconfigSteps

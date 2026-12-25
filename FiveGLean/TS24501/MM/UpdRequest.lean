@@ -584,9 +584,7 @@ is included. -/
   "REQ-24501-5.5.1.3.2-097" "REQ-24501-5.5.1.3.2-098" "REQ-24501-5.5.1.3.2-100"
   "REQ-24501-5.5.1.3.2-101" "REQ-24501-5.5.1.3.2-103" "REQ-24501-5.5.1.3.2-104"
   "REQ-24501-5.5.1.3.2-105"
-  "REQ-24501-5.5.1.3.2-108" "REQ-24501-5.5.1.3.2-109" "REQ-24501-5.5.1.3.2-110"
-  "REQ-24501-5.5.1.3.2-111" "REQ-24501-5.5.1.3.2-112"
- 
+  "REQ-24501-5.5.1.3.2-108" "REQ-24501-5.5.1.3.2-109"
   "REQ-24501-5.5.1.3.2-092" "REQ-24501-5.5.1.3.2-093"]
 def requestedNssaiUpd (cfg : Config) (ts : List Trigger) : Option (List Snssai) × Option Bool :=
   let n := cfg.base.nssai
@@ -651,7 +649,7 @@ non-cleartext IEs, and, without a valid 5G NAS security context, not included (t
 entire message is then in the SECURITY MODE COMPLETE message); after an
 inter-system change in 5GMM-CONNECTED mode with non-cleartext IEs it is ciphered
 with the mapped context. -/
-@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-162"
+@[req "REQ-24501-5.5.1.3.2-157"
   "REQ-24501-5.5.1.3.2-164" "REQ-24501-5.5.1.3.2-165"
   "REQ-24501-5.5.1.3.2-167"]
 def nasContainer (cfg : Config) (u : UeMm) : NasContainer :=
