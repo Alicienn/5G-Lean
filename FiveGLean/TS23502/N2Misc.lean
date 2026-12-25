@@ -266,11 +266,17 @@ def canUseDefaultSlice (existsDefault previousFailed : Bool) : Bool :=
 /-- After a revocation that leaves no S-NSSAI for the access, the AMF may provide a new
 Allowed NSSAI with the Default S-NSSAIs (given with whether they require authentication)
 that need none or did not fail it before over this access. `none`: nothing to provide. -/
-@[req "REQ-23502-4.2.9.4-002"]
 def revokedAllowedNssai (allowedLeft : List Snssai) (defaults : List (Snssai × Bool))
     (failedBefore : List Snssai) : Option (List Snssai) :=
   let usable := (defaults.filter fun d => !d.2 || !failedBefore.contains d.1).map (·.1)
   if allowedLeft.isEmpty && !usable.isEmpty then some usable else none
+
+/-- Providing that new Allowed NSSAI is a choice of the AMF (`provideDefault`). -/
+@[req "REQ-23502-4.2.9.4-002"]
+def amfAllowedNssaiAfterRevocation (allowedLeft : List Snssai)
+    (defaults : List (Snssai × Bool)) (failedBefore : List Snssai) (provideDefault : Bool) :
+    Option (List Snssai) :=
+  if provideDefault then revokedAllowedNssai allowedLeft defaults failedBefore else none
 
 /-- The UE Configuration Update sent after a revocation. -/
 structure UcuAfterRevocation where
@@ -280,12 +286,18 @@ structure UcuAfterRevocation where
   registrationRequested : Bool
   deriving DecidableEq, Repr
 
-/-- The UE Configuration Update includes a request to register if the AMF needs to be
-re-allocated. -/
-@[req "REQ-23502-4.2.9.4-001"]
+/-- The UE Configuration Update built after a revocation, with or without a request to
+register. -/
 def ucuAfterRevocation (allowed : List Snssai) (needsAmfReallocation : Bool) :
     UcuAfterRevocation :=
   ⟨allowed, needsAmfReallocation⟩
+
+/-- The AMF may include the request to register (`includeRequest`), and only when it needs to
+be re-allocated. -/
+@[req "REQ-23502-4.2.9.4-001"]
+def amfUcuAfterRevocation (allowed : List Snssai)
+    (needsAmfReallocation includeRequest : Bool) : UcuAfterRevocation :=
+  ucuAfterRevocation allowed (needsAmfReallocation && includeRequest)
 
 /-- Revoking a slice leaves no stored authentication outcome for that slice. -/
 theorem revokeSlice_removes (results : List SliceResult) (sn : Snssai) :
@@ -419,12 +431,18 @@ structure CapMatchRequest where
   radioCapability : Option Nat
   deriving DecidableEq, Repr
 
-/-- The AMF may send a UE Radio Capability Match Request when it needs more information on
-the UE radio capabilities to set the IMS voice over PS Session Supported Indication; it may
-include what it previously received from the NG-RAN. -/
-@[req "REQ-23502-4.2.8-001" "REQ-23502-4.2.8-002"]
+/-- The match request the AMF sends when it needs more information for the IMS voice over PS
+indication, with what it previously received from the NG-RAN if it includes it. -/
+@[req "REQ-23502-4.2.8-002"]
 def capMatchRequest (needsInfoForImsVoice : Bool) (previous : Option Nat) :
     Option CapMatchRequest :=
   if needsInfoForImsVoice then some ⟨previous⟩ else none
+
+/-- An AMF that requires more information on the UE radio capabilities to set the IMS voice
+over PS Session Supported Indication may send the match request to the NG-RAN. -/
+@[req "REQ-23502-4.2.8-001"]
+def amfMaySendCapMatchRequest (needsInfoForImsVoice sends : Bool) (previous : Option Nat) :
+    Option CapMatchRequest :=
+  if sends then capMatchRequest needsInfoForImsVoice previous else none
 
 end FiveGLean.TS23502

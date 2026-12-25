@@ -75,9 +75,11 @@ def releases : Reest.Releases :=
 /-! ## Initiation -/
 
 structure InitCtx where
-  /-- The UE is in NE-DC or NR-DC and supports maintaining the SCG. -/
+  /-- The UE is in NE-DC or NR-DC. -/
   dualConnectivity : Bool := false
+  /-- The UE supports maintaining the SCG configuration upon resumption. -/
   keepsScg : Bool := false
+  /-- The UE supports maintaining the MCG SCell configurations. -/
   keepsMcgSCells : Bool := false
   /-- L2 U2N Remote UE or L2 Intermediate U2N Relay UE. -/
   sidelinkSrb1 : Bool := false
@@ -293,11 +295,18 @@ theorem sidelink_srb1 (c : InitCtx) (d : Config) (h : c.sidelinkSrb1 = true) :
       .defaultSrap ∈ (initiate c d).2 := by
   refine ⟨fun k => ?_, ?_, ?_, ?_⟩ <;> simp [initiate, instructions, srb1Defaults, *]
 
-@[req "REQ-38331-5.3.13.2-028" "REQ-38331-5.3.13.2-029" "REQ-38331-5.3.13.2-030"]
+@[req "REQ-38331-5.3.13.2-029" "REQ-38331-5.3.13.2-030"]
 theorem uu_srb1 (c : InitCtx) (d : Config) (h : c.sidelinkSrb1 = false) :
     .defaultL1FromSib1 ∈ (initiate c d).2 ∧ .defaultSrb1 ∈ (initiate c d).2 ∧
       .defaultMac ∈ (initiate c d).2 := by
   refine ⟨?_, ?_, ?_⟩ <;> simp [initiate, instructions, srb1Defaults, h]
+
+/-- The default L1 parameter values applied at the resume of a UE that is not
+relayed: those for which `SIB1` does not provide a value. -/
+@[req "REQ-38331-5.3.13.2-028"]
+def resumeL1Defaults (c : InitCtx) (l1Defaults : List (Nat × Nat)) (sib1Provided : List Nat) :
+    List (Nat × Nat) :=
+  if c.sidelinkSrb1 then [] else l1Defaults.filter fun p => !sib1Provided.contains p.1
 
 @[req "REQ-38331-5.3.13.2-076" "REQ-38331-5.3.13.2-077" "REQ-38331-5.3.13.2-078"
   "REQ-38331-5.3.13.2-079"]
@@ -328,15 +337,26 @@ theorem sdt_or_not (c : InitCtx) (d : Config) :
 theorem request_sent (c : InitCtx) (d : Config) : .sendRequest ∈ (initiate c d).2 := by
   simp [initiate, instructions, requestSteps]
 
-/-- The keys are derived and protection applied for the request, before the
-bearers are resumed and the request submitted. -/
+/-- The initiation derives `KgNB` and the RRC and UP keys, then applies
+integrity protection and ciphering to every radio bearer except SRB0 and the
+MRBs, all before the request is submitted. -/
 @[req "REQ-38331-5.3.13.3-012" "REQ-38331-5.3.13.3-013" "REQ-38331-5.3.13.3-014"
   "REQ-38331-5.3.13.3-015"]
-theorem security_before_request (c : InitCtx) :
-    ∃ rest, requestSteps c = securitySteps c ++ rest ∧ .sendRequest ∈ rest := by
-  refine ⟨(ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer ++ [.sendRequest],
+theorem security_before_request (c : InitCtx) (d : Config) :
+    ∃ before after, (initiate c d).2 =
+      before ++ [.deriveKgnb c.ncc, .deriveKey .krrcEnc, .deriveKey .krrcInt,
+        .deriveKey .kupInt, .deriveKey .kupEnc,
+        .applyIntegrityExceptSrb0AndMrbs [.krrcInt, .kupInt],
+        .applyCipheringExceptSrb0AndMrbs [.krrcEnc, .kupEnc]] ++ after ∧
+      .sendRequest ∈ after := by
+  refine ⟨(releaseCellGroups c d).2.map .reception ++ (srb1Defaults c ++ srb0Setup c
+      ++ (if c.staleCgSdt then [.releaseCgSdt, .stopCgSdtTat] else [])
+      ++ (if c.staleNcdSsb then [.releaseNcdSsb] else [])
+      ++ (if c.sdt then [.initiatedForSdt, .sdtOngoing] else [.stopCgSdtTat])
+      ++ (if c.taReport then [.taReport] else [])),
+    (ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer ++ [.sendRequest],
     ?_, by simp⟩
-  simp [requestSteps]
+  simp [initiate, instructions, requestSteps, securitySteps, List.append_assoc]
 
 @[req "REQ-38331-5.3.13.3-027"]
 theorem request_last (c : InitCtx) : (requestSteps c).getLast? = some .sendRequest := by
@@ -488,19 +508,26 @@ theorem restore_scells (c : Reception.Ctx) (m : Message) (d : Config)
       exact this _ s hs
 
 /-- Without a full configuration the master cell group of the context comes
-back, and so does the stored MR-DC cell group when `restoreSCG` keeps it. -/
+back with the radio bearers and their `pdcp-Config`, and so does the stored
+MR-DC cell group when `restoreSCG` keeps it. -/
 @[req "REQ-38331-5.3.13.4-010"]
 theorem restored (c : Reception.Ctx) (m : Message) (d : Config)
     (h : m.content.fullConfig = false) :
     (restore c m d).1.mcg.bearers = d.mcg.bearers ∧
+      (restore c m d).1.bearers = d.bearers ∧
       (m.restoreScg = true → (restore c m d).1.scg.bearers = d.scg.bearers ∧
         (restore c m d).1.scgConfigured = d.scgConfigured) := by
   have mrdc : ∀ x, (Reception.mrdcRelease c x).1.mcg = x.mcg := fun x => by
     unfold Reception.mrdcRelease
     rfl
-  refine ⟨?_, fun b => ?_⟩
+  have kept : ∀ x, (Reception.mrdcRelease c x).1.bearers = x.bearers := fun x => by
+    unfold Reception.mrdcRelease
+    rfl
+  refine ⟨?_, ?_, fun b => ?_⟩
   · cases ha : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
       simp [restore, h, ha, hr, Stage.then, deactivate, mrdc]
+  · cases ha : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
+      simp [restore, h, ha, hr, Stage.then, deactivate, kept]
   · cases ha : m.restoreMcgSCells <;> simp [restore, h, ha, b, Stage.then, deactivate]
 
 /-- Without `restoreSCG` the MR-DC configuration of the context is released. -/

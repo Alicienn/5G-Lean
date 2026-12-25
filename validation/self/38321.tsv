@@ -106,3 +106,5 @@ self	38321-b5e451fe-db2bdf.c	REQ-38321-5.1.5-043	FiveGLean.TS38321.switchSets
 self	38321-b5e451fe-db2bdf.c	REQ-38321-5.1.5-047	FiveGLean.TS38321.fallbackVars
 self	38321-b5e451fe-db2bdf.c	REQ-38321-5.1.5-048	FiveGLean.TS38321.fallbackVars
 self	38321-b5e451fe-db2bdf.c	REQ-38321-5.35.4-015	FiveGLean.TS38321.l1Serve
+self	38321-ec1b10cb-852dd1.a.k.f.c	REQ-38321-6.1.3.14-002	FiveGLean.TS38321.TciStatesActivationDeactivationPdsch.codepoint
+self	38321-ec1b10cb-852dd1.a.k.f.c	REQ-38321-6.1.3.14-003	FiveGLean.TS38321.TciStatesActivationDeactivationPdsch.codepoint

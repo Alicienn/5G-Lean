@@ -19,6 +19,7 @@ structure BwpUl where
   csiPucch : Bool := false
   ltmCsiPucch : Bool := false
   schedulingRequest : Bool := false
+  /-- A `pucch-Resource` of a `CSI-ReportUE-Initiated` on this cell. -/
   ueInitiatedPucch : Bool := false
   srs : Bool := false
   posLinkedForAggregation : Bool := false
@@ -42,8 +43,7 @@ inductive Request where
   | posSrsInactive
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.12-002" "REQ-38331-5.3.12-003" "REQ-38331-5.3.12-004"
-  "REQ-38331-5.3.12-005"]
+@[req "REQ-38331-5.3.12-002" "REQ-38331-5.3.12-003" "REQ-38331-5.3.12-004"]
 def releasePucch (b : BwpUl) : BwpUl :=
   ⟨false, false, false, false, b.srs, b.posLinkedForAggregation, b.txTegRequest,
     b.posSrsInactive, b.posTxHopping, b.posLinkedInactive, b.other⟩
@@ -55,6 +55,19 @@ def releaseSrs (b : BwpUl) : BwpUl :=
 @[req "REQ-38331-5.3.12-011" "REQ-38331-5.3.12-012" "REQ-38331-5.3.12-013"]
 def releasePosInactive (b : BwpUl) : BwpUl :=
   { b with posSrsInactive := false, posTxHopping := false, posLinkedInactive := false }
+
+/-- A `CSI-ReportUE-Initiated`: the serving cell that `pucch-Cell` names and its
+`pucch-Resource`, if configured. -/
+structure UeInitiatedReport where
+  pucchCell : Nat
+  pucchResource : Option Nat
+  deriving Repr, DecidableEq
+
+/-- On a PUCCH release request for `cell`, the `pucch-Resource` of every
+`CSI-ReportUE-Initiated` whose `pucch-Cell` is that cell is released. -/
+@[req "REQ-38331-5.3.12-005"]
+def releaseUeInitiated (cell : Nat) (l : List UeInitiatedReport) : List UeInitiatedReport :=
+  l.map fun r => if r.pucchCell = cell then { r with pucchResource := none } else r
 
 def releaseBwp : Request → BwpUl → BwpUl
   | .pucch => releasePucch

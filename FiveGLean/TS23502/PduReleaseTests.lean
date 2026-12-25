@@ -160,8 +160,14 @@ private def simState : SscSimChangeState :=
   { mode := .ulCl, psa1 := 1, sourceBp := 10, sourcePsa2 := sampleUpf1 }
 private def simInstalled : SscSimChangeState := sscSimInstallTargetFilters simState sampleUpf1 sampleUpf2 1 2 3
 #guard simInstalled.filters.length == 3
-#guard (sscSimLateAfUlCl simInstalled .negative).targetBp == none
-#guard (sscSimLateAfUlCl simInstalled .negative).targetPsa3 == none
+#guard (sscSimLateAfUlCl simInstalled .negative true).targetBp == none
+#guard (sscSimLateAfUlCl simInstalled .negative true).targetPsa3 == none
+#guard !(sscSimEarlyAf simInstalled .negative false).stopped
+#guard (sscSimEarlyAf simInstalled .negative true).stopped
+#guard !(sscSimLateAfUlCl simInstalled .negative false).stopped
+#guard !(sscSimLateAfMh simInstalled .negative false).stopped
+#guard sscEthShouldRelocate .ethernet true false true
+#guard !sscEthShouldRelocate .ethernet true false false
 
 -- Clause 4.3.5.8: Ethernet PSA relocation.
 private def ethState : SscEthRelocState :=

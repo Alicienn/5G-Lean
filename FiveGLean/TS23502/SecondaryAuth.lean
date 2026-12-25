@@ -164,12 +164,15 @@ inductive SessionAction where
   | none
   deriving DecidableEq, Repr
 
-/-- A DN-AAA revocation or authorization update makes the SMF release or update
-the PDU Session. -/
+/-- On a DN-AAA revocation or authorization update, the SMF may release or update the PDU
+Session accordingly (`act`). -/
 @[req "REQ-23502-4.3.2.3-009"]
-def onAaaEvent : AaaEvent → SessionAction
-  | .revoke => .release
-  | .update d => .modify d
+def onAaaEvent (event : AaaEvent) (act : Bool) : SessionAction :=
+  if act then
+    match event with
+    | .revoke => .release
+    | .update d => .modify d
+  else .none
 
 /-- The authorization that the DN-AAA Server holds for a PDU Session. -/
 structure DnAuthorization where
@@ -218,17 +221,11 @@ theorem mkReauthRequest_addresses (g : Option Nat) (a : List Nat) (r : ReauthReq
   subst h
   simp
 
-/-- After an unsuccessful re-authentication the SMF may release the session and
-notifies the DN-AAA Server, which decides whether to keep it or to ask for its
-release. -/
+/-- After an unsuccessful re-authentication the SMF may release the PDU Session and notify the
+DN-AAA Server (`releaseAndNotify`). The second component says whether it notifies. -/
 @[req "REQ-23502-4.3.2.3-013"]
-def onReauthFailure (smfReleases aaaKeeps : Bool) : SessionAction × Bool :=
-  if smfReleases then (.release, true)
-  else (if aaaKeeps then .none else .release, true)
-
-/-- Failed re-authentication is always notified. -/
-theorem onReauthFailure_notifies (a b : Bool) : (onReauthFailure a b).2 = true := by
-  cases a <;> rfl
+def onReauthFailure (releaseAndNotify : Bool) : SessionAction × Bool :=
+  if releaseAndNotify then (.release, true) else (.none, false)
 
 /-- What the DN-AAA Server decides for a session whose UE cannot be reached. -/
 inductive UnreachableDecision where

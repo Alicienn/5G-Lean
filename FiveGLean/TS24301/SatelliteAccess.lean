@@ -58,10 +58,21 @@ def nbDisablingSteps (u : NbUe) (f : Found) : List Step :=
   else if f.otherAllowedCombination then [.performPlmnSelection, .selectOtherRatOfChosenPlmn]
   else [.stayWithNbIotDisabled, .reenableAndStayInNbIot]
 
-/-- After re-enabling in place the UE may scan for non-EPS services at an implementation period. -/
+/-- A PLMN and RAT combination that could be selected. -/
+structure Combination where
+  plmn : Nat
+  rat : Nat
+  providesNonEps : Bool
+  deriving DecidableEq, Repr
+
+/-- After re-enabling in place, the combinations that the UE may periodically attempt to select:
+the other ones that can provide non-EPS services. -/
 @[req "REQ-24301-4.9-005"]
-def periodicScan (s : Step) (interval : Option Nat) : Option Nat :=
-  if s = .reenableAndStayInNbIot then interval else none
+def periodicScan (s : Step) (current : Combination) (available : List Combination) :
+    List Combination :=
+  if s = .reenableAndStayInNbIot then
+    available.filter fun c => c.providesNonEps && c != current
+  else []
 
 /-- The occasions on which the capability must come back. -/
 inductive Occasion where
@@ -109,18 +120,18 @@ structure Disabled where
   memorized : List Nat
   deriving DecidableEq, Repr
 
-/-- Disabling indicates it to the access stratum and memorizes the PLMN. -/
-@[req "REQ-24301-4.9-011"]
-def disableNb (memory : List Nat) (plmn : Nat) : Disabled := ⟨true, plmn :: memory⟩
+/-- Disabling after such a reject, for a UE that takes the option: the access stratum is told and
+the PLMN is memorized for later PLMN selections. -/
+@[req "REQ-24301-4.9-011", req "REQ-24301-4.9-012"]
+def disableNbAfterReject (nbS1Mode : Bool) (m : Reject) (cause : Nat)
+    (nbIotNotAllowed requestedNbIot takesOption : Bool) (memory : List Nat) (plmn : Nat) :
+    Option Disabled :=
+  if mayDisableNbAfterReject nbS1Mode m cause nbIotNotAllowed requestedNbIot && takesOption then
+    some ⟨true, plmn :: memory⟩
+  else none
 
 /-- The memorized identities that later PLMN selections take as input. -/
 def plmnSelectionInput (memory : List Nat) : List Nat := memory
-
-/-- The memorized PLMN is used by later PLMN selections. -/
-@[req "REQ-24301-4.9-012"]
-theorem nb_memory_used (memory : List Nat) (plmn : Nat) :
-    plmn ∈ plmnSelectionInput (disableNb memory plmn).memorized := by
-  simp [plmnSelectionInput, disableNb]
 
 /-! ## Disabling the satellite E-UTRAN capability (clause 4.9A) -/
 
@@ -187,10 +198,6 @@ none. -/
 def onMusimCondition (stillMusimUe : Bool) (negotiated : List Feature) : Option NormalTau :=
   if !stillMusimUe && !negotiated.isEmpty then some ⟨[]⟩ else none
 
-/-- The MME may restrict the mobility of a UE that it determines to access over satellite. -/
-@[req "REQ-24301-4.11.1-002"]
-def mmeMayRestrict (determinedSatelliteAccess : Bool) : Bool := determinedSatelliteAccess
-
 /-! ## PLMNs not allowed at the present UE location (clause 4.11.2) -/
 
 /-- An entry: PLMN, access technology and the running timer. -/
@@ -212,20 +219,14 @@ inductive ListKind where
   | lspList
   deriving DecidableEq, Repr
 
-/-- The list that the UE stores for an access. -/
-@[req "REQ-24301-4.11.2-002", req "REQ-24301-4.11.2-006"]
-def listFor : Access → ListKind
-  | .satelliteEutra => .plmnList
-  | .eutra => .lspList
-
-/-- A list size that is allowed. -/
+/-- The number of entries that a list accommodates: the implementation choice, and never fewer than
+three. -/
 @[req "REQ-24301-4.11.2-010"]
-def allowedCapacity (entries : Nat) : Bool := 3 ≤ entries
+def listCapacity (implementation : Nat) : Nat := max 3 implementation
 
 /-- The timer of a new entry: at least the lower bound given by the network, else the
 implementation value. -/
-@[req "REQ-24301-4.11.2-004", req "REQ-24301-4.11.2-005", req "REQ-24301-4.11.2-008",
-  req "REQ-24301-4.11.2-009"]
+@[req "REQ-24301-4.11.2-005", req "REQ-24301-4.11.2-009"]
 def timerFor (lowerBound : Option Nat) (chosen : Nat) : Nat := max (lowerBound.getD 0) chosen
 
 /-- Whether an entry is replaced by a new one of the same list. -/
@@ -248,6 +249,24 @@ theorem insert_full (k : ListKind) (capacity : Nat) (l : List Entry) (e : Entry)
     List.filter_eq_self.2 (by simpa using hnew)
   simp [insert, h, hfull]
 
+/-- The two lists that the UE stores. -/
+structure NotAllowedLists where
+  plmnList : List Entry := []
+  lspList : List Entry := []
+  deriving DecidableEq, Repr
+
+/-- The UE stores a new entry, in the list of the access over which #78 was received, and starts
+its timer with a value not below the lower bound that the network gave. -/
+@[req "REQ-24301-4.11.2-002", req "REQ-24301-4.11.2-006", req "REQ-24301-4.11.2-004",
+  req "REQ-24301-4.11.2-008"]
+def storeEntry (access : Access) (implementationSize : Nat) (lists : NotAllowedLists)
+    (plmn rat : Nat) (lowerBound : Option Nat) (chosen : Nat) : NotAllowedLists :=
+  let e : Entry := ⟨plmn, rat, timerFor lowerBound chosen⟩
+  let capacity := listCapacity implementationSize
+  match access with
+  | .satelliteEutra => { lists with plmnList := insert .plmnList capacity lists.plmnList e }
+  | .eutra => { lists with lspList := insert .lspList capacity lists.lspList e }
+
 /-- The messages that can carry EMM cause #78. -/
 inductive Cause78Message where
   | attachReject
@@ -261,10 +280,19 @@ inductive Cause78Message where
 @[req "REQ-24301-4.11.2-001"]
 def mayCarryCause78 (m : Cause78Message) : Bool := m != .other
 
-/-- An entry leaves on successful registration with its PLMN (except emergency) or expiry. -/
+/-- A successful registration, and whether it is on a 4G PLMN and access technology combination
+with specific satellite features. -/
+structure Registration where
+  plmn : Nat
+  satelliteFeatures4g : Bool
+  deriving DecidableEq, Repr
+
+/-- An entry leaves on expiry of its timer, or on successful registration with its PLMN over such a
+4G combination, unless the UE is attached for emergency bearer services. -/
 @[req "REQ-24301-4.11.2-012", req "REQ-24301-4.11.2-013", req "REQ-24301-4.11.2-014"]
-def removes (e : Entry) (registered : Option Nat) (emergency : Bool) : Bool :=
-  e.remaining = 0 || (registered = some e.plmn && !emergency)
+def removes (e : Entry) (registered : Option Registration) (emergency : Bool) : Bool :=
+  e.remaining = 0 ||
+    (registered.any (fun r => r.satelliteFeatures4g && r.plmn == e.plmn) && !emergency)
 
 /-- An entry may leave when the UE is far enough from where the cause was received. -/
 @[req "REQ-24301-4.11.2-015", req "REQ-24301-4.11.2-016"]

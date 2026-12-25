@@ -1554,10 +1554,12 @@ def sscSimSendEarlyNotif (s : SscSimChangeState) (selectedPsa3 : Option RelUpfId
     (send : Bool) : SscSimChangeState :=
   if send && selectedPsa3.isSome then { s with earlyNotifSent := true } else s
 
-/-- Step 2: check early AF notification response; negative allows stopping. -/
+/-- Step 2: on a negative early AF notification response the SMF may stop the procedure
+(`stops`). -/
 @[req "REQ-23502-4.3.5.7-002"]
-def sscSimEarlyAf (s : SscSimChangeState) (resp : SscAfResponse) : SscSimChangeState :=
-  if sscAfStops resp then { s with stopped := true } else s
+def sscSimEarlyAf (s : SscSimChangeState) (resp : SscAfResponse) (stops : Bool) :
+    SscSimChangeState :=
+  if sscAfStops resp && stops then { s with stopped := true } else s
 
 /-- Step 3: install traffic filters at Target UL CL (towards PSA3, PSA1, and Source UL CL)
 or Target BP (for IPv6 prefixes of PSA3 and PSA1). -/
@@ -1579,11 +1581,12 @@ def sscSimInstallTargetFilters (s : SscSimChangeState) (tBp : RelUpfSession)
 def sscSimPsa3Buffer (s : SscSimChangeState) (buf : Bool) : SscSimChangeState :=
   { s with targetPsa3 := s.targetPsa3.map (fun u => { u with bufferingUl := buf }) }
 
-/-- Step 6: in UL CL mode, a negative late AF notification response may stop the procedure
-and remove the Target BP/UL CL and PSA3. -/
+/-- Step 6: in UL CL mode, on a negative late AF notification response the SMF may stop the
+procedure and remove the Target BP/UL CL and PSA3 (`stops`). -/
 @[req "REQ-23502-4.3.5.7-006"]
-def sscSimLateAfUlCl (s : SscSimChangeState) (resp : SscAfResponse) : SscSimChangeState :=
-  if s.mode == .ulCl && sscAfStops resp then
+def sscSimLateAfUlCl (s : SscSimChangeState) (resp : SscAfResponse) (stops : Bool) :
+    SscSimChangeState :=
+  if s.mode == .ulCl && sscAfStops resp && stops then
     { s with
       stopped := true
       targetBp := none
@@ -1591,18 +1594,20 @@ def sscSimLateAfUlCl (s : SscSimChangeState) (resp : SscAfResponse) : SscSimChan
       filters := [] }
   else s
 
-/-- On a negative late AF response in UL CL mode, Target UL CL and PSA3 are removed. -/
+/-- When the SMF stops on a negative late AF response in UL CL mode, Target UL CL and PSA3 are
+removed. -/
 theorem sscSim_neg_late_af_removes_target (s : SscSimChangeState) (hm : s.mode = .ulCl) :
-    (sscSimLateAfUlCl s .negative).targetBp = none ∧
-    (sscSimLateAfUlCl s .negative).targetPsa3 = none ∧
-    (sscSimLateAfUlCl s .negative).stopped = true := by
+    (sscSimLateAfUlCl s .negative true).targetBp = none ∧
+    (sscSimLateAfUlCl s .negative true).targetPsa3 = none ∧
+    (sscSimLateAfUlCl s .negative true).stopped = true := by
   simp [sscSimLateAfUlCl, hm, sscAfStops]
 
-/-- Step 7: in IPv6 multi-homing mode, a negative late AF notification response may stop
-the procedure. -/
+/-- Step 7: in IPv6 multi-homing mode, on a negative late AF notification response the SMF
+may stop the procedure (`stops`). -/
 @[req "REQ-23502-4.3.5.7-007"]
-def sscSimLateAfMh (s : SscSimChangeState) (resp : SscAfResponse) : SscSimChangeState :=
-  if s.mode == .ipv6MultiHoming && sscAfStops resp then { s with stopped := true } else s
+def sscSimLateAfMh (s : SscSimChangeState) (resp : SscAfResponse) (stops : Bool) :
+    SscSimChangeState :=
+  if s.mode == .ipv6MultiHoming && sscAfStops resp && stops then { s with stopped := true } else s
 
 /-- Step 8: in IPv6 multi-homing, SMF may reconfigure the UE for the original prefix at
 PSA1 via Router Advertisement. -/
@@ -1651,10 +1656,12 @@ structure SscEthRelocState where
   dnForwardingUpdated : Bool := false
   deriving DecidableEq, Repr
 
-/-- Step 6: SMF decides to relocate the Ethernet PSA, e.g. triggered by a mobility event. -/
+/-- Step 6: the SMF decides (`smfDecides`) to relocate the Ethernet PSA; the decision may be
+triggered by a mobility event or locally. -/
 @[req "REQ-23502-4.3.5.8-002"]
-def sscEthShouldRelocate (pduType : PduType) (mobilityEvent localTrigger : Bool) : Bool :=
-  pduType == .ethernet && (mobilityEvent || localTrigger)
+def sscEthShouldRelocate (pduType : PduType) (mobilityEvent localTrigger smfDecides : Bool) :
+    Bool :=
+  pduType == .ethernet && (mobilityEvent || localTrigger) && smfDecides
 
 /-- Steps 9-10: during handover, SMF indicates to RAN that it should not expect an end
 marker packet, and RAN may skip reordering downlink packets. -/

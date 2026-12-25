@@ -41,12 +41,15 @@ inductive Plan where
   | mayReenableEutra
   deriving DecidableEq, Repr
 
-/-- Another access technology if one is found, else a PLMN selection, which may re-enable unless
-the detach for EPS services caused the disabling. -/
+/-- When the disabling is not due to a required redirection: another access technology if one is
+found and the UE has a registered PLMN, else a PLMN selection, which may re-enable unless the
+detach for EPS services caused the disabling. -/
 @[req "REQ-24301-4.5-006"]
-def planAfter (otherRatFound : Bool) (reason : Reason) : Plan :=
-  if otherRatFound then .otherRatOfEquivalentPlmn
-  else .plmnSelection (decide (reason ≠ .detachEpsOnly))
+def planAfter (redirectionRequired otherRatFound registeredPlmn : Bool) (reason : Reason) :
+    Option Plan :=
+  if redirectionRequired then none
+  else if otherRatFound && registeredPlmn then some .otherRatOfEquivalentPlmn
+  else some (.plmnSelection (decide (reason ≠ .detachEpsOnly)))
 
 /-- The other access technologies. -/
 inductive Rat where
@@ -55,12 +58,22 @@ inductive Rat where
   | ngRan
   deriving DecidableEq, Repr
 
-/-- The access technology taken instead of E-UTRA: not restricted, of the registered or an
-equivalent PLMN, and NG-RAN only while the N1 mode capability is not disabled. -/
+/-- An access technology of some PLMN that the UE could move to. -/
+structure Candidate where
+  rat : Rat
+  registeredOrEquivalentPlmn : Bool
+  restricted : Bool
+  deriving DecidableEq, Repr
+
+/-- When the disabling is not due to a required redirection to the 5GCN, the access technology
+taken instead of E-UTRA: not restricted, of the registered or an equivalent PLMN, and NG-RAN only
+while the N1 mode capability is not disabled. -/
 @[req "REQ-24301-4.5-004"]
-def maySelectInstead (rat : Rat) (registeredOrEquivalentPlmn restricted n1Disabled : Bool) :
-    Bool :=
-  registeredOrEquivalentPlmn && !restricted && (rat != .ngRan || !n1Disabled)
+def selectInstead (redirectionRequired n1Disabled : Bool) (candidates : List Candidate) :
+    Option Candidate :=
+  if redirectionRequired then none
+  else candidates.find? fun c =>
+    c.registeredOrEquivalentPlmn && !c.restricted && (c.rat != .ngRan || !n1Disabled)
 
 /-- What remains when no such access technology is found. -/
 inductive Fallback where
@@ -68,11 +81,14 @@ inductive Fallback where
   | otherRatOfChosenPlmn
   deriving DecidableEq, Repr
 
-/-- Without another access technology of those PLMNs, or without a registered PLMN: a PLMN
-selection or, as an implementation option, another access technology of the chosen PLMN. -/
+/-- When the disabling is not due to a required redirection: without another access technology of
+those PLMNs, or without a registered PLMN, a PLMN selection or, as an implementation option,
+another access technology of the chosen PLMN. -/
 @[req "REQ-24301-4.5-005"]
-def fallbacks (otherRatFound registeredPlmn : Bool) : List Fallback :=
-  if !otherRatFound || !registeredPlmn then [.plmnSelection, .otherRatOfChosenPlmn] else []
+def fallbacks (redirectionRequired otherRatFound registeredPlmn : Bool) : List Fallback :=
+  if !redirectionRequired && (!otherRatFound || !registeredPlmn) then
+    [.plmnSelection, .otherRatOfChosenPlmn]
+  else []
 
 /-- With no allowed combination at all: re-enable both modes, re-enable E-UTRA, or possibly
 re-enable. -/
@@ -100,22 +116,34 @@ inductive Redirect where
 def onRedirection (cellConnected supportsCiot : Bool) : Redirect :=
   if cellConnected && supportsCiot then .selectCoreNetwork else .searchCell5gc
 
+/-- What a UE may do when the timer of the implementation option expires. -/
+inductive AfterExpiry where
+  | keepDisabled
+  | reenable
+  | reenableAndProceed
+  deriving DecidableEq, Repr
+
 /-- The implementation option when no suitable 5GCN cell is found. -/
 structure CampOnEpc where
   remainOnEpcCell : Bool
-  mayStartTimer : Bool
+  timerStarted : Bool
   emmState : String
-  mayReenableAtExpiry : Bool
+  choicesAtExpiry : List AfterExpiry
   deriving DecidableEq, Repr
 
-/-- Without a suitable cell connected to the 5GCN that supports CIoT optimizations of the UE, in
-NB-S1 as in WB-S1 mode, the UE may stay camped on the EPC cell in limited service, with a timer
-at whose expiry it may re-enable E-UTRA. -/
+/-- After reject cause #31, without a suitable cell connected to the 5GCN that supports the CIoT
+optimizations of the UE, in NB-S1 as in WB-S1 mode: the UE that takes the option stays camped on
+the EPC cell in limited service and may start a timer; only if it was started, at its expiry the
+UE may re-enable E-UTRA and proceed with the appropriate EMM procedure. -/
 @[req "REQ-24301-4.5-012", req "REQ-24301-4.5-013"]
-def onNoSuitableCell (suitableCellFound takesOption : Bool) : Option CampOnEpc :=
-  if !suitableCellFound && takesOption then
-    some { remainOnEpcCell := true, mayStartTimer := true,
-           emmState := "EMM-REGISTERED.LIMITED-SERVICE", mayReenableAtExpiry := true }
+def onNoSuitableCell (cause : Nat) (suitableCellFound takesOption startsTimer timerExpired : Bool) :
+    Option CampOnEpc :=
+  if cause == 31 && !suitableCellFound && takesOption then
+    some { remainOnEpcCell := true, timerStarted := startsTimer,
+           emmState := "EMM-REGISTERED.LIMITED-SERVICE",
+           choicesAtExpiry :=
+             if startsTimer && timerExpired then [.keepDisabled, .reenable, .reenableAndProceed]
+             else [] }
   else none
 
 /-! ## Re-enabling at PLMN selection, handover and configuration -/
@@ -170,25 +198,41 @@ def onCause15 (m : Memory) (supported enabled : Bool) (cause : Nat) (eutranNotAl
 /-- What the UE does to stay in A/Gb or Iu mode. -/
 structure StayInGsm where
   eutraDisabled : Bool
-  eutraRadioAccessBitsSet : Bool
-  interRatHandoverBitSet : Bool
-  isrBitSet : Bool
   epcBitInAttach : Bool
   epcBitInRau : Bool
   accessStratumTold : Bool
   deriving DecidableEq, Repr
 
-/-- A UE with A/Gb or Iu mode and S1 mode that needs to stay in the former disables E-UTRA, sets
-no E-UTRA bit, uses the same EPC bit in attach and routing area update and tells the access
-stratum. -/
-@[req "REQ-24301-4.5-021", req "REQ-24301-4.5-022", req "REQ-24301-4.5-023",
-  req "REQ-24301-4.5-024"]
+/-- A UE with A/Gb or Iu mode and S1 mode that needs to stay in the former disables E-UTRA, uses
+the same EPC bit in attach and routing area update and tells the access stratum. -/
+@[req "REQ-24301-4.5-021", req "REQ-24301-4.5-023", req "REQ-24301-4.5-024"]
 def stayInGsm (supportsGsmAndS1 needsToStay epcBit : Bool) : Option StayInGsm :=
   if supportsGsmAndS1 && needsToStay then
-    some { eutraDisabled := true, eutraRadioAccessBitsSet := false,
-           interRatHandoverBitSet := false, isrBitSet := false, epcBitInAttach := epcBit,
-           epcBitInRau := epcBit, accessStratumTold := true }
+    some { eutraDisabled := true, epcBitInAttach := epcBit, epcBitInRau := epcBit,
+           accessStratumTold := true }
   else none
+
+/-- The two messages of GERAN and UTRAN that carry these capability bits. -/
+inductive GsmMessage where
+  | attachRequest
+  | routingAreaUpdateRequest
+  deriving DecidableEq, Repr
+
+/-- The E-UTRA related capability bits of the two messages: MS Radio Access capability, Mobile
+Station Classmark 3, and the PS inter-RAT handover and ISR bits of the MS network capability. -/
+structure GsmCapabilityBits where
+  eutraRadioAccess : Bool
+  eutraClassmark3 : Bool
+  psHandoverToEutran : Bool
+  isr : Bool
+  deriving DecidableEq, Repr
+
+/-- The bits that the UE puts in an ATTACH REQUEST or ROUTING AREA UPDATE REQUEST: while it stays
+in A/Gb or Iu mode and has selected GERAN or UTRAN, none of the E-UTRA related ones is set. -/
+@[req "REQ-24301-4.5-022"]
+def capabilityBitsSent (needsToStay selectedGeranOrUtran : Bool) (_message : GsmMessage)
+    (supported : GsmCapabilityBits) : GsmCapabilityBits :=
+  if needsToStay && selectedGeranOrUtran then ⟨false, false, false, false⟩ else supported
 
 /-- What the UE does to stay in N1 mode. -/
 structure StayInN1 where
@@ -285,9 +329,11 @@ def onTimerExpiry : Other → OnExpiry
   | .iuPsOnly => .mayAbortThenEnable
   | .rrConnected | .n1Connected => .delayUntilRelease
 
-/-- In N1 connected mode the enabling waits for the release. -/
+/-- After the expiry of the timer in 5GMM-CONNECTED mode: the enabling is delayed until the N1 NAS
+signalling connection is released. -/
 @[req "REQ-24301-4.5-044"]
-theorem delaysInN1Connected : onTimerExpiry .n1Connected = .delayUntilRelease := rfl
+def afterExpiryInN1Connected (signallingReleased : Bool) : OnExpiry :=
+  if signallingReleased then .enable else .delayUntilRelease
 
 /-- Enabling removes the PLMN from the memorized ones. -/
 @[req "REQ-24301-4.5-045"]

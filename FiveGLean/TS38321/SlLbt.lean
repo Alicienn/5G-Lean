@@ -254,7 +254,6 @@ theorem slLbt_pdu_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtSt
 
 /-- Recovery evaluation starts `sl-LBT-RecoveryTimer` when a failure is pending, no MAC CE has
 been generated yet, and the recovery timer is not already running. -/
-@[req "REQ-38321-5.31.2-010"]
 theorem slLbt_recovery_timer_started (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
     (acc : Bool) (ht : slAnyTriggered s = true) (hg : s.ceGenerated = false)
     (hr : ctx.timers.isRunning .recovery = false) :
@@ -264,7 +263,6 @@ theorem slLbt_recovery_timer_started (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (
   cases acc <;> simp
 
 /-- When UL-SCH resources can accommodate the SL LBT failure MAC CE, recovery generates it. -/
-@[req "REQ-38321-5.31.2-011"]
 theorem slLbt_evaluate_generates_ce (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
     (ht : slAnyTriggered s = true) (hg : s.ceGenerated = false) :
     SlLbtOutput.generateCe ∈ (slLbtEvaluate c ctx s true).2.2 ∧
@@ -272,7 +270,6 @@ theorem slLbt_evaluate_generates_ce (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s
   simp [slLbtEvaluate, ht, hg]
 
 /-- When UL-SCH resources cannot accommodate the SL LBT failure MAC CE, recovery triggers an SR. -/
-@[req "REQ-38321-5.31.2-012"]
 theorem slLbt_evaluate_triggers_sr (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
     (ht : slAnyTriggered s = true) (hg : s.ceGenerated = false) :
     SlLbtOutput.triggerSr ∈ (slLbtEvaluate c ctx s false).2.2 := by
