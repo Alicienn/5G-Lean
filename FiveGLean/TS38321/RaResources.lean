@@ -1270,7 +1270,7 @@ and its HARQ information from it); otherwise in the occasion mapped to the
 preamble and PRACH occasion, using the PUSCH configuration of the selected
 group; the grant is delivered only when the pair is mapped to a valid PUSCH
 occasion (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057" "REQ-38321-5.1.2-056"]
+@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057"]
 def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
     (preamble prachSlot : Nat) : Option MsgAGrant :=
   if contentionBased then
@@ -1373,7 +1373,7 @@ theorem raResponseWindowPlan_bfr_monitor (ntn rep sib1 : Bool) :
 /-- Not a contention-free beam failure recovery, non-terrestrial network: the window of
 `RACH-ConfigCommon` starts at the PDCCH occasion (after all repetitions when the preamble is
 repeated) and the RA-RNTI is monitored. -/
-@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006" "REQ-38321-5.1.4-010"]
+@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006"]
 theorem raResponseWindowPlan_ntn (sib1 : Bool) :
     (raResponseWindowPlan false true true sib1).anchor = .pdcchAfterAllRepetitions ∧
     (raResponseWindowPlan false true false sib1).anchor = .pdcchOccasion ∧
@@ -1384,7 +1384,7 @@ theorem raResponseWindowPlan_ntn (sib1 : Bool) :
 /-- Not a contention-free beam failure recovery, terrestrial network: the window starts at the
 first PDCCH occasion, after all repetitions when the preamble is repeated, else from
 `RACH-ConfigSIB1` for a SIB1 request and from `RACH-ConfigCommon` otherwise. -/
-@[req "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
+@[req "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009"]
 theorem raResponseWindowPlan_tn (sib1 : Bool) :
     (raResponseWindowPlan false false true sib1).anchor = .firstPdcchAfterAllRepetitions ∧
     (raResponseWindowPlan false false false true).config = .rachConfigSib1 ∧

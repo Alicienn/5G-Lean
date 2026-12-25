@@ -1,6 +1,7 @@
 # Waivers: TS 38.413 clause 8.4 (Mobility)
 
-No requirement of clause 8.4 is waived: all 300 requirement IDs are linked with `@[req]`.
+No requirement of clause 8.4 is waived. The requirements that are not linked with `@[req]` are
+listed under "Sentences the rule tables do not cover in full" below.
 
 Several IE-handling sentences are formalized as data-driven rules (`Rules.lean`) whose effect is a
 `Directive` for the environment (the NG-RAN node or AMF internals), with each IE value and the
@@ -94,3 +95,13 @@ Still not required by the clause (unchanged):
 - 8.4.2.4-004, -005 and -006 (serving PLMN not supported, Allowed PNI-NPN List or Serving NID not
   giving access to the target cell): `rejectReason?` rejects, but it takes the outcome of each
   condition from the node configuration and reads neither the IEs nor the Target Cell ID.
+- 8.4.1.3-002 (PNI-NPN information of the cell in HANDOVER PREPARATION FAILURE), 8.4.2.2-119
+  (Partially Allowed NSSAI), 8.4.4.2-030, -031, -032 (CN packet delay budgets, burst arrival
+  time), -061, -063, -065, -067, -091 (V2X, A2X and ProSe authorization), -070, -073, -076,
+  -079, -094 (sidelink, A2X and ProSe AMBR), -089 (MDT PLMN list), -101 (Partially Allowed
+  NSSAI), -102 (Ranging and Sidelink Positioning service information): the sentences replace,
+  update or overwrite something the node already stores. The rules only report the received IE
+  with the handling `replace` or `update`; `GnbState` keeps no such value, so nothing is replaced.
+  Modelling a UE context in `GnbState` would link them again.
+- 8.4.2.2-123 (area scope "defined only by" the Network Slice Area Scope and the Area Scope of
+  MDT): the directive carries the slice scope only.

@@ -617,13 +617,31 @@ theorem DF_epdgTail (b : Bool) : DF (sosLabels b ++ [L "epdg", L "epc"]) := by
 
 /-- The 'Operator Identifier based ePDG FQDN' (clause 19.4.2.9.2) and its emergency
 variant (clause 19.4.2.9A.2): `[sos.]epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.2-001" "REQ-23003-19.4.2.9.2-002" "REQ-23003-19.4.2.9.2-003"
-  "REQ-23003-19.4.2.9.2-004" "REQ-23003-19.4.2.9.2-005" "REQ-23003-19.4.2.9.2-007"
+@[req "REQ-23003-19.4.2.9.2-002" "REQ-23003-19.4.2.9.2-004" "REQ-23003-19.4.2.9.2-005" "REQ-23003-19.4.2.9.2-007"
   "REQ-23003-19.4.2.9.2-008" "REQ-23003-19.4.2.9.2-009" "REQ-23003-19.4.2.9.2-010"
   "REQ-23003-19.4.2.9A.2-001" "REQ-23003-19.4.2.9A.2-002"]
 def epdgOiFqdn : Codec (At Bool) :=
   plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"]) epdgTailParse
     (by intro b r; exact epdgTailParse_tail b r) DF_epdgTail spub DF_spub
+
+/-- The labels `mnc<MNC>` and `mcc<MCC>` of the Operator Identifier based ePDG FQDN identify
+the PLMN when the MNCs of one MCC do not overlap (clause 2.2). -/
+@[req "REQ-23003-19.4.2.9.2-001" "REQ-23003-19.4.2.9.2-003"]
+theorem epdgOiFqdn_identifies (sos : Bool) {p q : PlmnId}
+    (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
+    (h : epdgOiFqdn.labels ⟨p, sos⟩ = epdgOiFqdn.labels ⟨q, sos⟩) : p = q := by
+  have h' : [mncLabel p, mccLabel p] = [mncLabel q, mccLabel q] :=
+    List.append_cancel_left (List.append_cancel_right h)
+  simp only [mncLabel, mccLabel, List.cons.injEq, and_true] at h'
+  have hmnc := Mnc.widen_eq_of_toChars3_eq (List.append_cancel_left h'.1)
+  have hmcc : p.mcc.digits = q.mcc.digits :=
+    digitsToChars_injective (List.append_cancel_left h'.2)
+  refine PlmnId.eq_of_widen_eq hn ?_
+  obtain ⟨⟨a, b, c⟩, m⟩ := p
+  obtain ⟨⟨a', b', c'⟩, n⟩ := q
+  simp only [Mcc.digits, List.cons.injEq, and_true] at hmcc
+  obtain ⟨rfl, rfl, rfl⟩ := hmcc
+  simp [PlmnId.widen, hmnc]
 
 /-- When roaming, the Operator Identifier based ePDG FQDN is built as described above
 with the MNC and MCC of the VPLMN or of the HPLMN. -/

@@ -494,7 +494,6 @@ theorem onSetupRequest_one_reply (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (ta 
 /-- NG Setup is the first procedure the NG-RAN node initiates: while the setup is not done, no
 trigger of its own sends anything but the NG SETUP REQUEST. The ERROR INDICATION of clause 10
 (`reportError`, and the answer to an incompatible message) is a reaction, not counted here. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem ng_setup_first (cfg : GnbCfg) (st : GnbState) (e : GnbEnv) (h : st.phase ≠ .up)
     (hr : ∀ ids c d, e ≠ .reportError ids c d) (m : NgMsg)
     (hm : Sum.inl m ∈ (Gnb.onEnv cfg st e).2) : m.ep = .ngSetup := by

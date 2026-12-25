@@ -96,8 +96,7 @@ structure Context where
 
 /-- (NG)EN-DC, message received over SRB3: keep the configuration, then report
 the SCG failure, or with a suspended MCG re-establish as in TS 36.331. -/
-@[req "REQ-38331-5.3.5.8.2-002" "REQ-38331-5.3.5.8.2-003" "REQ-38331-5.3.5.8.2-004"
-  "REQ-38331-5.3.5.8.2-005"]
+@[req "REQ-38331-5.3.5.8.2-002" "REQ-38331-5.3.5.8.2-003" "REQ-38331-5.3.5.8.2-005"]
 def enDcOverSrb3 (c : Context) : List Action :=
   if c.path = .enDc true && c.unable then
     [.keepPreviousConfiguration c.conditional,
@@ -115,8 +114,7 @@ def enDcOverSrb1 (c : Context) : List Action :=
 
 /-- NR, message received over SRB3: keep the configuration, then report the SCG
 failure, or with a suspended MCG re-establish. -/
-@[req "REQ-38331-5.3.5.8.2-009" "REQ-38331-5.3.5.8.2-010" "REQ-38331-5.3.5.8.2-011"
-  "REQ-38331-5.3.5.8.2-012"]
+@[req "REQ-38331-5.3.5.8.2-009" "REQ-38331-5.3.5.8.2-010" "REQ-38331-5.3.5.8.2-012"]
 def nrOverSrb3 (c : Context) : List Action :=
   if c.path = .nr true && c.unable then
     [.keepPreviousConfiguration (c.conditional || c.ltmConfig),

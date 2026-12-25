@@ -6,6 +6,9 @@ import FiveGLean.TS38331.IabAndPosInfo
 import FiveGLean.TS38331.Completion
 import FiveGLean.TS38331.UeInformation
 import FiveGLean.TS38331.SetupSteps
+import FiveGLean.TS38331.MeasLogging
+import FiveGLean.TS38331.FailureInfo
+import FiveGLean.TS38331.ReconfigFailure
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -198,5 +201,38 @@ def sessionStatusOverSrb (c : Completion.Ctx) (s : Completion.SyncSuccess)
 #guard musimTimers false true (some 10) none = []
 #guard sessionStatusOverSrb { path := .srb1, appliedCond := some (false, 1) } { mcg := true }
   { srb4InTarget := true, sessions := [(7, true, true)] } = [(4, .appSessionStatus 7)]
+
+/-- The `csi-LoggedMeasurementConfigToAddModList` of the SpCell configuration:
+each entry is stored as in 5.5c, and the result says for each identity whether
+its logging runs. An absent list is empty and starts nothing. -/
+@[req "REQ-38331-5.3.5.5.7-014"]
+def spCellCsiLogging (configs : MeasLog.CsiConfigs) (received : List MeasLog.CsiConfig)
+    (trigger : Nat → MeasLog.CsiTrigger) (memoryFull running : Bool) :
+    MeasLog.CsiConfigs × List (Nat × Bool) :=
+  received.foldl (fun st c =>
+    let r := MeasLog.addModCsiConfig st.1 c
+    (r.1, st.2 ++ [(r.2, MeasLog.csiLogging
+      (if c.eventTriggered then some (trigger c.id) else none) memoryFull running)])) (configs, [])
+
+#guard (spCellCsiLogging [] [{ id := 1, content := 0 }] (fun _ => ⟨false, false⟩) false false).2 =
+  [(1, true)]
+#guard (spCellCsiLogging [] [{ id := 2, content := 0, eventTriggered := true }]
+  (fun _ => ⟨false, true⟩) false true).2 = [(2, false)]
+#guard (spCellCsiLogging [] [] (fun _ => ⟨true, false⟩) false false).2 = []
+
+/-- When the inability to comply leads to the SCG failure information procedure
+(5.7.3), the failure it reports is the SCG reconfiguration error, encoded in the
+failure type fields of the message. -/
+@[req "REQ-38331-5.3.5.8.2-004" "REQ-38331-5.3.5.8.2-011"]
+def scgReconfigErrorReport (c : ReconfigFailure.Context) :
+    Option (FailInfo.Base × Option FailInfo.Extension) :=
+  if (ReconfigFailure.enDcOverSrb3 c ++ ReconfigFailure.nrOverSrb3 c).contains
+      .scgFailureInformation then
+    some (FailInfo.encode (c.path == .enDc true) .reconfigFailure)
+  else none
+
+#guard scgReconfigErrorReport { path := .enDc true } = some (.scgReconfigFailure, none)
+#guard scgReconfigErrorReport { path := .nr true } = some (.scgReconfigFailure, none)
+#guard scgReconfigErrorReport { path := .nr true, mcgSuspended := true } = none
 
 end FiveGLean.TS38331.ReconfigSteps

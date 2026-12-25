@@ -282,21 +282,25 @@ theorem initial_disaster (forDisaster supported : Bool) (h1 : forDisaster = true
       ∧ (content p v).cause = 80 := by
   subst h1 h2; exact ⟨_, rfl, rfl⟩
 
-/-- An incompatible N3IWF: the AMF may reject with #81. -/
+/-- An incompatible N3IWF: the AMF may reject with #81, and the message carries the
+information for a suitable N3IWF if the AMF chooses to provide it. -/
 @[req "REQ-24501-5.5.1.2.5-021"]
-theorem initial_n3iwf (non3gpp incompatible supports : Bool) (h1 : non3gpp = true)
+theorem initial_n3iwf (non3gpp incompatible supports provide : Bool) (h1 : non3gpp = true)
     (h2 : incompatible = true) (h3 : supports = true) :
-    ∃ p, plan { n3iwfIncompatible := accessNodeRejects non3gpp incompatible supports true } = some p
-      ∧ (content p v).cause = 81 := by
-  subst h1 h2 h3; exact ⟨_, rfl, rfl⟩
+    ∃ p, plan { n3iwfIncompatible := accessNodeRejects non3gpp incompatible supports true,
+                provideN3iwfId := provide } = some p
+      ∧ (content p v).cause = 81 ∧ p.n3iwfIdIe = provide := by
+  subst h1 h2 h3; exact ⟨_, rfl, rfl, rfl⟩
 
-/-- An incompatible TNGF: the AMF may reject with #82. -/
+/-- An incompatible TNGF: the AMF may reject with #82, and the message carries the
+TNAN information IE if the AMF chooses to provide it. -/
 @[req "REQ-24501-5.5.1.2.5-022"]
-theorem initial_tngf (non3gpp incompatible supports : Bool) (h1 : non3gpp = true)
+theorem initial_tngf (non3gpp incompatible supports provide : Bool) (h1 : non3gpp = true)
     (h2 : incompatible = true) (h3 : supports = true) :
-    ∃ p, plan { tngfIncompatible := accessNodeRejects non3gpp incompatible supports true } = some p
-      ∧ (content p v).cause = 82 := by
-  subst h1 h2 h3; exact ⟨_, rfl, rfl⟩
+    ∃ p, plan { tngfIncompatible := accessNodeRejects non3gpp incompatible supports true,
+                provideTnan := provide } = some p
+      ∧ (content p v).cause = 82 ∧ p.tnanIe = provide := by
+  subst h1 h2 h3; exact ⟨_, rfl, rfl, rfl⟩
 
 /-! ## Mobility and periodic registration update (clause 5.5.1.3.5) -/
 
