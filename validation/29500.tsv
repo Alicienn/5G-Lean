@@ -4277,3 +4277,29 @@ link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.3.2-005	FiveGLean.TS29500.n
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.3.2-006	FiveGLean.TS29500.contextRequestOk	fa5cd9e618c1bcd5	2ffb073217e0f4bb	a962e12a0940605b	def contextRequestOk (r : DelegatedRequest) : Bool := consumerFactorsOk r
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.3.2-008	FiveGLean.TS29500.contextRequestOk	e004d80f12534f35	2ffb073217e0f4bb	a962e12a0940605b	def contextRequestOk (r : DelegatedRequest) : Bool := consumerFactorsOk r
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.3.2-010	FiveGLean.TS29500.notificationFactorsOk	e44f714462cb1800	75a37186c7d71dae	46490418a9585e5b	!consumerTypeKnown || f.targetNfType.isSome
+batch	29500-4a2342a6-dfe4c4.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-012	FiveGLean.TS29500.scpRelayHeaders_forwards	f308c67efd2c287e	33d07a427c98a27b	a2e330a6dc49520f	∀ h ∈ incoming, h ∈ scpRelayHeaders ownVia incoming
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-014	FiveGLean.TS29500.nrfToUse	64355c39de334f1c	51fb51ae737545fc	4681e8caff8b9037	header.head?.getD configured
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-015	FiveGLean.TS29500.unsupportedFactors	07cf41868506c87b	5d6e040616fa05ae	11da7e48dd8659b7	else .ok f.others
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-016	FiveGLean.TS29500.unsupportedFactors	2c86d0b7752ab843	5d6e040616fa05ae	11da7e48dd8659b7	if rejectByPolicy && !f.others.isEmpty then .error (400, "INVALID_DISCOVERY_PARAM")
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-017	FiveGLean.TS29500.selectProducer	5079ec15caa6f84b	70a5837da1f2e378	0857a7d24da2da5b	let versioned := matching.filter (·.apiMajors.contains r.apiMajor)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-019	FiveGLean.TS29500.selectProducer	52917787a95d87d2	70a5837da1f2e378	0857a7d24da2da5b	.error 400 "INVALID_API" (matching.flatMap (·.apiMajors)).eraseDups
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.2-018	FiveGLean.TS29500.preferredVersionOk_iff	170f1529a47deea3	4616408d9bb260da	31cf58130b95a21b	∀ v, r.factors.preferredApiMajor = some v → v = r.apiMajor
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-003	FiveGLean.TS29500.delegatedDefaultNotificationOk	bd8212b936322da9	c49fe0685bde04fd	2a681f9a0c41cd97	n.callback.isSome && n.factors.notificationType.isSome &&
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-004	FiveGLean.TS29500.delegatedNotificationHeaders_content	c93dc453f46575c0	71006a3666e2e9d4	a7b3f345c080121b	("3gpp-Sbi-Callback", callbackHeader op major) ∈ hs
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-005	FiveGLean.TS29500.delegatedNotificationHeaders_content	fde96de33da24b09	71006a3666e2e9d4	a7b3f345c080121b	("3gpp-Sbi-Discovery-notification-type", ty) ∈ hs
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-006	FiveGLean.TS29500.delegatedNotificationHeaders_content	d710f5d1c16c40db	71006a3666e2e9d4	a7b3f345c080121b	(ty = "N1_MESSAGE" → ("3gpp-Sbi-Discovery-n1-msg-class", cls) ∈ hs)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-007	FiveGLean.TS29500.delegatedNotificationHeaders_content	6983f06a886c4213	71006a3666e2e9d4	a7b3f345c080121b	("3gpp-Sbi-Discovery-target-nf-type", consumer) ∈ hs
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-008	FiveGLean.TS29500.delegatedNotificationHeaders_extra	f60bfaa90e626ba4	b9c8135ff8b1518b	45eb3de7c3512c47	delegatedNotificationHeaders op major ty cls consumer [] ++ extra
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.3-009	FiveGLean.TS29500.selectEndpoint	dcacbebdde47f73f	c02487fe7dc0b17c	221d60a84b7a860f	n.factors.notificationType == some s.notificationType &&
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.4-002	FiveGLean.TS29500.addProducerHeaders	709d348254027ca5	9f4c7593fba93d59	7e581ef4476f6e6f	producerId := r.producerId.orElse fun _ => some (producerIdValue p)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.4-004	FiveGLean.TS29500.addProducerHeaders	c8168826f60cacfd	9f4c7593fba93d59	7e581ef4476f6e6f	if (200 ≤ r.status ∧ r.status < 300) ∨ r.contextTransferred then
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.4-006	FiveGLean.TS29500.addProducerHeaders	a855e201a1d1c19c	9f4c7593fba93d59	7e581ef4476f6e6f	targetNfGroupId := r.targetNfGroupId.orElse fun _ =>
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.4-003	FiveGLean.TS29500.producerIdValue	110697787b79d151	09af4da8cbe308d6	3a7a4fe4d4556b8f	"nfinst=" ++ p.instanceId ++
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.4-005	FiveGLean.TS29500.noRetryFailure	a24f7f90d8cb985e	85881e4cf930c870	3c01af8d7c6b8f9b	if noRetries ∧ 400 ≤ r.status then
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.5-001	FiveGLean.TS29500.addAlternateChf_names	88aa7bd3068974c3	334c6e3ac37d5fbb	471ecfa83433e353	(addAlternateChf (some id) r).alternateChfId = some id
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.5-002	FiveGLean.TS29500.scpAlternateChf	e5b78835c4bca6e8	12ea4cefdfddcf80	fe578057b44ab1c7	else if selected = primary then some secondary
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.3.5-003	FiveGLean.TS29500.addAlternateChf	73addfa243ef5692	03c830fd7679bbc7	fbd8327faa3c3e9b	alternateChfId := r.alternateChfId.orElse fun _ => alternate
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.4-003	FiveGLean.TS29500.resolveLocation	f474f097c0496c87	9d2a852ef2b5a813	c4f7b17e3ff59f2f	normalizeUriPath (FiveGLean.TS29501.resolveLocation sentUri location)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.4-004	FiveGLean.TS29500.announceTarget	b1e55cfc25cda3c8	36d2cebf19b3a951	89b779f501361207	then { r with targetApiRoot := some target }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.5.1-001	FiveGLean.TS29500.withoutDelegationRequest	7786a97348e65a64	47a9e2ee944f1393	c55be04ea50d7ecb	| .instance r set => (some r, { targetNfSet := set })
