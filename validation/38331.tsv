@@ -12396,3 +12396,6 @@ link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-002	FiveGLean.TS38331.L
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-003	FiveGLean.TS38331.LinkFail.accessCause	8912c927b13d6491	b1e57404652137d6	fcedaba8bff9bc23	| some true => .beamFailureRecoveryFailure
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-004	FiveGLean.TS38331.LinkFail.accessCause	f954b99afa03b0c9	b1e57404652137d6	fcedaba8bff9bc23	| some false => .randomAccessProblem
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-005	FiveGLean.TS38331.LinkFail.rlfCause	c86a2aa9498ab286	c5a78b9e36a368ce	e8315ebe8477f407	| .rlcMaxRetx => .rlcMaxNumRetx
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-006	FiveGLean.TS38331.LinkFail.rlfCause	a55f990bf02ab643	c5a78b9e36a368ce	e8315ebe8477f407	| .lbt => .lbtFailure
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-007	FiveGLean.TS38331.LinkFail.rlfCause	9b927825ed462b36	c5a78b9e36a368ce	e8315ebe8477f407	| .bhRlf => .bhRlfRecoveryFailure
+link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.4-008	FiveGLean.TS38331.LinkFail.rlfCause	84298009a09ab651	c5a78b9e36a368ce	e8315ebe8477f407	| .t312 => .t312Expiry
