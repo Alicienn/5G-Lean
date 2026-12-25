@@ -2333,3 +2333,13 @@ link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.3-002	FiveGLean.TS23003.Annexe
 link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.3-003	FiveGLean.TS23003.Annexes.IdName.text	e16204bdde3e1530	a9c3cb880b9c511e	1928a38884ca1ba3	kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
 link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-001	FiveGLean.TS23003.Annexes.ProposedAtEarliestMeeting	6f9c1aa23a46dbc0	89adcbbe13c6ea4e	bd93d4c5400df5b7	cr.meeting = earliestAvailableMeeting
 link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-002	FiveGLean.TS23003.Annexes.ProposesNewName	a8f87099f98a8a18	7e1c269eeabed832	2922d6c5ffc9e1c7	cr.subdomain.text ∉ allocated
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-003	FiveGLean.TS23003.Annexes.IsProposedSubdomain	74e506848e80a063	44cedb656b602a59	21b87e8201eff18f	∃ d : Subdomain, isDnsLabel d.svc = true ∧ d.text = name
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-005	FiveGLean.TS23003.Annexes.wgDecision	512b98b5e8535e1b	289c3f633c8dd7a3	1d4b8cdace09940f	if check cr.subdomain then .endorse else .reject
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-006	FiveGLean.TS23003.Annexes.LsObligation	f468be0949eab603	3e1e60ab650886de	ff548aea5cf19df3	l.to = .gsmaNg ∧ .tsgCt ∈ l.cc
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-007	FiveGLean.TS23003.Annexes.LsContent.Complete	88f00d2e691a1ab0	83f5ff0892ffb365	cd41e3a3c904f84b	l.hasContext ∧ l.hasService ∧ l.hasIntendedUse ∧ l.hasActors ∧ l.hasProposedName cr
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-008	FiveGLean.TS23003.Annexes.LsContent.hasContext	7611d06f4a17c7bb	df54483d6bd6ae1d	da77c08ff1f78847	l.context ≠ []
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-009	FiveGLean.TS23003.Annexes.LsContent.hasService	310fdb894dcae1e2	caea59a7447ed7af	7a1cfd07ee15f59b	l.service ≠ []
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-010	FiveGLean.TS23003.Annexes.LsContent.hasIntendedUse	249edf3f9f2f0636	215e2f0cb0583724	c6e074d3559af513	l.intendedUse ≠ []
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-011	FiveGLean.TS23003.Annexes.LsContent.hasActors	1b14c8eed9b5a71d	e4cbd950596485d1	b46c013a1b845b97	l.involvedActors ≠ []
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-012	FiveGLean.TS23003.Annexes.LsContent.hasProposedName	e51bbcd0fcb0bf12	8bb77c4e6edcef86	9d8f6321b1daf1a3	l.proposedName = cr.subdomain.text
+link	23003-4a2342a6-bca2d3.a.k.f.c	hollow	REQ-23003-E-013	FiveGLean.TS23003.Annexes.GprsServicesUnchanged	f514fb05767bb4c7	7c8000c253e40124	a7c29e88ad83f88f	nothing requires the service to keep using .gprs, and the new domain written in capitals is not seen
