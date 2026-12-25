@@ -7607,3 +7607,28 @@ link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.2.2.3-009	FiveGLean.TS23502.
 link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.2.2.3-011	FiveGLean.TS23502.forwardNasViaRan	4df11ab09c5b2700	16289c0db5a0ec9c	783539f5780ae037	(rerouteViaRanRequest c allowed partly amfSet).map (nasMessage, ·)
 link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.2.2.4-009	FiveGLean.TS23502.pvsLocationsToAmf	622e59dcf31f9cf7	71aedddade616ad7	814e03d85c6eb533	[(.dcsAaaServer, .nssaaf, locations), (.nssaaf, .ausf, locations),
 link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.2.3.1-001	FiveGLean.TS23502.amfInitiatesLocationDereg	5f38ae226af813e3	40490ee426b5d6cf	51e53aa8f931fb5b	if !plmnAllowedHere && initiates then some .plmnNotAllowedInLocation else none
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.2.3.3-003	FiveGLean.TS23502.amfMayExplicitlyDeregister	17dca4cc84424160	3473a19bad819031	ac669cb8cc68fd6f	if explicit && hasConnectedTarget cm target then
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.2.3.3-004	FiveGLean.TS23502.ueAfterDeregistration	d25ad74a84e705c4	41e4538c92e2cad1	451e0ed7e4301a83	if s.pendingReRegistration && procedureEnded then some .reRegister else none
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-010	FiveGLean.TS23502.amfBuildServiceReject	97c4037489c514eb	b10a276c55f68472	8d22029834f32137	registrationRequested := askRegistration
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-011	FiveGLean.TS23502.furtherActionsAfterFailedActivation	4fa3447338f1d9c4	b5e29bda864ab10e	2a9115bf7fe1d06b	if (failedActivations m activated).isEmpty then [] else chosen
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-014	FiveGLean.TS23502.ueReleaseRequest	948bce418041d6bb	1b4c6e9c108bb2e4	362cc068ac69d5b7	ue.cm == .connected && intendsToLeave && includes
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-015	FiveGLean.TS23502.ueDeleteRestrictionRequest	ee013a92a37bf10e	5b6955fe66721ab7	a29955e14f028dd3	ue.cm == .idle && intendsToDelete && includes
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-016	FiveGLean.TS23502.multiUsimRejectPaging	9f0a6917b3cf1fbd	fdb83b30127eb647	24ccdf79c165cb9b	ueRejectPagingIndication able declines && sends
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-026	FiveGLean.TS23502.amfInitiatesSessionRelease	93a889120777c4a9	54123e8c492f8ab8	0fdde682a2c18043	if initiates then (sessionsToRelease a m)
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-027	FiveGLean.TS23502.amfMayProvideGapBackoff	9366f5c344977f0b	945646fe9d963108	d0da786baa83376f	then some a.serviceGapRemaining else none
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-034	FiveGLean.TS23502.amfExemptedSrRecommendation	c3633d3f741b6f53	9007e8b0f7f40b55	1290c5cb051471a3	a.nonAllowedArea = true ∧ m.exempt = true
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-037	FiveGLean.TS23502.amfSendsStoredN2	fa17b30d2956bf81	ae703b535a7e24d5	38ced878d40f8353	area.any fun tais => decide (loc ∈ tais)
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-038	FiveGLean.TS23502.amfUpActivationRequests	c107e6eae40ee63a	6659b6318372f514	0ae5957a6486a283	(smfRequests (activateSet a m ueIdle)).map
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-040	FiveGLean.TS23502.informMoException	17b5ea8fc81b933a	3c643d159f107881	5ce782f4c94f0917	(s, c == .moExceptionData)
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-043	FiveGLean.TS23502.amfTriggersOldAnRelease	50437a6af43c6a1c	1ae1f39e63e7ad31	b04a61e1bb68ebf3	oldRan.map fun r => ⟨r⟩
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-050	FiveGLean.TS23502.smfSmResponse	f7cffe5d13989daa	8517b6083eeb44a4	cd1153fd4d13419b	if n1.isSome || n2.isSome then some
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.smfRanFeature	ee41aa1327949f59	c0ea45b1d2a41d3c	69062bf9a7b933f3	def smfRanFeature (choice : RanQosFeature)
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-054	FiveGLean.TS23502.smfRanFeature	b3b2792e270a6730	c0ea45b1d2a41d3c	69062bf9a7b933f3	if l4sInRan then choice else .none
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-055	FiveGLean.TS23502.smfRanFeature	f88e1b08d1ed1891	c0ea45b1d2a41d3c	69062bf9a7b933f3	if monitorCongestion then choice else .none
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-056	FiveGLean.TS23502.smfRanFeature	b4f012597b41062d	c0ea45b1d2a41d3c	69062bf9a7b933f3	if l4sByPsaUpf then choice else .none
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-057	FiveGLean.TS23502.smfNon3gppFlow	cdd5c9279b0bf1b8	9892cdb6e6b30f92	d279f75ee2139cc7	ecnL4s := l4sInNon3gpp && requests
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-058	FiveGLean.TS23502.smfNon3gppFlow	95084bde51c1678e	9892cdb6e6b30f92	d279f75ee2139cc7	ecnL4s := l4sInNon3gpp && requests
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-070	FiveGLean.TS23502.amfMicoN2	5d1bed637c116a31	502b074a7a8ea393	9e4b4719e042b3f3	decide (elapsed < i.extTime)
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.2-078	FiveGLean.TS23502.smfFlowRemovals	706297211cbb5a46	6fbe03526cf55299	692566a4d03732af	if procedureCompleted then
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.3-004	FiveGLean.TS23502.amfConfigUpdateSteps	9a3c198ca11b69d6	4506974920813289	9ec3e7011b0d6ecb	[.networkTriggeredServiceRequest, .ueConfigurationUpdate]
+link	23502-4594dc00-26850c.a.k.f.c	ok	REQ-23502-4.2.3.3-011	FiveGLean.TS23502.amfAttemptingToReach	b6044c12cf0a4709	ee968e3fec83c25a	edcc0dc44fc1f1cb	if cmIdle && ableToPage then some
