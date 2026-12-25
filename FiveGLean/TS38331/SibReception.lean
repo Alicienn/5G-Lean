@@ -42,7 +42,6 @@ inductive MibAction where
 def MibUe.exempt (u : MibUe) : Bool :=
   u.ntnAccess || u.nesCellDtxDrx || u.atgAccess || u.iabMt || u.ncrMt
 
-@[req "REQ-38331-5.2.2.4.1-003" "REQ-38331-5.2.2.4.1-004" "REQ-38331-5.2.2.4.1-005"]
 def mibBarredActions (u : MibUe) : List MibAction :=
   (if u.readsSib1WhenBarred then [.acquireSib1] else [])
     ++ [.considerBarred, .reselectOnSameFrequency]
@@ -53,6 +52,12 @@ def mibActions (mode : Mode) (u : MibUe) (cellBarred : Bool) : List MibAction :=
     if mode.camping then
       if cellBarred && !u.exempt then mibBarredActions u else [.applyParameters]
     else []
+
+/-- A camping UE that is not exempt and reads a MIB with `cellBarred` set to
+barred takes the barring actions. -/
+@[req "REQ-38331-5.2.2.4.1-003" "REQ-38331-5.2.2.4.1-004" "REQ-38331-5.2.2.4.1-005"]
+def mibBarredSteps (mode : Mode) (u : MibUe) (cellBarred : Bool) : List MibAction :=
+  if mode.camping && (cellBarred && !u.exempt) then mibBarredActions u else []
 
 /-! ## Outcome of the MIB and SIB1 acquisition (5.2.2.3.1) -/
 
@@ -226,6 +231,8 @@ structure AccessEntry where
   identity : Nat
   trackingAreaCode : Nat
   cellIdentity : Nat
+  /-- `trackingAreaList`, which only a `PLMN-IdentityInfo` carries. -/
+  trackingAreaList : List Nat := []
   deriving Repr, DecidableEq
 
 /-- The entry whose values the UE uses in the rest of its procedures: the NPN
