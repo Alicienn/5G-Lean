@@ -12662,3 +12662,6 @@ link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-005	FiveGLean.TS38331.B
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-006	FiveGLean.TS38331.Bap.setup	624728dc7f13ca8a	f44a3bee75170979	37b043c24578ed5b	{ s' with entity := s'.entity.map (merge · c),
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-007	FiveGLean.TS38331.Bap.release	9da5c7baac2aa797	b44091d6b9f8006b	27be06b295549537	let s' := if mcg then { s with mcgConfig := false } else { s with scgConfig := false }
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-008	FiveGLean.TS38331.Bap.release	bdc0a3d1058106fa	b44091d6b9f8006b	27be06b295549537	if !s'.mcgConfig && !s'.scgConfig then { s' with entity := none } else s'
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-010	FiveGLean.TS38331.Bap.releaseAddresses	31677f991b5d40cb	b9ba2364f1e32a7a	6c8ec663e8123c4b	{ s with addresses := s.addresses.filter (fun a => a.index ∉ ids) }
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-012	FiveGLean.TS38331.Bap.addModAddress	49542772bd44beb8	fc75d7a4b1ddd740	7b073c5f5198a14b	else { s with addresses := s.addresses ++ [a] }
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.3.5.12-025	FiveGLean.TS38331.Bap.addModAddress	903b020946d43392	fc75d7a4b1ddd740	7b073c5f5198a14b	{ s with addresses := s.addresses.map (fun b => if b.index = a.index then a else b) }
