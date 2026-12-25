@@ -39,6 +39,15 @@ def schemeOutput (s : SchemeId) (hnPub ephPriv input : Octets) : Option Octets :
     | some p => Ecies.conceal p hnPub ephPriv input
     | none => none
 
+/-- The protection schemes are those of Annex C (null scheme, ECIES profiles) and those that
+the HPLMN specifies (identifiers 0xC to 0xF); no other identifier gives a scheme output. -/
+@[req "REQ-33501-6.12.2-002"]
+def annexCOrHplmnSchemeOutput (hplmnScheme : SchemeId → Option (Octets → Octets)) (s : SchemeId)
+    (hnPub ephPriv input : Octets) : Option Octets :=
+  if s.val = 0 ∨ (schemeProfile s).isSome then schemeOutput s hnPub ephPriv input
+  else if 12 ≤ s.val then (hplmnScheme s).map (· input)
+  else none
+
 /-- The SIDF: de-concealment with the home network private key. -/
 @[req "REQ-33501-5.8.2-001"]
 def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
