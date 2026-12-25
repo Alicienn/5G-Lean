@@ -1348,7 +1348,6 @@ def k5gNswo : List Char := "5g-nswo.".toList
 /-- The NAI of 5G NSWO without registration:
 `<username>@5gc-nswo.[nid<NID>.]mnc<MNC>.mcc<MCC>.3gppnetwork.org`, for a PLMN
 (no NID) or an SNPN. -/
-@[req "REQ-23003-28.7.12-001"]
 def nswoNaiChars (username : List Char) (net : NetId) : List Char :=
   username ++ '@' :: net.realm k5gcNswo
 
@@ -1422,7 +1421,6 @@ structure NswoAaaNai where
 namespace NswoAaaNai
 
 /-- The printed NAI (configured SUPI username, `anonymous` or empty). -/
-@[req "REQ-23003-28.7.9.2-003"]
 def toChars (n : NswoAaaNai) : List Char :=
   k5gNswo ++ n.supiRealm.val ++ '!' :: (n.user.val ++ '@' :: n.visited.realm k5gNswo)
 
@@ -1440,10 +1438,17 @@ theorem parse?_toChars (n : NswoAaaNai) : parse? n.toChars = some n := by
   simp [parse?, toChars, stripPrefix?_append, splitFirst_append _ _ _ hh.no_bang,
     splitFirst_append _ _ _ (Username.no_at u), Username.parse?_val, NetId.parseRealm?_realm, hh]
 
-/-- The decorated NAI based on an anonymous SUPI: its username is `anonymous`, or empty. -/
+/-- The decorated NAI based on a configured SUPI: the visited network is an SNPN, whose
+realm carries the NID. -/
+@[req "REQ-23003-28.7.9.2-003"]
+def configuredChars (supiRealm : PlainRealm) (user : Username) (visited : SnpnId) : List Char :=
+  toChars ⟨supiRealm, user, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+
+/-- The decorated NAI based on an anonymous SUPI: its username is `anonymous`, or empty, and
+the visited network is an SNPN. -/
 @[req "REQ-23003-28.7.9.2-004"]
-def anonymousChars (supiRealm : PlainRealm) (empty : Bool) (visited : NetId) : List Char :=
-  toChars ⟨supiRealm, if empty then ⟨[], rfl⟩ else anonymousName, visited⟩
+def anonymousChars (supiRealm : PlainRealm) (empty : Bool) (visited : SnpnId) : List Char :=
+  configuredChars supiRealm (if empty then ⟨[], rfl⟩ else anonymousName) visited
 
 end NswoAaaNai
 
@@ -1464,7 +1469,7 @@ def kProseCp : List Char := "prose-cp.5gc.".toList
 abbrev UpPrukNai := NetNai kProseUp Username
 
 /-- The UP-PRUK ID in NAI format of PLMN `p`. -/
-@[req "REQ-23003-28.7.10-001" "REQ-23003-28.7.10-002"]
+@[req "REQ-23003-28.7.10-002"]
 def UpPrukNai.ofPlmn (u : Username) (p : PlmnId) : UpPrukNai :=
   ⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
 

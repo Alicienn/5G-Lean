@@ -1409,4 +1409,14 @@ whatever the use case specific labels `pre` are. -/
 def DecoratedSuciNaiConforms {pre : List Char} (d : Nai.DecoratedSuciNai pre) : Prop :=
   IsNaiForm (Nai.DecoratedNai.toChars d)
 
+/-- The NAI of a UP-PRUK ID takes the form `username@realm` of a NAI. -/
+@[req "REQ-23003-28.7.10-001"]
+def UpPrukNaiConforms (n : Nai.UpPrukNai) : Prop := IsNaiForm (Nai.NetNai.toChars n)
+
+/-- The NAI a UE uses for 5G NSWO is `<username>@5gc-nswo.[nid<NID>.]mnc<MNC>.mcc<MCC>.3gppnetwork.org`
+and takes the form of a NAI; the username is empty for an anonymous SUPI. -/
+@[req "REQ-23003-28.7.12-001"]
+def NswoNaiConforms (username : List Char) (net : Nai.NetId) : Prop :=
+  username = [] ∨ IsNaiForm (Nai.nswoNaiChars username net)
+
 end FiveGLean.TS23003.Wlan
