@@ -667,7 +667,7 @@ theorem ri_object (jws : Jws) (r : RiAgent) (m : N32fMessage) :
 
 /-- An RI creates a new object with its operations, its identity and the copied
 tag, signs it, appends the JWS object and sends the request on, still as POST. -/
-@[req "REQ-33501-13.2.4.8-011" "REQ-33501-13.2.4.8-014" "REQ-33501-13.2.4.8-015"]
+@[req "REQ-33501-13.2.4.8-011" "REQ-33501-13.2.4.8-014"]
 theorem ri_appends_and_sends (jws : Jws) (r : RiAgent) (m : N32fMessage) :
     (∃ ops, (riProcess jws r m).mods = m.mods ++
       [signModification jws r.privateKey (modification r.name m.jwe.tag ops)]) ∧
@@ -726,13 +726,35 @@ theorem second_ri_appends_and_sends_to_receiving_sepp (jws : Jws) (r : RiAgent)
 
 /-- The second RI adds its own modifications, signs and appends them, and sends
 the message on to the receiving SEPP as the first RI did. -/
-@[req "REQ-33501-13.2.4.8-016" "REQ-33501-13.2.4.8-017" "REQ-33501-13.2.4.8-018"]
+@[req "REQ-33501-13.2.4.8-016" "REQ-33501-13.2.4.8-017"]
 theorem second_ri_sends (jws : Jws) (r1 r2 : RiAgent) (m : N32fMessage) :
     (∃ ops, (relay jws [r1, r2] m).mods = (riProcess jws r1 m).mods ++
       [signModification jws r2.privateKey (modification r2.name m.jwe.tag ops)]) ∧
     (relay jws [r1, r2] m).nextHop = r2.nextHop ∧
     (relay jws [r1, r2] m).method = m.method :=
   ⟨⟨_, rfl⟩, rfl, rfl⟩
+
+/-- The first RI: it appends its own modification and sends the message to the second RI. -/
+def firstRiForward (jws : Jws) (r : RiAgent) (secondRi : String) (m : N32fMessage) :
+    N32fMessage :=
+  { riProcess jws r m with nextHop := secondRi }
+
+/-- The first RI sends the modified request to the second RI, with HTTP POST as the cSEPP
+did. -/
+@[req "REQ-33501-13.2.4.8-015"]
+theorem first_ri_posts_to_second_ri (jws : Jws) (r : RiAgent) (secondRi : String)
+    (m : N32fMessage) (post : m.method = "POST") :
+    (firstRiForward jws r secondRi m).nextHop = secondRi ∧
+      (firstRiForward jws r secondRi m).method = "POST" :=
+  ⟨rfl, post⟩
+
+/-- The second RI sends the modified message to the pSEPP, with HTTP POST. -/
+@[req "REQ-33501-13.2.4.8-018"]
+theorem second_ri_posts_to_receiving_sepp (jws : Jws) (r : RiAgent) (receivingSepp : String)
+    (m : N32fMessage) (post : m.method = "POST") :
+    (secondRiForward jws r receivingSepp m).nextHop = receivingSepp ∧
+      (secondRiForward jws r receivingSepp m).method = "POST" :=
+  ⟨rfl, post⟩
 
 /-! ## Error messages of a Roaming Hub (clause 13.2.4.5.2a) -/
 
@@ -1070,7 +1092,6 @@ def pSeppReceiveInContext (s : ReceivingSepp) (contexts : List ReceiverContext) 
 
 /-- Nothing is accepted unless the JWE tag verifies: the plaintext is only
 returned by a successful AEAD check. -/
-@[req "REQ-33501-13.2.4.8-021"]
 theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
     (h : ∀ key, s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none) :
     pSeppReceive s m = none := by
@@ -1081,7 +1102,7 @@ theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
 
 /-- An accepted message was decrypted, its tag verified, with the session key of the context
 it names and the IV, AAD, ciphertext and tag of its JWE object. -/
-@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002"]
+@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"]
 theorem accepted_only_after_decryption_with_context_key (s : ReceivingSepp) (m : N32fMessage)
     (o : ToNf) (h : pSeppReceive s m = some o) :
     ∃ sessionKey plain,
@@ -1105,7 +1126,7 @@ theorem pSeppReceive_context (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An accepted message has a verified chain of patches, applied in order to the
 cleartext block, with no encrypted IE moved. -/
-@[req "REQ-33501-13.2.4.7-008" "REQ-33501-13.2.4.8-024"
+@[req "REQ-33501-13.2.4.8-024"
   "REQ-33501-13.2.4.8-025"]
 theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     (h : pSeppReceive s m = some o) :
@@ -1122,6 +1143,18 @@ theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     subst h
     exact ⟨hc.1.1.2, hc.1.2, hc.2, plain, rfl⟩
   · simp at h
+
+/-- The new request of an accepted message is the cleartext block to which the patches were
+applied one after the other, in their order, and it passed the plausibility checks. -/
+@[req "REQ-33501-13.2.4.7-008"]
+theorem accepted_request_has_patches_applied_in_order (s : ReceivingSepp) (m : N32fMessage)
+    (o : ToNf) (h : pSeppReceive s m = some o) :
+    s.plausible (m.mods.foldl (fun clear a => applyModification clear a.body)
+        m.jwe.aad.clear) = true ∧
+      ∃ plain, o.request =
+        restore ⟨m.mods.foldl (fun clear a => applyModification clear a.body) m.jwe.aad.clear,
+          plain⟩ :=
+  ⟨(pSeppReceive_verified s m o h).2.2.1, (pSeppReceive_verified s m o h).2.2.2⟩
 
 /-- A patch that passes the checks only writes where the modification policy of its RI allows
 it. -/
@@ -1260,13 +1293,27 @@ theorem all_attributes_authenticated (s : SendingSepp) (md : Metadata) (iv : Lis
 
 /-- The protected blocks and the metadata (context ID, message ID, next hop) are
 one JWE object. -/
-@[req "REQ-33501-13.2.4.8-002" "REQ-33501-13.2.4.8-007" "REQ-33501-13.2.4.8-008"]
+@[req "REQ-33501-13.2.4.8-008"]
 theorem seppSend_protects (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     ∃ i, w.jwe = jweSeal s.aead s.sessionKey s.enc iv (requestMetadata i s.params) (s.blocks m) := by
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, _, rfl, _⟩ := h
   exact ⟨x.1, rfl⟩
+
+/-- The sending SEPP makes a block that is only integrity protected and a block that is also
+encrypted from the message, and protects both. -/
+@[req "REQ-33501-13.2.4.8-002"]
+theorem sent_message_protects_integrity_and_encrypted_blocks (s : SendingSepp)
+    (ids ids' : SeppSender) (iv : List UInt8) (m : HttpMessage) (w : N32fMessage)
+    (h : seppSend s ids iv m = some (w, ids')) :
+    w.jwe.aad.clear =
+        (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)).clear ∧
+      (w.jwe.ciphertext, w.jwe.tag) = s.aead.encrypt s.sessionKey iv w.jwe.aad
+        (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)).ciphered := by
+  simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
+  obtain ⟨x, _, rfl, _⟩ := h
+  exact ⟨rfl, rfl⟩
 
 /-- The JWE object is the body of a new HTTP/2 POST request, sent towards the
 first RI (the peer SEPP when there is none). -/
@@ -1329,6 +1376,20 @@ theorem seppSend_message_id (s : SendingSepp) (ids ids' : SeppSender) (iv : List
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, hx, rfl, rfl⟩ := h
   exact newMessageId_unique ids x.2 x.1 hx
+
+/-- The metadata block holds the N32-f context ID, a message ID that the SEPP generates for the
+transaction, and the identity of the next hop. -/
+@[req "REQ-33501-13.2.4.8-007"]
+theorem sent_metadata_has_context_message_and_next_hop (s : SendingSepp)
+    (ids ids' : SeppSender) (iv : List UInt8) (m : HttpMessage) (w : N32fMessage)
+    (h : seppSend s ids iv m = some (w, ids')) :
+    w.jwe.aad.metadata.contextId = s.params.contextId ∧
+      w.jwe.aad.metadata.messageId ∉ ids.used ∧
+      w.jwe.aad.metadata.authorizedIpxId = authorizedIpx s.params := by
+  refine ⟨?_, (seppSend_message_id s ids ids' iv m w h).1, ?_⟩ <;>
+  · simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨x, _, rfl, _⟩ := h
+    rfl
 
 /-- What leaves the sending SEPP on N32-f is sealed with the session key of the
 two SEPPs, and no value it encrypts is also in the clear. -/
