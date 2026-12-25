@@ -91,3 +91,6 @@ Still not required by the clause (unchanged):
   that the node may then make is not modelled.
 - 8.4.2.2-100 (active MBS session list): the rule `hoMbsActive` passes the list on, but nothing
   identifies the joined MBS sessions to be considered inactive.
+- 8.4.2.4-004, -005 and -006 (serving PLMN not supported, Allowed PNI-NPN List or Serving NID not
+  giving access to the target cell): `rejectReason?` rejects, but it takes the outcome of each
+  condition from the node configuration and reads neither the IEs nor the Target Cell ID.
