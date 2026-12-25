@@ -7955,3 +7955,28 @@ link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.12-005	FiveGLean.TS38321.
 link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.12-006	FiveGLean.TS38321.slPrsRequestCancelled	572e0979680d699b	f855aa25768f87ac	c5bc78440d597c6f	pduWithCeForAll || (grantAccommodatesAll && chooseCancel)
 link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.12-007	FiveGLean.TS38321.slPrsRequestCancelled	6d0ca027c74ed77a	f855aa25768f87ac	c5bc78440d597c6f	pduWithCeForAll || (grantAccommodatesAll && chooseCancel)
 link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.1-002	FiveGLean.TS38321.slSciReception	b0b9a4836601770a	946c25de993c3514	0f69a8ac22ad1583	.determinePsschDurations :: (if secondStageRx then [.storeValidSci] else [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.1-003	FiveGLean.TS38321.slSciReception	7c3c8705fdd04595	946c25de993c3514	0f69a8ac22ad1583	.determinePsschDurations :: (if secondStageRx then [.storeValidSci] else [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.1-004	FiveGLean.TS38321.slSciReception	77eafab72dc697d2	946c25de993c3514	0f69a8ac22ad1583	else if dedicatedPrsSci then [.determinePrsOccasion, .storeValidPrsSci]
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.1-005	FiveGLean.TS38321.slSciReception	559062aed1aa2147	946c25de993c3514	0f69a8ac22ad1583	else if dedicatedPrsSci then [.determinePrsOccasion, .storeValidPrsSci]
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.1-002	FiveGLean.TS38321.slRxSci	f734fc451e7d6fec	d7c6c58162f8465c	55a84bb1b078276f	| some i => e.procs.set i { ident := none, occupied := false, decoded := false }
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.1-004	FiveGLean.TS38321.slRxSci	0705f09292a2df84	d7c6c58162f8465c	55a84bb1b078276f	| some j => ({ procs := procs1.set j { ident := some k, occupied := true, decoded := false },
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.1-005	FiveGLean.TS38321.slRxSci	d8ed85f6e8ae7930	d7c6c58162f8465c	55a84bb1b078276f	lastNdi }, .newTx j)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.1-003	FiveGLean.TS38321.slRxFlushed	cb128f3831fef8ec	555854620532c1c7	6c1da07fd0550083	if slNdiToggled e k ndi then slRxFind e.procs k else none
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.2-002	FiveGLean.TS38321.slRxTb	5a54d757be1b3c72	464484fa1d9c0e1e	2020cf8717d803ef	let attempted := isNew || !p.decoded
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.2-003	FiveGLean.TS38321.slRxTb	8a1640b208c16486	464484fa1d9c0e1e	2020cf8717d803ef	let combine := !isNew && !p.decoded
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.2-004	FiveGLean.TS38321.slPrsSharedRx	46d7a5f5a514c631	629ade5a2eade981	bfbf1b7a60015787	slAnyId own.src slDstMsb slL1Dst sh.dst sci.dstId
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.2-005	FiveGLean.TS38321.slPrsSharedRx	46d7a5f5a514c631	629ade5a2eade981	bfbf1b7a60015787	| _ => slAnyId own.dst slDstMsb slL1Dst sh.dst sci.dstId
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.2-006	FiveGLean.TS38321.slRxDelivers	64b56d64d5f3642e	81dcdfedb3334365	25874cbd2cf9af53	decodedOk && !p.decoded && slDeliver own sci sh firstTbLcid01 lcid58
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.2.2-007	FiveGLean.TS38321.slRxDelivers	64b56d64d5f3642e	81dcdfedb3334365	25874cbd2cf9af53	decodedOk && !p.decoded && slDeliver own sci sh firstTbLcid01 lcid58
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.3-001	FiveGLean.TS38321.decodeSlsch	122580497626c6c1	140cd5f36e1c0f43	265dc03fdff9c50f	match SlschSubheader.decode (bs.take 4), decodePdu .sl (bs.drop 4) with
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.4-002	FiveGLean.TS38321.slPrsDedicatedRx	fce2ccf08820d646	97a80bc3ab165a8c	2d9f4a1bfb573933	| .bits12 => sciDst == ownSrc && sciSrc == slL2Lsb12 ownDst
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.4-003	FiveGLean.TS38321.slPrsDedicatedRx	fce2ccf08820d646	97a80bc3ab165a8c	2d9f4a1bfb573933	| .bits24 => sciDst == ownSrc && sciSrc == ownDst
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.2.4-004	FiveGLean.TS38321.slPrsDedicatedRx	fce2ccf08820d646	97a80bc3ab165a8c	2d9f4a1bfb573933	| _ => sciDst == ownDst
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.23.1-002	FiveGLean.TS38321.slBchStep	30387baff90e55f3	928f75236fe3b0ae	ed9dda6ded182e6f	| .sendInstructed => slBchSend
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.23.1-003	FiveGLean.TS38321.slBchStep	3a99fd33ccb5fa47	928f75236fe3b0ae	ed9dda6ded182e6f	| .sendInstructed => slBchSend
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.23.2-002	FiveGLean.TS38321.slBchReceive	56935c6922f0c01a	c9d47eedca9bf4f0	b1cb8873a99ec9cb	.attemptDecode :: (if decoded then [.deliverToUpper] else [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.23.2-003	FiveGLean.TS38321.slBchReceive	f39f2ce7276d159f	c9d47eedca9bf4f0	b1cb8873a99ec9cb	.attemptDecode :: (if decoded then [.deliverToUpper] else [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.24-002	FiveGLean.TS38321.ppwRxIn	5458abae0353ac1f	87f731bf4c046582	e426687f6c16b3f3	msgBResponseWindowRunning then .monitorPdcchForRa else .receiveNothing)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.24-003	FiveGLean.TS38321.ppwRxIn	55802bf717076ac6	87f731bf4c046582	e426687f6c16b3f3	msgBResponseWindowRunning then .monitorPdcchForRa else .receiveNothing)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.24-004	FiveGLean.TS38321.ppwRxIn	2ca0c6f98d7d9f24	87f731bf4c046582	e426687f6c16b3f3	msgBResponseWindowRunning then .monitorPdcchForRa else .receiveNothing)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.25-001	FiveGLean.TS38321.posGapMayRequest	8e0b48d63d8e8f02	c4fb341bc2fbd93b	e46e14d84c29ef4b	preConfiguredGap && requestByUlMacCe
