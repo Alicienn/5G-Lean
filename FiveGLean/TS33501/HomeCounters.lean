@@ -643,9 +643,18 @@ by a new authentication; `threshold` is its local policy. -/
 def udmShouldReauthenticate (homeTriggeredSupported : Bool) (threshold counter : Nat) : Bool :=
   homeTriggeredSupported && decide (threshold ≤ counter)
 
-/-- The Nudm_SDM_Notification: the transparent container, when the UDM sends one ready. -/
-structure SdmNotification where
-  container : Option Octets
+/-- The individual information elements of a UE parameters update. -/
+structure UpuElements where
+  data : Octets
+  macIAusf : Octets
+  counter : Nat
+  deriving DecidableEq, Repr
+
+/-- The Nudm_SDM_Notification: a transparent container that the UDM sends ready, or the
+individual information elements. -/
+inductive SdmNotification where
+  | container (raw : Octets)
+  | elements (ies : UpuElements)
   deriving DecidableEq, Repr
 
 /-- The DL NAS Transport message to the served UE, with the transparent container. -/
@@ -657,8 +666,9 @@ structure DlNasTransport where
 the one it constructs from the individual information elements. -/
 @[req "REQ-33501-6.15.2.1-011" "REQ-33501-6.15.2.1-012"
   "REQ-33501-6.15.2.1-013"]
-def amfOnSdmNotification (n : SdmNotification) (construct : Unit → Octets) : DlNasTransport :=
-  { transparentContainer := n.container.getD (construct ()) }
+def amfOnSdmNotification (construct : UpuElements → Octets) : SdmNotification → DlNasTransport
+  | .container raw => { transparentContainer := raw }
+  | .elements ies => { transparentContainer := construct ies }
 
 /-- The transparent container with the MAC-I_UE received from the UE. -/
 structure AckContainer where
@@ -709,9 +719,10 @@ structure UpuActions where
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-6.15.2.1-015" "REQ-33501-6.15.2.1-016"]
-def meApplyUpu (verified supportsHeaderProtection : Bool) (clearHeader : Octets)
-    (d : UpuData) : UpuActions :=
-  if verified then
+def meApplyUpu (macOf : Nat → Octets → Octets) (decode : Octets → UpuData) (u : UeCounter)
+    (m : HomeMessage) (supportsHeaderProtection : Bool) (clearHeader : Octets) : UpuActions :=
+  if (u.accept m.counter (macOf m.counter m.payload == m.mac)).isSome then
+    let d := decode m.payload
     { toUsim := d.securedForUsim, meStores := d.forMe
       header := some (if supportsHeaderProtection then d.header.getD clearHeader
         else clearHeader) }
@@ -720,14 +731,16 @@ def meApplyUpu (verified supportsHeaderProtection : Bool) (clearHeader : Octets)
 /-- A UE that supports UPU header protection uses the protected header information of verified
 UPU Data as the UPU header. -/
 @[req "REQ-33501-6.15.2.1-017"]
-theorem protected_upu_header_used (verified supportsHeaderProtection : Bool)
-    (ok : verified = true) (supports : supportsHeaderProtection = true)
-    (clearHeader protectedHeader : Octets) (d : UpuData)
-    (contains : d.header = some protectedHeader) :
-    (meApplyUpu verified supportsHeaderProtection clearHeader d).header =
+theorem protected_upu_header_used (macOf : Nat → Octets → Octets) (decode : Octets → UpuData)
+    (u u' : UeCounter) (m : HomeMessage) (supportsHeaderProtection : Bool)
+    (ok : u.accept m.counter (macOf m.counter m.payload == m.mac) = some u')
+    (supports : supportsHeaderProtection = true)
+    (clearHeader protectedHeader : Octets)
+    (contains : (decode m.payload).header = some protectedHeader) :
+    (meApplyUpu macOf decode u m supportsHeaderProtection clearHeader).header =
       some protectedHeader := by
-  subst ok supports
-  simp [meApplyUpu, contains]
+  subst supports
+  simp [meApplyUpu, ok, contains]
 
 /-- What a UDM that supports UPU header protection does with the UPU header. -/
 structure UpuHeaderDecision where
