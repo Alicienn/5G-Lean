@@ -4646,3 +4646,29 @@ link	33501-734ede52-e466c3.a.k.f.c	ok	REQ-33501-6.12.2-001	FiveGLean.TS33501.meC
 link	33501-734ede52-e466c3.a.k.f.c	ok	REQ-33501-6.12.2-004	FiveGLean.TS33501.meComputeSuci_output	803063fae4dbb2f2	b0046dfffe5a8cb1	85d1baefb7624c0f	d.part.schemeInput = some f.schemeOutput
 link	33501-734ede52-e466c3.a.k.f.c	hollow	REQ-33501-6.12.2-002	FiveGLean.TS33501.specifiedScheme	43207118965333a7	e9e37de35d12602c	d7a20707cba8f0ab	specifiedScheme is called by no behaviour: nothing forbids a reserved protection scheme
 link	33501-734ede52-e466c3.a.k.f.c	ok	REQ-33501-6.12.2-006	FiveGLean.TS33501.imsiSuci	61cffca9ec726781	d5b85aa08739a6f6	33b99a4d7bb67043	buildSuci conceal .imsi plmn ri scheme keyId msin
+batch	33501-734ede52-fea20d.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-007	FiveGLean.TS33501.imsiSuci	55fb67c7a2018f3e	d5b85aa08739a6f6	33b99a4d7bb67043	that the field is the SUPI Type is hidden in buildSuci
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-008	FiveGLean.TS33501.imsiSuci	d2bd6dcd53a81314	d5b85aa08739a6f6	33b99a4d7bb67043	plmn is a free parameter: nothing says MCC and MNC of the IMSI, and its place is hidden in buildSuci
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-009	FiveGLean.TS33501.imsiSuci	342357a92164bf61	d5b85aa08739a6f6	33b99a4d7bb67043	the place of the routing indicator is hidden in buildSuci
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-010	FiveGLean.TS33501.imsiSuci_fields	524c4c299111d87c	8175707a8a29e171	c9c752c0904ef68f	(imsiSuci c p ri s k m).scheme = s
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-011	FiveGLean.TS33501.imsiSuci_fields	7b0057c315792422	8175707a8a29e171	c9c752c0904ef68f	(imsiSuci c p ri s k m).keyId = k
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-012	FiveGLean.TS33501.imsiSuci_fields	1a00b61c157e42cb	8175707a8a29e171	c9c752c0904ef68f	(imsiSuci c p ri s k m).schemeOutput = c m
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-013	FiveGLean.TS33501.nsiSuci_nai	09d87091b50e0980	f135341d09dbbb57	989e5090ff043023	(nsiSuci supi rid schid output).toChars =
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-014	FiveGLean.TS33501.nsiSuci_nai	5320fde6028bf1be	f135341d09dbbb57	989e5090ff043023	'@' :: supi.realm
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-015	FiveGLean.TS33501.nsiSuci_nai	96a324ca609b9a92	f135341d09dbbb57	989e5090ff043023	the SUPI type is the unnamed literal 1 and the home network public key identifier is hidden in output
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-016	FiveGLean.TS33501.maySendSuci	9b8954824f5373f1	1da98001a0295d6c	24155f2b11cf3587	maySendSuci is called by no behaviour and its catch-all names no message
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-017	FiveGLean.TS33501.initial_registration_without_guti	c50250058dd72ee6	5ae6fa349b939455	4268ffd4d104318f	that the UE has no 5G-GUTI is the unnamed literal none
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-018	FiveGLean.TS33501.deregistration_repeats_suci	ea2ea3a8d3a44aa9	8cfc8bece3567cb7	5210ef3609e44793	not having received the accept with a 5G-GUTI is hidden in a default field of InitialRegistration
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-019	FiveGLean.TS33501.UePolicy.scheme	021e27035ff62000	3297028e3ca0defd	8ce5a0e36eee815b	the other cases of the null scheme are hidden in meScheme
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-019	FiveGLean.TS33501.scheme_null_cases	021e27035ff62000	87dc56715b7a664e	134415202ec15987	p.info.priority = [] ∨ 0 ∈ p.info.priority
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-020	FiveGLean.TS33501.parametersToMe	43e289a368c627c9	1a0a1e6a370bc1da	b33f1110f566b1c7	| .usim => none
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-021	FiveGLean.TS33501.meCache	cfd9c9903f9f3966	21ab32837ab370ef	0e93136858cb77eb	the deletion of the cached parameters is hidden in parametersToMe
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.2-024	FiveGLean.TS33501.validPriorityList	e50ba324a280325c	88608916a05fb405	c710c8bfeee2d847	validPriorityList is called by no behaviour: nothing refuses a list with another scheme
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-026	FiveGLean.TS33501.meScheme	5e6c577b4d048a57	2616cf77ba6676d5	90a63369493787ab	else i.priority.find? (supported.contains ·)
+link	33501-734ede52-fea20d.a.k.f.c	ok	REQ-33501-6.12.2-027	FiveGLean.TS33501.missing_key_or_list_null	8fe036a34ef42d01	55594299b5f1ab87	77f00f540d87061b	(h : i.homeNetworkPublicKey = none ∨ i.priority = []) : meScheme s i = some 0
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.3-001	FiveGLean.TS33501.maySendGuti	047b015255b3d6b8	81e845ed321ec253	d4f8272bbadd795b	maySendGuti is a predicate that shows no behaviour holding back the 5G-GUTI
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.3-002	FiveGLean.TS33501.newGutiMandatory	78adaddc9357d3e8	cbf69b4efb33730d	0a4ac4f0c3dba5f3	the catch-all names neither registration type
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.3-003	FiveGLean.TS33501.newGutiMandatory	f0d0fb577b7e39f2	cbf69b4efb33730d	0a4ac4f0c3dba5f3	that the AMF should send it is not stated, only false
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.3-004	FiveGLean.TS33501.newGutiMandatory	7a6a624f97532ffe	cbf69b4efb33730d	0a4ac4f0c3dba5f3	the catch-all does not name the Service Request after paging
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.3-006	FiveGLean.TS33501.newGutiMandatory	8ad4ac8f088cae99	cbf69b4efb33730d	0a4ac4f0c3dba5f3	the catch-all does not name the resumption after paging
+link	33501-734ede52-fea20d.a.k.f.c	hollow	REQ-33501-6.12.3-005	FiveGLean.TS33501.mayReleaseNas	050599e8541a7314	e2746d24585a36a4	a692856b855941c7	mayReleaseNas is called by no behaviour: nothing holds the release back
