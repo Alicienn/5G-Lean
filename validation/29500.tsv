@@ -4904,3 +4904,21 @@ link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-008	FiveGLean.TS29500.reco
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-010	FiveGLean.TS29500.recommendedPriority	5408fca781f72a05	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.optionalOrDelayTolerant then 28
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-007	FiveGLean.TS29500.requestPriority	652b0ca18b4032f0	230b37c90e7189ad	2caeb1507b0d4e1b	header.getD defaultPriority
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-009	FiveGLean.TS29500.deregistering_above_unregistered	a5239e33a5b5480b	3ae1640e4978be43	645a76dbb6455283	(recommendedPriority c).val < (recommendedPriority d).val
+batch	29500-2b2d67c1-c0e103.a.k.f.c	aud-2b2d67c1	2026-12-25
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-001	FiveGLean.TS29500.clientToScp	bdd3e4897bcd80e1	e0e7f1e41b9d59bf	9e5f5cbad4b6455b	{ root := scp, path, targetApiRoot := target, cacheKey }
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-002	FiveGLean.TS29500.addressHop_scheme	4c4737e1faac8071	2a619884af37a985	03cefee9cb79dad7	q.scheme = some "http" ∨ q.scheme = some "https"
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-003	FiveGLean.TS29500.addressHop_authority	98dd8c4d63e1fd94	6369164e993d928c	23fbf8a802678eab	q.authority = some next.authority ∧ (next.scheme = .https → ∃ n, next.host = .fqdn n)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-013	FiveGLean.TS29500.addressHop_authority	144800f869c7a890	6369164e993d928c	23fbf8a802678eab	q.authority = some next.authority ∧ (next.scheme = .https → ∃ n, next.host = .fqdn n)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-004	FiveGLean.TS29500.SbiRequest.wirePath	73f9bd5928a029ef	3ef7036267ab2ed2	2dee6646ffa0f413	r.root.pathPrefix.getD "" ++ r.path
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-014	FiveGLean.TS29500.scpToScp	b47ecd1f804fac5b	dcf9b993a20912e8	861c8af95586be17	{ r with root := nextScp
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-015	FiveGLean.TS29500.scpToScp	7e857f4760357668	dcf9b993a20912e8	861c8af95586be17	cacheKey := none
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-016	FiveGLean.TS29500.selectedSubscriptionPath	a6c7639b06950431	fc53c5c6ea00ae01	ddf7aeff334149ef	(selected.map (resolvePseudoPath · path)).getD path
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-020	FiveGLean.TS29500.addressInstance	bf5b07f63df7a7d1	fb95bfbfd731cf53	a506ce86cdf07197	addressHop { scheme, host, port } p
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-021	FiveGLean.TS29500.scpToServer_wirePath	2705425607ffca5d	4609d85fd8115a18	e3bbabc5d38e4d17	q.wirePath = t.pathPrefix.getD "" ++ r.path
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-022	FiveGLean.TS29500.scpToServer	7e857f4760357668	318b83fdad3040f6	993094ddcfa4e787	targetApiRoot := none, cacheKey := none
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-023	FiveGLean.TS29500.resolvePseudoPath	d5c96cc941e1567b	42e14b544a4cfc8c	11f6d17a73d86a4b	if path = pseudoDefaultNotifyPath then registered else path
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-024	FiveGLean.TS29500.example_service_request	044e39cbb5c94acd	b02c6b371633a488	bdb5d1dd3a3dcbeb	r.wirePath = "/1/2/3/nudm-sdm/v1/{supi}/nssai"
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-025	FiveGLean.TS29500.example_service_request	865c058a60c6fe7f	b02c6b371633a488	bdb5d1dd3a3dcbeb	some ("example.com", "/a/b/c/nudm-sdm/v1/{supi}/nssai", none)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-026	FiveGLean.TS29500.example_notification	df4f4df89c3bf8f6	cec2b8b45047186f	5469dab87b950833	r.wirePath = "/1/2/3/a/b/c/notification"
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-027	FiveGLean.TS29500.example_notification	c1f2f69448cde9a8	cec2b8b45047186f	5469dab87b950833	some ("example.com", "/a/b/c/notification", none)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.2.4-028	FiveGLean.TS29500.example_default_notification	a14e657b75235777	1f6ca77b6d40ab90	76e45d470ad5bb8f	r.wirePath = "/1/2/3/scp-default-sub-notify-uri"
