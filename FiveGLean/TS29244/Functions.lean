@@ -208,7 +208,6 @@ def gc5TunnelGranularityAllowed (g : TunnelGranularity) : Bool :=
   g == .perPduSession || g == .perUpFunction || g == .perPdnOrDn
 
 /-- Check the mandatory tunnel granularity for Scenario 3 (buffering in CP). -/
-@[req "REQ-29244-5.3.3.1-002"]
 def isValidScenario3Tunnel (s : ForwardingScenario) (dep : DeploymentKind)
     (g : TunnelGranularity) : Bool :=
   s != .cpBuffering ||
@@ -224,7 +223,6 @@ def isValidScenario12SharedTunnel (s : ForwardingScenario) (g : TunnelGranularit
     (g == .perUpFunction || g == .perPdnOrDn)
 
 /-- Check the mandatory tunnel granularity for Scenario 5 (Control Plane CIoT 5GS). -/
-@[req "REQ-29244-5.3.5.1-002"]
 def isValidScenario5Tunnel (s : ForwardingScenario) (dep : DeploymentKind)
     (g : TunnelGranularity) : Bool :=
   s != .cpCiot5gs || (dep == .gc5 && g == .perPduSession)
@@ -635,7 +633,6 @@ def scenario3ForwardUpToCp (upIp : EntityAddr) (cpFteid : FTeid)
 
 /-- Verify that a FAR for Scenario 3 forwards to the CP function with the Outer Header
 Creation Description set to IPv4 (`0`) or IPv6 (`1`). -/
-@[req "REQ-29244-5.3.3.2-004"]
 def validScenario3UpToCpFar (far : FarSpec) : Bool :=
   far.applyAction.forw &&
   match far.dstInterface, far.outerHeaderCreation with
@@ -703,14 +700,12 @@ def scenario3ForwardUpToRan (upIp : EntityAddr) (ranFteid : FTeid)
 /-- Check whether the PDR Outer Header Removal setting complies with clause 5.3.4.2:
 absent when the complete G-PDU must be forwarded, otherwise IPv4 (`0`) or IPv6 (`1`)
 according to the IP version (`ipv6`). -/
-@[req "REQ-29244-5.3.4.2-003"]
 def validScenario12Ohr (forwardCompleteGpdu ipv6 : Bool) (pdr : PdrSpec) : Bool :=
   if forwardCompleteGpdu then pdr.outerHeaderRemoval.isNone
   else pdr.outerHeaderRemoval.map (·.code) == some (if ipv6 then 1 else 0)
 
 /-- Check whether the FAR for Scenario 1 & 2 forwards to the CP function with Outer Header
 Creation Description 0 for IPv4 or 1 for IPv6, targeting the CP F-TEID. -/
-@[req "REQ-29244-5.3.4.2-004"]
 def validScenario12UpToCpFar (ipv6 : Bool) (cpFteid : FTeid) (far : FarSpec) : Bool :=
   far.applyAction.forw &&
   match far.dstInterface, far.outerHeaderCreation with
@@ -753,7 +748,6 @@ def scenario12ForwardCpToUp (cpIp : EntityAddr) (upTunnelFteid : FTeid)
 SMF: one PDR matching the downlink packets (from N9 or N6), with Outer Header Removal 0 for IPv4
 or 1 for IPv6 on N9 traffic, and a FAR forwarding to the CP function with Outer Header Creation
 for GTP-U/UDP/IPv4 or IPv6. -/
-@[req "REQ-29244-5.3.5.2-003" "REQ-29244-5.3.5.2-004"]
 def validScenario5UpToCpRules (fromN9 ipv6 : Bool) (sessionPdrs : List PdrSpec)
     (far : FarSpec) : Bool :=
   let pdrOk := match sessionPdrs with
@@ -765,6 +759,92 @@ def validScenario5UpToCpRules (fromN9 ipv6 : Bool) (sessionPdrs : List PdrSpec)
     | .cpFunctionSide, some (d, _) => d.code == 0 || d.code == 1
     | _, _ => false
   pdrOk && farOk
+
+/-! ### What the CP function provisions for data forwarding -/
+
+/-- The tunnel granularity the CP function uses: the mandatory one for buffering in the CP
+function and for Control Plane CIoT, otherwise the one it prefers. -/
+def cpForwardingTunnel (s : ForwardingScenario) (dep : DeploymentKind)
+    (preferred : TunnelGranularity) : TunnelGranularity :=
+  match s with
+  | .cpBuffering => match dep with
+    | .epc => .perBearer
+    | .gc5 => .perPduSession
+  | .cpCiot5gs => .perPduSession
+  | _ => preferred
+
+/-- For buffering in the CP function there is one Sx-u tunnel per bearer in EPC and one N4-u
+tunnel per PDU session in 5GC. -/
+@[req "REQ-29244-5.3.3.1-002"]
+theorem cpForwardingTunnel_buffering (s : ForwardingScenario) (dep : DeploymentKind)
+    (preferred : TunnelGranularity) :
+    isValidScenario3Tunnel s dep (cpForwardingTunnel s dep preferred) = true := by
+  cases s <;> cases dep <;> simp [isValidScenario3Tunnel, cpForwardingTunnel]
+
+/-- For Control Plane CIoT 5GS Optimisation there is one N4-u tunnel per PDU session. -/
+@[req "REQ-29244-5.3.5.1-002"]
+theorem cpForwardingTunnel_ciot (s : ForwardingScenario) (preferred : TunnelGranularity) :
+    isValidScenario5Tunnel s .gc5 (cpForwardingTunnel s .gc5 preferred) = true := by
+  cases s <;> simp [isValidScenario5Tunnel, cpForwardingTunnel]
+
+/-- The GTP-U/UDP/IP description for the IP version of the tunnel. -/
+def OuterHeaderDesc.forIp (ipv6 : Bool) : OuterHeaderDesc :=
+  if ipv6 then .gtpuUdpIpv6 else .gtpuUdpIpv4
+
+/-- The FAR by which the CP function has the UP function forward downlink data to it: GTP-U
+encapsulation towards the F-TEID assigned in the CP function. -/
+def cpUpToCpFar (ipv6 : Bool) (cpFteid : FTeid) (base : FarSpec) : FarSpec :=
+  { base with
+    dstInterface := .cpFunctionSide
+    applyAction := { base.applyAction with forw := true }
+    outerHeaderCreation := some (OuterHeaderDesc.forIp ipv6, cpFteid) }
+
+/-- The FAR provisioned for buffering in the CP function has Outer Header Creation
+Description `0` or `1`. -/
+@[req "REQ-29244-5.3.3.2-004"]
+theorem cpUpToCpFar_scenario3 (ipv6 : Bool) (cpFteid : FTeid) (base : FarSpec) :
+    validScenario3UpToCpFar (cpUpToCpFar ipv6 cpFteid base) = true := by
+  cases ipv6 <;>
+    simp [validScenario3UpToCpFar, cpUpToCpFar, OuterHeaderDesc.forIp, OuterHeaderDesc.code]
+
+/-- The FAR provisioned on a shared tunnel has the Outer Header Creation Description of the IP
+version and the IP address and TEID assigned in the CP function. -/
+@[req "REQ-29244-5.3.4.2-004"]
+theorem cpUpToCpFar_scenario12 (ipv6 : Bool) (cpFteid : FTeid) (base : FarSpec) :
+    validScenario12UpToCpFar ipv6 cpFteid (cpUpToCpFar ipv6 cpFteid base) = true := by
+  cases ipv6 <;>
+    simp [validScenario12UpToCpFar, cpUpToCpFar, OuterHeaderDesc.forIp, OuterHeaderDesc.code]
+
+/-- The additional PDR for data forwarding scenario 1: Outer Header Removal is absent when the
+complete G-PDU is forwarded, and follows the IP version otherwise. -/
+def cpForwardingPdr (completeGpdu ipv6 : Bool) (pdr : PdrSpec) : PdrSpec :=
+  { pdr with
+    outerHeaderRemoval := if completeGpdu then none else some (OuterHeaderDesc.forIp ipv6) }
+
+@[req "REQ-29244-5.3.4.2-003"]
+theorem cpForwardingPdr_ohr (completeGpdu ipv6 : Bool) (pdr : PdrSpec) :
+    validScenario12Ohr completeGpdu ipv6 (cpForwardingPdr completeGpdu ipv6 pdr) = true := by
+  cases completeGpdu <;> cases ipv6 <;>
+    simp [validScenario12Ohr, cpForwardingPdr, OuterHeaderDesc.forIp, OuterHeaderDesc.code]
+
+/-- The PDR for Control Plane CIoT downlink data: it matches the downlink packets from N9 or
+N6, and removes the outer header of packets from N9. -/
+def cpCiotPdr (fromN9 ipv6 : Bool) (pdr : PdrSpec) : PdrSpec :=
+  { pdr with
+    srcInterface := if fromN9 then .core else .externalPdnDn
+    outerHeaderRemoval :=
+      if fromN9 then some (OuterHeaderDesc.forIp ipv6) else pdr.outerHeaderRemoval }
+
+/-- The CP function provisions, per PDU session, one PDR for the downlink packets and one FAR
+forwarding them to it over GTP-U/UDP/IPv4 or IPv6. -/
+@[req "REQ-29244-5.3.5.2-003" "REQ-29244-5.3.5.2-004"]
+theorem cpCiotRules_valid (fromN9 ipv6 : Bool) (cpFteid : FTeid) (pdr : PdrSpec)
+    (base : FarSpec) :
+    validScenario5UpToCpRules fromN9 ipv6 [cpCiotPdr fromN9 ipv6 pdr]
+      (cpUpToCpFar ipv6 cpFteid base) = true := by
+  cases fromN9 <;> cases ipv6 <;>
+    simp [validScenario5UpToCpRules, cpCiotPdr, cpUpToCpFar, OuterHeaderDesc.forIp,
+      OuterHeaderDesc.code]
 
 /-- Forward downlink packets from UPF to SMF for Scenario 5, preserving any
 extension headers received on N9 during OHR and created by a QER rule. -/
