@@ -165,22 +165,25 @@ inductive Combined where
   | combinedDetach
   deriving DecidableEq, Repr
 
-/-- Attach, update and detach are combined. -/
+/-- A UE in CS/PS mode 1 or 2 combines the attach, the updates and the detach for non-EPS
+services. -/
 @[req "REQ-24301-5.1.5-001", req "REQ-24301-5.1.5-002", req "REQ-24301-5.1.5-003"]
-def csPsProcedure (attached detachingNonEps : Bool) : Combined :=
-  if !attached then .combinedAttach
-  else if detachingNonEps then .combinedDetach else .combinedUpdate
+def csPsProcedure (csPsMode attached detachingNonEps : Bool) : Option Combined :=
+  if !csPsMode then none
+  else if !attached then some .combinedAttach
+  else if detachingNonEps then some .combinedDetach else some .combinedUpdate
 
-/-- MM timers for MM specific procedures are not used on E-UTRAN unless their reactivation is
-explicitly described. -/
+/-- A UE in CS/PS mode 1 or 2 does not use MM timers of MM specific procedures on E-UTRAN unless
+their reactivation is explicitly described. -/
 @[req "REQ-24301-5.1.5-004"]
-def usesMmTimer (onEutran reactivationDescribed : Bool) : Bool :=
-  !onEutran || reactivationDescribed
+def usesMmTimer (csPsMode onEutran reactivationDescribed : Bool) : Bool :=
+  !(csPsMode && onEutran) || reactivationDescribed
 
-/-- The expiry of an already running MM timer is not reacted to on E-UTRAN. -/
+/-- A UE in CS/PS mode 1 or 2 does not react on E-UTRAN to the expiry of an already running MM
+timer. -/
 @[req "REQ-24301-5.1.5-005"]
-def reactsToMmTimer (onEutran reactivationDescribed : Bool) : Bool :=
-  !onEutran || reactivationDescribed
+def reactsToMmTimer (csPsMode onEutran reactivationDescribed : Bool) : Bool :=
+  !(csPsMode && onEutran) || reactivationDescribed
 
 /-- The eCall only UE moving to E-UTRAN transfers T3242 and T3243 to T3444 and T3445. -/
 def onEcallMove (t3242 t3243 : Option Nat) : Option Nat × Option Nat := (t3242, t3243)

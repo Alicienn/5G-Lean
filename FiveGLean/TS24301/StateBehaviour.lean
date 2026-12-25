@@ -567,11 +567,18 @@ inductive AttachAfterLocalDetach where
 def mayDetachAndAttach (s : Reg) : List AttachAfterLocalDetach :=
   if s == .limitedService then [.emergency, .rlos] else []
 
+/-- The procedures whose rejection by the network may lead to PLMN-SEARCH. -/
+inductive RejectedProcedure where
+  | trackingAreaUpdate
+  | serviceRequest
+  deriving DecidableEq, Repr
+
 /-- PLMN-SEARCH may be entered, in automatic selection mode, after the maximum number of failed
 updates, and after a tracking area update reject or a service reject. -/
 @[req "REQ-24301-5.2.3.2.4-001" "REQ-24301-5.2.3.2.4-002"]
-def mayEnterPlmnSearch (automaticSelection maxUpdateFailures rejectedByNetwork : Bool) : Bool :=
-  (automaticSelection && maxUpdateFailures) || rejectedByNetwork
+def mayEnterPlmnSearch (automaticSelection maxUpdateFailures : Bool)
+    (rejected : Option RejectedProcedure) : Bool :=
+  (automaticSelection && maxUpdateFailures) || rejected.isSome
 
 /-- What the UE does in PLMN-SEARCH of EMM-REGISTERED. -/
 structure RegPlmnSearch where
@@ -640,13 +647,21 @@ def resumeFromUpdateNeeded (s : Reg) (accessAllowed : Bool) (stillNeeded : Optio
 def exchangesDataAndSignalling (s : Reg) : Bool :=
   s == .attemptingToUpdateMm || s == .imsiDetachInitiated
 
+/-- The update type indicated by the combined tracking area update of ATTEMPTING-TO-UPDATE-MM. -/
+inductive CombinedUpdateType where
+  | combinedTaLaUpdatingWithImsiAttach
+  deriving DecidableEq, Repr
+
 /-- "Combined TA/LA updating with IMSI attach" on the expiry of T3411 or T3402, or in a tracking
 area neither registered nor forbidden. -/
 @[req "REQ-24301-5.2.3.2.7-003"]
 def startsCombinedUpdate (s : Reg)
-    (t3411Expired t3402Expired entersArea inRegisteredList inForbiddenList : Bool) : Bool :=
-  s == .attemptingToUpdateMm &&
-    (t3411Expired || t3402Expired || (entersArea && !inRegisteredList && !inForbiddenList))
+    (t3411Expired t3402Expired entersArea inRegisteredList inForbiddenList : Bool) :
+    Option CombinedUpdateType :=
+  if s == .attemptingToUpdateMm &&
+      (t3411Expired || t3402Expired || (entersArea && !inRegisteredList && !inForbiddenList)) then
+    some .combinedTaLaUpdatingWithImsiAttach
+  else none
 
 /-- Paging with IMSI or S-TMSI for the PS domain is answered in ATTEMPTING-TO-UPDATE-MM. -/
 @[req "REQ-24301-5.2.3.2.7-004"]
