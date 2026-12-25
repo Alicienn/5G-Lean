@@ -2,14 +2,16 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.KeyUpdates
+import FiveGLean.TS33501.NasProtection
 import FiveGLean.TS33501.StateTransitions
 
 /-!
-# TS 33.501 clause 6.9.3: the context request with its integrity check
+# TS 33.501 clauses 6.9.3 and 6.9.6: what an AMF does with a received request
 
 The source AMF checks the Registration Request that the target AMF forwards with
 the 5G NAS security context it holds for the UE, and only then answers as
-`sourceContextRequest` does.
+`sourceContextRequest` does. An initial AMF that reroutes a UE forwards the
+whole request in clear text.
 -/
 
 namespace FiveGLean.TS33501
@@ -69,5 +71,26 @@ theorem horizontal_answer_sends_only_new (A : Algorithms)
     sourceAnswersContextRequest A mac (some h) a n request (horizontal := true) k c =
       .derived h.supi (kamfPrime x.kamf (.idle (UInt32.ofNat n.toNat))) k c := by
   simp [sourceAnswersContextRequest, sourceContextRequest, hc, verified]
+
+/-- The Registration Request that the initial AMF forwards to the target AMF on a reroute:
+the whole message in clear text. When the UE sent it ciphered in a NAS container, that is the
+deciphered content of the container, else the message as received. -/
+def rerouteRequest (decipher : Octets → Option Octets)
+    (decode : Octets → Option InitialMessage) (received : InitialPdu) : Option InitialMessage :=
+  match received.container with
+  | none => some ⟨received.cleartext⟩
+  | some container => (decipher container).bind decode
+
+/-- For a UE with a NAS security context, the request forwarded on a reroute is the complete
+message that the UE built, with every IE, and not the ciphered container or the cleartext IEs
+alone. -/
+@[req "REQ-33501-6.9.6-001"]
+theorem reroute_forwards_complete_request (cipher : Octets → Octets)
+    (decipher : Octets → Option Octets) (encode : InitialMessage → Octets)
+    (decode : Octets → Option InitialMessage) (m : InitialMessage)
+    (inverse : decipher (cipher (encode m)) = some (encode m))
+    (decoded : decode (encode m) = some m) :
+    rerouteRequest decipher decode (initialNasPdu (some cipher) encode m) = some m := by
+  simp [rerouteRequest, initialNasPdu, inverse, decoded]
 
 end FiveGLean.TS33501
