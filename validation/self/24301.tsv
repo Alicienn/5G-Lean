@@ -253,3 +253,12 @@ self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.16-001	FiveGLean.TS24301.Messages
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.17-001	FiveGLean.TS24301.Messages.attachTimers
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.21-001	FiveGLean.TS24301.Messages.attachTimers
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.29-001	FiveGLean.TS24301.Messages.attachPagingExtras
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-002	FiveGLean.TS24301.SecCtx.mmeHandover
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-003	FiveGLean.TS24301.SecCtx.mmeHandover
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-005	FiveGLean.TS24301.SecCtx.ueHandover
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-009	FiveGLean.TS24301.SecCtx.ueEmergencyHandover
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-010	FiveGLean.TS24301.SecCtx.ueEmergencyHandover
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-008	FiveGLean.TS24301.SecCtx.attachFromN1
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-009	FiveGLean.TS24301.SecCtx.attachFromN1
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-019	FiveGLean.TS24301.SecCtx.reestablishmentChoices
+self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-022	FiveGLean.TS24301.SecCtx.reestablishmentChoices
