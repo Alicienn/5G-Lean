@@ -6560,3 +6560,28 @@ link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.3A-003	FiveGLean.TS29244.Et
 link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.18.1-004	FiveGLean.TS29244.AssocMsg.recvAssocUpdateRequest	94a7419a15d103c0	d3e5eb1f10271bc8	0a1657ad73c493d7	cause := some .requestAccepted
 link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.20.1-003	FiveGLean.TS29244.Atsss.combinationAllowed	d6591f558193e725	d3dc625f889ef255	6d2b7b5d1119bf5b	| .fiveGC, .fiveGC => true
 link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.20.1-004	FiveGLean.TS29244.Atsss.combinationAllowed	4890fc073657e64c	d3dc625f889ef255	6d2b7b5d1119bf5b	| .epc, .fiveGC => ueSupports
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-4.2.1-001	FiveGLean.TS29244.Transport.request	c216e766e25f920c	31a2d26c02122c26	356c8b19758ea28f	protocol := .udp
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-4.2.2-001	FiveGLean.TS29244.Transport.request	483a87b78c827a8c	31a2d26c02122c26	356c8b19758ea28f	dstPort := pfcpPort
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-4.3.2-001	FiveGLean.TS29244.Transport.request	7c1c86ac903069d3	31a2d26c02122c26	356c8b19758ea28f	peerAddresses[j]?.map fun dst
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-4.3.2-003	FiveGLean.TS29244.Transport.request	2716cb12988005dc	31a2d26c02122c26	356c8b19758ea28f	senderAddresses[i]?.bind fun src
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-002	FiveGLean.TS29244.Forwarding.instructionsFor	88fc30a3771764fe	904d1fb55b7bbc0b	b25bf8570503ab0f	(!p.pdi.isAllWildcard || p.isCatchAll) && p.matchesPacket pkt
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-013	FiveGLean.TS29244.Forwarding.correlateApnAmbr	3d7522d36c7d0239	3a6333ef8ebe87a3	3bb54442c5f2d1f3	if c.ue == ue && c.apn == apn then
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-015	FiveGLean.TS29244.Forwarding.useCorrelationId	76efe319dc02a68d	d22a0d9960e69611	278daa5e35e02923	enforcesApnAmbr := rat == .epc && provided.isSome
+link	29244-16c1aef1-b77729.a.k.f.c	hollow	REQ-29244-5.2.1-017	FiveGLean.TS29244.Forwarding.MatchPdi.identifiesSession	430456d2d316dbc5	dbb5fd0180174dd1	e32d7ab61ed68123	a predicate used only by a combined check that only a test calls, so no provisioned PDR is held to it
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-019	FiveGLean.TS29244.Forwarding.partlyEqual_pdrs_accepted	b720c1727ad686ca	c6183710d9f8bf9f	25905367d68925eb	noDuplicatePdrMatchFields s.pdrs = true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-020	FiveGLean.TS29244.Forwarding.omittedField_overlap_accepted	b1524adea634fd70	87514f409de9a705	b389d873699e9deb	MatchPdi.overlaps p.pdi q.pdi = true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-022	FiveGLean.TS29244.Forwarding.provisionUnmatched	a7e4b3f940e35c48	d15d36cda3614c78	cf2d42ca76b08597	dir := dir, pdi := {}
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-023	FiveGLean.TS29244.Forwarding.provisionUnmatched	2828f94a3e350771	d15d36cda3614c78	cf2d42ca76b08597	| .sendToCpFunction =>
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-025	FiveGLean.TS29244.Forwarding.carryOn_sessions_may_overlap	be3f90eaee0feb46	776cd402577d4eca	7172988c6ec65807	interSessionNonOverlap s1 s2 = true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-026	FiveGLean.TS29244.Forwarding.lookupAcrossSessions	a3831dabef8805e6	756a269a5b723040	7483d3539464e39b	first.2.pdi.detectionCarryOn
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-029	FiveGLean.TS29244.Forwarding.lookupAcrossSessions	c69d6f910c005179	756a269a5b723040	7483d3539464e39b	first.2.pdi.ipMulticastAddr.isSome
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-032	FiveGLean.TS29244.Forwarding.lookupAcrossSessions	26bfa784c45f79e1	756a269a5b723040	7483d3539464e39b	x.2.pdi.mbsSessionId == first.2.pdi.mbsSessionId
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-028	FiveGLean.TS29244.Forwarding.multicast_sessions_may_overlap	3d9a0f12d8b9c9bc	cc5d5bce81762c0d	36922fc24d350f87	(ha1 : p1.pdi.ipMulticastAddr.isSome = true)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-031	FiveGLean.TS29244.Forwarding.mbs_sessions_may_overlap	73785f0493fb4c16	60bc65fffb51d991	586ae286d773f573	interSessionNonOverlap s1 s2 = true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-034	FiveGLean.TS29244.Forwarding.handlePacket	57c1f2c2225b77e8	7c5d4e62571832a3	04f90705d54733d7	lookupAcrossSessions (st.sessions.map
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-035	FiveGLean.TS29244.Forwarding.handlePacket	abf85861afe2c880	7c5d4e62571832a3	04f90705d54733d7	identifySessionForPacket (st.sessions.map
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-042	FiveGLean.TS29244.Forwarding.handlePacket	441bf72a23d3806d	7c5d4e62571832a3	04f90705d54733d7	=> [{ dropped := true }]
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-041	FiveGLean.TS29244.Forwarding.MatchPdi.matchesPacket	1c5fe8c96e105944	7bbb30a8d77d614f	17c4b4688925d3af	matchField pdi.outerIp pkt.hdr.outerIp
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.1-045	FiveGLean.TS29244.Forwarding.handlePacketInSession	2aed6b5b21c501e1	40cd31f396363a0c	629172069174a397	let farPkt :=
+link	29244-16c1aef1-b77729.a.k.f.c	hollow	REQ-29244-5.2.1-048	FiveGLean.TS29244.Forwarding.marAssociationValid	be3946497cdeebde	bc880a096c5c7cb6	562fe57a64c0500f	a predicate used only by a combined check that only a test calls, so a MAR on an uplink or single access PDR is not refused
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.2.2.1-004	FiveGLean.TS29244.UsageProc.threshold_reached_reports	deb320d440000fe3	952475e8f464754d	73c921ea44afecd7	(htr : (m.pair st).thresholdTrigger = true)
