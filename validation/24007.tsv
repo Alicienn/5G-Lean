@@ -446,3 +446,8 @@ link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.3.1.1-001	FiveGLean.TS24007.N
 link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.3.1.1-002	FiveGLean.TS24007.NonStandard.analysePseudoLength	80f9b90862039a8a	c29182a080a6a78d	0554cc75d058b10f	if onAgchPch && l ≤ 1 then .skip l
 link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.3.1.1-003	FiveGLean.TS24007.NonStandard.analysePseudoLength	9d3bb5ab6c46c667	c29182a080a6a78d	0554cc75d058b10f	else if onAgchPch && maxLength < l then .abandon
 link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.3.2.1-003	FiveGLean.TS24007.NonStandard.analyseShortHeader	e7529687fbcae65a	bf8b49eeaecead0f	bcee69d14a86406f	if bit o 8 then some .unknownPD
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4-001	FiveGLean.TS24007.dropUnnecessary	19da5831ffcf4f6d	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.1-001	FiveGLean.TS24007.dropUnnecessary	36c9fc2c52c5ff3b	3485fba872dca6db	fda9a0a62f286dc7	(unnecessary : RawIE → Bool)
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.1-002	FiveGLean.TS24007.dropUnnecessary	a5a7cebd221c1ff4	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.2-001	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	7c1d9d1b626da1cc	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.2-002	FiveGLean.TS24007.IE.decodeValueVersions	d715666c30a96149	60fb9cdfacf375b1	0aea8bb18b35336f	| .error _ => decodeValueIgnoringExtra d value
