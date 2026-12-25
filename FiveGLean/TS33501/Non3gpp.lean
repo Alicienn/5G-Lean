@@ -238,6 +238,14 @@ def authAndSmc (device relay : Node) (up down : Via) (auth : An3Auth) (method : 
     primaryAuthSteps device relay up down method kseaf supi abba ++
       securityModeSteps device relay up down (method == .eapAkaPrime)
 
+/-- Once the AMF decides to authenticate the device, the UE or the 5G-RG, the first thing it
+sends is the key request to the AUSF, over the service based interface. -/
+@[req "REQ-33501-7.2.1-020" "REQ-33501-7.2.1-097"]
+theorem authentication_starts_with_key_request (device relay : Node) (up down : Via)
+    (method : AuthMethod) (kseaf supi abba : Octets) :
+    (authAndSmc device relay up down .authenticate method kseaf supi abba).head? =
+      some ⟨.amf, .ausf, .sba, .authentication⟩ := rfl
+
 /-- A verified registration with no newer context reuses the existing one: neither primary
 authentication nor a NAS SMC follows. -/
 theorem verified_current_context_reused (device relay : Node) (up down : Via)
@@ -297,22 +305,25 @@ identity, and a certificate request when the root certificate is provisioned. -/
 def ueIkeAuthInit (random : Nat) (hasRootCert : Bool) : Msg :=
   .ikeAuthRequest false random hasRootCert
 
-/-- The N3IWF sends its certificate when asked; the UE checks it and the selected
-identity, and fails the connection otherwise. -/
-def ueChecksN3iwf (requested : Bool) (cert : Option (Bool × String)) (selected : String) : Bool :=
-  !requested || match cert with
+/-- The UE confirms that the N3IWF identity of the response is the one it selected, whether or
+not it asked for the certificate. If it asked, the certificate must also be there, validate and
+name the selected N3IWF. Otherwise the connection fails. -/
+def ueChecksN3iwf (requested : Bool) (cert : Option (Bool × String))
+    (identity selected : String) : Bool :=
+  identity == selected && (!requested || match cert with
     | some (valid, name) => valid && name == selected
-    | none => false
+    | none => false)
 
 /-- A connection on which the UE asked for the certificate goes on only when the certificate
 of the N3IWF validates and the N3IWF identity is the one the UE selected. -/
 @[req "REQ-33501-7.2.1-008"]
 theorem accepted_certificate_valid_and_for_selected (certificateValidates : Bool)
-    (n3iwfIdentity selected : String)
-    (h : ueChecksN3iwf (requested := true) (cert := some (certificateValidates, n3iwfIdentity))
-      selected = true) :
-    certificateValidates = true ∧ n3iwfIdentity = selected := by
-  simpa [ueChecksN3iwf] using h
+    (certificateName identity selected : String)
+    (h : ueChecksN3iwf (requested := true) (cert := some (certificateValidates, certificateName))
+      identity selected = true) :
+    certificateValidates = true ∧ certificateName = selected ∧ identity = selected := by
+  simp [ueChecksN3iwf] at h
+  exact ⟨h.2.1, h.2.2, h.1⟩
 
 structure UntrustedCase where
   randomId : Nat
@@ -348,13 +359,20 @@ def n3iwfOpening (c : UntrustedCase) : List Step :=
   [⟨.ue, .n3iwf, .ikev2, ueIkeAuthInit c.randomId c.rootCert⟩,
    ⟨.n3iwf, .ue, .ikev2, .ikeAuthResponse c.n3iwfName c.rootCert true⟩]
 
+/-- A NAS message between the UE and the N3IWF: over the IPsec SA once it is established, in
+EAP-5G before. -/
+def ueN3iwfNas (saEstablished toUe : Bool) (msg : Msg) : Step :=
+  ⟨if toUe then .n3iwf else .ue, if toUe then .ue else .n3iwf,
+    if saEstablished then .ipsec else .eap5g, msg⟩
+
 /-- What follows the IPsec SA: Registration Accept, or Reject for an unsuited slice. -/
 def n3iwfOutcome (c : UntrustedCase) : List Step :=
   if c.sliceAppropriate then
-    [⟨.amf, .n3iwf, .n2, .registrationAccept none⟩, ⟨.n3iwf, .ue, .ipsec, .registrationAccept none⟩]
+    [⟨.amf, .n3iwf, .n2, .registrationAccept none⟩,
+     ueN3iwfNas (saEstablished := true) (toUe := true) (.registrationAccept none)]
   else
     [⟨.amf, .n3iwf, .n2, .registrationReject true true⟩,
-     ⟨.n3iwf, .ue, .ipsec, .registrationReject true true⟩]
+     ueN3iwfNas (saEstablished := true) (toUe := true) (.registrationReject true true)]
 
 /-- Steps 12 to 17: K_N3IWF, the IPsec SA and the outcome. -/
 def n3iwfKeySteps (c : UntrustedCase) : List Step :=
@@ -368,22 +386,27 @@ def n3iwfKeySteps (c : UntrustedCase) : List Step :=
 /-- Registration through the N3IWF (Figure 7.2.1-1). -/
 def untrustedTrace (c : UntrustedCase) : List Step :=
   n3iwfOpening c ++
-    if ueChecksN3iwf c.rootCert c.n3iwfCert c.selected then
+    if ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected then
       [⟨.ue, .n3iwf, .eap5g, .registration c.request⟩, ⟨.n3iwf, .amf, .n2, .registration c.request⟩]
         ++ authAndSmc .ue .n3iwf .eap5g .eap5g c.auth c.method c.kseaf c.supi c.abba
         ++ n3iwfKeySteps c
     else []
 
-/-- A UE that asked for the certificate and gets none, or one naming another N3IWF, fails the
-connection: nothing follows the IKE_AUTH response. -/
+/-- A UE that asked for the certificate and gets none, and a UE whose confirmation of the
+identity fails (the certificate it asked for names another N3IWF, or the identity of the
+response is not the selected one), fails the connection: nothing follows the IKE_AUTH
+response. -/
 @[req "REQ-33501-7.2.1-009"]
-theorem missing_or_wrong_cert_fails (c : UntrustedCase) (hr : c.rootCert = true)
-    (h : c.n3iwfCert = none ∨ ∃ v n, c.n3iwfCert = some (v, n) ∧ n ≠ c.selected) :
+theorem missing_or_wrong_cert_fails (c : UntrustedCase)
+    (h : (c.rootCert = true ∧
+        (c.n3iwfCert = none ∨ ∃ v n, c.n3iwfCert = some (v, n) ∧ n ≠ c.selected)) ∨
+      c.n3iwfName ≠ c.selected) :
     untrustedTrace c = n3iwfOpening c := by
-  have : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = false := by
-    rcases h with h | ⟨v, n, h, hn⟩
+  have : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = false := by
+    rcases h with ⟨hr, h | ⟨v, n, h, hn⟩⟩ | h
     · simp [ueChecksN3iwf, hr, h]
     · simp [ueChecksN3iwf, hr, h, hn]
+    · simp [ueChecksN3iwf, h]
   simp [untrustedTrace, this]
 
 /-- The IDi payload of IKEv2: its ID type and its value. -/
@@ -429,7 +452,7 @@ theorem certreq_answered_with_cert (c : UntrustedCase) (provisioned : c.rootCert
 
 @[req "REQ-33501-7.2.1-010"]
 theorem request_with_suci (c : UntrustedCase) (hg : c.guti = none)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     ⟨.ue, .n3iwf, .eap5g, .registration ⟨.suci 1 c.suci, false, c.capabilities, true, false⟩⟩
       ∈ untrustedTrace c := by
   simp [untrustedTrace, h, UntrustedCase.request, an3Request, hg]
@@ -447,8 +470,8 @@ theorem request_with_context_protected_with_guti (suci guti capabilities : Nat) 
 theorem no_identity_request (c : UntrustedCase) :
     ∀ s ∈ untrustedTrace c, s.msg ≠ .identityRequest := by
   have h : (untrustedTrace c).all (fun s => s.msg != .identityRequest) = true := by
-    unfold untrustedTrace n3iwfOpening ueIkeAuthInit n3iwfKeySteps n3iwfOutcome authAndSmc
-    cases c.auth <;> cases ueChecksN3iwf c.rootCert c.n3iwfCert c.selected <;>
+    unfold untrustedTrace n3iwfOpening ueIkeAuthInit n3iwfKeySteps n3iwfOutcome ueN3iwfNas authAndSmc
+    cases c.auth <;> cases ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected <;>
       cases c.keyDelivered <;> cases c.sliceAppropriate <;>
       simp [primaryAuthSteps, securityModeSteps]
   intro s hs
@@ -482,7 +505,7 @@ theorem ue_may_ignore_or_repeat_suci (sent : RegRequest) (scheme value : Nat)
   simp [ueOnIdentityRequest, h]
 
 theorem authentication_delivers_anchor_key (c : UntrustedCase) (ha : c.auth = .authenticate)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     ⟨.amf, .ausf, .sba, .authentication⟩ ∈ untrustedTrace c ∧
       ⟨.ausf, .seaf, .sba, .anchorKey c.kseaf (c.method == .eapAkaPrime)⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, primaryAuthSteps]
@@ -491,7 +514,7 @@ theorem authentication_delivers_anchor_key (c : UntrustedCase) (ha : c.auth = .a
 EAP-Success. -/
 @[req "REQ-33501-7.2.1-024"]
 theorem eap_aka_prime_anchor_key_with_success (c : UntrustedCase) (ha : c.auth = .authenticate)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true)
     (aka : c.method = .eapAkaPrime) :
     ⟨.ausf, .seaf, .sba, .anchorKey (kseaf := c.kseaf) (eapSuccess := true)⟩ ∈
       untrustedTrace c := by
@@ -508,32 +531,34 @@ def ausfFinalMessage (kausf snn : Octets) (method : AuthMethod) : Step :=
 /-- Authentication yields K_SEAF, from which the SEAF derives K_AMF for the AMF. -/
 @[req "REQ-33501-7.2.1-023" "REQ-33501-7.2.1-100"]
 theorem seaf_sends_kamf (c : UntrustedCase) (ha : c.auth = .authenticate)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     ⟨.seaf, .amf, .internal, .kamfTransfer (kamf c.kseaf c.supi c.abba)⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, primaryAuthSteps]
 
 /-- The SMC for connection 0x02 goes to the N3IWF, carrying EAP-Success after EAP-AKA';
 the N3IWF forwards it in an EAP-Request/5G-NAS, and the answer goes back the same way. -/
 @[req "REQ-33501-7.2.1-025" "REQ-33501-7.2.1-027"]
-theorem smc_for_non3gpp_connection (c : UntrustedCase) (ha : c.auth = .authenticate)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
-    ⟨.amf, .n3iwf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c ∧
-      ⟨.n3iwf, .ue, .eap5g, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c := by
-  simp [untrustedTrace, h, ha, authAndSmc, securityModeSteps]
+theorem smc_for_non3gpp_connection (c : UntrustedCase) (ha : c.auth ≠ .reuse)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
+    let eapSuccess := c.auth == .authenticate && c.method == .eapAkaPrime
+    ⟨.amf, .n3iwf, .n2, .smc 2 eapSuccess false⟩ ∈ untrustedTrace c ∧
+      ⟨.n3iwf, .ue, .eap5g, .smc 2 eapSuccess false⟩ ∈ untrustedTrace c := by
+  revert ha
+  cases ha' : c.auth <;> simp [untrustedTrace, h, ha', authAndSmc, securityModeSteps]
 
 /-- With EAP-AKA' the AMF puts the EAP-Success received from the AUSF into the NAS SMC. -/
 @[req "REQ-33501-7.2.1-026"]
 theorem eap_aka_prime_smc_with_success (c : UntrustedCase) (ha : c.auth = .authenticate)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true)
     (aka : c.method = .eapAkaPrime) :
     ⟨.amf, .n3iwf, .n2, .smc (connection := 2) (eapSuccess := true)
       (nullAlgorithms := false)⟩ ∈ untrustedTrace c := by
-  have := (smc_for_non3gpp_connection c ha h).1
-  simpa [aka] using this
+  have := (smc_for_non3gpp_connection c (by simp [ha]) h).1
+  simpa [ha, aka] using this
 
 @[req "REQ-33501-7.2.1-029" "REQ-33501-7.2.1-030"]
 theorem smc_complete_relayed (c : UntrustedCase) (ha : c.auth ≠ .reuse)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     ⟨.ue, .n3iwf, .eap5g, .smcComplete⟩ ∈ untrustedTrace c ∧
       ⟨.n3iwf, .amf, .n2, .smcComplete⟩ ∈ untrustedTrace c := by
   revert ha
@@ -543,7 +568,7 @@ theorem smc_complete_relayed (c : UntrustedCase) (ha : c.auth ≠ .reuse)
 Initial Context Setup Request. -/
 @[req "REQ-33501-7.2.1-031"]
 theorem kn3iwf_in_context_setup (c : UntrustedCase) (hk : c.keyDelivered = true)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     ⟨.amf, .n3iwf, .n2, .contextSetupRequest (some (kgnb (kamf c.kseaf c.supi c.abba) c.ulCount
       .nonThreeGpp))⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, n3iwfKeySteps, hk, UntrustedCase.kn3iwfKey]
@@ -595,13 +620,13 @@ def n3iwfOnKey (key : Option Octets) : N3iwfStep :=
 
 @[req "REQ-33501-7.2.1-032"]
 theorem no_key_eap_failure (c : UntrustedCase) (hk : c.keyDelivered = false)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     n3iwfOnKey none = .eapFailure ∧ ⟨.n3iwf, .ue, .eap5g, .eapFailure⟩ ∈ untrustedTrace c := by
   simp [n3iwfOnKey, untrustedTrace, h, n3iwfKeySteps, hk]
 
 @[req "REQ-33501-7.2.1-033"]
 theorem context_setup_answered (c : UntrustedCase) (hk : c.keyDelivered = true)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     [⟨.ue, .n3iwf, .ikev2, .ikeAuth c.request.identity⟩,
      ⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩] <:+: untrustedTrace c := by
   refine ⟨n3iwfOpening c ++
@@ -631,7 +656,7 @@ theorem n3iwf_uses_kn3iwf_as_msk (f : KamfFrom) (kamfKey : Octets) (n : UInt32) 
 @[req "REQ-33501-7.2.1-036" "REQ-33501-7.2.1-037"]
 theorem accept_forwarded_over_ipsec (c : UntrustedCase) (hk : c.keyDelivered = true)
     (hs : c.sliceAppropriate = true)
-    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.n3iwfName c.selected = true) :
     [⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩,
      ⟨.amf, .n3iwf, .n2, .registrationAccept none⟩,
      ⟨.n3iwf, .ue, .ipsec, .registrationAccept none⟩] <:+: untrustedTrace c := by
@@ -641,7 +666,7 @@ theorem accept_forwarded_over_ipsec (c : UntrustedCase) (hk : c.keyDelivered = t
     ++ [⟨.amf, .n3iwf, .n2, .contextSetupRequest (some c.kn3iwfKey)⟩,
       ⟨.n3iwf, .ue, .eap5g, .eapSuccess⟩, ⟨.ue, .n3iwf, .ikev2, .ikeAuth c.request.identity⟩],
     [], ?_⟩
-  simp [untrustedTrace, h, n3iwfKeySteps, n3iwfOutcome, hk, hs]
+  simp [untrustedTrace, h, n3iwfKeySteps, n3iwfOutcome, ueN3iwfNas, hk, hs]
 
 /-- An unsuited one leads to a protected Registration Reject instead. -/
 @[req "REQ-33501-7.2.1-035" "REQ-33501-7.2.1-040"]
@@ -650,15 +675,19 @@ theorem reject_for_unsuited_slice (c : UntrustedCase) (hk : c.keyDelivered = tru
     n3iwfOutcome c = [⟨.amf, .n3iwf, .n2, .registrationReject true true⟩,
       ⟨.n3iwf, .ue, .ipsec, .registrationReject true true⟩] ∧
     ∀ s ∈ n3iwfKeySteps c, ∀ g, s.msg ≠ .registrationAccept g := by
-  refine ⟨by simp [n3iwfOutcome, hs], ?_⟩
-  simp [n3iwfKeySteps, n3iwfOutcome, hk, hs]
+  refine ⟨by simp [n3iwfOutcome, ueN3iwfNas, hs], ?_⟩
+  simp [n3iwfKeySteps, n3iwfOutcome, ueN3iwfNas, hk, hs]
 
-/-- After the IPsec SA, every NAS message between the UE and the N3IWF uses it. -/
+/-- Once the IPsec SA is established, every NAS message between the UE and the N3IWF, in
+either direction, is sent over it. -/
 @[req "REQ-33501-7.2.1-038"]
-theorem nas_over_ipsec_afterwards (c : UntrustedCase) :
+theorem nas_over_ipsec_afterwards (toUe : Bool) (msg : Msg) :
+    (ueN3iwfNas (saEstablished := true) toUe msg).via = .ipsec := rfl
+
+theorem outcome_over_ipsec (c : UntrustedCase) :
     ∀ s ∈ n3iwfOutcome c, (s.src = .ue ∨ s.dst = .ue) → s.via = .ipsec := by
   intro s hs
-  unfold n3iwfOutcome at hs
+  unfold n3iwfOutcome ueN3iwfNas at hs
   split at hs <;> simp at hs <;> rcases hs with rfl | rfl <;> simp
 
 /-- The UE takes a Registration Reject only if it is ciphered and passes the integrity check,
@@ -672,16 +701,12 @@ def ueOnReject (A : Algorithms) (ctx : SecCtx) (bearer : Fin 32) (guaranteed : B
     | .fail => none
   else none
 
-/-- An AMF that decides to authenticate the UE, or the 5G-RG, sends a key request to the AUSF:
-the sender and the receiver. -/
-@[req "REQ-33501-7.2.1-020" "REQ-33501-7.2.1-097"]
-def an3AmfKeyRequest (amfDecidesToAuthenticate : Bool) : Option (Node × Node) :=
-  if amfDecidesToAuthenticate then some (.amf, .ausf) else none
-
-/-- On a key request the AUSF may initiate (`ausfInitiates`) an authentication procedure. -/
+/-- On the key request the AUSF may initiate the authentication procedure of clause 6.1.3
+(`initiates` is its choice): the steps that then follow the key request, or none. -/
 @[req "REQ-33501-7.2.1-021" "REQ-33501-7.2.1-098"]
-def an3AusfAuthenticates (request : Option (Node × Node)) (ausfInitiates : Bool) : Bool :=
-  request.isSome && ausfInitiates
+def ausfOnKeyRequest (initiates : Bool) (device relay : Node) (up down : Via)
+    (method : AuthMethod) (kseaf supi abba : Octets) : List Step :=
+  if initiates then (primaryAuthSteps device relay up down method kseaf supi abba).tail else []
 
 /-- What the UDM may base its choice of an authentication method on. -/
 inductive MethodBasis where
@@ -760,9 +785,28 @@ def ueTnanAnParameters (suci : Nat) (guti : Option Nat) : AnParameters :=
 
 /-- The first EAP exchange of a trusted access: the UE gives its NAI in a layer 2 frame, and
 the TNAP, triggered by it, sends a AAA request to the TNGF. -/
-@[req "REQ-33501-7.2.1-047"]
 def trustedEapStart (identity : UeId) : List Step :=
   [⟨.ue, .tnap, .l2, .nai identity⟩, ⟨.tnap, .tngf, .aaa, .nai identity⟩]
+
+/-- The EAP messages of the UE on a trusted access travel in layer 2 packets: apart from IKEv2
+and what goes over the IPsec SA, every message from or to the UE is a layer 2 one. It starts
+with the NAI of the UE, which triggers the AAA request of the TNAP to the TNGF. -/
+@[req "REQ-33501-7.2.1-047"]
+theorem trusted_eap_in_layer2 (c : TrustedCase) :
+    (∀ s ∈ trustedEapStart c.request.identity ++ trustedTrace c,
+        (s.src = .ue ∨ s.dst = .ue) → s.via ≠ .ikev2 → s.via ≠ .ipsec → s.via = .l2) ∧
+      (trustedEapStart c.request.identity).map (fun s => (s.src, s.dst, s.via)) =
+        [(.ue, .tnap, .l2), (.tnap, .tngf, .aaa)] := by
+  refine ⟨?_, rfl⟩
+  have h : (trustedEapStart c.request.identity ++ trustedTrace c).all (fun s =>
+      !(s.src == .ue || s.dst == .ue) || s.via == .ikev2 || s.via == .ipsec ||
+        s.via == .l2) = true := by
+    unfold trustedEapStart trustedTrace
+    cases c.auth <;> cases c.sliceAppropriate <;>
+      simp [authAndSmc, primaryAuthSteps, securityModeSteps]
+  intro s hs hue hike hips
+  have := List.all_eq_true.mp h s hs
+  rcases hue with hue | hue <;> simpa [hue, hike, hips] using this
 
 @[req "REQ-33501-7.2.1-048"]
 theorem eap5g_not_in_ikev2 (c : TrustedCase) :
@@ -1067,15 +1111,26 @@ theorem twif_smc_has_success_and_null_algorithms (c : N5cwCase) :
       (nullAlgorithms := true)⟩ ∈ n5cwTrace c :=
   (twif_smc_null_with_success c).1
 
-/-- EAP-Success reaches the device only once the TWIF has K_TWIF. -/
+/-- The TWIF never sends the EAP-Success to the device itself, and while it does not have
+K_TWIF no EAP-Success is sent at all: it keeps it and waits for the key. -/
 @[req "REQ-33501-7.2.1-081"]
-theorem no_success_before_ktwif (c : N5cwCase) (h : c.keyDelivered = false) :
-    ∀ s ∈ n5cwTrace c, s.msg ≠ .eapSuccess := by
-  have hall : (n5cwTrace c).all (fun s => s.msg != .eapSuccess) = true := by
-    unfold n5cwTrace twifKeySteps
-    cases hn : c.nai <;> simp [h]
-  intro s hs
-  simpa using List.all_eq_true.mp hall s hs
+theorem no_success_before_ktwif (c : N5cwCase) :
+    (∀ s ∈ n5cwTrace c, s.msg = .eapSuccess → s.src = .twif → s.dst ≠ .n5cw) ∧
+      (c.keyDelivered = false → ∀ s ∈ n5cwTrace c, s.msg ≠ .eapSuccess) := by
+  constructor
+  · have hall : (n5cwTrace c).all (fun s =>
+        !(s.msg == .eapSuccess && s.src == .twif && s.dst == .n5cw)) = true := by
+      unfold n5cwTrace twifKeySteps
+      cases hn : c.nai <;> cases c.keyDelivered <;> simp
+    intro s hs hm hsrc hdst
+    have := List.all_eq_true.mp hall s hs
+    simp [hm, hsrc, hdst] at this
+  · intro h
+    have hall : (n5cwTrace c).all (fun s => s.msg != .eapSuccess) = true := by
+      unfold n5cwTrace twifKeySteps
+      cases hn : c.nai <;> simp [h]
+    intro s hs
+    simpa using List.all_eq_true.mp hall s hs
 
 @[req "REQ-33501-7.2.1-084"]
 theorem twif_delivers_ktnap (c : N5cwCase) (h : c.keyDelivered = true) :
@@ -1212,13 +1267,15 @@ theorem amf_smc_encapsulates_eap_success (c : RgCase) (h : c.auth = .authenticat
   simp [rgTrace, h, hm, authAndSmc, securityModeSteps]
 
 @[req "REQ-33501-7.2.1-102" "REQ-33501-7.2.1-104" "REQ-33501-7.2.1-105"]
-theorem rg_smc (c : RgCase) (h : c.auth = .authenticate) :
-    ⟨.amf, .wagf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ rgTrace c ∧
-      ⟨.wagf, .rg, .wcp, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ rgTrace c ∧
+theorem rg_smc (c : RgCase) (h : c.auth ≠ .reuse) :
+    let eapSuccess := c.auth == .authenticate && c.method == .eapAkaPrime
+    ⟨.amf, .wagf, .n2, .smc 2 eapSuccess false⟩ ∈ rgTrace c ∧
+      ⟨.wagf, .rg, .wcp, .smc 2 eapSuccess false⟩ ∈ rgTrace c ∧
       ⟨.wagf, .amf, .n2, .smcComplete⟩ ∈ rgTrace c := by
-  simp [rgTrace, h, authAndSmc, securityModeSteps]
+  revert h
+  cases h' : c.auth <;> simp [rgTrace, h', authAndSmc, securityModeSteps]
 
-@[req "REQ-33501-7.2.1-107" "REQ-33501-7.2.1-108"]
+@[req "REQ-33501-7.2.1-107"]
 theorem rg_context_setup_and_accept (c : RgCase) (ha : c.auth ≠ .reuse) :
     [⟨.wagf, .amf, .n2, .smcComplete⟩,
      ⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩] <:+: rgTrace c ∧
@@ -1248,6 +1305,17 @@ theorem rg_context_setup_and_accept (c : RgCase) (ha : c.auth ≠ .reuse) :
         [⟨.wagf, .amf, .n2, .smcComplete⟩,
           ⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩], [], ?_⟩
     simp [rgTrace, hp]
+
+/-- The Registration Accept that the W-AGF gets from the AMF goes on to the 5G-RG over W-CP,
+whether the AMF authenticated the 5G-RG, activated a newer context or reused the current one. -/
+@[req "REQ-33501-7.2.1-108"]
+theorem rg_accept_forwarded_over_wcp (c : RgCase) :
+    [⟨.amf, .wagf, .n2, .registrationAccept none⟩,
+      ⟨.wagf, .rg, .wcp, .registrationAccept none⟩] <:+: rgTrace c := by
+  refine ⟨[⟨.rg, .wagf, .wcp, .registration c.request⟩, ⟨.wagf, .amf, .n2, .registration c.request⟩]
+    ++ authAndSmc .rg .wagf .wcp .wcp c.auth c.method c.kseaf c.supi c.abba
+    ++ [⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩], [], ?_⟩
+  simp [rgTrace]
 
 /-! ## Wireline access for an FN-RG (clause 7B.3) -/
 
@@ -1292,8 +1360,10 @@ def fnRgTrace (c : FnRgCase) : List Step :=
 
 @[req "REQ-33501-7.2.1-111" "REQ-33501-7.2.1-112"]
 theorem wagf_registers_fnrg (c : FnRgCase) :
-    (fnRgTrace c).head? =
-      some ⟨.wagf, .amf, .n2, .registration ⟨fnRgSuci c.supi, false, 0, true, false⟩⟩ := rfl
+    ∃ request : RegRequest,
+      (fnRgTrace c).head? = some ⟨.wagf, .amf, .n2, .registration request⟩ ∧
+        request.identity = fnRgSuci c.supi ∧ request.initial = true :=
+  ⟨_, rfl, rfl, rfl⟩
 
 @[req "REQ-33501-7.2.1-113" "REQ-33501-7.2.1-114" "REQ-33501-7.2.1-115"]
 theorem fnrg_auth_request_path (c : FnRgCase) :
