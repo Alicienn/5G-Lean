@@ -108,7 +108,6 @@ def managementAllows (option : ManagementAuthorization) (known policy : String �
 
 /-- A configuration or enabling request on the STM management interface is accepted over
 mutually authenticated TLS only. -/
-@[req "REQ-33501-17.2-001"]
 def stmAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
   securedWith .tls known c
 
@@ -151,7 +150,6 @@ def stmStreamMechanism : StmTransport → Mechanism
 
 /-- A stream of monitoring data is accepted over mutually authenticated DTLS when the
 transport is UDP, and over mutually authenticated TLS when it is TCP. -/
-@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002"]
 def stmStreamAccepts (t : StmTransport) (known : String → Bool) (c : ManagementConnection) :
     Bool :=
   securedWith (stmStreamMechanism t) known c
@@ -311,7 +309,6 @@ structure NssaaRoles where
 
 /-- The AMF is the EAP authenticator and communicates with the AAA-S through the NSSAAF, and
 through a AAA-P when the server belongs to a third party. -/
-@[req "REQ-33501-16.3-003"]
 def nssaaRoles (aaaProxy : Bool) : NssaaRoles :=
   ⟨.amf, if aaaProxy then [.nssaaf, .aaaProxy, .aaaServer] else [.nssaaf, .aaaServer]⟩
 
@@ -399,7 +396,6 @@ theorem deregistered_without_default (s : Nat) (ctx : SliceContext) (d : Option 
 /-- The revocation on every access: where NSSAA had been run successfully on the S-NSSAI, the
 AMF removes its status and the slice and sends what `amfRevoke` yields (a UE Configuration
 Update, or a deregistration). Other accesses are left as they are. -/
-@[req "REQ-33501-16.5-002"]
 def revokeOnAllAccesses (s : Nat) (accesses : List SliceContext) (default : Option Nat)
     (needsNssaa failedBefore : Nat → Bool) : List (SliceContext × Option RevocationAction) :=
   accesses.map fun ctx =>
@@ -454,7 +450,6 @@ structure NsacfQuery where
 
 /-- For an authorised AF outside the operator domain, the NEF may query the NRF (`nefQueries`)
 for the NSACF of the S-NSSAI, which it first maps from the AF-Service-Identifier. -/
-@[req "REQ-33501-16.6.3-002"]
 def nefNsacfQuery (authorised nefQueries : Bool) (mapping : List (Nat × String)) (id : String) :
     Option NsacfQuery :=
   if authorised && nefQueries then (mapping.find? (·.2 == id)).map fun e => ⟨e.1⟩ else none
@@ -545,7 +540,7 @@ def mriKeyContext (vcid : List UInt8) (counter : BitVec 64) : List UInt8 :=
 
 /-- The AES-128 key: `exporter label context length` is the TLS 1.3 exporter of the QUIC
 connection. -/
-@[req "REQ-33501-18.2.5-001" "REQ-33501-18.2.5-002" "REQ-33501-18.2.5-003"]
+@[req "REQ-33501-18.2.5-001" "REQ-33501-18.2.5-002"]
 def mriKey (exporter : String → List UInt8 → Nat → List UInt8) (vcid : List UInt8)
     (counter : BitVec 64) : List UInt8 :=
   exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
@@ -603,5 +598,110 @@ theorem counter_once (seen seen' : List (BitVec 64)) (c : BitVec 64)
 @[req "REQ-33501-18.2.7-001"]
 def registerVcid (used : List (BitVec 32)) (v : BitVec 32) : Option (List (BitVec 32)) :=
   if used.contains v then none else some (v :: used)
+
+/-- The AMF has the role of EAP authenticator, and its way to the AAA-S starts at the
+NSSAAF. -/
+@[req "REQ-33501-16.3-003"]
+theorem amf_eap_authenticator_via_nssaaf (aaaProxy : Bool) :
+    (nssaaRoles aaaProxy).eapAuthenticator = NssaaNode.amf ∧
+      (nssaaRoles aaaProxy).towardsServer.head? = some NssaaNode.nssaaf ∧
+      NssaaNode.aaaServer ∈ (nssaaRoles aaaProxy).towardsServer := by
+  cases aaaProxy <;> simp [nssaaRoles]
+
+/-- On an access where NSSAA had been run successfully on the S-NSSAI, the AMF removes the
+status kept for it and the S-NSSAI from the Allowed NSSAI and, while S-NSSAIs are left, sends a
+UE Configuration Update with the new Allowed NSSAI. -/
+@[req "REQ-33501-16.5-002"]
+theorem revocation_removes_status_and_updates_ue (s : Nat) (accesses : List SliceContext)
+    (default : Option Nat) (needsNssaa failedBefore : Nat → Bool) (ctx : SliceContext)
+    (hc : ctx ∈ accesses) (hs : ctx.status.lookup s = some .succeeded) :
+    ∃ after action,
+      (after, some action) ∈
+          revokeOnAllAccesses s accesses default needsNssaa failedBefore ∧
+        (∀ kept ∈ after.status, kept.1 ≠ s) ∧ s ∉ after.allowed ∧
+        (after.allowed ≠ [] →
+          action = .configurationUpdate after.allowed after.rejected) := by
+  refine ⟨(amfRevoke s ctx default needsNssaa failedBefore).1,
+    (amfRevoke s ctx default needsNssaa failedBefore).2, ?_,
+    (revoked_removed s ctx default needsNssaa failedBefore).2.2,
+    (revoked_removed s ctx default needsNssaa failedBefore).1, ?_⟩
+  · exact List.mem_map.mpr ⟨ctx, hc, by simp [hs]⟩
+  · unfold amfRevoke
+    simp only
+    split <;> simp
+
+/-- The NEF queries the NRF for an NSACF only for an authorised AF, and the S-NSSAI of the query
+is the one mapped to the AF-Service-Identifier. -/
+@[req "REQ-33501-16.6.3-002"]
+theorem nef_nrf_query_for_nsacf_of_mapped_snssai (authorised nefQueries : Bool)
+    (mapping : List (Nat × String)) (afServiceIdentifier : String) (nrfQuery : NsacfQuery)
+    (h : nefNsacfQuery authorised nefQueries mapping afServiceIdentifier = some nrfQuery) :
+    authorised = true ∧ (nrfQuery.snssai, afServiceIdentifier) ∈ mapping := by
+  unfold nefNsacfQuery at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true] at hc
+    obtain ⟨entry, hf, rfl⟩ := Option.map_eq_some_iff.mp h
+    have hm := List.mem_of_find?_eq_some hf
+    have hp : entry.2 = afServiceIdentifier := by simpa using List.find?_some hf
+    exact ⟨hc.1, hp ▸ hm⟩
+  · simp at h
+
+/-- An accepted STM management connection is TLS with mutual authentication, and TLS gives
+integrity, replay and confidentiality protection. -/
+@[req "REQ-33501-17.2-001"]
+theorem stm_management_tls_protections (known : String → Bool) (c : ManagementConnection)
+    (h : stmAccepts known c = true) :
+    c.mechanism = some .tls ∧ c.mutualAuth = true ∧ Mechanism.tls.gives.integrity = true ∧
+      Mechanism.tls.gives.antiReplay = true ∧ Mechanism.tls.gives.confidentiality = true := by
+  simp [stmAccepts, securedWith] at h
+  exact ⟨h.1.1, h.1.2, rfl, rfl, rfl⟩
+
+/-- Over UDP an accepted stream is DTLS with mutual authentication, and DTLS gives integrity,
+replay and confidentiality protection. -/
+@[req "REQ-33501-17.3-001"]
+theorem stm_udp_stream_uses_dtls (known : String → Bool) (c : ManagementConnection)
+    (h : stmStreamAccepts .udp known c = true) :
+    c.mechanism = some .dtls ∧ c.mutualAuth = true ∧ Mechanism.dtls.gives.integrity = true ∧
+      Mechanism.dtls.gives.antiReplay = true ∧
+      Mechanism.dtls.gives.confidentiality = true := by
+  simp [stmStreamAccepts, stmStreamMechanism, securedWith] at h
+  exact ⟨h.1.1, h.1.2, rfl, rfl, rfl⟩
+
+/-- Over TCP an accepted stream is TLS with mutual authentication, and TLS gives integrity,
+replay and confidentiality protection. -/
+@[req "REQ-33501-17.3-002"]
+theorem stm_tcp_stream_uses_tls (known : String → Bool) (c : ManagementConnection)
+    (h : stmStreamAccepts .tcp known c = true) :
+    c.mechanism = some .tls ∧ c.mutualAuth = true ∧ Mechanism.tls.gives.integrity = true ∧
+      Mechanism.tls.gives.antiReplay = true ∧ Mechanism.tls.gives.confidentiality = true := by
+  simp [stmStreamAccepts, stmStreamMechanism, securedWith] at h
+  exact ⟨h.1.1, h.1.2, rfl, rfl, rfl⟩
+
+/-- The exporter context, and so the exported key, stays the same for the invocations of one
+period of 2^24 and changes from one period to another. -/
+@[req "REQ-33501-18.2.5-003"]
+theorem mri_new_key_every_2_pow_24 (vcid : List UInt8) (counter other : BitVec 64) :
+    mriKeyContext vcid counter = mriKeyContext vcid other ↔
+      counter.toNat / 2 ^ 24 = other.toNat / 2 ^ 24 := by
+  constructor
+  · intro h
+    have digits := List.append_cancel_left (as := vcid) h
+    simp only [Crypto.Kdf.natBE, List.range_succ, List.range_zero,
+      List.map_cons, List.map_nil, List.nil_append, List.cons_append, List.cons.injEq,
+      and_true] at digits
+    obtain ⟨d0, d1, d2, d3, d4⟩ := digits
+    replace d0 := congrArg UInt8.toNat d0
+    replace d1 := congrArg UInt8.toNat d1
+    replace d2 := congrArg UInt8.toNat d2
+    replace d3 := congrArg UInt8.toNat d3
+    replace d4 := congrArg UInt8.toNat d4
+    simp only [UInt8.toNat_ofNat'] at d0 d1 d2 d3 d4
+    have := counter.isLt
+    have := other.isLt
+    omega
+  · intro h
+    unfold mriKeyContext
+    rw [h]
 
 end FiveGLean.TS33501

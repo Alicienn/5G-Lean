@@ -264,7 +264,6 @@ def sealParts (z eph pt : List UInt8) : List UInt8 × List UInt8 :=
   (ct, macTag (macKey z eph) ct)
 
 /-- The scheme output: ephemeral public key, ciphertext, MAC tag. -/
-@[req "REQ-33501-C.3.2-003"]
 def sealWith (z eph pt : List UInt8) : List UInt8 :=
   eph ++ (sealParts z eph pt).1 ++ (sealParts z eph pt).2
 
@@ -460,5 +459,15 @@ theorem conceal_prefix (pr : Profile) (hnPub ephPriv plain out : List UInt8)
     ephPublic pr ephPriv = some (out.take pr.pubLen) := by
   obtain ⟨eph, z, he, _, rfl⟩ := conceal_some pr hnPub ephPriv plain out h
   rw [← ephPublic_length pr ephPriv eph he, sealWith_take, he]
+
+/-- The final output is the concatenation of the ECC ephemeral public key, the ciphertext value
+and the MAC tag value. -/
+@[req "REQ-33501-C.3.2-003"]
+theorem sealWith_concatenation (z ephemeralPublicKey plaintext : List UInt8) :
+    let ciphertext := xorBytes plaintext
+      (ksFix (encKey z ephemeralPublicKey) (icbOf z ephemeralPublicKey) plaintext.length)
+    let macTagValue := macTag (macKey z ephemeralPublicKey) ciphertext
+    sealWith z ephemeralPublicKey plaintext =
+      ephemeralPublicKey ++ ciphertext ++ macTagValue := rfl
 
 end FiveGLean.Crypto.Ecies
