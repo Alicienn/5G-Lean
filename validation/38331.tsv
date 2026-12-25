@@ -11900,3 +11900,10 @@ link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-005	FiveGLean.TS38331
 link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-006	FiveGLean.TS38331.Ltm.informTa	98cb57fb2fc58cc2	08ea87eebceda051	5e449a9d47a48cd3	| none => false)
 link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.7-002	FiveGLean.TS38331.Ltm.releaseConfigVariables	bfc8eb1b8c338248	fe889232fdcf9aea	9e86d9c8489b9617	noResetId := none
 link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.7-003	FiveGLean.TS38331.Ltm.releaseConfigVariables	39fef99468f87d02	fe889232fdcf9aea	9e86d9c8489b9617	taId := none
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.7-004	FiveGLean.TS38331.Ltm.releaseConfigVariables	8b6ed0575c7baf46	fe889232fdcf9aea	9e86d9c8489b9617	noSecurityChangeId := none, skLists := []
+link	38331-3c61655a-64e1ef.a.k.f.c	hollow	REQ-38331-5.3.5.18.7-005	FiveGLean.TS38331.Ltm.releaseConfiguration	6c4f490d8e5aa7e7	33b17a295177d28d	8289e4a01b53919b	the other fields of the SCG ltm-Config are kept although the configuration is released
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.8-002	FiveGLean.TS38331.Ltm.stepEvent	4dda9ea5ef899852	c45a38328bcb75da	3bb1da2631e2378f	else if entryThroughTtt then { s with fulfilled := (candidate, measId) :: rest }
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.8-003	FiveGLean.TS38331.Ltm.stepEvent	9863ae5232abb283	c45a38328bcb75da	3bb1da2631e2378f	else if leavingThroughTtt then { s with fulfilled := rest }
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.9-002	FiveGLean.TS38331.Ltm.addSkLists	3ca2d7980d06e388	124797ebd395abd7	7cfa2b08e74b40ab	skLists := s.skLists.filter (fun e => e.1 ∉ l.map (·.1)) ++ l
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.9-003	FiveGLean.TS38331.Ltm.addSkLists	7f63daa9ab529a1a	124797ebd395abd7	7cfa2b08e74b40ab	skLists := s.skLists.filter (fun e => e.1 ∉ l.map (·.1)) ++ l
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.10-002	FiveGLean.TS38331.Ltm.releaseSkLists	3c02fd0bf4900441	ccc29a5c7b61265a	724ac79441f0300f	skLists := s.skLists.filter (fun e => e.1 ∉ ids)

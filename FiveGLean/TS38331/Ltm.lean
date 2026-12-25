@@ -278,7 +278,8 @@ are modified first. -/
 @[req "REQ-38331-5.3.5.18.7-005"]
 def releaseConfiguration (scg : Bool) (s : State) : State × List Action :=
   let m := if scg then (s, []) else modifyExecutionConditions (.configuration none) s
-  ({ releaseConfigVariables m.1 with configured := false, candidates := [] }, m.2)
+  ({ releaseConfigVariables m.1 with
+     configured := false, candidates := [], otherFields := [] }, m.2)
 
 theorem release_clears (scg : Bool) (s : State) :
     (releaseConfiguration scg s).1.candidates = [] ∧
