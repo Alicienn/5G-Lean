@@ -169,7 +169,7 @@ theorem me_reports_failure_cause (usim : Usim) (rand autn snn : Octets) :
 
 /-- After a successful USIM run on an AUTN with the separation bit set, the ME computes K_AUSF
 from CK and IK (Annex A.2) and K_SEAF from K_AUSF (Annex A.6). -/
-@[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019" "REQ-33501-6.2.2.2-004" "REQ-33501-6.2.2.2-011"]
+@[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019"]
 theorem ue_computes_keys (usim : Usim) (rand autn snn res ck ik : Octets)
     (hu : usim rand autn = .ok res ck ik) (hb : separationBit autn = true) :
     ueAuthenticate usim rand autn snn =
