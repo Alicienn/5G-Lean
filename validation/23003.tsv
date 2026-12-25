@@ -1929,3 +1929,28 @@ link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.5-004	FiveGLean.TS23003.Misc2
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.5-005	FiveGLean.TS23003.Misc20to27.Prose.functionAddress	00ffbe955fd686ac	5ec1976ca7fd3b5b	490963e89f3e3c23	deriveFromImsi functionShape mncLen imsi
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.5-006	FiveGLean.TS23003.Misc20to27.Prose.functionAddress	c651cbee22d2a5af	5ec1976ca7fd3b5b	490963e89f3e3c23	deriveFromImsi functionShape mncLen imsi
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.7-001	FiveGLean.TS23003.Misc20to27.Prose.RestrictedCodePrefix	f9722c5f0d32014a	cd10829acadcb6e8	7835abc3ea55bd0f	abbrev RestrictedCodePrefix := RestrictedCode
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.17-001	FiveGLean.TS23003.Misc20to27.Prose.serviceId	cf179cef0e1698ab	5777e63fe0f7ae42	7021ea843a42a6c7	def serviceId : String := "3GPP ProSe Service Category"
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.3A-001	FiveGLean.TS23003.Misc20to27.Prose.CodePrefix.Valid	c9cf1c2911ff830c	77040617617b3439	62c1d0894ad8c137	p.temp.length % 8 = 0 ∧ 8 ≤ p.temp.length ∧ p.temp.length ≤ 152
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.3A-002	FiveGLean.TS23003.Misc20to27.Prose.PrefixSuffixCompatible	16f52a3c78d0f6e6	0cee97d55707fc23	41864ba441a72487	p.length + s.bits.length = 184
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.3B-001	FiveGLean.TS23003.Misc20to27.Prose.CodeSuffix.Valid	a2388d710ea293d1	92a3b936465930bb	c3b3c2eb20ad1787	s.bits.length % 8 = 0 ∧ 8 ≤ s.bits.length ∧ s.bits.length ≤ 152
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.3B-002	FiveGLean.TS23003.Misc20to27.Prose.PrefixSuffixCompatible	16f52a3c78d0f6e6	0cee97d55707fc23	41864ba441a72487	p.length + s.bits.length = 184
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-001	FiveGLean.TS23003.Fqdn5Gc.OcsDomainName	d1c245c5d8d7e82d	e50d59384a79a971	c9106c1cfba0675b	isDomainName s = true
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-002	FiveGLean.TS23003.Fqdn5Gc.OcsDomainName	cdd4a909d905966d	e50d59384a79a971	c9106c1cfba0675b	isDomainName s = true
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-003	FiveGLean.TS23003.Fqdn5Gc.OcsDomainName	7b84641640bfda83	e50d59384a79a971	c9106c1cfba0675b	isDomainName s = true
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-004	FiveGLean.TS23003.Fqdn5Gc.ocsHomeDomain	0d04c6e7c30fb822	1241382a4cb058dd	e17bae55af118d53	| none => ocsFromImsi twoDigitMnc imsi
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-005	FiveGLean.TS23003.Fqdn5Gc.ocsDomain	2c22066eca276e01	f124fb7d9b852def	e41f0dc73c04142f	ocs.print [] p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-006	FiveGLean.TS23003.Fqdn5Gc.ocsDomain	c3a82697729d75c0	f124fb7d9b852def	e41f0dc73c04142f	ocs.print [] p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-007	FiveGLean.TS23003.Fqdn5Gc.ocsDomain	bf54f8a8f58ca136	f124fb7d9b852def	e41f0dc73c04142f	ocs.print [] p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-008	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	cdabfe094e8219eb	96c415706701d6a9	3110b3e27ed4b36f	plmnOfImsi twoDigitMnc imsi
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-009	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	383e2042b6a71ba0	96c415706701d6a9	3110b3e27ed4b36f	PlmnId.labels p ++ lit ".3gppnetwork.org"
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-25.2-010	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	3c7629625c50bfa9	96c415706701d6a9	3110b3e27ed4b36f	lit "ocs."
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-26.2-001	FiveGLean.TS23003.Misc20to27.Mcs.encryptedDomain	67b1d03b1cff7786	da672006091e9998	d1b02e84205f331b	"mc1-encrypted.3gppnetwork.org"
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-002	FiveGLean.TS23003.Misc20to27.V2x.lastTwo	38e016aadfdf26da	0a1b0091bc23045a	6c58ba6155fcddb7	(shape.labels p).drop 4
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-004	FiveGLean.TS23003.Misc20to27.V2x.fqdn	1666600ecf2cbc6b	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-005	FiveGLean.TS23003.Misc20to27.V2x.fqdn	c44967117a39b6a5	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-006	FiveGLean.TS23003.Misc20to27.V2x.fqdn	6725fb615b6b87ef	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-007	FiveGLean.TS23003.Misc20to27.V2x.fqdn	56681a7f216b36e3	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-008	FiveGLean.TS23003.Misc20to27.V2x.fqdn	16491653d35cb5fd	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-009	FiveGLean.TS23003.Misc20to27.V2x.fqdn	285198068381d7ce	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-28.2-001	FiveGLean.TS23003.homeNetworkDomain	0b691dd9256e8460	3a536a31cd621316	8d5380f69c640673	"5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-28.2-002	FiveGLean.TS23003.Mnc.padded	4a6718826420dcaf	3520c6b05dfe6a56	068b6dea9a8b32c7	| two a b => [0, a, b]
