@@ -233,7 +233,7 @@ deregistration trigger. For `plmnNotAllowedInLocation` the cause indicates the P
 allowed at the UE location (clause 4.2.2.3.3 / TS 23.501 5.4.11.4). For
 `disasterConditionEnded` the cause is `"PLMN not allowed"` and the disaster return wait range
 is included (TS 24.501 5.5.2.3.1 / TS 23.501 5.40.5). -/
-@[req "REQ-23502-4.2.2.3.3-006" "REQ-23502-4.2.2.3.3-007"]
+@[req "REQ-23502-4.2.2.3.3-006"]
 def networkDeregCauseForTrigger : NetworkDeregTrigger → Option NetworkDeregCause × Option Nat
   | .plmnNotAllowedInLocation => (some .plmnNotAllowedInLocation, none)
   | .disasterConditionEnded waitRange => (some .plmnNotAllowed, some waitRange)
@@ -1631,7 +1631,6 @@ theorem canInitiateNetworkDereg_plmnNotAllowedInLocation :
 
 /-- Disaster-condition-ended deregistration sets cause `plmnNotAllowed` and includes the wait
 range. -/
-@[req "REQ-23502-4.2.2.3.3-007"]
 theorem networkDereg_disaster_cause_and_wait_range (waitRange : Nat) :
     networkDeregCauseForTrigger (.disasterConditionEnded waitRange) =
       (some .plmnNotAllowed, some waitRange) := by
