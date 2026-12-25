@@ -25,20 +25,28 @@ structure Tai where
 /-! ## Forbidden tracking areas -/
 
 /-- The two lists of forbidden tracking areas the UE stores. -/
-@[req "REQ-24301-5.3.2-001"]
 structure ForbiddenLists where
   roaming : List Tai
   regional : List Tai
   deriving DecidableEq, Repr
 
 /-- The number of entries each list accommodates (40 or more). -/
-@[req "REQ-24301-5.3.2-006"]
 def capacity : Nat := 40
 
 /-- Insert an entry, the oldest entry leaving when the list is full. Lists are oldest first. -/
 @[req "REQ-24301-5.3.2-007"]
 def insert (l : List Tai) (t : Tai) : List Tai :=
   if t ∈ l then l else if l.length < capacity then l ++ [t] else l.drop 1 ++ [t]
+
+/-- A list with fewer than 40 entries accepts a new one without dropping any. -/
+@[req "REQ-24301-5.3.2-006"]
+theorem accommodates_forty (l : List Tai) (t : Tai) (h : l.length < 40) :
+    t ∈ insert l t ∧ ∀ x ∈ l, x ∈ insert l t := by
+  unfold insert
+  split
+  · exact ⟨‹t ∈ l›, fun _ hx => hx⟩
+  · rw [ite_eq_left (show l.length < capacity from h)]
+    exact ⟨by simp, fun _ hx => List.mem_append_left _ hx⟩
 
 /-- Why the lists are erased. -/
 inductive Erase where
@@ -57,10 +65,14 @@ def Erase.valid : Erase → Bool
 def erase (l : ForbiddenLists) (e : Erase) : ForbiddenLists :=
   if e.valid then ⟨[], []⟩ else l
 
-/-- With only an emergency PDN connection, areas received from the network are not removed. -/
+/-- Tracking areas of the lists that the network sends in a later procedure leave both lists,
+except when the only PDN connection of the UE is for emergency bearer services. -/
 @[req "REQ-24301-5.3.2-003"]
-def keepOnErase (onlyEmergencyPdn receivedFromNetwork : Bool) : Bool :=
-  onlyEmergencyPdn && receivedFromNetwork
+def removeReceived (l : ForbiddenLists) (onlyEmergencyPdn : Bool) (received : List Tai) :
+    ForbiddenLists :=
+  if onlyEmergencyPdn then l
+  else { roaming := l.roaming.filter (· ∉ received)
+         regional := l.regional.filter (· ∉ received) }
 
 /-- The EMM causes that add the current area to a list. -/
 def areaCause (c : Nat) : Bool := c = 12 || c = 13 || c = 15
@@ -71,12 +83,15 @@ def onCause (l : ForbiddenLists) (cause : Nat) (t : Tai) : ForbiddenLists :=
   else if cause = 13 || cause = 15 then { l with roaming := insert l.roaming t }
   else l
 
-/-- TAIs received in an IE are added only for the serving or equivalent PLMNs. -/
-@[req "REQ-24301-5.3.2-005" "REQ-24301-5.5.2.3.2-018"]
-def onReceivedTais (l : ForbiddenLists) (plmns : List Nat) (roaming regional : List Tai) :
-    ForbiddenLists :=
-  { roaming := (roaming.filter fun t => t.plmn ∈ plmns).foldl insert l.roaming
-    regional := (regional.filter fun t => t.plmn ∈ plmns).foldl insert l.regional }
+/-- In S1 mode, TAIs received in a forbidden tracking areas IE are added to the matching list for
+the serving or equivalent PLMNs, and the others are ignored. -/
+@[req "REQ-24301-5.3.2-005"]
+def onReceivedTais (s1Mode : Bool) (l : ForbiddenLists) (plmns : List Nat)
+    (roaming regional : List Tai) : ForbiddenLists :=
+  if s1Mode then
+    { roaming := (roaming.filter fun t => t.plmn ∈ plmns).foldl insert l.roaming
+      regional := (regional.filter fun t => t.plmn ∈ plmns).foldl insert l.regional }
+  else l
 
 /-- What a received message says about forbidden tracking areas: a reject or a network detach
 with its cause, or an accept carrying forbidden TAIs. -/
@@ -85,13 +100,13 @@ inductive ForbiddenInfo where
   | acceptTais (plmns : List Nat) (roaming regional : List Tai)
   deriving DecidableEq, Repr
 
-/-- In S1 mode the UE updates the suitable list on a reject with cause #12, #13 or #15 and on an
-accept that carries forbidden TAIs. -/
-@[req "REQ-24301-5.3.2-004"]
+/-- The UE keeps the two lists of forbidden tracking areas. In S1 mode it updates the suitable one
+on a reject with cause #12, #13 or #15 and on an accept that carries forbidden TAIs. -/
+@[req "REQ-24301-5.3.2-001", req "REQ-24301-5.3.2-004"]
 def onMessage (s1Mode : Bool) (l : ForbiddenLists) : ForbiddenInfo → ForbiddenLists
   | .rejectCause c t => if s1Mode then onCause l c t else l
   | .acceptTais plmns roaming regional =>
-      if s1Mode then onReceivedTais l plmns roaming regional else l
+      onReceivedTais s1Mode l plmns roaming regional
 
 /-- A list never exceeds its capacity once it is within it. -/
 theorem insert_length_le (l : List Tai) (t : Tai) (h : l.length ≤ capacity) :

@@ -271,3 +271,5 @@ self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.11.2-014	FiveGLean.TS24301.Satell
 self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.5-021	FiveGLean.TS24301.Eutra.stayInGsm
 self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.5-023	FiveGLean.TS24301.Eutra.stayInGsm
 self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.5-024	FiveGLean.TS24301.Eutra.stayInGsm
+self	24301-429346d7-cb7c9e.a.k.f.c	REQ-24301-5.3.1.1-008	FiveGLean.TS24301.Conn.routing
+self	24301-429346d7-cb7c9e.a.k.f.c	REQ-24301-5.3.2-004	FiveGLean.TS24301.Areas.onMessage

@@ -11,7 +11,10 @@ import FiveGLean.TS24301.CiotFeatures
 namespace FiveGLean.TS24301
 
 #guard (Areas.onCause ⟨[], []⟩ 12 ⟨1, 2⟩).regional.length = 1
-#guard (Areas.onReceivedTais ⟨[], []⟩ [1] [⟨1, 2⟩, ⟨9, 2⟩] []).roaming = [⟨1, 2⟩]
+#guard (Areas.onReceivedTais true ⟨[], []⟩ [1] [⟨1, 2⟩, ⟨9, 2⟩] []).roaming = [⟨1, 2⟩]
+#guard Areas.onReceivedTais false ⟨[], []⟩ [1] [⟨1, 2⟩] [] = ⟨[], []⟩
+#guard Areas.removeReceived ⟨[⟨1, 2⟩], [⟨1, 3⟩]⟩ false [⟨1, 2⟩] = ⟨[], [⟨1, 3⟩]⟩
+#guard Areas.removeReceived ⟨[⟨1, 2⟩], []⟩ true [⟨1, 2⟩] = ⟨[⟨1, 2⟩], []⟩
 #guard Areas.s101Add 0 [7] 11 8 = [8]
 #guard Areas.onPlmnEvent [1] .switchOff = [1]
 #guard (Periodic.onT3412 false true false .noCell).startT3423

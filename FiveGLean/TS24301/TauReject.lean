@@ -99,7 +99,8 @@ def ueOnRejectReceived (integrityProtected : Bool) (cause : Nat) : Bool × Bool 
 /-- Forbidden TAIs received over satellite E-UTRAN (in the TRACKING AREA UPDATE REJECT or DETACH
 REQUEST) are stored for the serving or equivalent PLMNs (roaming list only when no ATUC IE is
 present). -/
-@[req "REQ-24301-5.5.2.3.2-017" "REQ-24301-5.5.3.2.5-029" "REQ-24301-5.5.3.2.5-030"]
+@[req "REQ-24301-5.5.2.3.2-017" "REQ-24301-5.5.2.3.2-018" "REQ-24301-5.5.3.2.5-029"
+  "REQ-24301-5.5.3.2.5-030"]
 def rejectForbiddenTais (viaSatellite : Bool) (stored received : List (Nat × Nat)) (plmns : List Nat)
     (atucPresent : Bool) (roaming : Bool) : List (Nat × Nat) :=
   if !viaSatellite || (roaming && atucPresent) then stored
