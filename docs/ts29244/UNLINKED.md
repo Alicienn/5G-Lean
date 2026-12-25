@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2461 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2471 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -84,6 +84,9 @@ write next; a data type alone does not cover them.
   RTT and a maximum loss rate, or the conditional steering information where it does not apply.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
+- 8.2.5 (032, 039, 041 to 048): the content rules of an (S)RTP multiplexed media identification
+  instance. The predicates exist, but the SDF Filter codec keeps each instance as opaque octets
+  and no sender or receiver calls them.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
 - Annex D: N16 and I-SMF handling.
 - 7.4.5 and 7.4.6: no sender of a node message is restricted to its function and reference point,
@@ -550,6 +553,7 @@ write next; a data type alone does not cover them.
 | 8.2.46 | 2 | 002-003 |
 | 8.2.47 | 2 | 002-003 |
 | 8.2.49 | 2 | 005 007 |
+| 8.2.5 | 10 | 032 039 041-048 |
 | 8.2.5 | 8 | 014 019-021 037 054-056 |
 | 8.2.50 | 1 | 008 |
 | 8.2.52 | 2 | 002-003 |
