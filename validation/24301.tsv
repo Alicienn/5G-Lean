@@ -6556,3 +6556,29 @@ link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.6-020	FiveGLean.TS24301.
 link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.6-021	FiveGLean.TS24301.AttachAbnormal.onTaChange	f8cc71a80624d301	620d83a3c859f79a	817d43204c43eb23	completeSent then none
 link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.6-022	FiveGLean.TS24301.AttachAbnormal.onTaChange	2cf0be275090b051	620d83a3c859f79a	817d43204c43eb23	some ⟨allocatedGuti.or previousGuti⟩
 link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.6-020	FiveGLean.TS24301.Machine.Ue.onNewTrackingArea	a97d2577bcbcdb68	1cca474216ca0442	559922f54c827113	| .attaching => startAttach cfg s
+batch	24301-429346d7-542e1f.a.k.f.c	aud-429346d7	2026-12-25
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-023	FiveGLean.TS24301.Machine.Ue.onDetachCmd	3a16936e62024a1b	eb03a7d210515286	78614b861320831b	if switchOff then deregister s [send (.detachRequest true)] else startDetach cfg s
+link	24301-429346d7-542e1f.a.k.f.c	hollow	REQ-24301-5.5.1.2.6-025	FiveGLean.TS24301.AttachAbnormal.detachDuringAttach	5a3b1ce9e69cdaa5	1ed5793dbdbe7daa	86e4315d45881c5b	a Bool for re-attach required cannot tell "re-attach not required" from "IMSI detach"
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-026	FiveGLean.TS24301.AttachAbnormal.detachDuringAttach	c59fdd980a8093fd	1ed5793dbdbe7daa	86e4315d45881c5b	if reattachRequired then .detachProgressedReleaseLocallyThenReattach
+link	24301-429346d7-542e1f.a.k.f.c	hollow	REQ-24301-5.5.1.2.6-027	FiveGLean.TS24301.AttachAbnormal.detachDuringAttach	dc5ac1ccfda44e5d	1ed5793dbdbe7daa	86e4315d45881c5b	the "IMSI detach" request of the otherwise case cannot be expressed
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-025	FiveGLean.TS24301.Machine.Ue.detachWhileAttaching	5a3b1ce9e69cdaa5	8e3da5aabe6dc62f	990c67805d0fe65b	else deregister s [send .detachAccept]
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-027	FiveGLean.TS24301.Machine.Ue.detachWhileAttaching	dc5ac1ccfda44e5d	8e3da5aabe6dc62f	990c67805d0fe65b	if kind.keepsEps then noChange s
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-028	FiveGLean.TS24301.Machine.Ue.onTransmissionFailure	38b1e6d13e349f98	9299788f6e08f94b	ffd647b9eb22592f	| .attaching => startAttach cfg s
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-029	FiveGLean.TS24301.AttachAbnormal.onCompleteTransmissionFailure	bf6add7d28f5659f	becac44176a6e844	5e791338a4c06c37	else .restartAttach
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-030	FiveGLean.TS24301.AttachAbnormal.esmFailureAction	00b0e05b6d43462e	e3848722492afa8e	12d5104d62719d1b	else [.detachRequest]
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-031	FiveGLean.TS24301.AttachAbnormal.esmFailureAction	ed29585a8e6d89b6	e3848722492afa8e	12d5104d62719d1b	then [.attachCompleteWithBearerReject, .detachRequest]
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-033	FiveGLean.TS24301.AttachAbnormal.extendedWaitUsed	a8443e97923d1d88	18a120959d524a20	08d12ebd83d1ff2f	⟨some waitTime, 0⟩
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-034	FiveGLean.TS24301.AttachAbnormal.extendedWaitUsed	f4d275f3c08a0f09	18a120959d524a20	08d12ebd83d1ff2f	(nbS1 && !ac1115)
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-035	FiveGLean.TS24301.AttachAbnormal.extendedWaitUsed	76f27d287d22bb5a	18a120959d524a20	08d12ebd83d1ff2f	else ⟨none, attachCounter⟩
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-042	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346	ef18d1d67b23e463	05a210941f073de9	b6e1316c5d5a38d7	mayStartWhileT3346Basic t3346Running ac1115 emergency
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-043	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Basic	fd245a890360efa6	de1d54683de3eec1	85be76df8a951e43	!t3346Running || ac1115
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-044	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Basic	4b2f23cda7fa1791	de1d54683de3eec1	85be76df8a951e43	ac1115 || emergency
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-045	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	9dd13c019c744b97	be5b76cc50cf89b5	4d274ff002e6b12f	nbS1ExceptionData
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-046	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	3ce1a4d5b4ccf85e	be5b76cc50cf89b5	4d274ff002e6b12f	allowedExceptionData
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-047	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	38c5e9445473f0c0	be5b76cc50cf89b5	4d274ff002e6b12f	t3346NotForExceptionData
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-048	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	573f96ee09aba668	be5b76cc50cf89b5	4d274ff002e6b12f	(attachWithoutLowPriority && t3346FromLowPriorityRequest)
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-050	FiveGLean.TS24301.AttachAbnormal.completeWithDummy	65be1bd60acf3e66	94cee501a777f368	50f13eeadc167b1b	emmRegWithoutPdn && dummyIncluded && pdnReject
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-051	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	ef18d1d67b23e463	cc5b242a7329263e	7421ca599191f28f	!t3447Running || ac1115
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-052	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	fd245a890360efa6	cc5b242a7329263e	7421ca599191f28f	ac1115
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-053	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	2f748819f983a10a	cc5b242a7329263e	7421ca599191f28f	emergency
+link	24301-429346d7-542e1f.a.k.f.c	ok	REQ-24301-5.5.1.2.6-054	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	75b6c767836a50b3	cc5b242a7329263e	7421ca599191f28f	withoutPdnRequest

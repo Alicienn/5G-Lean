@@ -140,7 +140,7 @@ inductive DetachCollision where
   | detachIgnored
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.6-025" "REQ-24301-5.5.1.2.6-026" "REQ-24301-5.5.1.2.6-027"]
+@[req "REQ-24301-5.5.1.2.6-026"]
 def detachDuringAttach (reattachRequired : Bool) (cause : Option Nat) : DetachCollision :=
   if reattachRequired then .detachProgressedReleaseLocallyThenReattach
   else match cause with
