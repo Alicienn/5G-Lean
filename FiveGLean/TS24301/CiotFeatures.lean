@@ -110,8 +110,7 @@ inductive PdnKind where
 and the network support both control plane optimization and S1-U data transfer: always for SCEF;
 for SGi following the existing SGi connections, and by local choice when there is none. `none`
 when the UE and the network do not support both. -/
-@[req "REQ-24301-5.3.15-021", req "REQ-24301-5.3.15-022", req "REQ-24301-5.3.15-023",
-  req "REQ-24301-5.3.15-024"]
+@[req "REQ-24301-5.3.15-022", req "REQ-24301-5.3.15-023", req "REQ-24301-5.3.15-024"]
 def controlPlaneOnly (ue net : Support) (k : PdnKind) (existingSgiWithIndication : Option Bool)
     (localChoice : Bool) : Option Bool :=
   if ue.cp && ue.s1u && net.cp && net.s1u then
@@ -124,14 +123,15 @@ def controlPlaneOnly (ue net : Support) (k : PdnKind) (existingSgiWithIndication
 structure InUse where
   cp : Bool
   up : Bool
+  noPdn : Bool
   deriving DecidableEq, Repr
 
 /-- The UE uses only what the broadcast information, when there is any, says is supported. -/
 @[req "REQ-24301-5.3.15-026", req "REQ-24301-5.3.15-027"]
-def mayUse (broadcast : Option Support) (cpWanted upWanted : Bool) : InUse :=
+def mayUse (broadcast : Option Support) (wanted : InUse) : InUse :=
   match broadcast with
-  | some b => ⟨cpWanted && b.cp, upWanted && b.up⟩
-  | none => ⟨cpWanted, upWanted⟩
+  | some b => ⟨wanted.cp && b.cp, wanted.up && b.up, wanted.noPdn && b.noPdn⟩
+  | none => wanted
 
 /-- What the UE passes to the lower layers when requesting an RRC connection. -/
 structure Lower where
@@ -140,11 +140,11 @@ structure Lower where
   up : Bool
   deriving DecidableEq, Repr
 
-/-- In NB-S1 mode EMM-REGISTERED without PDN connection and user plane optimization are passed
-(S1-U data transfer counts as the latter); in WB-S1 mode control plane optimization too. -/
+/-- In NB-S1 mode EMM-REGISTERED without PDN connection and user plane optimization are passed,
+where S1-U data transfer counts as the latter; in WB-S1 mode control plane optimization too. -/
 @[req "REQ-24301-5.3.15-028", req "REQ-24301-5.3.15-029", req "REQ-24301-5.3.15-030"]
 def passToLower (m : Mode) (noPdn cp up s1u : Bool) : Lower :=
-  ⟨noPdn, m = .wbS1 && cp, up || s1u⟩
+  ⟨noPdn, m = .wbS1 && cp, up || (m = .nbS1 && s1u)⟩
 
 /-! ## Restriction of enhanced coverage -/
 

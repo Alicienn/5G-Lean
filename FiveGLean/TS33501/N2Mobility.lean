@@ -324,7 +324,8 @@ structure UeNas where
 ngKSI of the NASC, derives K_AMF' when asked, verifies the MAC with the new keys, and only
 then installs them; a failure aborts the handover and keeps the old context. `valid` is the
 MAC check. -/
-@[req "REQ-33501-6.9.2.3.4-004" "REQ-33501-6.9.2.3.4-005" "REQ-33501-6.9.2.3.4-012"]
+@[req "REQ-33501-6.9.2.3.4-003" "REQ-33501-6.9.2.3.4-004" "REQ-33501-6.9.2.3.4-005"
+  "REQ-33501-6.9.2.3.4-012"]
 def ueOnNasc (valid : Octets → Nasc → Bool) (n : Nasc) (s : UeNas) : Option UeNas :=
   if s.seen.contains n.dlCount || n.ngKsi != s.ksi then none
   else
@@ -391,20 +392,17 @@ theorem ueOnNasc_verifies_mac_same_kamf (nia : NascMacInput → BitVec 32)
   simp only [ueOnNasc, valid, h, hk]
   simp [fresh]
 
-/-- A verified container without a K_AMF change takes the received algorithms and downlink
-COUNT and keeps the uplink COUNT. -/
+/-- Without a K_AMF change, a container with a fresh downlink COUNT, the current ngKSI and a
+MAC that verifies is taken into use: the NAS security is configured with its parameters, the
+downlink COUNT of the context is set to the received one and no COUNT is set to zero. -/
 @[req "REQ-33501-6.9.2.3.4-009" "REQ-33501-6.9.2.3.4-011"]
-theorem ueOnNasc_same_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeNas)
-    (h : n.kamfChangeFlag = false) (e : ueOnNasc v n s = some s') :
-    s'.algs = n.algs ∧ s'.ulCount = s.ulCount ∧ s'.dlCount = n.dlCount.toNat ∧
-      n.dlCount ∈ s'.seen := by
-  unfold ueOnNasc at e
-  split at e
-  · simp at e
-  simp only [h, Bool.false_eq_true, ite_false] at e
-  split at e
-  · simp only [Option.some.injEq] at e; subst e; simp
-  · simp at e
+theorem ueOnNasc_same_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s : UeNas)
+    (hf : s.seen.contains n.dlCount = false) (hk : n.ngKsi = s.ksi)
+    (h : n.kamfChangeFlag = false) (hv : v s.kamf n = true) :
+    ueOnNasc v n s =
+      some { s with algs := n.algs, dlCount := n.dlCount.toNat, seen := n.dlCount :: s.seen } := by
+  have fresh : n.dlCount ∉ s.seen := by simpa using hf
+  simp [ueOnNasc, fresh, hk, h, hv]
 
 /-- Once a container without a K_AMF change is accepted, its downlink COUNT and every COUNT
 accepted before it are refused: no value is accepted twice with this K_AMF. -/
@@ -427,7 +425,6 @@ keySetChangeIndicator true (otherwise the UE derives from the NCC alone). With a
 K_AMF_change_flag it is derived from the new K_AMF and COUNT `2^32 - 1`; without,
 from the current K_AMF and the uplink COUNT of the last NAS SMC Complete
 (clause 6.9.4.4). A failed NASC check leaves the old contexts in place. -/
-@[req "REQ-33501-6.9.2.3.4-013"]
 def ueTemporaryKgnb (result : Option UeNas) (old : UeNas) (keySetChange kamfChangeFlag : Bool)
     (smcCount : UInt32) : UeNas × Option Octets :=
   match result with

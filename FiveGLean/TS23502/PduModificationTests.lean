@@ -172,6 +172,11 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
 #guard (modPcfProvisionExpedited true
   (some { normal := { fiveQi := 9 }, expedited := { fiveQi := 80 } }) 1 2 1 2).isSome
 
+-- The information of the AF and the local policies combine item by item.
+#guard modPccItem none (some 2) (some 3) == some 2
+#guard modPccItem (some 1) (some 2) (some 3) == some 1
+#guard modPccItem none none (some 3) == some 3
+
 -- Restricted again: the trigger is sent without the extended NAS-SM indication.
 #guard modAmfNasSmTimerTrigger ⟨true, false, true, true⟩ [5] ==
   [{ pduSessionId := 5, includesExtendedTimerIndication := false }]
