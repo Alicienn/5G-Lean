@@ -4429,3 +4429,28 @@ link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.1-033	FiveGLean.TS29500.exc
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.1-034	FiveGLean.TS29500.differentiatedProducerOk	3ddfaf97c96d1965	ae53a82af5355ecf	b52ae2a3ec89b137	!hasDistinctGroups || b.hasParam .nfserviceset
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.1-036	FiveGLean.TS29500.groupBindingOk	d7a3bb86f93d75a4	b670d251fa89c937	89be073d2f95844b	(!sharedContexts || b.group == some true)
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.1-039	FiveGLean.TS29500.groupBindingOk	d7f3809aaaa77007	b670d251fa89c937	89be073d2f95844b	(!b.hasGroupParam .oldgroupid || b.hasGroupParam .groupid)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.2-002	FiveGLean.TS29500.makeBinding	8686fa71d125340b	ce5775c792199a0d	aa773be650c92fab	{ bl, params := ids ++
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.2-003	FiveGLean.TS29500.hasBindingEntity	ef023dfeb7e57d91	8f8f543dd617586b	9850bbfbe35d7413	entityParams.any b.hasParam
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-001	FiveGLean.TS29500.otherServiceBindingPair	0e9423878af8c579	f1ef42bdf0f0553f	cb9362497a10860f	| "AMF", p => ["SMF", "PCF", "SMSF", "I-SMF", "V-SMF"].contains p
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-002	FiveGLean.TS29500.makeBinding	8686fa71d125340b	ce5775c792199a0d	aa773be650c92fab	{ bl, params := ids ++
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-003	FiveGLean.TS29500.hasBindingEntity	8463334d74a7acd9	8f8f543dd617586b	9850bbfbe35d7413	entityParams.any b.hasParam
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-004	FiveGLean.TS29500.otherServiceBinding	910af6cdafb8f234	f6f85f3bef196eaf	a73256695dc58fa3	makeBinding bl ids (some .otherService) serviceName
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-005	FiveGLean.TS29500.otherServiceBinding	183c4ffc805708be	f6f85f3bef196eaf	a73256695dc58fa3	makeBinding bl ids (some .otherService) serviceName
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-007	FiveGLean.TS29500.otherServiceKey	a2e4443e36adb0d2	18e4fb9c1aa1e3db	bec3ffb0dfd95c5b	if targetIsSmfService then .pduSession pduSession
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.3-008	FiveGLean.TS29500.otherServiceKey	99b37c0f3fced49c	18e4fb9c1aa1e3db	bec3ffb0dfd95c5b	else .ue ue
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-004	FiveGLean.TS29500.subscriptionBinding	8686fa71d125340b	0a8489edbf19cd2b	de4c180574cc300f	makeBinding bl ids (subscriptionScope changeEvents) serviceName
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-008	FiveGLean.TS29500.subscriptionBinding	0677cbfc0011d1d0	0a8489edbf19cd2b	de4c180574cc300f	makeBinding bl ids (subscriptionScope changeEvents) serviceName
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-009	FiveGLean.TS29500.subscriptionBinding	850e26313bea4e92	0a8489edbf19cd2b	de4c180574cc300f	callbackUriPrefix := uriPrefix
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-005	FiveGLean.TS29500.hasBindingEntity	8463334d74a7acd9	8f8f543dd617586b	9850bbfbe35d7413	entityParams.any b.hasParam
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-006	FiveGLean.TS29500.subscriptionScope	023184cf82ad7029	ff820b522b64afb5	ab51cba9cba479a3	if changeEvents then some .subscriptionEvents else some .callback
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-007	FiveGLean.TS29500.appliesToNotifications	b24f906ca947ce6e	3db86be088c9873d	6dd44ded12fdd2b7	s.isNone || s == some .callback
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-010	FiveGLean.TS29500.notificationRoutingBinding	0e4047c024866200	c58b7c5eca0a5c4c	d07cef6fec66b64b	if isDefault then profile else stored
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-011	FiveGLean.TS29500.notificationRoutingBinding	abac2fac807bab22	c58b7c5eca0a5c4c	d07cef6fec66b64b	if isDefault then profile else stored
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-020	FiveGLean.TS29500.bindResourceAndSubscription	a83cea0f8ad382f1	fc10cdba83788932	6853e3e403b5d68f	updateBinding (updateBinding store resource (some b)) subscription (some b)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-022	FiveGLean.TS29500.profileNeedsUpdate	798a5cdb91635592	0d3e41cd25be1380	b1f373ef8735cf5b	registered != current
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-030	FiveGLean.TS29500.withNotificationReceiver	aab2248a2b86bf28	5eb92338c1780627	2aff5160827ac38f	{ b with notifReceiver := uri }
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-036	FiveGLean.TS29500.withNotificationReceiver	59b7653afd9b1032	5eb92338c1780627	2aff5160827ac38f	{ b with notifReceiver := uri }
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-033	FiveGLean.TS29500.onAmfSubscriptionMoved	28cf3168468ff252	878ac06215d6d13a	42b74533d9f0ebd7	onAmfSubscriptionMoved := changePeerBinding
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.5-001	FiveGLean.TS29500.callbackBindingOk	76bc72509b62d9f1	001e3955e41978df	0673e69aefd126cb	appliesToNotifications scope
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.5-003	FiveGLean.TS29500.callbackBindingOk	f4952703a2337ce8	001e3955e41978df	0673e69aefd126cb	appliesToNotifications scope
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.2.1-002	FiveGLean.TS29500.correlationOk	69895a1540bec172	eafdc31299d90720	be1ef35c317887c3	!ids.isEmpty && decide (ids.map (·.ctype)).Nodup
