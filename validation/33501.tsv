@@ -5278,3 +5278,28 @@ link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.6-001	FiveGLean.TS33501.for
 link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.6-002	FiveGLean.TS33501.acceptCounter	0d1023ce6b240b20	5cdeaaf06c1ed85d	1055305832ae475b	if seen.contains c then none else some (c :: seen)
 link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-18.2.6-003	FiveGLean.TS33501.acceptCounter	53d6193c6382ee01	5cdeaaf06c1ed85d	1055305832ae475b	The discarded end to end packet is only the constant none of the counter list.
 link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.7-001	FiveGLean.TS33501.registerVcid	649da9aa65613ecd	1656fef65bdbf8e9	4900a6235e492bf3	if used.contains v then none else some (v :: used)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.2-008	FiveGLean.TS33501.kausfForSnId	f7347519f0ea5ff7	5040ac5efa394e9a	1024789541e0b75b	kausf ck ik (utf8 (ueServingNetworkName snId)) sqnXorAk
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.4-003	FiveGLean.TS33501.resStarForSnId	f7347519f0ea5ff7	df57337fb4af0c5f	2e58200e901de5ef	resStar ck ik (utf8 (seafServingNetworkName snId)) rand res
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.6-006	FiveGLean.TS33501.kseafForSnId	f7347519f0ea5ff7	f2ae830033307d57	79473a27d4b6c6cb	kseaf kAusf (utf8 (seafServingNetworkName snId))
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.7.1-001	FiveGLean.TS33501.abba_provided_by_seaf	1612aa8fceeff2c3	be815b4a2e9e5b01	2642717e7ba57c2f	FiveGLean.Crypto.Kdf.kamf kseafUe supi seafAbba
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.7.1-003	FiveGLean.TS33501.ueKamfFromRequest	80e5758cff7e7f25	25a7aa512dcddb3e	b8fe08500e26305b	ueKamf kseafUe supi request.abba
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.10-002	FiveGLean.TS33501.nh_sync_input	011fad2a51e19dc5	66dde018ba7c2a6e	752df9651b39949b	((initialChain kgnbKey).advance kamf 1).key = nextHop kamf kgnbKey
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.16-003	FiveGLean.TS33501.deriveKsn_input	0256041d97e8a04b	31ef371762d0f08f	de1f5b2ca44eb647	[natBE 2 counter]
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.16-004	FiveGLean.TS33501.deriveKsn_input	9088ea9fe4b02f41	31ef371762d0f08f	de1f5b2ca44eb647	(natBE 2 counter).length = 2
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.16-005	FiveGLean.TS33501.mnDeriveKsn	6590a8375cf5e19d	bab6b99ed35c7114	20e63bb64d8e2693	deriveKsn (match master with | .gnb => kgnbKey | .ngEnb => kenbKey) counter
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.17-003	FiveGLean.TS29509.sorExtra	e7fcc41ebbd6ce9a	2886faa1fe46836b	418630913bada3a3	match i.sorTransparentInfo, i.steeringContainer with
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.1-002	FiveGLean.TS33501.proprietaryOutputOk	4548e68108b3f9ad	90b02c95f3f103e9	793a5dcaf44539a3	outputSize ≤ 3000 + inputSize
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.2-001	FiveGLean.TS33501.nullScheme	837454b262405a48	3dfddd1970421571	0de1dcc012a137d3	def nullScheme (input : List UInt8) : List UInt8 := input
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.1-002	FiveGLean.TS33501.msinOctets	9fbc737b8274e60b	ec0a987de0f8a49a	e8f826aa89c9396b	UInt8.ofNat (b.val * 16 + a.val) :: msinOctets rest
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.1-003	FiveGLean.TS33501.msinOctets	67a4d33cea756489	ec0a987de0f8a49a	e8f826aa89c9396b	| [d] => [UInt8.ofNat (0xF0 + d.val)]
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.3-001	FiveGLean.TS33501.sidf_decrypts_with_private_key	5e7d5e52b337c841	b46adbdf593ad928	1becb87a8a38dc87	The use of the received ephemeral public key of the UE is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-001	FiveGLean.Crypto.Ecies.ephPublic	577e7a21c8193933	b10bb7198601c5ef	7d886a71c45b0a0f	Neither the named curves nor their prime fields are stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-006	FiveGLean.Crypto.Ecies.ephPublic	ee5654255fbcf9d1	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-002	FiveGLean.Crypto.Ecies.counterBlock	08661ce09c554a58	b4591fe6bef25675	72d1ab1312205e8f	icb.take 12 ++ Kdf.natBE 4 ((bytesToNat (icb.drop 12) + i) % 2 ^ 32)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-003	FiveGLean.Crypto.Ecies.macTag	56c382e9529ceaed	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-004	FiveGLean.Crypto.Ecies.sharedSecret	ac5fb095c297f720	4abbd0673c1ad761	b1251bd909b497ab	Only the shared secret calculation is stated, not the key generation of profile A.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-007	FiveGLean.Crypto.Ecies.sharedSecret	5f9e3b95c00af8fd	4abbd0673c1ad761	b1251bd909b497ab	match decompress peer with
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-005	FiveGLean.Crypto.Ecies.conceal	4ea0e106a909b511	493a6500b826be5c	a70192323b67ec33	The use of the X25519 output as input Z of the KDF is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-003	FiveGLean.Crypto.Ecies.ephPublic	0d69cdf7073209b0	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-004	FiveGLean.Crypto.Ecies.sharedSecret	c29d039be209f319	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-005	FiveGLean.Crypto.Ecies.Profile.pubLen	f793c7b7bfcfe9f0	db998f1092d5241b	f06b50f3fcfffe2f	Point compression not applicable is not stated, only a public key length.
