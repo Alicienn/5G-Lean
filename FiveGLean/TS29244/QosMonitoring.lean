@@ -170,6 +170,20 @@ theorem onResult_waits (now wt th v : Nat) (w : Wait) (h : now < w.until_) :
   · rfl
   · simp [Nat.not_le.2 h]
 
+/-- After a report, the next one is not sent before the Minimum Wait Time that the SMF
+indicated is over. -/
+@[req "REQ-29244-5.24.4.3-003"]
+theorem onResult_next_after_wait (now later wait threshold v v' : Nat) (w : Wait)
+    (sent : (onResult now wait threshold w v).2 = some v) (early : later < now + wait) :
+    (onResult later wait threshold (onResult now wait threshold w v).1 v').2 = none := by
+  have hw : (onResult now wait threshold w v).1.until_ = now + wait := by
+    by_cases low : v < threshold
+    · simp [onResult, low] at sent
+    · by_cases over : w.until_ ≤ now
+      · simp [onResult, low, over]
+      · simp [onResult, low, over] at sent
+  exact onResult_waits _ _ _ _ _ (hw ▸ early)
+
 /-- Several reports of one session may be concatenated in one message. -/
 @[req "REQ-29244-5.39.4-003"]
 def concatenate (reports : List (Nat × Nat)) : List (List (Nat × Nat)) :=
