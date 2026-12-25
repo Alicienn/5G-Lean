@@ -3691,3 +3691,28 @@ link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.7.0-001	FiveGLean.Crypto.Kdf.k
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.7.0-002	FiveGLean.Crypto.Kdf.kamf	fd7b9effc7f63c29	5975ba24887723e8	caa8afbf343cb587	kdf kseaf [fcKamf]
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-001	FiveGLean.Crypto.Kdf.algKey	61b99408adaf8e31	95a18fc21cf72601	03343b8b5d9f38c3	(key : List UInt8) (t : AlgType) (algId : UInt8)
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-002	FiveGLean.Crypto.Kdf.algKey	cb778f9e068e5d3a	95a18fc21cf72601	03343b8b5d9f38c3	[[t.code], [algId &&& 0x0F]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-003	FiveGLean.Crypto.Kdf.algKey	50bf461bfc015865	95a18fc21cf72601	03343b8b5d9f38c3	[[t.code], [algId &&& 0x0F]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-004	FiveGLean.Crypto.Kdf.algKey	4c73358509e10610	95a18fc21cf72601	03343b8b5d9f38c3	[algId &&& 0x0F]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-005	FiveGLean.Crypto.Kdf.algKey	321e6217cd70c18f	95a18fc21cf72601	03343b8b5d9f38c3	[algId &&& 0x0F]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-008	FiveGLean.Crypto.Kdf.algKey	fdcd12e0a608ecea	95a18fc21cf72601	03343b8b5d9f38c3	lsb (nBits / 8) (kdf key [fcAlgKey]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-006	FiveGLean.Crypto.Kdf.algKeyFor	cb27d86032eb200d	4ac9c26a6ccd7a69	729951e78b1d6b6f	algKey (if t.isNas then kamf else kgnbOrKsn) t algId nBits
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-007	FiveGLean.Crypto.Kdf.algKeyFor	8c5fdf344501f818	4ac9c26a6ccd7a69	729951e78b1d6b6f	algKey (if t.isNas then kamf else kgnbOrKsn) t algId nBits
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-001	FiveGLean.Crypto.Kdf.kgnb	4377c8a3d8f0c58f	852daf7787cfbc06	f02926ca6cda9607	kdf kamf [fcKgnb] [natBE 4 nasCount.toNat, [accessType.code]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-004	FiveGLean.Crypto.Kdf.kgnb	46d594d8b6955cd8	852daf7787cfbc06	f02926ca6cda9607	kdf kamf [fcKgnb]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-002	FiveGLean.Crypto.Kdf.kgnbThreeGpp	55c059d1a06b2a35	6f83090efc34b63a	eeeacfa044901baf	kgnb kamf ulCount .threeGpp
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-003	FiveGLean.Crypto.Kdf.keyNonThreeGpp	6ba9f825694650df	4d3db7a808256cd2	84bbd7933bf05e93	kgnb kamf ulCount .nonThreeGpp
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-005	FiveGLean.Crypto.Kdf.ktwifN5cw	b3cc4b7517e9bb18	f0f35f54b37540d7	fdb2d628d162e5af	keyNonThreeGpp kamf 0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-006	FiveGLean.Crypto.Kdf.kwagfAun3	1b7929e2034d6e90	c4ff299b0fff7339	2e694401a4700a37	keyNonThreeGpp kamf 0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.10-001	FiveGLean.Crypto.Kdf.nextHop	391a8a5e2931120c	0caa65b214a61b3d	be904720669c754b	kdf kamf [fcNh] [sync]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.10-003	FiveGLean.Crypto.Kdf.nextHop	46d594d8b6955cd8	0caa65b214a61b3d	be904720669c754b	kdf kamf [fcNh]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.11-001	FiveGLean.Crypto.Kdf.kngranStarNr	217ca7ee8a2e289d	aab4eb0ca253c4af	28f1e8af04132deb	kdf key [fcKngranNr] [pci, arfcn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.12-001	FiveGLean.Crypto.Kdf.kngranStarEutra	217ca7ee8a2e289d	f2c6f4c628b2e135	81ff2338d093754b	kdf key [fcKngranEutra] [pci, earfcn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-001	FiveGLean.Crypto.Kdf.kamfPrime	e5b61109c86d5c08	932edc260354fbbf	e043c31dbd2d031b	kdf kamf [fcKamfPrime] [[0x01], natBE 4 c.toNat]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-002	FiveGLean.Crypto.Kdf.kamfPrime	0c78749f34e19147	932edc260354fbbf	e043c31dbd2d031b	kdf kamf [fcKamfPrime]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-003	FiveGLean.Crypto.Kdf.kamfPrimeInHandover	883c87ec6411a240	227830cbd0af0707	f51a85de5ba58a5b	kamfPrime kamf (.handover (downlinkCount .threeGpp))
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-004	FiveGLean.Crypto.Kdf.kamfPrimeInIdleMobility	c0ed7f0dd344c843	2e401d7825078f2a	5cc2cfdd3e449d1b	kamfPrime kamf (.idle (registrationRequestCount .threeGpp))
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.1-001	FiveGLean.Crypto.Kdf.kasmeIdle	19d218530c21c30e	293891d3dee022bf	477c5e702a3b9b5b	kdf kamf [fcKasmeIdle] [ulCount]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.1-002	FiveGLean.Crypto.Kdf.kasmeIdle	0c78749f34e19147	293891d3dee022bf	477c5e702a3b9b5b	kdf kamf [fcKasmeIdle]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.2-001	FiveGLean.Crypto.Kdf.kasmeHo	19d218530c21c30e	a9b07903533e235b	580df84f116a93a3	kdf kamf [fcKasmeHo] [dlCount]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.2-002	FiveGLean.Crypto.Kdf.kasmeHo	0c78749f34e19147	a9b07903533e235b	580df84f116a93a3	kdf kamf [fcKasmeHo]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.15.1-001	FiveGLean.Crypto.Kdf.kamfFromKasmeIdle	19d218530c21c30e	416c12869d02adee	5845107d48d23def	kdf kasme [fcKamfIdle] [ulCount]
