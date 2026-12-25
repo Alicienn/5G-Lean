@@ -36,6 +36,7 @@ private def allowed : List (String × List JsonPatchOp × String) := [("/a", [.r
 #guard formatArray ["a", "b", "c"] == "a,b,c".toList
 #guard formatArray ["a,b", "c"] == "a%2Cb,c".toList
 #guard formatArray [] == [] && formatArray ["x y"] == "x%20y".toList
+#guard formatArray ["a", ""] == "a,".toList && formatArray ["", ""] == ",".toList
 #guard queryFormatFor true none == .content "application/json" && queryFormatFor false none == .form "form" false
 #guard queryFormatFor true (some (.content "application/json")) == .content "application/json"
 #guard queryFormatOk false (.form "form" false) && !queryFormatOk false (.form "form" true) &&
