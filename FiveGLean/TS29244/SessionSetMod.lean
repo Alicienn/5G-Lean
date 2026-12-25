@@ -36,7 +36,6 @@ structure Request where
 
 /-- Each move has selectors and at least one IPv4 (4 octets) or IPv6 (16 octets) address of
 the alternative SMF. -/
-@[req "REQ-29244-7.4.7.1-012" "REQ-29244-7.4.7.1-013"]
 def Request.valid (r : Request) : Bool :=
   r.moves.all fun m => !m.selectors.isEmpty && !m.alternative.isEmpty &&
     m.alternative.all fun a => a.length == 4 || a.length == 16
@@ -95,5 +94,32 @@ def answer (nodeId : List UInt8) (faultyIe : Option Nat) : Response :=
 theorem answer_offending (n : List UInt8) (f : Option Nat) :
     (answer n f).offendingIe.isSome = !(answer n f).accepted := by
   cases f <;> rfl
+
+/-- IE type of PFCP Session Change Info. -/
+def ieTypeSessionChangeInfo : Nat := 290
+
+/-- The UP function moves the reports of the selected sessions when the request is valid, and
+otherwise changes nothing and names the faulty information element. -/
+def receive (nodeId : List UInt8) (sessions : List PfcpSession) (r : Request) :
+    List PfcpSession × Response :=
+  if r.valid then (sessions.map (·.apply r.moves), answer nodeId none)
+  else (sessions, answer nodeId (some ieTypeSessionChangeInfo))
+
+/-- An accepted request carries, in each PFCP Session Change Info, an alternative address of
+IPv4 (4 octets) or IPv6 (16 octets) size, and the UP function applies the moves. -/
+@[req "REQ-29244-7.4.7.1-012" "REQ-29244-7.4.7.1-013"]
+theorem receive_accepted_addresses (nodeId : List UInt8) (sessions : List PfcpSession)
+    (r : Request) (h : (receive nodeId sessions r).2.accepted = true) :
+    (∀ m ∈ r.moves, m.alternative ≠ [] ∧ ∀ a ∈ m.alternative, a.length = 4 ∨ a.length = 16) ∧
+      (receive nodeId sessions r).1 = sessions.map (·.apply r.moves) := by
+  unfold receive at h ⊢
+  split at h
+  · rename_i hv
+    refine ⟨fun m hm => ?_, by simp [hv]⟩
+    simp only [Request.valid, List.all_eq_true, Bool.and_eq_true] at hv
+    obtain ⟨⟨_, hne⟩, hlen⟩ := hv m hm
+    refine ⟨by simpa using hne, fun a ha => ?_⟩
+    simpa using hlen a ha
+  · simp [answer] at h
 
 end FiveGLean.TS29244.SessionSetMod
