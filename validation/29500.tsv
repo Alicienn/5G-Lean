@@ -4631,3 +4631,23 @@ link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-013	FiveGLean.TS29500.sel
 link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-014	FiveGLean.TS29500.lookupLevel	4f0691e8fa8a4dda	d1735b1a565c4aac	5a543a3f567cb423	b.hasParam .servname || b.hasParam .nfservinst || b.hasParam .nfserviceset
 link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-017	FiveGLean.TS29500.producerMayUpdateInNotification	c186ad21cc98cf13	8858844ea049e675	f8b63164ade50017	mayNotifyBinding restricted uri
 link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-019	FiveGLean.TS29500.producerMayUpdateInNotification	d2005aff9aa4c878	8858844ea049e675	f8b63164ade50017	mayNotifyBinding restricted uri
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-026	FiveGLean.TS29500.onBehalfBindings	280b2bcead0237d3	dc736b0fa4c35781	a58ce30a379a220f	makeBinding intermediate intermediateIds (some .subscriptionEvents) none
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-027	FiveGLean.TS29500.onBehalfBindings	a686fe2daa403093	dc736b0fa4c35781	a58ce30a379a220f	(fromSource.map asEventNotificationBinding).toList
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-028	FiveGLean.TS29500.onBehalfBindings	35f5b36372c12079	dc736b0fa4c35781	a58ce30a379a220f	(some .subscriptionEvents) none
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-029	FiveGLean.TS29500.onBehalfBindings	21044ac895951b04	dc736b0fa4c35781	a58ce30a379a220f	fromSource.map asEventNotificationBinding
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.12.4-034	FiveGLean.TS29500.forwardSourceBinding	cbc909111d9331ff	b0d033c4f869a1c6	02215de21df1efcb	if targetIsAmf then [] else (fromSource.map asEventNotificationBinding).toList
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.1-001	FiveGLean.TS29500.correlationFor	f95a9d9e28056d91	5a192edd9dc2b9c9	c756df7bb2b4dc0f	if enabled && includes then
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-001	FiveGLean.TS29500.correlationFor	cffcf57340f7b440	5a192edd9dc2b9c9	c756df7bb2b4dc0f	(supi.orElse fun _ => known.head?).toList
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-002	FiveGLean.TS29500.correlationFor	717d66ce0b5aae9b	5a192edd9dc2b9c9	c756df7bb2b4dc0f	supi.orElse
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-003	FiveGLean.TS29500.correlationFor	8dca2688a72482be	5a192edd9dc2b9c9	c756df7bb2b4dc0f	supi.orElse fun _ => known.head?
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-004	FiveGLean.TS29500.responseCorrelation	0ec1652a431747a4	da099ebdceff6bd9	7c8d49de4c6ec78f	else if !received.isEmpty then (if echo then received else [])
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-006	FiveGLean.TS29500.responseCorrelation	d4751eba563ef1db	da099ebdceff6bd9	7c8d49de4c6ec78f	else if success then own else []
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-007	FiveGLean.TS29500.responseCorrelation	f9c9267feb6fb1e8	da099ebdceff6bd9	7c8d49de4c6ec78f	(if echo then received else [])
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-009	FiveGLean.TS29500.scpCorrelationRequests	349345dd8d1b4456	b3dceca3ad4ea7a7	a97eaadda001bcc3	(if discovers then [(.nrfDiscovery, received)] else [])
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.2.2-010	FiveGLean.TS29500.scpCorrelationRequests	becb15c78733026a	b3dceca3ad4ea7a7	a97eaadda001bcc3	[(.serviceRequest reselects, received)]
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.3.1-001	FiveGLean.TS29500.peerInfo_identifies_pair	b6023d7b5b4a127c	0c4bb93cc07fdbf4	4e3478cfb2c41c0f	requestPeerInfo client (some server) fqdn =
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.13.3.2-006	FiveGLean.TS29500.forwardPeerInfo	7c8c59b2178f97e8	dc8db53963bf6ae6	01f25a673afb7207	{ p with destination := selected.orElse (fun _ => p.destination), srcScp, dstScp }
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-001	FiveGLean.TS29500.evaluateSignalling	4871781b10f065df	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-002	FiveGLean.TS29500.evaluateSignalling	3df98e38c3ffc8d1	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-003	FiveGLean.TS29500.evaluateSignalling	3ba30fa2d8b2be91	049d5d572a74288f	40e9206b7bcd3ec7	s.source s.target
+link	29500-4a2342a6-b80692.a.k.f.c	ok	REQ-29500-6.14.3-004	FiveGLean.TS29500.evaluateSignalling	7ab33ceddd1b7fe2	049d5d572a74288f	40e9206b7bcd3ec7	s.target s.purpose
