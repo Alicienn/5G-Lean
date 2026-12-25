@@ -283,3 +283,21 @@ switch on and define t1 and t.
 5.3.7-055 and 5.4.1.3-001 only introduce a list of actions.
 9.9.3.32-013 and 9.9.3.33-008 only permit a representation of the tracking area code.
 5.5.2.2.4-018 is a pointer to clause 5.5.2.3.2.
+
+## Link-by-link validation of clause 4
+
+These links were removed. The clause 4.2 sentence orders the completion of the dedicated bearer
+activation after the attach and default bearer activation, and no model carries that order. The
+other sentences are headings of tables ("The UE is operating in ...") and state no behaviour.
+
+| Clause | Requirement numbers |
+| --- | --- |
+| 4.2 | 001 |
+| 4.3.2.2 | 002 |
+| 4.3.2.3 | 002 |
+| 4.3.2.4 | 002 |
+| 4.3.2.5 | 002 |
+| 4.4.2.5 | 002 |
+
+The clause 4.4.2.5 sentence says that ciphering may and integrity protection shall be started at
+the CS to PS SRVCC handover (see TS 36.331). No model starts them.
