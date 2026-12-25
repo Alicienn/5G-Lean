@@ -1959,6 +1959,13 @@ def discardUeIpUsageIes (ctx : SenderContext) (u : UeIpUsageInfo) : UeIpUsageInf
     poolId := if ctx.ueIpPoolsConfigured then u.poolId else none
     snssai := if ctx.perSliceUpResourceMgmt then u.snssai else none }
 
+/-- Time Domain Number and Configured Time Domain may each be included only without the other, so
+when both are received both are discarded (AMB-2924404). -/
+def discardTimeDomainIes (info : ClockDriftControlInfo) : ClockDriftControlInfo :=
+  if !info.timeDomainNumbers.isEmpty && info.configuredTimeDomain.isSome then
+    { info with timeDomainNumbers := [], configuredTimeDomain := none }
+  else info
+
 /-- The Association Setup Request without the IEs its sender was not expected to include. -/
 def discardUnexpectedSetupReq (ctx : SenderContext) (req : AssocSetupRequest) :
     AssocSetupRequest :=
@@ -1969,7 +1976,7 @@ def discardUnexpectedSetupReq (ctx : SenderContext) (req : AssocSetupRequest) :
     altSmfAddrs := if advertisesSet then req.altSmfAddrs else []
     ueIpPools := if ctx.role == .up && ctx.ueIpPoolsConfigured then req.ueIpPools else []
     gtpuPathQos := if ctx.role == .cp then req.gtpuPathQos.map discardGtpuThresholds else []
-    clockDrift := if ctx.role == .cp then req.clockDrift else []
+    clockDrift := if ctx.role == .cp then req.clockDrift.map discardTimeDomainIes else []
     flags := req.flags.filter (fun f => !f.uupsi || ctx.role == .up)
     n6DelayCtrl := if ctx.role == .cp then req.n6DelayCtrl.map discardN6Unexpected else []
     opConfigCaps := if ctx.role == .up && ctx.supportsOpConfigCaps then req.opConfigCaps else []
@@ -1988,10 +1995,13 @@ def discardUnexpectedUpdateReq (ctx : SenderContext) (req : AssocUpdateRequest) 
     upFeatures := if ctx.role == .up then req.upFeatures else none
     cpFeatures := if ctx.role == .cp then req.cpFeatures else none
     flags := req.flags.filter (fun f => !f.parps || ctx.bothSupportEpfar)
-    altSmfAddrs := if advertisesSet then req.altSmfAddrs else []
+    altSmfAddrs := if ctx.role == .cp && advertisesSet then req.altSmfAddrs else []
     smfSetId :=
       if ctx.role == .cp && mpas && ctx.smfSetIdChanged then req.smfSetId else none
     ueIpPools := if ctx.role == .up && ctx.ueIpPoolsConfigured then req.ueIpPools else []
+    clockDriftUpdate := req.clockDriftUpdate.map fun
+      | .stopAll => .stopAll
+      | .replace items => .replace (items.map discardTimeDomainIes)
     gtpuPathQosUpdate := req.gtpuPathQosUpdate.map fun
       | .stopAll => .stopAll
       | .replace items => .replace (items.map discardGtpuThresholds)
