@@ -641,6 +641,19 @@ theorem homeSnpn_print_nil (s : SnpnId) : homeSnpn.print [] s = snpnHomeNetworkD
   simp [Fmt.print, homeSnpn, joinDots, snpnHomeNetworkDomain, PlmnId.labels, mncLabel,
     mccLabel, nidLabel, lit]
 
+/-- Pre-configured or structured, the Home Network Domain of an SNPN is in the domain
+name format of RFC 1035 / RFC 1123. -/
+@[req "REQ-23003-28.2-003"]
+theorem snpnHomeNetworkDomainFor_isDomainName
+    (preconfigured : Option {d : List Char // isDomainName d = true}) (s : SnpnId) :
+    isDomainName (snpnHomeNetworkDomainFor preconfigured s) = true := by
+  cases preconfigured with
+  | some d => exact d.property
+  | none =>
+    change isDomainName (snpnHomeNetworkDomain s) = true
+    rw [← homeSnpn_print_nil]
+    exact homeSnpn.tail_isDomainName s (by decide)
+
 
 /-! ## 5GS TAI FQDN (clause 28.3.2.6) -/
 

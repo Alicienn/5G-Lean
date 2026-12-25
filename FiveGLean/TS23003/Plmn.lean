@@ -372,10 +372,12 @@ def snpnHomeNetworkDomain (s : SnpnId) : List Char :=
   "5gc.nid".toList ++ s.nid.toChars ++ ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList
 
 /-- The Home Network Domain of an SNPN used by an NF: the one pre-configured in
-the NF if there is one, otherwise the structured one. -/
+the NF if there is one, otherwise the structured one. A pre-configured value has to be
+a domain name in the RFC 1035 / RFC 1123 format. -/
 @[req "REQ-23003-28.2-003"]
-def snpnHomeNetworkDomainFor (preconfigured : Option (List Char)) (s : SnpnId) : List Char :=
-  preconfigured.getD (snpnHomeNetworkDomain s)
+def snpnHomeNetworkDomainFor (preconfigured : Option {d : List Char // isDomainName d = true})
+    (s : SnpnId) : List Char :=
+  (preconfigured.map Subtype.val).getD (snpnHomeNetworkDomain s)
 
 /-- The example of clause 28.2: MCC 345, MNC 12. -/
 example : String.ofList (homeNetworkDomain ⟨⟨3, 4, 5⟩, .two 1 2⟩) =
