@@ -9420,3 +9420,28 @@ link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-001	FiveGLean.TS38321.slT
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-002	FiveGLean.TS38321.slGroupcastInitialTxAllowed	0c37665a5ef82dfe	8f7b2d127dea9806	726d5f47a66297c3	(ts.isRunning .onDuration || ts.isRunning .inactivity)
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-004	FiveGLean.TS38321.slGroupcastTxInactivity	a7f53622ac19dd72	458af3a3a4c49f49	90c1ad7749f76f97	if newTx && cast == .groupcast then [.start .inactivityDelay 1]
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-006	FiveGLean.TS38321.slDrxCommandStep	b2cce0033135863c	cae14a71af3498e5	434afc0419d3ba47	slCeStep triggered accommodates true mode1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-007	FiveGLean.TS38321.slDrxCommandStep	02a9b0b6d26534df	cae14a71af3498e5	434afc0419d3ba47	slCeStep triggered accommodates true mode1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.28.3-008	FiveGLean.TS38321.slDrxCommandStep	098b486a44a60efa	cae14a71af3498e5	434afc0419d3ba47	slCeStep triggered accommodates true mode1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-001	FiveGLean.TS38321.scgStep	67114d85e15c92f2	8b0d00e3a0548331	d0c98d53264c43ef	({ active := false }, scgDeactivateGroupActions
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-004	FiveGLean.TS38321.scgStep	52e51e5c233732e5	8b0d00e3a0548331	d0c98d53264c43ef	scgActivateSetupActions
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-005	FiveGLean.TS38321.scgStep	23b584aeafbaa0e8	8b0d00e3a0548331	d0c98d53264c43ef	scgActivateSetupActions
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-006	FiveGLean.TS38321.scgStep_activate_transmissions	a3adc8da561a9380	957ffd2ebbb97fd8	800c50a90142d9b7	ScgAction.normalOp .srs
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-007	FiveGLean.TS38321.scgStep_activate_transmissions	e94f86c2a7dc5ee5	957ffd2ebbb97fd8	800c50a90142d9b7	ScgAction.normalOp .csiReport
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-008	FiveGLean.TS38321.scgStep_activate_transmissions	60899047fab75903	957ffd2ebbb97fd8	800c50a90142d9b7	ScgAction.normalOp .pdcchMonitoring
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-009	FiveGLean.TS38321.scgStep_activate_transmissions	8ead8aab0da60a82	957ffd2ebbb97fd8	800c50a90142d9b7	ScgAction.normalOp .pucch
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-010	FiveGLean.TS38321.scgStep_activate_rach_bj	7284c1f706a47a0f	5df6fb1f1a2b865a	fee4f6160d9628b7	ScgAction.normalOp .rach
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-011	FiveGLean.TS38321.scgStep_activate_rach_bj	d87f29d56fcfa9b1	5df6fb1f1a2b865a	fee4f6160d9628b7	ScgAction.initBj
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-012	FiveGLean.TS38321.scgStep_deactivate_group	ea114f29604b5892	409bba82f73cf9bd	1e093706758919ef	ScgAction.deactivateScells
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-013	FiveGLean.TS38321.scgStep_deactivate_group	107cd5bfcebe1906	409bba82f73cf9bd	1e093706758919ef	ScgAction.deactivateScg
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-014	FiveGLean.TS38321.scgStep_deactivate_group	06d35394b7a71008	409bba82f73cf9bd	1e093706758919ef	ScgAction.clearDlAssignmentAndUlType2
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-015	FiveGLean.TS38321.scgStep_deactivate_reset	6a399e9d61eb417f	1f981d4243f35de5	026d2b6a2b5ca1a3	ScgAction.suspendCgType1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-016	FiveGLean.TS38321.scgStep_deactivate_reset	d99e4c8ee784c9ba	1f981d4243f35de5	026d2b6a2b5ca1a3	ScgAction.resetMac
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-017	FiveGLean.TS38321.scgStep_deactivate_reset	d5a91cbd0c284b52	1f981d4243f35de5	026d2b6a2b5ca1a3	ScgAction.flushHarq
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-018	FiveGLean.TS38321.scgTransmissions	15d3fcaa0bd856c5	921546b1c0e5b957	394cb9fe6886db1b	if s.active then [.srs, .csiReport, .ulSch, .pucch] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-019	FiveGLean.TS38321.scgTransmissions	25bf4589ce1aa2c2	921546b1c0e5b957	394cb9fe6886db1b	if s.active then [.srs, .csiReport, .ulSch, .pucch] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-020	FiveGLean.TS38321.scgTransmissions	e5e862cef3e4ef0d	921546b1c0e5b957	394cb9fe6886db1b	if s.active then [.srs, .csiReport, .ulSch, .pucch] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-021	FiveGLean.TS38321.scgTransmissions	1c065a7dd6a2229e	921546b1c0e5b957	394cb9fe6886db1b	if s.active then [.srs, .csiReport, .ulSch, .pucch] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-022	FiveGLean.TS38321.scgRachAndPdcch	004fe65ab127d63a	9268f137d07b8132	a9b77ec0154bbe1b	if s.active then [.rach, .pdcchMonitoring] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.29-023	FiveGLean.TS38321.scgRachAndPdcch	5a68b298f6c5e699	9268f137d07b8132	a9b77ec0154bbe1b	if s.active then [.rach, .pdcchMonitoring] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-001	FiveGLean.TS38321.fr2GapPermits	80aa58d14907fb82	81027dd34b588c05	061095e7a6b1b62f	inGap && fr2GapRestricts singleCcOrIntraBand interBandCa txSupportUlGapFr2
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.30-002	FiveGLean.TS38321.fr2GapPermits_access_cg_modeB	b377e5b7616937b3	eee6a27103ae79dc	61a1b35a76619787	Fr2UlTx.prach
