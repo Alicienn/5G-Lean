@@ -86,9 +86,31 @@ def requestBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) : Option
     | .map _ d => match v with | .obj fs => fs.all (fun kv => elemOk d kv.2) | _ => false
 
 /-- The same notation for the response body. -/
-@[req "REQ-29501-5.2.2-019" "REQ-29501-5.2.2-020" "REQ-29501-5.2.2-021"]
 def responseBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   requestBodyOk elemOk t b
+
+/-- The body notation: with `T` the body is of type `T`, with `array(T)` it is an array of elements of
+type `T`, with `map(T)` it is an object whose values are of type `T`. -/
+theorem requestBodyOk_notation (elemOk : String → JsonVal → Bool) (d : String) (key : MapKey)
+    (v : JsonVal) :
+    (requestBodyOk elemOk (.plain d) (some v) = true ↔ elemOk d v = true) ∧
+    (requestBodyOk elemOk (.array d) (some v) = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (requestBodyOk elemOk (.map key d) (some v) = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) := by
+  refine ⟨Iff.rfl, ?_, ?_⟩ <;> cases v <;> simp [requestBodyOk]
+
+/-- A response body indicated as `T` is of type `T`, as `array(T)` is an array of elements of type
+`T`, and as `map(T)` is an object whose values are of type `T`. -/
+@[req "REQ-29501-5.2.2-019" "REQ-29501-5.2.2-020" "REQ-29501-5.2.2-021"]
+theorem responseBodyOk_form (elemOk : String → JsonVal → Bool) (d : String) (key : MapKey)
+    (v : JsonVal) :
+    (responseBodyOk elemOk (.plain d) (some v) = true ↔ elemOk d v = true) ∧
+    (responseBodyOk elemOk (.array d) (some v) = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (responseBodyOk elemOk (.map key d) (some v) = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) :=
+  requestBodyOk_notation elemOk d key v
 
 /-- With `n/a` no body is allowed. -/
 theorem none_forbids_body (f : String → JsonVal → Bool) (v : JsonVal) :

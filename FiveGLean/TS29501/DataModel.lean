@@ -24,34 +24,85 @@ the status code table. -/
 def customOperationSpecOk (r : ResourceSpec) : Bool := r.methodTables && r.methodsDescribed
 
 /-- Request body notation of a custom operation. -/
-@[req "REQ-29501-5.2.3-003" "REQ-29501-5.2.3-004" "REQ-29501-5.2.3-005"]
 def customRequestBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   requestBodyOk elemOk t b
 
+/-- The request body of a custom operation indicated as `T` is of type `T`, as `array(T)` is an array of
+elements of type `T`, and as `map(T)` is an object whose values are of type `T`. -/
+@[req "REQ-29501-5.2.3-003" "REQ-29501-5.2.3-004" "REQ-29501-5.2.3-005"]
+theorem customRequestBodyOk_form (elemOk : String → JsonVal → Bool) (d : String) (key : MapKey)
+    (v : JsonVal) :
+    (customRequestBodyOk elemOk (.plain d) (some v) = true ↔ elemOk d v = true) ∧
+    (customRequestBodyOk elemOk (.array d) (some v) = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (customRequestBodyOk elemOk (.map key d) (some v) = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) :=
+  requestBodyOk_notation elemOk d key v
+
 /-- Response body notation of a custom operation. -/
-@[req "REQ-29501-5.2.3-011" "REQ-29501-5.2.3-012" "REQ-29501-5.2.3-013"]
 def customResponseBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   responseBodyOk elemOk t b
 
+/-- The response body of a custom operation indicated as `T` is of type `T`, as `array(T)` is an array of
+elements of type `T`, and as `map(T)` is an object whose values are of type `T`. -/
+@[req "REQ-29501-5.2.3-011" "REQ-29501-5.2.3-012" "REQ-29501-5.2.3-013"]
+theorem customResponseBodyOk_form (elemOk : String → JsonVal → Bool) (d : String) (key : MapKey)
+    (v : JsonVal) :
+    (customResponseBodyOk elemOk (.plain d) (some v) = true ↔ elemOk d v = true) ∧
+    (customResponseBodyOk elemOk (.array d) (some v) = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (customResponseBodyOk elemOk (.map key d) (some v) = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) :=
+  requestBodyOk_notation elemOk d key v
+
 /-- Cardinality of the request and response bodies of a custom operation. -/
-@[req "REQ-29501-5.2.3-008" "REQ-29501-5.2.3-009" "REQ-29501-5.2.3-016" "REQ-29501-5.2.3-017"]
 def customBodyCardinalityOk (t : BodyType) (p : Presence) (c : Option Cardinality) : Bool :=
   bodyCardinalityOk t p c
 
+/-- For a plain data type the cardinality of a custom operation body is `0..1` with presence `C` or
+`O` and `1` with presence `M`; it is left empty when no body is allowed. -/
+@[req "REQ-29501-5.2.3-008" "REQ-29501-5.2.3-009" "REQ-29501-5.2.3-016" "REQ-29501-5.2.3-017"]
+theorem customBodyCardinalityOk_form (d : String) (p : Presence) (c : Option Cardinality) :
+    (customBodyCardinalityOk (.plain d) .C c = true ↔ c = some .zeroOrOne) ∧
+    (customBodyCardinalityOk (.plain d) .O c = true ↔ c = some .zeroOrOne) ∧
+    (customBodyCardinalityOk (.plain d) .M c = true ↔ c = some .one) ∧
+    (customBodyCardinalityOk .none p c = true ↔ c = none) := by
+  simp [customBodyCardinalityOk, bodyCardinalityOk]
+
 /-- Presence column of the body tables of a custom operation. -/
-@[req "REQ-29501-5.2.3-007" "REQ-29501-5.2.3-015"]
 def customParsePresence (column : String) : Option Presence := parsePresence column
+
+/-- The presence column of the body tables of a custom operation holds `M`, `C` or `O` and nothing else. -/
+@[req "REQ-29501-5.2.3-007" "REQ-29501-5.2.3-015"]
+theorem customParsePresence_isSome (s : String) :
+    (customParsePresence s).isSome ↔ s = "M" ∨ s = "C" ∨ s = "O" :=
+  parsePresence_isSome s
 
 /-- The Data type column of the body tables of a custom operation and of a callback: `n/a` when no
 body is allowed. -/
-@[req "REQ-29501-5.2.3-006" "REQ-29501-5.2.3-014" "REQ-29501-5.2.3A-007" "REQ-29501-5.2.3A-015"]
 def customDataTypeColumnOk (bodyAllowed : Bool) (column : String) : Bool :=
   dataTypeColumnOk bodyAllowed column
 
+/-- When a custom operation or a callback allows no body, its Data type
+column holds `n/a`. -/
+@[req "REQ-29501-5.2.3-006" "REQ-29501-5.2.3-014" "REQ-29501-5.2.3A-007" "REQ-29501-5.2.3A-015"]
+theorem customDataTypeColumnOk_na (column : String) :
+    customDataTypeColumnOk false column = true ↔ column = "n/a" := by
+  simp [customDataTypeColumnOk, dataTypeColumnOk]
+
 /-- Status codes of the response table of a custom operation. -/
-@[req "REQ-29501-5.2.3-018" "REQ-29501-5.2.3-019"]
 def customStatusTableOk (mandatory clarified additional table : List Nat) : Bool :=
   statusTableOk mandatory clarified additional table
+
+/-- In the response table of a custom operation, a mandatory status code is listed only if it needs
+a clarification, and every applicable additional status code is listed. -/
+@[req "REQ-29501-5.2.3-018" "REQ-29501-5.2.3-019"]
+theorem customStatusTableOk_form (mandatory clarified additional table : List Nat) :
+    customStatusTableOk mandatory clarified additional table = true ↔
+      (∀ c ∈ table, c ∈ mandatory → c ∈ clarified) ∧ (∀ c ∈ additional, c ∈ table) := by
+  simp only [customStatusTableOk, statusTableOk, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true,
+    Bool.not_eq_true', List.contains_eq_mem, decide_eq_true_eq, decide_eq_false_iff_not,
+    Decidable.imp_iff_not_or]
 
 /-! ## Callbacks (clause 5.2.3A) -/
 
@@ -61,28 +112,73 @@ def callbackSpecOk (supported variablesDefined bodyTables : Bool) : Bool :=
   !supported || (variablesDefined && bodyTables)
 
 /-- Request body notation of a callback. -/
-@[req "REQ-29501-5.2.3A-004" "REQ-29501-5.2.3A-005" "REQ-29501-5.2.3A-006"]
 def callbackRequestBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   requestBodyOk elemOk t b
 
+/-- The request body of a callback indicated as `T` is of type `T`, as `array(T)` is an array of
+elements of type `T`, and as `map(T)` is an object whose values are of type `T`. -/
+@[req "REQ-29501-5.2.3A-004" "REQ-29501-5.2.3A-005" "REQ-29501-5.2.3A-006"]
+theorem callbackRequestBodyOk_form (elemOk : String → JsonVal → Bool) (d : String) (key : MapKey)
+    (v : JsonVal) :
+    (callbackRequestBodyOk elemOk (.plain d) (some v) = true ↔ elemOk d v = true) ∧
+    (callbackRequestBodyOk elemOk (.array d) (some v) = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (callbackRequestBodyOk elemOk (.map key d) (some v) = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) :=
+  requestBodyOk_notation elemOk d key v
+
 /-- Response body notation of a callback. -/
-@[req "REQ-29501-5.2.3A-012" "REQ-29501-5.2.3A-013" "REQ-29501-5.2.3A-014"]
 def callbackResponseBodyOk (elemOk : String → JsonVal → Bool) (t : BodyType) (b : Option JsonVal) : Bool :=
   responseBodyOk elemOk t b
 
+/-- The response body of a callback indicated as `T` is of type `T`, as `array(T)` is an array of
+elements of type `T`, and as `map(T)` is an object whose values are of type `T`. -/
+@[req "REQ-29501-5.2.3A-012" "REQ-29501-5.2.3A-013" "REQ-29501-5.2.3A-014"]
+theorem callbackResponseBodyOk_form (elemOk : String → JsonVal → Bool) (d : String) (key : MapKey)
+    (v : JsonVal) :
+    (callbackResponseBodyOk elemOk (.plain d) (some v) = true ↔ elemOk d v = true) ∧
+    (callbackResponseBodyOk elemOk (.array d) (some v) = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (callbackResponseBodyOk elemOk (.map key d) (some v) = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) :=
+  requestBodyOk_notation elemOk d key v
+
 /-- Cardinality of the request and response bodies of a callback. -/
-@[req "REQ-29501-5.2.3A-009" "REQ-29501-5.2.3A-010" "REQ-29501-5.2.3A-017" "REQ-29501-5.2.3A-018"]
 def callbackBodyCardinalityOk (t : BodyType) (p : Presence) (c : Option Cardinality) : Bool :=
   bodyCardinalityOk t p c
 
+/-- For a plain data type the cardinality of a callback body is `0..1` with presence `C` or
+`O` and `1` with presence `M`; it is left empty when no body is allowed. -/
+@[req "REQ-29501-5.2.3A-009" "REQ-29501-5.2.3A-010" "REQ-29501-5.2.3A-017" "REQ-29501-5.2.3A-018"]
+theorem callbackBodyCardinalityOk_form (d : String) (p : Presence) (c : Option Cardinality) :
+    (callbackBodyCardinalityOk (.plain d) .C c = true ↔ c = some .zeroOrOne) ∧
+    (callbackBodyCardinalityOk (.plain d) .O c = true ↔ c = some .zeroOrOne) ∧
+    (callbackBodyCardinalityOk (.plain d) .M c = true ↔ c = some .one) ∧
+    (callbackBodyCardinalityOk .none p c = true ↔ c = none) := by
+  simp [callbackBodyCardinalityOk, bodyCardinalityOk]
+
 /-- Presence column of the body tables of a callback. -/
-@[req "REQ-29501-5.2.3A-008" "REQ-29501-5.2.3A-016"]
 def callbackParsePresence (column : String) : Option Presence := parsePresence column
 
+/-- The presence column of the body tables of a callback holds `M`, `C` or `O` and nothing else. -/
+@[req "REQ-29501-5.2.3A-008" "REQ-29501-5.2.3A-016"]
+theorem callbackParsePresence_isSome (s : String) :
+    (callbackParsePresence s).isSome ↔ s = "M" ∨ s = "C" ∨ s = "O" :=
+  parsePresence_isSome s
+
 /-- Status codes of the response table of a callback. -/
-@[req "REQ-29501-5.2.3A-019" "REQ-29501-5.2.3A-020"]
 def callbackStatusTableOk (mandatory clarified additional table : List Nat) : Bool :=
   statusTableOk mandatory clarified additional table
+
+/-- In the response table of a callback, a mandatory status code is listed only if it needs
+a clarification, and every applicable additional status code is listed. -/
+@[req "REQ-29501-5.2.3A-019" "REQ-29501-5.2.3A-020"]
+theorem callbackStatusTableOk_form (mandatory clarified additional table : List Nat) :
+    callbackStatusTableOk mandatory clarified additional table = true ↔
+      (∀ c ∈ table, c ∈ mandatory → c ∈ clarified) ∧ (∀ c ∈ additional, c ∈ table) := by
+  simp only [callbackStatusTableOk, statusTableOk, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true,
+    Bool.not_eq_true', List.contains_eq_mem, decide_eq_true_eq, decide_eq_false_iff_not,
+    Decidable.imp_iff_not_or]
 
 /-! ## Data types (clause 5.2.4) -/
 
@@ -156,18 +252,45 @@ def StructType.conforms (elemOk : String → JsonVal → Bool) (conditionHolds :
   | _ => false
 
 /-- Notation of attribute types (`T`, `array(T)`, `map(T)`). -/
-@[req "REQ-29501-5.2.4.2-008" "REQ-29501-5.2.4.2-009" "REQ-29501-5.2.4.2-010"]
 def attributeValueOk (elemOk : String → JsonVal → Bool) (a : AttrDef) (v : JsonVal) : Bool :=
   requestBodyOk elemOk a.dtype (some v)
 
+/-- An attribute indicated as `T` is of type `T`, as `array(T)` is an array of
+elements of type `T`, and as `map(T)` is an object whose values are of type `T`. -/
+@[req "REQ-29501-5.2.4.2-008" "REQ-29501-5.2.4.2-009" "REQ-29501-5.2.4.2-010"]
+theorem attributeValueOk_form (elemOk : String → JsonVal → Bool) (name d : String)
+    (p : Presence) (key : MapKey) (v : JsonVal) :
+    (attributeValueOk elemOk { name, dtype := .plain d, presence := p } v = true ↔
+      elemOk d v = true) ∧
+    (attributeValueOk elemOk { name, dtype := .array d, presence := p } v = true ↔
+      ∃ es, v = .arr es ∧ ∀ e ∈ es, elemOk d e = true) ∧
+    (attributeValueOk elemOk { name, dtype := .map key d, presence := p } v = true ↔
+      ∃ fs, v = .obj fs ∧ ∀ kv ∈ fs, elemOk d kv.2 = true) :=
+  requestBodyOk_notation elemOk d key v
+
 /-- The Presence column of the attribute table. -/
-@[req "REQ-29501-5.2.4.2-011"]
 def attributeParsePresence (column : String) : Option Presence := parsePresence column
 
+/-- The presence column of the attribute table holds `M`, `C` or `O` and nothing else. -/
+@[req "REQ-29501-5.2.4.2-011"]
+theorem attributeParsePresence_isSome (s : String) :
+    (attributeParsePresence s).isSome ↔ s = "M" ∨ s = "C" ∨ s = "O" :=
+  parsePresence_isSome s
+
 /-- The Cardinality of an attribute of plain or `Any Type` data type follows its presence. -/
-@[req "REQ-29501-5.2.4.2-012"]
 def attrCardinalityOk (a : AttrDef) (c : Option Cardinality) : Bool :=
   bodyCardinalityOk a.dtype a.presence c
+
+/-- The cardinality of an attribute of a plain or `Any Type` data type is `0..1`
+with presence `C` or `O` and `1` with presence `M`. -/
+@[req "REQ-29501-5.2.4.2-012"]
+theorem attrCardinalityOk_form (name d : String) (c : Option Cardinality) :
+    (attrCardinalityOk { name, dtype := .plain d, presence := .C } c = true ↔
+      c = some .zeroOrOne) ∧
+    (attrCardinalityOk { name, dtype := .plain d, presence := .O } c = true ↔
+      c = some .zeroOrOne) ∧
+    (attrCardinalityOk { name, dtype := .plain d, presence := .M } c = true ↔ c = some .one) := by
+  simp [attrCardinalityOk, bodyCardinalityOk]
 
 /-- The Applicability column of an attribute, type or enumeration value: every optional feature it
 depends on is named. -/

@@ -132,9 +132,15 @@ structure PartialList where
 
 /-- The `child` array of a partial list: each resource (URI and representation) is embedded in an
 object with its own `self` link. -/
-@[req "REQ-29501-4.9.3-006" "REQ-29501-4.9.3-007" "REQ-29501-4.9.3-008"]
+@[req "REQ-29501-4.9.3-006" "REQ-29501-4.9.3-008"]
 def embedChildren (resources : List (String × String)) : List Embedded :=
   resources.map (fun r => { self := r.1, repr := r.2 })
+
+/-- The links member of an object of the `child` array: it is named `_links` and holds the `self`
+link of the embedded representation. -/
+@[req "REQ-29501-4.9.3-007"]
+def Embedded.linksMember (e : Embedded) : String × List (String × Link) :=
+  ("_links", [("self", { href := e.self })])
 
 /-- The `i`-th partial list of a collection split into `pages` (URI of the partial list and its
 resources): a `self` link, a `next` link unless it is the last one, and the `first`, `previous` and
