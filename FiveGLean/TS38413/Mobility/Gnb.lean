@@ -647,8 +647,7 @@ def checkAdmitted (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (results : List (N
 /-- The admission control finished: HANDOVER REQUEST ACKNOWLEDGE with the result for each
 requested PDU session, or HANDOVER FAILURE when no session is admitted or a failure occurred. -/
 @[req "REQ-38413-8.4.2.2-005" "REQ-38413-8.4.2.2-006" "REQ-38413-8.4.2.2-015"
-  "REQ-38413-8.4.2.2-074" "REQ-38413-8.4.2.2-111" "REQ-38413-8.4.2.3-001"
-  "REQ-38413-8.4.2.3-002"]
+  "REQ-38413-8.4.2.2-074" "REQ-38413-8.4.2.3-001"]
 def tgtAllocation (cfg : Cfg) (s : GnbState) (r : AllocResult) : Res :=
   match s.tgt with
   | .allocating a ids noPdu req =>
