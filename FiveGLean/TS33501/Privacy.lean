@@ -79,10 +79,12 @@ def proprietarySchemeRecommended (u : UsimPrivacyData) (s : SchemeId) : Option B
 
 /-- When the ME learns the USIM computes the SUCI, it deletes what it had
 cached. -/
-@[req "REQ-33501-6.12.2-021"]
 def meCache (who : SuciCalculator) (_cached : Option SuciInfo) : Option SuciInfo :=
   parametersToMe who
 
+/-- When the calculation is to be done by the USIM, the ME keeps none of the parameters it had
+cached. -/
+@[req "REQ-33501-6.12.2-021"]
 theorem usim_calculation_clears_cache (c : Option SuciInfo) : meCache .usim c = none := rfl
 
 /-- The scheme the ME picks: the first of the operator's list that it supports;
@@ -145,10 +147,15 @@ inductive SuciMessage where
   | other
   deriving DecidableEq, Repr
 
+/-- The SUCI that the UE includes in a 5G NAS message: an initial registration without a
+5G-GUTI, a De-registration Request during such a registration and an Identity Response carry
+one, no other message does. -/
 @[req "REQ-33501-6.12.2-016"]
-def maySendSuci : SuciMessage → Bool
-  | .other => false
-  | _ => true
+def ueSuciInMessage (suci : SuciFields) : SuciMessage → Option SuciFields
+  | .initialRegistrationWithoutGuti => some suci
+  | .deregistrationDuringInitialRegistration => some suci
+  | .identityResponse => some suci
+  | .other => none
 
 /-- The identity of an initial registration: the 5G-GUTI for this PLMN if the UE has one,
 else a SUCI. -/
@@ -159,9 +166,13 @@ def initialRegistrationIdentity (guti : Option Octets) (suci : SuciFields) :
   | some g => .inl g
   | none => .inr suci
 
+/-- A UE that does not already have a 5G-GUTI for the PLMN puts a SUCI in the Registration
+Request of type "initial registration". -/
 @[req "REQ-33501-6.12.2-017"]
-theorem initial_registration_without_guti (suci : SuciFields) :
-    initialRegistrationIdentity none suci = .inr suci :=
+theorem initial_registration_without_plmn_guti (suci : SuciFields)
+    (gutiForPlmn : Option Octets) (noGuti : gutiForPlmn = none) :
+    initialRegistrationIdentity gutiForPlmn suci = .inr suci := by
+  subst noGuti
   rfl
 
 /-- The state of an initial registration: the SUCI it carried and the 5G-GUTI of the
@@ -174,9 +185,18 @@ structure InitialRegistration where
 def deregistrationIdentity (r : InitialRegistration) : Sum Octets SuciFields :=
   initialRegistrationIdentity r.acceptedGuti r.sentSuci
 
-@[req "REQ-33501-6.12.2-018"]
 theorem deregistration_repeats_suci (suci : SuciFields) :
     deregistrationIdentity { sentSuci := suci } = .inr suci :=
+  rfl
+
+/-- During an initial registration for which the UE received no Registration Accept with a
+5G-GUTI, the De-registration Request carries the SUCI used in that registration. -/
+@[req "REQ-33501-6.12.2-018"]
+theorem deregistration_before_guti_uses_sent_suci (registration : InitialRegistration)
+    (noGutiReceived : registration.acceptedGuti = none) :
+    deregistrationIdentity registration = .inr registration.sentSuci := by
+  unfold deregistrationIdentity
+  rw [noGutiReceived]
   rfl
 
 /-! ## Temporary identifiers (clause 6.12.3) -/
@@ -191,34 +211,54 @@ inductive GutiTrigger where
   deriving DecidableEq, Repr
 
 /-- Whether a new 5G-GUTI is mandatory; `false` means recommended. -/
-@[req "REQ-33501-6.12.3-002" "REQ-33501-6.12.3-003" "REQ-33501-6.12.3-004" "REQ-33501-6.12.3-006"]
 def newGutiMandatory : GutiTrigger → Bool
   | .periodicRegistration => false
   | _ => true
 
 /-- A new 5G-GUTI only goes out with NAS security active, and before the N1
 connection is released or suspended. -/
-@[req "REQ-33501-6.12.3-001"]
 def maySendGuti (nasSecurityActive connectionStillUp : Bool) : Bool :=
   nasSecurityActive && connectionStillUp
 
-/-- A NAS signalling connection for which a new 5G-GUTI is due is released or suspended
-only after the 5G-GUTI has been sent. -/
+/-- The steps of the AMF on the N1 NAS signalling connection. -/
+inductive N1Step where
+  | sendNewGuti
+  | releaseOrSuspend
+  deriving DecidableEq, Repr
+
+/-- When a new 5G-GUTI is due and has not been sent, the AMF sends it before it releases or
+suspends the N1 NAS signalling connection. -/
 @[req "REQ-33501-6.12.3-005" "REQ-33501-6.12.3-007"]
-def mayReleaseNas (newGutiDue newGutiSent : Bool) : Bool := !newGutiDue || newGutiSent
+def amfReleaseSteps (newGutiDue newGutiSent : Bool) : List N1Step :=
+  if newGutiDue && !newGutiSent then [.sendNewGuti, .releaseOrSuspend]
+  else [.releaseOrSuspend]
 
 /-- A new I-RNTI only with AS security active; the gNB assigns one when it sends
 the UE back to RRC_INACTIVE. -/
-@[req "REQ-33501-6.12.3-009" "REQ-33501-6.12.3-010"]
+@[req "REQ-33501-6.12.3-009"]
 def assignIRnti (asSecurityActive : Bool) (old fresh spare : Nat) : Option Nat :=
   if asSecurityActive then some (nextIRnti old fresh spare) else none
 
-/-- On the move to RRC_INACTIVE the gNB, whose AS security is then active, assigns an
-I-RNTI different from the previous one. -/
+/-- The procedures during which the gNB may move the UE back to RRC_INACTIVE. -/
+inductive InactiveTransition where
+  | rrcResume
+  | rnaUpdate
+  deriving DecidableEq, Repr
+
+/-- The I-RNTI that the gNB assigns when it moves the UE to RRC_INACTIVE during one of these
+procedures. -/
+def gnbIRntiOnInactive (procedure : InactiveTransition) (old fresh spare : Nat) : Nat :=
+  match procedure with
+  | .rrcResume => nextIRnti old fresh spare
+  | .rnaUpdate => nextIRnti old fresh spare
+
+/-- On a move to RRC_INACTIVE that the gNB requests during an RRC Resume procedure or an RNA
+Update procedure, it assigns an I-RNTI different from the previous one. -/
 @[req "REQ-33501-6.12.3-010"]
-theorem inactive_gets_new_irnti (old fresh spare : Nat) :
-    ∃ v, assignIRnti true old fresh spare = some v ∧ v ≠ old :=
-  ⟨_, rfl, iRnti_changes old fresh spare⟩
+theorem inactive_transition_gets_new_irnti (old fresh spare : Nat) :
+    gnbIRntiOnInactive .rrcResume old fresh spare ≠ old ∧
+      gnbIRntiOnInactive .rnaUpdate old fresh spare ≠ old :=
+  ⟨iRnti_changes old fresh spare, iRnti_changes old fresh spare⟩
 
 /-! ## Identification and de-concealment (clauses 6.12.4 and 6.12.5) -/
 
@@ -239,12 +279,18 @@ def ueIdentityResponse (minInterval now : Nat) (emergency : Bool) (chosen : Sche
     | none => true
   if allowed then (some (if emergency then 0 else chosen), ⟨some now⟩) else (none, s)
 
+/-- A UE that registers for Emergency Services and receives an Identity Request generates the
+SUCI of its Identity Response with the null scheme (identifier 0). -/
 @[req "REQ-33501-6.12.4-006"]
-theorem emergency_uses_null (m n : Nat) (c k : SchemeId) (s : IdentityLimiter)
-    (h : (ueIdentityResponse m n true c s).1 = some k) : k = 0 := by
+theorem emergency_identity_response_uses_null (minInterval now : Nat) (chosen k : SchemeId)
+    (s : IdentityLimiter) (registersForEmergency : Bool)
+    (emergency : registersForEmergency = true)
+    (h : (ueIdentityResponse minInterval now registersForEmergency chosen s).1 = some k) :
+    k = 0 := by
+  subst emergency
   unfold ueIdentityResponse at h
   generalize (match s.lastSent with
-    | some t => decide (t + m ≤ n)
+    | some t => decide (t + minInterval ≤ now)
     | none => true) = allowed at h
   cases allowed <;> simp at h
   exact h.symm
@@ -263,7 +309,7 @@ theorem responses_spaced (m n n' : Nat) (e e' : Bool) (c c' : SchemeId)
 
 /-- The fields of the SUCI of an IMSI: SUPI type, MCC and MNC as home network
 identifier, routing indicator, scheme and key identifiers, scheme output. -/
-@[req "REQ-33501-6.12.2-006" "REQ-33501-6.12.2-007" "REQ-33501-6.12.2-008" "REQ-33501-6.12.2-009"]
+@[req "REQ-33501-6.12.2-006"]
 def imsiSuci (conceal : Octets → Octets) (plmn : HomeNetworkId) (ri : RoutingIndicator)
     (scheme : SchemeId) (keyId : Fin 256) (msin : Octets) : SuciFields :=
   buildSuci conceal .imsi plmn ri scheme keyId msin
@@ -274,6 +320,16 @@ theorem imsiSuci_fields (c : Octets → Octets) (p : HomeNetworkId) (ri : Routin
     (imsiSuci c p ri s k m).scheme = s ∧ (imsiSuci c p ri s k m).keyId = k ∧
       (imsiSuci c p ri s k m).schemeOutput = c m := ⟨rfl, rfl, rfl⟩
 
+/-- The SUCI of the SUPI of an IMSI: the SUPI type says IMSI, the home network identifier is
+the MCC and MNC of that IMSI, the routing indicator stays in clear and only the MSIN is
+concealed. -/
+@[req "REQ-33501-6.12.2-007" "REQ-33501-6.12.2-008" "REQ-33501-6.12.2-009"]
+def suciOfImsi (conceal : List FiveGLean.TS23003.Digit → Octets)
+    (imsi : FiveGLean.TS23003.Subscriber.Imsi) (routingIndicator : RoutingIndicator)
+    (scheme : SchemeId) (keyId : Fin 256) : SuciFields :=
+  { supiType := .imsi, homeNetwork := .plmn ⟨imsi.mcc, imsi.mnc⟩, routingIndicator, scheme,
+    keyId, schemeOutput := conceal imsi.msin }
+
 /-- The SUCI of a network specific identifier in NAI format: the realm of the SUPI, and a
 username formatted as TS 23.003 does from the SUPI type (1), the routing indicator, the
 scheme identifier and the scheme output with its key identifier. -/
@@ -283,7 +339,7 @@ def nsiSuci (supi : FiveGLean.TS23003.Subscriber.Nai) (rid : RoutingIndicator)
     FiveGLean.TS23003.Nai.UserRealm FiveGLean.TS23003.Nai.SuciUsername :=
   ⟨⟨1, rid, schid, output⟩, supi.realm⟩
 
-@[req "REQ-33501-6.12.2-013" "REQ-33501-6.12.2-014" "REQ-33501-6.12.2-015"]
+@[req "REQ-33501-6.12.2-013" "REQ-33501-6.12.2-014"]
 theorem nsiSuci_nai (supi : FiveGLean.TS23003.Subscriber.Nai) (rid : RoutingIndicator)
     (schid : FiveGLean.TS23003.DigitString 1 2)
     (output : FiveGLean.TS23003.Nai.SchemeOutput) :
@@ -291,10 +347,28 @@ theorem nsiSuci_nai (supi : FiveGLean.TS23003.Subscriber.Nai) (rid : RoutingIndi
       (FiveGLean.TS23003.Nai.SuciUsername.mk 1 rid schid output).toChars ++ '@' :: supi.realm :=
   rfl
 
-/-- The operator's priority list only holds schemes of Annex C: null, profile A
-and profile B. -/
+/-- The username of that SUCI is built from the SUPI type (1, a network specific identifier),
+the Routing Indicator, the Protection Scheme Identifier, and the Scheme Output with the Home
+Network Public Key Identifier (ECIES profiles). -/
+@[req "REQ-33501-6.12.2-015"]
+theorem nsiSuci_username_fields (supi : FiveGLean.TS23003.Subscriber.Nai)
+    (rid : RoutingIndicator) (schid : FiveGLean.TS23003.DigitString 1 2)
+    (homeNetworkPublicKeyId : FiveGLean.TS23003.DigitString 1 3)
+    (ephemeralKey cipherText mac : List FiveGLean.TS23003.HexDigit) :
+    (nsiSuci supi rid schid
+        (.ecies homeNetworkPublicKeyId ephemeralKey cipherText mac)).user =
+      { supiType := 1, rid := rid, schid := schid,
+        output := .ecies homeNetworkPublicKeyId ephemeralKey cipherText mac } :=
+  rfl
+
+/-- The operator provisions the ordered priority list of the USIM. Only a list of one or more
+schemes of Annex C (0 null scheme, 1 profile A, 2 profile B) is taken; any other is refused. -/
 @[req "REQ-33501-6.12.2-024"]
-def validPriorityList (l : List SchemeId) : Bool := !l.isEmpty && l.all (fun x => x.val ≤ 2)
+def provisionPriorityList (usim : UsimPrivacyData) (list : List SchemeId) :
+    Option UsimPrivacyData :=
+  if !list.isEmpty && list.all (fun scheme => scheme.val ≤ 2) then
+    some { usim with priority := list }
+  else none
 
 /-- With no Routing Indicator in the USIM, the ME sets it to the default value of
 TS 23.003. -/

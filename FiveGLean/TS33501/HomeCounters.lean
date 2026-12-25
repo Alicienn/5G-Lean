@@ -599,11 +599,14 @@ inductive SdmInfo where
 def amfSdmInfo (supportsContainer : Bool) (received : Option AckContainer) : Option SdmInfo :=
   received.map fun c => if supportsContainer then .container c.raw else .mac c.mac
 
+/-- If the AMF supports the SoR transparent container, it puts the received container in the
+Nudm_SDM_Info request, otherwise the MAC-I_UE of that container. -/
 @[req "REQ-33501-6.14.2.1-013" "REQ-33501-6.14.2.2-010" "REQ-33501-6.14.2.2-011"]
-theorem amf_forwards_ack (c : AckContainer) :
-    amfSdmInfo true (some c) = some (.container c.raw) ∧
-      amfSdmInfo false (some c) = some (.mac c.mac) :=
-  ⟨rfl, rfl⟩
+theorem amf_forwards_ack_by_support (amfSupportsContainer : Bool) (received : AckContainer) :
+    amfSdmInfo amfSupportsContainer (some received) =
+      if amfSupportsContainer then some (.container received.raw)
+      else some (.mac received.mac) := by
+  cases amfSupportsContainer <;> rfl
 
 /-- For a UE parameters update the AMF sends the transparent container that it received to
 the UDM in the Nudm_SDM_Info request. -/
@@ -742,19 +745,43 @@ theorem udm_gets_mac_from_ausf (ackRequested : Bool) (l : Option Octets)
   rfl
 
 /-- With the ACK Indication set, the UDM asks for the XMAC-I_UE and stores it. -/
-@[req "REQ-33501-6.14.2.1-004" "REQ-33501-6.14.2.1-006" "REQ-33501-6.14.2.2-003"]
 theorem udm_requests_and_stores_xmac (supports : Bool) (l : Option Octets)
     (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets)
     (x : Octets) (h : (protect true l).xmac = some x) :
     (udmDeliverSor supports true l protect encode).2 = some x := by
   simp [udmDeliverSor, h, udmStoreExpected]
 
+/-- When the HPLMN wants the UE to acknowledge, the UDM sets the ACK Indication of its
+Nausf_SoRProtection invocation, and the expected XMAC-I_UE that the AUSF returns for such an
+invocation is what the UDM stores. -/
+@[req "REQ-33501-6.14.2.1-004" "REQ-33501-6.14.2.1-006" "REQ-33501-6.14.2.2-003"]
+theorem udm_sets_ack_indication_and_stores_xmac (amfSupportsContainer hplmnWantsAck : Bool)
+    (wanted : hplmnWantsAck = true) (listOrPacket : Option Octets)
+    (ausfProtect : (ackIndication : Bool) → Option Octets → ProtectionResponse)
+    (encode : SorDelivery → Octets) (expectedXmacIUe : Octets)
+    (answered : (ausfProtect (ackIndication := hplmnWantsAck) listOrPacket).xmac =
+      some expectedXmacIUe) :
+    let (_, temporarilyStored) := udmDeliverSor amfSupportsContainer
+      (ackRequested := hplmnWantsAck) listOrPacket ausfProtect encode
+    temporarilyStored = some expectedXmacIUe := by
+  subst wanted
+  simp [udmDeliverSor, answered, udmStoreExpected]
+
 /-- The AMF sends the container on unchanged, or builds it from the elements,
 including the MAC and counter, and carries it to the UE. -/
-@[req "REQ-33501-6.14.2.1-008"]
 def amfSorToUe (encode : SorDelivery → Octets) : SorDelivery → Octets
   | .container b => b
   | d => encode d
+
+/-- From the individual elements of the UDM, the AMF constructs the SOR header with the ACK
+Indication and the list or secured packet, with the MAC and the counter, and puts it in the
+SoR transparent container that it sends to the UE. -/
+@[req "REQ-33501-6.14.2.1-008"]
+theorem amf_constructs_sor_container (constructHeader : SorDelivery → Octets)
+    (ackRequested : Bool) (listOrPacket : Option Octets) (mac : Octets) (counter : Nat) :
+    amfSorToUe constructHeader (.individual ackRequested listOrPacket mac counter) =
+      constructHeader (.individual ackRequested listOrPacket mac counter) :=
+  rfl
 
 /-- The Registration Accept message with the SoR transparent container. -/
 structure RegistrationAcceptSor where
@@ -804,10 +831,20 @@ inductive UeAckMessage where
 
 /-- At registration the verified and requested acknowledgement goes in the Registration
 Complete. -/
-@[req "REQ-33501-6.14.2.1-011" "REQ-33501-6.14.2.1-012"]
 def ueAckAtRegistration (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
     (m : HomeMessage) : Option UeAckMessage :=
   (ueOnSor macOf ackOf u m).2.map .registrationComplete
+
+/-- When the UDM requested an acknowledgement and the UE verified the container, the UE
+generates the SoR-MAC-I_UE (Annex A.18, `ackOf`) and sends it in the Registration
+Complete. -/
+@[req "REQ-33501-6.14.2.1-011" "REQ-33501-6.14.2.1-012"]
+theorem ue_registration_complete_carries_mac_iue (macOf ackOf : Nat → Octets → Octets)
+    (u u' : UeCounter) (m : HomeMessage) (ackRequested : m.ackRequested = true)
+    (verified : u.accept m.counter (macOf m.counter m.payload == m.mac) = some u') :
+    ueAckAtRegistration macOf ackOf u m =
+      some (.registrationComplete (ackOf u'.stored m.payload)) := by
+  simp [ueAckAtRegistration, ueOnSor, verified, ackRequested]
 
 /-- After the registration the acknowledgement goes in a UL NAS Transport. -/
 @[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009"]
