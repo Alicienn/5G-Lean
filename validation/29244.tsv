@@ -7983,3 +7983,28 @@ link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.68-001	FiveGLean.TS29244.Ie.
 link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.68-013	FiveGLean.TS29244.Ie.measurementInformation	8c71d14043974b07	d96ba0b7d17c9ea5	78f4b3f4627cf45b	bitmap 100 1 anyBit
 link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.69-001	FiveGLean.TS29244.Ie.nodeReportType	308fdca7432cc7ba	242a88cd38c37832	52c6804ae270de8f	def nodeReportType : IeDef := bitmap 101 1 anyBit
 link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.69-005	FiveGLean.TS29244.Ie.nodeReportType	8c71d14043974b07	242a88cd38c37832	52c6804ae270de8f	bitmap 101 1 anyBit
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.69-006	FiveGLean.TS29244.Ie.nodeReportType_several_bits	ebfffd18a6f65088	b18bb335fd623e22	671952dca77c6f5b	theorem nodeReportType_several_bits : nodeReportType.wf [some (.bytes [0x03])] = true
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-001	FiveGLean.TS29244.Ie.remoteGtpuPeer	cccc2eef60d396c3	3f0cae3d522999dc	11e84e4a8b1131cb	layout := [flags 0x1F, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1, (sized 2).ifBit 0 3,
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-007	FiveGLean.TS29244.Ie.remoteGtpuPeer	e9135a8e9a874fda	3f0cae3d522999dc	11e84e4a8b1131cb	valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-002	FiveGLean.TS29244.Ie.remoteGtpuPeer_ipv6	5b4f655d096680ef	0472ca801a7cf027	8196ffe096b73a43	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-003	FiveGLean.TS29244.Ie.remoteGtpuPeer_ipv4	b1b03ff5c072e496	6d00064c5aaf0d6c	716462f740b94daf	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-004	FiveGLean.TS29244.Ie.remoteGtpuPeer_destinationInterface	a6d4c92a74fde200	da226ae929ff1131	e880e9f4bd2adb8f	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-005	FiveGLean.TS29244.Ie.remoteGtpuPeer_networkInstance	a826be806bfb5bde	7e0f278b7b6fd8af	812025f860c21923	v.isSome = bitAt vs 0 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.70-006	FiveGLean.TS29244.Ie.remoteGtpuPeer_recoveryTimeStamp	4f90f6ca53d8971f	f3e114009aab622d	874c0ca4a8ccb083	v.isSome = bitAt vs 0 5
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.71-001	FiveGLean.TS29244.Ie.urSeqn	789244304cc295f9	c18200476f8e6085	90b9858d93352c07	def urSeqn : IeDef := uintIe 104 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.71-002	FiveGLean.TS29244.Ie.urSeqn	0082162d97d6fbe3	c18200476f8e6085	90b9858d93352c07	uintIe 104 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.72-001	FiveGLean.TS29244.Ie.activatePredefinedRules	40c63999f93efb77	ac1af984e7e90eec	4669232f08992a83	def activatePredefinedRules : IeDef := octetStringIe 106
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.72-003	FiveGLean.TS29244.Ie.activatePredefinedRules	f4d104a9152a7895	ac1af984e7e90eec	4669232f08992a83	octetStringIe 106
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.73-001	FiveGLean.TS29244.Ie.deactivatePredefinedRules	c7686d1cdf8ac21b	ed926954c770392e	0d92b23b7840d0af	def deactivatePredefinedRules : IeDef := octetStringIe 107
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.73-003	FiveGLean.TS29244.Ie.deactivatePredefinedRules	f4d104a9152a7895	ed926954c770392e	0d92b23b7840d0af	octetStringIe 107
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.74-001	FiveGLean.TS29244.Ie.farId	a151ab7a99ff29bc	ef35f9b7540db96b	6afb9c1caf3c1093	def farId : IeDef := uintIe 108 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.74-003	FiveGLean.TS29244.Ie.farId	83f453f5bd647d7b	ef35f9b7540db96b	6afb9c1caf3c1093	uintIe 108 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.75-001	FiveGLean.TS29244.Ie.qerId	7f755cbfff9e9de8	32a75cf16a8f166a	13964eb14b15bbd7	def qerId : IeDef := uintIe 109 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.75-003	FiveGLean.TS29244.Ie.qerId	92481ff2b0d18242	32a75cf16a8f166a	13964eb14b15bbd7	uintIe 109 4
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.76-002	FiveGLean.TS29244.Ie.ociFlags	ad8721c6f102153d	2b754d6e18418ae3	28a5bdb4229b5797	def ociFlags : IeDef := bitmap 110 1
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.77-001	FiveGLean.TS29244.Ie.pfcpAssociationReleaseRequest	68577896f0a75be3	0bbe2ad6ec39d112	06040dd903c6db0f	def pfcpAssociationReleaseRequest : IeDef := bitmap 111 1
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.79-001	FiveGLean.TS29244.Ie.pdnType	069398193240ca96	65e09df0abdb873c	8e93fab2eaf97987	def pdnType : IeDef := { type := 113, layout := [flags 0x07] }
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.80-001	FiveGLean.TS29244.Ie.failedRuleId	9bd527ff55959fd0	95f720dd6c538ff5	04327c3f73acdd37	{ type := 114, layout := [flags 0x1F, tailOctets] }
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.80-006	FiveGLean.TS29244.Ie.ruleTypeSendable	f48c2b0a1171ddfe	c1c8e020f207e5eb	ffcdedecd8b6f8c3	def ruleTypeSendable (v : Nat) : Bool := v ≤ 6
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.81-001	FiveGLean.TS29244.Ie.timeQuotaMechanism	31f46d635bc0ac68	ab504c19974cec1a	f4f577b816656c33	{ type := 115, layout := [flags 0x03, uint 4] }
+link	29244-1b252c14-8d9052.a.k.f.c	ok	REQ-29244-8.2.81-002	FiveGLean.TS29244.Ie.timeQuotaMechanism	39a2bb72f56d488d	ab504c19974cec1a	f4f577b816656c33	layout := [flags 0x03, uint 4]
