@@ -491,7 +491,7 @@ def snpnIdFqdn (x : SnpnCountry) : List Char := snpnId.print [] x
 
 /-- The SNPN Identifier based N3IWF FQDN has seven labels: `n3iwf.5gc`, the SNPN
 identifier, the country MCC and `pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.6.1-001" "REQ-23003-28.3.2.2.6.1-002" "REQ-23003-28.3.2.2.6.1-003"
+@[req "REQ-23003-28.3.2.2.6.1-001" "REQ-23003-28.3.2.2.6.1-003"
   "REQ-23003-28.3.2.2.6.1-005" "REQ-23003-28.3.2.2.6.1-006" "REQ-23003-28.3.2.2.6.1-007"]
 theorem snpnIdFqdn_labels (x : SnpnCountry) :
     (snpnIdFqdn x).splitOn '.' =
@@ -824,6 +824,44 @@ theorem visitedSnpnEmergencyFqdn_fourthLabel_identifies {c d : Mcc}
   rw [visitedSnpnEmergencyFqdn_labels, visitedSnpnEmergencyFqdn_labels] at h
   exact mccLabel_injective (Option.some.inj h)
 
+/-! ## The SNPN Identifier and MCC labels identify the SNPN -/
+
+theorem snpnIdLabel_identifies {s t : SnpnId}
+    (hn : s.plmn.mcc = t.plmn.mcc → ¬ Mnc.Overlaps s.plmn.mnc t.plmn.mnc)
+    (h : snpnIdLabel s = snpnIdLabel t) : s = t := by
+  have key : ∀ u : SnpnId,
+      parseSnpnIdLabel? false (snpnIdLabel u) = some ⟨u.plmn.widen, u.nid⟩ := by
+    intro u
+    have hw : snpnIdLabel u = snpnIdLabel ⟨u.plmn.widen, u.nid⟩ := by
+      obtain ⟨⟨c, m⟩, n⟩ := u
+      cases m <;> rfl
+    have e : decide (u.plmn.widen.mnc.length = 2) = false := by
+      obtain ⟨⟨c, m⟩, n⟩ := u
+      cases m <;> rfl
+    have := parseSnpnIdLabel?_snpnIdLabel ⟨u.plmn.widen, u.nid⟩
+    rw [e] at this
+    rw [hw]
+    exact this
+  have := (key s).symm.trans ((congrArg _ h).trans (key t))
+  simp only [Option.some.injEq, SnpnId.mk.injEq] at this
+  obtain ⟨p, n⟩ := s
+  obtain ⟨q, n'⟩ := t
+  simp only [SnpnId.mk.injEq]
+  exact ⟨PlmnId.eq_of_widen_eq hn this.1, this.2⟩
+
+/-- The third and fourth labels of the SNPN Identifier based N3IWF FQDN together identify the
+SNPN and the country where it is located, when the MNCs of one MCC do not overlap
+(clause 2.2). -/
+@[req "REQ-23003-28.3.2.2.6.1-002"]
+theorem snpnIdFqdn_thirdFourth_identify {x y : SnpnCountry}
+    (hn : x.snpn.plmn.mcc = y.snpn.plmn.mcc → ¬ Mnc.Overlaps x.snpn.plmn.mnc y.snpn.plmn.mnc)
+    (third : ((snpnIdFqdn x).splitOn '.')[2]? = ((snpnIdFqdn y).splitOn '.')[2]?)
+    (fourth : ((snpnIdFqdn x).splitOn '.')[3]? = ((snpnIdFqdn y).splitOn '.')[3]?) :
+    x.snpn = y.snpn ∧ x.country = y.country := by
+  rw [(snpnIdFqdn_labels x).1, (snpnIdFqdn_labels y).1] at third fourth
+  exact ⟨snpnIdLabel_identifies hn (Option.some.inj third),
+    mccLabel_injective (Option.some.inj fourth)⟩
+
 /-! ## DNS-based discovery of regulatory requirements: NAPTR records -/
 
 /-- A NAPTR resource record: order, preference, flags, service, regular expression and
@@ -985,37 +1023,41 @@ abbrev Zone := List Char → List (List Char)
 
 /-- When the UE queries the Visited Country Onboarding FQDN for N3IWF, the response
 contains the Operator Identifier based Onboarding FQDN of the PLMNs of the visited country
-that can be used for onboarding via N3IWF. -/
+that can be used for onboarding via N3IWF (`plmns`), in any order. -/
 @[req "REQ-23003-28.3.2.2.5.3-002"]
 def OnboardingVisitedResponse (zone : Zone) (c : Mcc) (plmns : List PlmnId) : Prop :=
-  zone (visitedCountryOnboardingFqdn c) = plmns.map operatorIdOnboardingFqdn
+  plmns ≠ [] ∧ ∀ p ∈ plmns, operatorIdOnboardingFqdn p ∈ zone (visitedCountryOnboardingFqdn c)
 
 /-- When the UE selected a PLMN for onboarding and queries the Operator Identifier based
-Onboarding FQDN, the response contains the identifier of the N3IWF supporting onboarding
+Onboarding FQDN, the response contains the identifier of an N3IWF supporting onboarding
 in that PLMN. -/
 @[req "REQ-23003-28.3.2.2.5.3-003"]
-def OnboardingN3iwfResponse (zone : Zone) (inPlmn : PlmnId → List Char → Prop) (p : PlmnId)
-    (n3iwfIds : List (List Char)) : Prop :=
-  n3iwfIds ≠ [] ∧ zone (operatorIdOnboardingFqdn p) = n3iwfIds ∧ ∀ i ∈ n3iwfIds, inPlmn p i
+def OnboardingN3iwfResponse (zone : Zone) (supportsOnboardingIn : PlmnId → List Char → Prop)
+    (p : PlmnId) : Prop :=
+  ∃ i ∈ zone (operatorIdOnboardingFqdn p), supportsOnboardingIn p i
 
 /-- The same for the SNPN onboarding: query of the Visited Country Onboarding FQDN for SNPN
-N3IWF. -/
+N3IWF, whose response contains the FQDNs of the SNPNs of the visited country (`snpns`) that
+support onboarding, in any order. -/
 @[req "REQ-23003-28.3.2.2.7.2-002"]
 def SnpnOnboardingVisitedResponse (zone : Zone) (c : Mcc) (snpns : List SnpnId) : Prop :=
-  zone (visitedSnpnOnboardingFqdn c) = snpns.map fun s => snpnIdOnboardingFqdn ⟨s, c⟩
+  snpns ≠ [] ∧
+    ∀ s ∈ snpns, snpnIdOnboardingFqdn ⟨s, c⟩ ∈ zone (visitedSnpnOnboardingFqdn c)
 
-/-- The SNPN selected for onboarding: the response contains the identifier of the N3IWF
+/-- The SNPN selected for onboarding: the response contains the identifier of an N3IWF
 supporting onboarding in the SNPN. -/
 @[req "REQ-23003-28.3.2.2.7.2-003"]
-def SnpnOnboardingN3iwfResponse (zone : Zone) (inSnpn : SnpnId → List Char → Prop)
-    (x : SnpnCountry) (n3iwfIds : List (List Char)) : Prop :=
-  n3iwfIds ≠ [] ∧ zone (snpnIdOnboardingFqdn x) = n3iwfIds ∧ ∀ i ∈ n3iwfIds, inSnpn x.snpn i
+def SnpnOnboardingN3iwfResponse (zone : Zone)
+    (supportsOnboardingIn : SnpnId → List Char → Prop) (x : SnpnCountry) : Prop :=
+  ∃ i ∈ zone (snpnIdOnboardingFqdn x), supportsOnboardingIn x.snpn i
 
 /-- A zone built from the NAPTR records satisfies the onboarding response requirement. -/
-theorem onboardingVisitedResponse_of_naptr (c : Mcc) (plmns : List PlmnId) :
+theorem onboardingVisitedResponse_of_naptr (c : Mcc) (plmns : List PlmnId) (h : plmns ≠ []) :
     OnboardingVisitedResponse (fun q => if q = visitedCountryOnboardingFqdn c then
       (visitedCountryOnboardingNaptr c plmns).replacements else []) c plmns := by
-  simp [OnboardingVisitedResponse, visitedCountryOnboardingNaptr]
+  refine ⟨h, fun p hp => ?_⟩
+  simp only [ite_true, visitedCountryOnboardingNaptr, provision_replacements]
+  exact List.mem_map_of_mem hp
 
 
 /-! ## Official examples -/
