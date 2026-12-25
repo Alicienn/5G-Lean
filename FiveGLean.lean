@@ -1370,6 +1370,7 @@ import FiveGLean.TS38321.Sr
 import FiveGLean.TS38321.BsrTables
 import FiveGLean.TS38321.Bsr
 import FiveGLean.TS38321.UlReports
+import FiveGLean.TS38321.PreemptiveBsrPermission
 import FiveGLean.TS38321.Phr
 import FiveGLean.TS38321.Drx
 import FiveGLean.TS38321.DrxExact
