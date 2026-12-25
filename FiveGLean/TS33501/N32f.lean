@@ -37,11 +37,19 @@ structure Reformatted where
 
 /-- A value to encrypt is moved to the second block and replaced by its index
 (`encBlockIdx`); any other value stays in place. -/
-@[req "REQ-33501-13.2.4.3.1.1-002"]
 def reformatStep (acc : Reformatted) (a : Attribute) : Reformatted :=
   if a.sensitive then
     ⟨acc.clear ++ [(a.path, .inr acc.ciphered.length)], acc.ciphered ++ [a.value]⟩
   else ⟨acc.clear ++ [(a.path, .inl a.value)], acc.ciphered⟩
+
+/-- A value that requires encryption goes into the block to encrypt, and its place in the other
+block holds the index it has there. -/
+@[req "REQ-33501-13.2.4.3.1.1-002"]
+theorem value_to_encrypt_moved_and_replaced_by_index (acc : Reformatted) (a : Attribute)
+    (encrypt : a.sensitive = true) :
+    (reformatStep acc a).ciphered = acc.ciphered ++ [a.value] ∧
+      (reformatStep acc a).clear = acc.clear ++ [(a.path, .inr acc.ciphered.length)] := by
+  simp [reformatStep, encrypt]
 
 def reformat (attrs : List Attribute) : Reformatted := attrs.foldl reformatStep ⟨[], []⟩
 
@@ -265,10 +273,29 @@ def authorizedIpx (p : N32fParameters) : Option String := p.ipxList.head?
 theorem authorizedIpx_listed (p : N32fParameters) (r : String) (h : authorizedIpx p = some r) :
     r ∈ p.ipxList := List.mem_of_head? h
 
-@[req "REQ-33501-13.2.4.3.1.2-001" "REQ-33501-13.2.4.3.1.2-005" "REQ-33501-13.2.4.3.1.2-006"
-  "REQ-33501-13.2.4.3.1.2-007"]
 def requestMetadata (messageId : UInt64) (p : N32fParameters) : Metadata :=
   ⟨messageId, authorizedIpx p, p.contextId⟩
+
+/-- The metadata of a request contains its message ID, the authorized RI and the context ID. -/
+@[req "REQ-33501-13.2.4.3.1.2-001" "REQ-33501-13.2.4.3.1.2-005"]
+theorem request_metadata_contents (i : UInt64) (p : N32fParameters) :
+    (requestMetadata i p).messageId = i ∧
+      (requestMetadata i p).authorizedIpxId = authorizedIpx p ∧
+      (requestMetadata i p).contextId = p.contextId :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The authorized IPX ID is that of the first-hop RI, taken from the exchanged list. -/
+@[req "REQ-33501-13.2.4.3.1.2-006"]
+theorem authorized_ipx_id_names_first_hop_ri (i : UInt64) (p : N32fParameters) (ri : String)
+    (others : List String) (exchanged : p.ipxList = ri :: others) :
+    (requestMetadata i p).authorizedIpxId = some ri := by
+  simp [requestMetadata, authorizedIpx, exchanged]
+
+/-- Without an RI that may update the message the field is still there, with the value null. -/
+@[req "REQ-33501-13.2.4.3.1.2-007"]
+theorem authorized_ipx_id_null_without_ri (i : UInt64) (p : N32fParameters)
+    (noRi : p.ipxList = []) : (requestMetadata i p).authorizedIpxId = none := by
+  simp [requestMetadata, authorizedIpx, noRi]
 
 /-- When RI providers were exchanged over N32-c, the sending SEPP selects one of them and
 puts its identifier into the `authorizedIPX ID` field. -/
@@ -356,9 +383,21 @@ def contextIdForSession (furtherSession streamIdsExhausted : Bool) (used : List 
 
 /-- The master key comes from the TLS exporter with the registered label, an
 empty context and length 64. -/
-@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003"]
+@[req "REQ-33501-13.2.4.4.1-002"]
 def n32MasterKey (exporter : String → List UInt8 → Nat → List UInt8) : List UInt8 :=
   exporter "EXPORTER_3GPP_N32_MASTER" [] 64
+
+/-- The three arguments of the TLS export function. -/
+structure ExportArguments where
+  label : String
+  context : List UInt8
+  length : Nat
+  deriving DecidableEq, Repr
+
+/-- The arguments with which the N32 master key is exported. -/
+@[req "REQ-33501-13.2.4.4.1-003"]
+def n32MasterKeyArguments : ExportArguments :=
+  { label := "EXPORTER_3GPP_N32_MASTER", context := [], length := 64 }
 
 /-- N32-KDF: HKDF-Expand only, on `"N32" || N32-Context-ID || label`. -/
 @[req "REQ-33501-13.2.4.4.1-004"]
@@ -373,12 +412,28 @@ def n32fLabel (clientIsN32cInitiator request salt : Bool) : String :=
 
 /-- The session in which the N32-c initiator is the client uses the `parallel`
 labels, the one in which the responder is the client the `reverse` labels. -/
-@[req "REQ-33501-13.2.4.4.1-005" "REQ-33501-13.2.4.4.1-006"]
 theorem labels_by_client (request salt : Bool) :
     n32fLabel true request salt ∈ ["parallel_request_key", "parallel_response_key",
       "parallel_request_iv_salt", "parallel_response_iv_salt"] ∧
     n32fLabel false request salt ∈ ["reverse_request_key", "reverse_response_key",
       "reverse_request_iv_salt", "reverse_response_iv_salt"] := by
+  cases request <;> cases salt <;> decide
+
+/-- In the session with the N32-c initiating SEPP as client the labels start with
+`parallel`. -/
+@[req "REQ-33501-13.2.4.4.1-005"]
+theorem parallel_labels_when_initiator_is_client (request salt : Bool) :
+    n32fLabel (clientIsN32cInitiator := true) request salt ∈
+      ["parallel_request_key", "parallel_response_key", "parallel_request_iv_salt",
+        "parallel_response_iv_salt"] := by
+  cases request <;> cases salt <;> decide
+
+/-- In the session with the N32-c responding SEPP as client the labels start with `reverse`. -/
+@[req "REQ-33501-13.2.4.4.1-006"]
+theorem reverse_labels_when_responder_is_client (request salt : Bool) :
+    n32fLabel (clientIsN32cInitiator := false) request salt ∈
+      ["reverse_request_key", "reverse_response_key", "reverse_request_iv_salt",
+        "reverse_response_iv_salt"] := by
   cases request <;> cases salt <;> decide
 
 /-- The AES-GCM nonce: IV salt then the 32-bit sequence counter. -/
@@ -399,10 +454,23 @@ def counterOf (c : SeqCounters) (salt : List UInt8) : Option UInt32 :=
   | none => some 0
 
 /-- Take the counter value for one encryption under `salt` and increment it. -/
-@[req "REQ-33501-13.2.4.4.1-008" "REQ-33501-13.2.4.4.1-009"]
+@[req "REQ-33501-13.2.4.4.1-009"]
 def useSeq (c : SeqCounters) (salt : List UInt8) : Option (UInt32 × SeqCounters) :=
   (counterOf c salt).map fun s =>
     (s, (salt, if s = 0xFFFFFFFF then none else some (s + 1)) :: c)
+
+/-- The 32-bit sequence counter of an IV salt starts at zero and is one more at the next
+encryption. -/
+@[req "REQ-33501-13.2.4.4.1-008"]
+theorem sequence_counter_starts_at_zero_and_increments (salt : List UInt8) :
+    (useSeq [] salt).map (·.1) = some (0 : UInt32) ∧
+      ∀ (c next : SeqCounters) (seq : UInt32), useSeq c salt = some (seq, next) →
+        seq ≠ 0xFFFFFFFF → (useSeq next salt).map (·.1) = some (seq + 1) := by
+  refine ⟨by simp [useSeq, counterOf], fun c next seq used notLast => ?_⟩
+  simp only [useSeq, Option.map_eq_some_iff, Prod.mk.injEq] at used
+  obtain ⟨x, _, rfl, rfl⟩ := used
+  have last : ¬ x = 0xFFFFFFFF := notLast
+  simp [useSeq, counterOf, last]
 
 theorem useSeq_other_salt (c c' : SeqCounters) (salt other : List UInt8) (s : UInt32)
     (h : useSeq c salt = some (s, c')) (hne : salt ≠ other) :
@@ -457,13 +525,19 @@ def flattenedJwe (base64url : List UInt8 → String) (header : String → String
 
 /-- JWE with the session key used directly as content encryption key (`alg` is
 `dir`), the encrypted block as plaintext and the other block as AAD. -/
-@[req "REQ-33501-13.2.4.4.0-001" "REQ-33501-13.2.4.4.0-002" "REQ-33501-13.2.4.4.0-004"
-  "REQ-33501-13.2.4.4.0-005"]
+@[req "REQ-33501-13.2.4.4.0-001" "REQ-33501-13.2.4.4.0-002" "REQ-33501-13.2.4.4.0-004"]
 def jweSeal (aead : Aead) (sessionKey : List UInt8) (enc : String) (iv : List UInt8)
     (md : Metadata) (m : Reformatted) : JweObject :=
   let a : IntegrityProtected := ⟨m.clear, md⟩
   let c := aead.encrypt sessionKey iv a m.ciphered
   ⟨"dir", enc, iv, a, c.1, c.2⟩
+
+/-- The `alg` parameter of the JOSE header is `dir`. -/
+@[req "REQ-33501-13.2.4.4.0-005"]
+theorem jwe_key_exchange_method_is_direct (aead : Aead) (sessionKey : List UInt8) (enc : String)
+    (iv : List UInt8) (md : Metadata) (m : Reformatted) :
+    (jweSeal aead sessionKey enc iv md m).alg = "dir" :=
+  rfl
 
 /-! ## Modifications by Roaming Intermediaries (clauses 13.2.4.5 and 13.2.4.6) -/
 
@@ -483,9 +557,14 @@ def modification (identity : String) (tag : List UInt8) (ops : List (String × S
     Modification :=
   { operations := if ops.isEmpty then none else some ops, identity, tag }
 
-@[req "REQ-33501-13.2.4.5.1-003"]
 theorem modification_without_patch (identity : String) (tag : List UInt8) :
     (modification identity tag []).operations = none := rfl
+
+/-- When no patch is required the operations element is null. -/
+@[req "REQ-33501-13.2.4.5.1-003"]
+theorem operations_null_when_no_patch_required (identity : String) (tag : List UInt8) :
+    (modification identity tag (ops := [])).operations = none :=
+  rfl
 
 /-- Replay protection: the modification carries the tag of this JWE object. -/
 @[req "REQ-33501-13.2.4.5.1-006"]
