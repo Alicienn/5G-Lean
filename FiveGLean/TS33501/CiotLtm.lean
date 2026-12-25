@@ -61,11 +61,32 @@ theorem nas_transports_ciphered_and_integrity_protected (connection : Nat) :
         downlink.integrity = true :=
   ⟨⟨rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
 
-/-- The receiver verifies integrity and only then deciphers. -/
-@[req "REQ-33501-6.16.1.1-005" "REQ-33501-6.16.1.1-007"]
-def receiveSmallData (integrityOk : Bool) (decipher : Octets → Octets) (container : Octets) :
-    Option Octets :=
-  if integrityOk then some (decipher container) else none
+/-- A NAS Transport message with small data as received: the ciphered payload and the
+message authentication code. -/
+structure ProtectedNasTransport where
+  ciphered : Octets
+  mac : Octets
+  deriving DecidableEq, Repr
+
+/-- On the UL NAS Transport the AMF verifies the message authentication code with the
+integrity algorithm and the K_NASint of the connection, and deciphers with its K_NASenc only
+when it matches; the result is the small user data or SMS. -/
+@[req "REQ-33501-6.16.1.1-005"]
+def amfReceiveUlNasTransport (integrity decipher : Octets → Octets → Octets)
+    (knasInt knasEnc : Octets) (ulNasTransport : ProtectedNasTransport) : Option Octets :=
+  if integrity knasInt ulNasTransport.ciphered == ulNasTransport.mac then
+    some (decipher knasEnc ulNasTransport.ciphered)
+  else none
+
+/-- On the DL NAS Transport the UE verifies the message authentication code with the
+integrity algorithm and the K_NASint of the connection, and deciphers with its K_NASenc only
+when it matches; the result is the small user data or SMS. -/
+@[req "REQ-33501-6.16.1.1-007"]
+def ueReceiveDlNasTransport (integrity decipher : Octets → Octets → Octets)
+    (knasInt knasEnc : Octets) (dlNasTransport : ProtectedNasTransport) : Option Octets :=
+  if integrity knasInt dlNasTransport.ciphered == dlNasTransport.mac then
+    some (decipher knasEnc dlNasTransport.ciphered)
+  else none
 
 /-- The AMF verifies the integrity of the whole Control Plane Service Request and only then
 deciphers its ciphered container. -/
@@ -121,9 +142,12 @@ structure CpReestablishment where
   dlNasMac : Octets
   deriving DecidableEq, Repr
 
+/-- The target ng-eNB sends the DL_NAS_MAC it got from the AMF to the UE, in the
+`dlNasMac` field of the RRCConnectionReestablishment message. -/
 @[req "REQ-33501-6.16.1.2-006"]
-def ngEnbReestablishment (fromAmf : Option Octets) : Option CpReestablishment :=
-  fromAmf.map fun m => ⟨m⟩
+def ngEnbRrcConnectionReestablishment (dlNasMacFromAmf : Option Octets) :
+    Option CpReestablishment :=
+  dlNasMacFromAmf.map fun dlNasMac => { dlNasMac := dlNasMac }
 
 /-- The UE completes the re-establishment only when DL_NAS_MAC matches. -/
 def ueAcceptsCpReestablishment (stored received : Octets) : Bool := stored == received
@@ -163,13 +187,18 @@ def amfOnSuspendOrResume (kamfKey : Octets) (policyNewNh : Bool) (st : AmfNh) :
     (⟨(st.ncc + 1) % 8, nextHop kamfKey st.sync⟩, some (nextHop kamfKey st.sync, (st.ncc + 1) % 8))
   else (st, none)
 
-/-- When the policy asks for a new NH, the AMF increases the NCC, computes the NH of Annex
-A.10, stores the pair and sends it in the response. -/
+/-- When the local policy indicates that a new NH derivation is needed, the AMF increases
+its NCC by one, computes a fresh NH with the function of Annex A.10, stores the pair and sends
+the stored pair to the ng-eNB in the response. -/
 @[req "REQ-33501-6.16.2.2-002" "REQ-33501-6.16.2.2-003" "REQ-33501-6.16.2.4-005"
   "REQ-33501-6.16.2.4-006"]
-theorem amf_fresh_pair (k : Octets) (st : AmfNh) :
-    amfOnSuspendOrResume k true st =
-      (⟨(st.ncc + 1) % 8, nextHop k st.sync⟩, some (nextHop k st.sync, (st.ncc + 1) % 8)) := rfl
+theorem amf_new_pair_on_local_policy (kamfKey : Octets) (st : AmfNh)
+    (localPolicyNeedsNewNh : Bool) (h : localPolicyNeedsNewNh = true) :
+    let outcome := amfOnSuspendOrResume kamfKey (policyNewNh := localPolicyNeedsNewNh) st
+    outcome.1.ncc = (st.ncc + 1) % 8 ∧ outcome.1.sync = nextHop kamfKey st.sync ∧
+      outcome.2 = some (outcome.1.sync, outcome.1.ncc) := by
+  subst h
+  exact ⟨rfl, rfl, rfl⟩
 
 theorem amf_keeps_pair_without_policy (k : Octets) (st : AmfNh) (p : Bool)
     (h : (amfOnSuspendOrResume k p st).2 ≠ none) :
@@ -482,10 +511,28 @@ theorem verified_resume_saves_new_keys (decipher macI : Octets → Octets → Oc
       current.kupEnc = r.derived.kupEnc ∧ current.kupInt = r.derived.kupInt := by
   simp [ueOnRrcResume, ueResumeOutcome, he, hi, h]
 
-@[req "REQ-33501-6.16.2.3-023" "REQ-33501-6.16.2.3-024"]
-theorem reject_keeps_context (r : Resuming) (pci e : Octets) :
-    ueResumeOutcome false r = r.current ∧
-      resumeKey (ueResumeOutcome false r) pci e = resumeKey r.current pci e := ⟨rfl, rfl⟩
+/-- What the UE holds after a resume attempt is rejected: its current AS context and the
+newly derived one, if any is left. -/
+structure RejectedResume where
+  current : CiotAsContext
+  derived : Option CiotAsContext
+  deriving DecidableEq, Repr
+
+/-- On an RRC Reject in response to the RRC Resume Request the UE deletes the newly derived
+AS keys (K_NG-RAN*, RRC integrity and encryption keys, UP keys) and keeps its current context
+with K_RRCint and K_gNB/NH. -/
+@[req "REQ-33501-6.16.2.3-023"]
+def ueOnRrcReject (attempt : Resuming) : RejectedResume :=
+  { current := attempt.current, derived := none }
+
+/-- After an RRC Reject, the next resume to any target ng-eNB (any PCI and EARFCN-DL) starts
+from the same K_gNB/NH as at the original suspension and derives from it. -/
+@[req "REQ-33501-6.16.2.3-024"]
+theorem next_resume_after_reject_uses_same_base (attempt : Resuming) (pci earfcnDl : Octets) :
+    let next := (ueOnRrcReject attempt).current
+    next.kgnb = attempt.current.kgnb ∧ next.nh = attempt.current.nh ∧
+      resumeKey next pci earfcnDl = resumeKey attempt.current pci earfcnDl :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- RRC Resume Complete on SRB1 with the new current RRC keys; user data follows the
 activation status. -/
@@ -601,11 +648,23 @@ established, acted on only when the integrity check succeeds. -/
 def amfRejectNo5gc (nasSecurity : Bool) (cause : Nat) : Option Nat :=
   if nasSecurity then some cause else none
 
+/-- A Registration Reject with such a cause is sent only when NAS security has been
+established between the AMF and the UE. -/
 @[req "REQ-33501-6.16.4-003"]
-theorem no_reject_without_security (c : Nat) : amfRejectNo5gc false c = none := rfl
+theorem reject_sent_only_with_nas_security (nasSecurityEstablished : Bool) (cause sent : Nat)
+    (h : amfRejectNo5gc (nasSecurity := nasSecurityEstablished) cause = some sent) :
+    nasSecurityEstablished = true := by
+  cases nasSecurityEstablished <;> simp [amfRejectNo5gc] at h ⊢
 
+/-- The UE acts on the Registration Reject only when it carries a message authentication code
+and that code verifies with the integrity algorithm and K_NASint; the result is the message
+the UE acts on, `none` when it is ignored. -/
 @[req "REQ-33501-6.16.4-004"]
-def ueActsOnNo5gc (protectedMsg verified : Bool) : Bool := protectedMsg && verified
+def ueActOnNo5gcReject (integrity : Octets → Octets → Octets) (knasInt message : Octets)
+    (receivedMac : Option Octets) : Option Octets :=
+  match receivedMac with
+  | some mac => if integrity knasInt message == mac then some message else none
+  | none => none
 
 /-! ## L1/L2 triggered mobility (clause 6.17) -/
 
@@ -649,12 +708,19 @@ structure LtmReconfiguration where
 
 def ltmReconfiguration (acks : List LtmConfiguration) : LtmReconfiguration := ⟨acks⟩
 
+/-- The RRCReconfiguration to the UE holds, for each accepted candidate cell, a configuration
+with the selected AS security algorithms and the UP security activation status of that cell. -/
 @[req "REQ-33501-6.17.1-003"]
-theorem reconfiguration_has_algorithms (a : Nat → Bool) (s : Nat → Nat × Nat)
-    (u : Nat → Bool × Bool) (cells : List Nat) (c : Nat) (hc : c ∈ cells) (ha : a c = true) :
-    ⟨c, s c, u c⟩ ∈ (ltmReconfiguration (ltmAck a s u cells)).candidates := by
+theorem reconfiguration_includes_selected_security (accept : Nat → Bool)
+    (selectedAlgorithms : Nat → Nat × Nat) (upActivationStatus : Nat → Bool × Bool)
+    (cells : List Nat) (cell : Nat) (hc : cell ∈ cells) (ha : accept cell = true) :
+    ∃ configuration ∈ (ltmReconfiguration
+        (ltmAck accept selectedAlgorithms upActivationStatus cells)).candidates,
+      configuration.cell = cell ∧ configuration.algorithms = selectedAlgorithms cell ∧
+        configuration.upActivation = upActivationStatus cell := by
+  refine ⟨⟨cell, selectedAlgorithms cell, upActivationStatus cell⟩, ?_, rfl, rfl, rfl⟩
   simp only [ltmReconfiguration, ltmAck, List.mem_map, List.mem_filter]
-  exact ⟨c, ⟨hc, ha⟩, rfl⟩
+  exact ⟨cell, ⟨hc, ha⟩, rfl⟩
 
 /-- A new K_gNB or an unused {NCC, NH} pair at the serving gNB means the
 candidates' keys are derived again, as K_NG-RAN* of annex A.11, and sent in LTM
