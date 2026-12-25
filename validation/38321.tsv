@@ -8586,3 +8586,29 @@ link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.3.1-015	FiveGLean.TS38321.onBr
 link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.3.1-017	FiveGLean.TS38321.onBroadcastAssignment	e787a74593183e88	185d2af6863b15f6	b9861939a671bbcb	| .mcch, some .multicastMcchRnti => [.selectedHarq harqId rv]
 link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.3.1-019	FiveGLean.TS38321.onBroadcastAssignment	43b41ebecd06e431	185d2af6863b15f6	b9861939a671bbcb	| .mtch, some .gRntiBroadcastMtch => [.presenceAndHarqInfo harqId]
 link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.3.2.2-002	FiveGLean.TS38321.dlIsNewTx	ad62c93cb33c19fc	1119234095e8eb23	b0d8194f61fc2e23	(t.isBroadcastProcess && t.firstInSiSchedule) ||
+batch	38321-ec1b10cb-46a3ac.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.3.2.2-003	FiveGLean.TS38321.dlIsNewTx	e12632ec2482efc2	1119234095e8eb23	b0d8194f61fc2e23	dlNdiToggled p t ||
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.3.3-001	FiveGLean.TS38321.disassembleMacPdu	e580981ad733dd1e	c35b8206c762e90f	88a0c1fdf6762f23	if isMsgb then (disassembleMsgbPdu cfg bs).map .inr
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.3.3-003	FiveGLean.TS38321.disassembleKeep_multicast_notConfigured	5e5ce178b4c1235d	5d363f10d11671c4	fbc872b42b98b65b	(disassembleKeep cs)[i]? = some false
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-003	FiveGLean.TS38321.cRntiGrantReception_completion	c624fff90da34d6a	490b5ecaaf6c680b	b4fbc92f583ffb0f	(x.prevCsOrConfigured = true → GrantAction.considerNdiToggled ∈ out)
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-008	FiveGLean.TS38321.cRntiGrantReception_completion	e0e4978568fd198c	490b5ecaaf6c680b	b4fbc92f583ffb0f	x.ongoingRachlessHo = true → GrantAction.rachlessHoCompleted ∈ out
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-009	FiveGLean.TS38321.cRntiGrantReception_completion	7f2ef3e5983e796b	490b5ecaaf6c680b	b4fbc92f583ffb0f	GrantAction.ltmCellSwitchCompleted ∈ out
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-004	FiveGLean.TS38321.cRntiGrantReception_timers	436e4a36af81cd8b	dd3e5ffd18a234fc	584eea6887eadda3	GrantAction.startCgTimer ∈ out
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-005	FiveGLean.TS38321.cRntiGrantReception_timers	5d00496e9e031a1f	dd3e5ffd18a234fc	584eea6887eadda3	GrantAction.stopCgRetxTimer ∈ out
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-006	FiveGLean.TS38321.cRntiGrantReception_timers	883cceab443b0ad9	dd3e5ffd18a234fc	584eea6887eadda3	GrantAction.stopSdtRetxTimer ∈ out
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-007	FiveGLean.TS38321.cRntiGrantReception_timers	05ebdcd23f4fbbfc	dd3e5ffd18a234fc	584eea6887eadda3	GrantAction.stopRrcRetxTimer ∈ out
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-011	FiveGLean.TS38321.cgSetHarqProcessId	d0e7d62a6eaefa29	d3d875c0b3003c0a	5d545368baafaacb	some { harqProcessId := cgHarqProcessId p currentSymbol idOffset }
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-012	FiveGLean.TS38321.cgNoRetxDelivery	72c70109b6b29a4f	d23b22526851bb34	9e60499aeff74feb	then some { ndiToggled := true }
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-013	FiveGLean.TS38321.cgNoRetxDelivery	0608a6c8505da88d	d23b22526851bb34	9e60499aeff74feb	then some { ndiToggled := true }
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-014	FiveGLean.TS38321.cgRetxTimerDelivery	f1913660db5d5f1a	41533795b852162c	441572f72d71f98f	if !x.cgTimerRunning && !x.procPending then some { ndiToggled := true }
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-015	FiveGLean.TS38321.cgRetxTimerDelivery	0608a6c8505da88d	41533795b852162c	441572f72d71f98f	if !x.cgTimerRunning && !x.procPending then some { ndiToggled := true }
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-016	FiveGLean.TS38321.cgRetxTimerDelivery	0608a6c8505da88d	41533795b852162c	441572f72d71f98f	else if x.prevDeliveredWasCg then some { ndiToggled := false } else none
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-017	FiveGLean.TS38321.cgGrantDelivery	f1913660db5d5f1a	d885388e124b4da5	31a1c891eecf0fc3	else if (x.sdtRetxConfigured && !x.sdtRetxRunning) || (x.rrcRetxConfigured && !x.rrcRetxRunning)
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-018	FiveGLean.TS38321.cgGrantDelivery	0608a6c8505da88d	d885388e124b4da5	31a1c891eecf0fc3	cgSdtRrcDelivery x
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-019	FiveGLean.TS38321.cgGrantDelivery	ebcd9d7cf24e18a2	d885388e124b4da5	31a1c891eecf0fc3	cgSdtRrcDelivery x
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-020	FiveGLean.TS38321.cgGrantDelivery	0608a6c8505da88d	d885388e124b4da5	31a1c891eecf0fc3	cgSdtRrcDelivery x
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-021	FiveGLean.TS38321.cgProcessBetter_higherPriority	6c502c712e72041d	dab8e721d0378e8c	8bb100f44d28356f	cgProcessBetter true (harqCandidate g chs r) (harqCandidate g chs' r') = true
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-023	FiveGLean.TS38321.cgProcessBetter	6e4bd8420dc42813	93c3ae16ffd3b60f	b359665b38466107	(a.priority == b.priority && a.isRetx && !b.isRetx)
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-024	FiveGLean.TS38321.cgProcessBetter	d81bbda50aabbe72	93c3ae16ffd3b60f	b359665b38466107	else a.isRetx && !b.isRetx
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-025	FiveGLean.TS38321.cgUciNdi	e82f193f0afb5aeb	fea2d3215f49fc11	b0dc5ddc53a06433	{ ndi := if isRetx then previous.ndi else !previous.ndi }
+link	38321-ec1b10cb-46a3ac.a.k.f.c	ok	REQ-38321-5.4.1-027	FiveGLean.TS38321.harqHandle	f0e07c5f2f88969d	87e74cb79ff634a4	bdfa83b97d1ec00f	(st, cancelledCgCmds (st.harq.procs h).autonomousTx ctx.timers h, [.deprioritized h])
