@@ -2844,3 +2844,28 @@ link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-007	FiveGLean.TS29571.enco
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-007	FiveGLean.TS29571.encodeEutraCellId_example	6bd91e521f2f7547	3e50fcfa338c1320	da1c2fb1cbf2ef0f	encodeEutraCellId? 0x5BD6007 = some "5BD6007"
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-008	FiveGLean.TS29571.isValidNrCellId	2449b549bc2ef23b	865c6e60eaecc2b6	ddaf956cdebf3f53	isHexDigitsLen 9 s
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-008	FiveGLean.TS29571.encodeNrCellId?	2449b549bc2ef23b	a16085e348383199	188a188c1f995e1b	some (encodeHexFixed 9 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-009	FiveGLean.TS29571.encodeNrCellId?	16e6da0daa27c91b	a16085e348383199	188a188c1f995e1b	some (encodeHexFixed 9 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-010	FiveGLean.TS29571.encodeNrCellId?	80dd71ef5ebd853b	a16085e348383199	188a188c1f995e1b	some (encodeHexFixed 9 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-010	FiveGLean.TS29571.encodeNrCellId_example	80dd71ef5ebd853b	117861b4bf462c0c	f05925fdb02eacb7	encodeNrCellId? 0x225BD6007 = some "225BD6007"
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-011	FiveGLean.TS29571.isValidN3IwfId	2449b549bc2ef23b	5f9842511240a86c	3729326dad1378c7	isHexDigitsNonEmpty s
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-014	FiveGLean.TS29571.isValidWAgfId	2449b549bc2ef23b	774a438d025e6126	a99b09425a675b83	isHexDigitsNonEmpty s
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-017	FiveGLean.TS29571.isValidTngfId	2449b549bc2ef23b	7a188bd22af020ad	373a430a762e021b	isHexDigitsNonEmpty s
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-020	FiveGLean.TS29571.isValidNgeNbId	8bcbfb3110518833	b7ba4a847c89a2a7	671b68608c5f33cb	stripPrefix? "MacroNGeNB-".toList cs
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-021	FiveGLean.TS29571.isValidNgeNbId	1aa3e2363c84866d	b7ba4a847c89a2a7	671b68608c5f33cb	rest.all isHexChar
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-022	FiveGLean.TS29571.isValidNgeNbId	2449b549bc2ef23b	b7ba4a847c89a2a7	671b68608c5f33cb	rest.all isHexChar
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-020	FiveGLean.TS29571.encodeNgeNbId?	8bcbfb3110518833	0815e31f1e881a78	a6bdb03d97b84673	some ("MacroNGeNB-" ++ encodeHexFixed 5 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-021	FiveGLean.TS29571.encodeNgeNbId?	1aa3e2363c84866d	0815e31f1e881a78	a6bdb03d97b84673	some ("LMacroNGeNB-" ++ encodeHexFixed 6 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-022	FiveGLean.TS29571.encodeNgeNbId?	2449b549bc2ef23b	0815e31f1e881a78	a6bdb03d97b84673	some ("SMacroNGeNB-" ++ encodeHexFixed 5 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-023	FiveGLean.TS29571.encodeNgeNbId?	0bed347d86b2c372	0815e31f1e881a78	a6bdb03d97b84673	some ("LMacroNGeNB-" ++ encodeHexFixed 6 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-024	FiveGLean.TS29571.formatMnc3?	9f038fc5790b31e9	0eaf89c9af5aa485	7101b24c2af45b1b	if isDigitsLen 2 mnc then some ("0" ++ mnc)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-027	FiveGLean.TS29571.formatMnc3?	9f038fc5790b31e9	0eaf89c9af5aa485	7101b24c2af45b1b	if isDigitsLen 2 mnc then some ("0" ++ mnc)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-025	FiveGLean.TS29571.isValidNfSetId	bd8fb8eedb0a8a85	e2159aecb5052994	8e7d7a5d6715100f	isValidSetIdToken setId
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-026	FiveGLean.TS29571.NfSetId.equiv	0d7ae0e84291760a	72fd2334148baabb	3878cf6813ebd95b	asciiToLower a == asciiToLower b
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-028	FiveGLean.TS29571.isValidNfServiceSetId	bd8fb8eedb0a8a85	61b76a9526b9679d	a5f3bfa09d9a475b	isValidSetIdToken setId
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-029	FiveGLean.TS29571.NfServiceSetId.equiv	64cfd1e6796a4086	ed523d607c6c16d3	e36a9fadd55da35b	asciiToLower a == asciiToLower b
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-030	FiveGLean.TS29571.isValidHfcNId	22c696fa781a8bd0	f981b95ca6cd8b92	10d035d37a492d8f	s.length ≤ 6
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-031	FiveGLean.TS29571.isValidENbId	8bcbfb3110518833	2312f1b60bc5b206	f58e798663fbdb97	stripPrefix? "MacroeNB-".toList cs
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-032	FiveGLean.TS29571.isValidENbId	5e8e131527cbeef9	2312f1b60bc5b206	f58e798663fbdb97	rest.all isHexChar
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-033	FiveGLean.TS29571.isValidENbId	2449b549bc2ef23b	2312f1b60bc5b206	f58e798663fbdb97	rest.all isHexChar
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-031	FiveGLean.TS29571.encodeENbId?	8bcbfb3110518833	038ff01e80eebcf2	e322cf7c5d9fb107	some ("HomeeNB-" ++ encodeHexFixed 7 val)
+link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-032	FiveGLean.TS29571.encodeENbId?	5e8e131527cbeef9	038ff01e80eebcf2	e322cf7c5d9fb107	some ("MacroeNB-" ++ encodeHexFixed 5 val)
