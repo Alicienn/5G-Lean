@@ -3838,3 +3838,29 @@ link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.1.3.2.0-019	FiveGLean.TS33501.
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.1.3.2.0-024	FiveGLean.TS33501.seafOnNoResponse	c64d4c4d162940b3	788f3ba2b73f4b77	8606fbd73874b9cb	{ toAusf := .failureIndication, action := onSeafFailure id }
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.1.3.2.0-033	FiveGLean.TS33501.supi_included_for_received_suci	57ee32a566ec36f6	ce834422eb37208d	119122fba022431b	ausfConfirm b (ausfChallengeFor he snn supi (.suci concealed)).2 res = .success k s
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.1.3.2.0-034	FiveGLean.TS33501.seafHandOver	7d91402b5d0b0edd	3b8accc3f151b635	9db6e6ad7dc6ecd7	some { ngKsi, kamf := kamf k supi abba, supi }
+batch	33501-734ede52-7c27cd.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.3.2.0-037	FiveGLean.TS33501.smc_initiated_after_aka	6c9199b37eaa2f1e	dfe87a258af7a51e	d840bb781ffc47ef	amfInitiatesSmc (seafHandOver ksi abba known (.success kseaf (some supi))) l
+link	33501-734ede52-7c27cd.a.k.f.c	hollow	REQ-33501-6.1.3.2.0-038	FiveGLean.TS33501.ueOnSecurityModeCommand	17ae9ef00316b8ca	e0f4a44e822612be	7e966a2474d02caf	considering the authentication successful is hidden in UeKausf.onSecurityModeCommand
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.3.2.0-039	FiveGLean.TS33501.suci_waits_for_supi	1df82045cd403fd7	a41e44dd0505a0ec	96f9238eed97410f	∃ kseaf, c = .success kseaf (some ctx.supi)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.5.2-004	FiveGLean.TS33501.nfAuthTriggerRequest	45b8e138f4453a93	7b3a77ce8a399aab	3fd7e3f1f66c74c3	def nfAuthTriggerRequest (supi : Octets) : AuthTriggerRequest := { supi }
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.5.2-005	FiveGLean.TS33501.udmOnAuthTrigger	c7e6c4da6774f98f	39c9a80d79c002d6	e3e0750c98651f83	{ acknowledged := acknowledge
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.5.2-007	FiveGLean.TS33501.amfOnReauthNotification	3001074906da8019	7b0ecaf0bf86dc65	ad57d1984fe2b647	if !localPolicy ue then (.failure, s, false)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.5.2-008	FiveGLean.TS33501.amfOnReauthNotification	2af09d90e722b10e	7b0ecaf0bf86dc65	ad57d1984fe2b647	else (.acknowledge, { authenticationPending := true }, false)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.1.5.2-010	FiveGLean.TS33501.udmRetryNotification	35aff2a809055bf8	6ff19a90a94b9c3f	aeb01b5cd95ca247	(udmRetryAmf failed amfs).map fun a => { callbackUri := a.callbackUri, supi }
+link	33501-734ede52-7c27cd.a.k.f.c	hollow	REQ-33501-6.2.2.1-002	FiveGLean.TS33501.arpfProvisionKey	aee6e4f5153b081e	1400fa221c1024e0	bed8113fdb20110f	the 128 or 256 bit lengths are hidden in validLongTermKey
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-005	FiveGLean.TS33501.ausfEapVerify	365f946154a77d4e	e6c1a38c7109c265	243532ca77700e0f	.success (kseaf (k.kausf av.ck' av.ik') snn)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-010	FiveGLean.TS33501.ausfEapVerify	eaa5fb0147055f96	e6c1a38c7109c265	243532ca77700e0f	.success (kseaf (k.kausf av.ck' av.ik') snn)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-007	FiveGLean.TS33501.ausfStoreKausf	18901c4aed63abdd	83d912feee3daba8	b9c50dc9e30d42d7	if !keeps then none else if success then some new else stored
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-008	FiveGLean.TS33501.ausfStoreKausf	b862815bb9f7a5f7	83d912feee3daba8	b9c50dc9e30d42d7	else if success then some new else stored
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-009	FiveGLean.TS33501.ausfKausfAfterRun	f0ccd0d93e7fc7c6	986d854e8615bb8e	0ef015fed4a2055b	ausfStoreKausf true run.succeeded new stored
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-011	FiveGLean.TS33501.seaf_never_sends_kseaf	30b6456e3daca81f	9c79c9e7df4d4208	c5cc0006830ef50f	seafTransfer target .kseaf = none
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.1-022	FiveGLean.TS33501.ngRanFurtherAsKeys	c79ad34bd35053fa	1d7b9a0bed8e0b81	98031da36901dcd7	(gnbAsKeys kgnbKey ciphering integrity, kngStar (nh.getD kgnbKey) target)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-004	FiveGLean.TS33501.ue_computes_keys	4bd3f1eaf7f8e294	0b51f043dad54242	11e60d55c351376f	(kausf ck ik snn (sqnXorAk autn))
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-011	FiveGLean.TS33501.ue_computes_keys	f0f16d8ec1f89f45	0b51f043dad54242	11e60d55c351376f	(kseaf (kausf ck ik snn (sqnXorAk autn)) snn)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-007	FiveGLean.TS33501.keys_stored_on_usim	7c8a2f11ae0cc5f1	3ee26d0ba5de90d0	b882ac0cda85d85b	(.kausf, kausf)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-012	FiveGLean.TS33501.keys_stored_on_usim	083252d4f76eab5a	3ee26d0ba5de90d0	b882ac0cda85d85b	(.kseaf, kseaf)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-015	FiveGLean.TS33501.keys_stored_on_usim	422942e0bd1969d4	3ee26d0ba5de90d0	b882ac0cda85d85b	(.kamf, kamf)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-008	FiveGLean.TS33501.keys_stored_in_me	49fc07899a3c918c	4dece85ba738e437	12f43ee37592ee2f	meNonVolatile := [(.kausf, kausf)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-013	FiveGLean.TS33501.keys_stored_in_me	f3573fd51bfcae5e	4dece85ba738e437	12f43ee37592ee2f	(.kseaf, kseaf)
+link	33501-734ede52-7c27cd.a.k.f.c	ok	REQ-33501-6.2.2.2-016	FiveGLean.TS33501.keys_stored_in_me	dba4c367df675a8d	4dece85ba738e437	12f43ee37592ee2f	(.kamf, kamf)
+link	33501-734ede52-7c27cd.a.k.f.c	hollow	REQ-33501-6.2.2.2-009	FiveGLean.TS33501.ueOnSecurityModeCommand	322a074d6e05e12a	e0f4a44e822612be	7e966a2474d02caf	storing the new K_AUSF as the latest one is hidden in UeKausf.onSecurityModeCommand
