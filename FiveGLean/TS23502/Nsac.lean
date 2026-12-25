@@ -40,21 +40,26 @@ def ucuTiming (eacActive : Bool) (flag : UpdateFlag) : Timing :=
   | false, _ => .afterUcu
 
 /-- The number-of-UEs updates the AMF performs at a UE Configuration Update whose command changes
-the Allowed NSSAI (after NSSAA or a subscribed S-NSSAI change): an increase for each slice subject
-to NSAC that the Allowed or Partially Allowed NSSAI gains, a decrease for each one it loses. -/
+the Allowed or the Partially Allowed NSSAI (after NSSAA or a subscribed S-NSSAI change): an
+increase for each slice subject to NSAC that the two lists gain, a decrease for each one they lose.
+A command with a new Allowed NSSAI and no Partially Allowed NSSAI leaves no partially allowed
+slice; one with only a Partially Allowed NSSAI keeps the Allowed NSSAI. -/
 @[req "REQ-23502-4.2.11.2-001"]
-def amfNsacUpdatesAtUcu (subjectToNsac : Snssai → Bool) (before : List Snssai)
+def amfNsacUpdatesAtUcu (subjectToNsac : Snssai → Bool) (beforeAllowed beforePartial : List Snssai)
     (command : UeConfigParams) : List (Snssai × UpdateFlag) :=
-  match command.allowedNssai with
-  | none => []
-  | some allowed =>
-    let after := allowed ++ command.partiallyAllowedNssai.getD []
+  if command.allowedNssai.isNone && command.partiallyAllowedNssai.isNone then []
+  else
+    let before := beforeAllowed ++ beforePartial
+    let after := command.allowedNssai.getD beforeAllowed ++ command.partiallyAllowedNssai.getD []
     ((after.filter fun s => subjectToNsac s && !before.contains s).map (·, .increase)) ++
       ((before.filter fun s => subjectToNsac s && !after.contains s).map (·, .decrease))
 
 -- Slice 3 is gained and slice 1 lost; slice 9 is not subject to NSAC.
-#guard amfNsacUpdatesAtUcu (· != 9) [1, 2] { allowedNssai := some [2, 3, 9] } ==
+#guard amfNsacUpdatesAtUcu (· != 9) [1, 2] [] { allowedNssai := some [2, 3, 9] } ==
   [(3, .increase), (1, .decrease)]
+-- A change of the Partially Allowed NSSAI alone is counted too.
+#guard amfNsacUpdatesAtUcu (· != 9) [1] [2] { partiallyAllowedNssai := some [3] } ==
+  [(3, .increase), (2, .decrease)]
 
 /-- A request for an increase is made before the message only in EAC mode. -/
 theorem ucuTiming_before_iff (e : Bool) (f : UpdateFlag) :
