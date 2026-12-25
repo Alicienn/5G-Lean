@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2446 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2449 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -30,6 +30,12 @@ write next; a data type alone does not cover them.
 - 5.4: the CP side of QoS enforcement, usage reporting, redirection, traffic steering, predefined
   rules, deferred PCC rule activation, application detection reporting, rate control.
 - 5.5: F-TEID allocation by the UP function and its uniqueness.
+- 5.2.2.3.2: the Multiplier of an aggregated URR is a decimal number (Value-Digits and Exponent,
+  RFC 4006), while the credit pooling model takes a whole number.
+- 5.4.7 (003): nothing derives from the traffic a UP function handles that it has to support
+  redirection.
+- 5.8.1 (010): no model of the node messages shows that they all carry the Node ID of the
+  association setup.
 - 5.15: the CP side of trace deactivation (a Session Modification Request carrying a Trace
   Information of null length).
 - 5.16: several Framed-Route IEs in one PDI (the model holds one route per PDR).
@@ -116,6 +122,7 @@ write next; a data type alone does not cover them.
 | 5.2.2.2.1 | 18 | 001 003 007 010 016-018 020 024 027-028 030-031 037 040 043-044 048 |
 | 5.2.2.2.2 | 2 | 002 005 |
 | 5.2.2.3.1 | 8 | 005 010 012 030 032 047 049-050 |
+| 5.2.2.3.2 | 1 | 001 |
 | 5.2.2.3.3 | 2 | 001 003 |
 | 5.2.2.4 | 1 | 006 |
 | 5.2.3.1 | 3 | 002 018-019 |
@@ -248,7 +255,7 @@ write next; a data type alone does not cover them.
 | 5.4.16.1 | 3 | 001-003 |
 | 5.4.4 | 1 | 001 |
 | 5.4.6 | 1 | 001 |
-| 5.4.7 | 2 | 002 004 |
+| 5.4.7 | 3 | 002-004 |
 | 5.4.8 | 1 | 004 |
 | 5.4.9 | 9 | 003 008-012 015 017-018 |
 | 5.40 | 2 | 001-002 |
@@ -260,7 +267,7 @@ write next; a data type alone does not cover them.
 | 5.5.1 | 1 | 002 |
 | 5.6.2 | 1 | 001 |
 | 5.6.3 | 8 | 001-007 010 |
-| 5.8.1 | 7 | 003 005 008-009 011-012 014 |
+| 5.8.1 | 8 | 003 005 008-012 014 |
 | 5.8.2 | 4 | 001 003 009 011 |
 | 5.9 | 1 | 002 |
 | 6.2.3.1 | 1 | 001 |

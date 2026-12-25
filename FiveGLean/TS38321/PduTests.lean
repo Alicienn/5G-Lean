@@ -390,6 +390,10 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
 #guard !decide (AtMostOnePreemptiveBsr .ul
     [⟨.elcid1 UlElcid.preEmptiveBSR.code, [0x01, 0x05]⟩,
      ⟨.elcid1 UlElcid.extendedPreEmptiveBSR.code, [0x01, 0x05]⟩])
+-- At most one DSR MAC CE, and none when the PDU carries all the SDUs of the pending DSRs.
+#guard decide (AtMostOneDsr .ul [⟨.lcid 4, [1]⟩])
+#guard decide (NoDsrCeWhenAllIncluded .ul [⟨.lcid 4, [1]⟩] [[1], [2]] [1, 2])
+#guard decide (NoDsrCeWhenAllIncluded .ul [⟨.lcid 4, [1]⟩] [[1], [2]] [1])
 #guard !decide (AtMostOneTaReport .ul
     [⟨.lcid UlLcid.timingAdvanceReport.code, [0, 5]⟩,
      ⟨.lcid UlLcid.timingAdvanceReport.code, [0, 5]⟩])

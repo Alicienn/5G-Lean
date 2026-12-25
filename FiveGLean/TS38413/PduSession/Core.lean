@@ -160,7 +160,6 @@ def keptIes (cfg : GnbCfg) (l : List ReqIe) : List ReqIe := l.filter cfg.support
 
 /-- The fault, if any, that makes the NG-RAN node report a flow as failed on
 arrival (clauses 8.2.1.4, 8.2.3.4 and the IMS voice fallback). -/
-@[req "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"]
 def flowFault (cfg : GnbCfg) (f : QosFlow) : Option Cause :=
   if f.gbr && !f.gbrInfo then some cfg.causes.invalidQos
   else if f.delayCritical && !f.mdbvDyn then some cfg.causes.invalidQos
@@ -299,7 +298,7 @@ def respIes (allowed forced : List RespIe) (wanted : List RespIe) : List RespIe 
 def nodup (l : List RespIe) : List RespIe := l.eraseDups
 
 /-- Response IEs of a Setup Response transfer. -/
-@[req "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-071" "REQ-38413-8.2.1.2-072"]
+@[req "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-072"]
 def setupRespIes (cfg : GnbCfg) (t : SetupTransfer) (wanted : List RespIe) : List RespIe :=
   let fl := ReqIe.ofFlows t.flows
   let sec := t.security
@@ -443,7 +442,7 @@ def precheckModify (cfg : GnbCfg) (known dups : List PsId) (it : Item) : ModPre 
 /-- Response IEs of a Modify Response transfer. They are one list for the whole transfer and do
 not name a QoS flow, so the sentences that tie a response IE to the flow that asked for it (the
 *Uplink TL Container* and the *AN Packet Delay Budget Uplink* IEs) are not linked here. -/
-@[req "REQ-38413-8.2.3.2-062" "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073"]
+@[req "REQ-38413-8.2.3.2-062"]
 def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) : List RespIe :=
   let fl := ReqIe.ofFlows t.add
   let forced :=

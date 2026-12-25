@@ -31,7 +31,7 @@ structure UpReport where
 URR and send it in a PFCP Session Report Request, with the second report of the usage before
 QoS enforcement when that was requested. A URR that has sent its Number of Reports sends
 no more. -/
-@[req "REQ-29244-5.2.2.3.1-001"]
+@[req "REQ-29244-5.2.2.3.1-001" "REQ-29244-5.2.2.3.1-004"]
 def reportOnTrigger (features : UrrFeatures) (st : UrrState) (periodicDue : Bool := false) :
     Option UpReport × UrrState :=
   if !canGenerateTriggeredReport features st then (none, st)

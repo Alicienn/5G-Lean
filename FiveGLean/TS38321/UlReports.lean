@@ -144,10 +144,6 @@ def dsrAction (pending available someLcgHasThresList multiFits singleFits srAlre
   else if !srAlreadyPending then .triggerSr
   else .nothing
 
-/-- A MAC PDU holds at most one DSR MAC CE and none if it already includes all
-the PDCP SDUs associated with all pending DSRs. -/
-@[req "REQ-38321-5.4.9-008" "REQ-38321-5.4.9-009"]
-def dsrCeAllowed (alreadyHasDsrCe includesAllSdus : Bool) : Bool := !alreadyHasDsrCe && !includesAllSdus
 
 /-- A pending DSR is cancelled when all its PDCP SDUs were discarded, or a
 transmitted MAC PDU carries a DSR CE with their delay information, or
@@ -171,7 +167,5 @@ theorem tar_sr_requires_enabled (p a c e : Bool) (h : tarAction p a c e = .trigg
 theorem dsrTrigger_once (lc : Nat) (l : Bool) (r : Option Nat) (t : Nat) :
     dsrTrigger lc l r t true = none := by simp [dsrTrigger]
 
-theorem dsr_no_ce_when_all_included (h : Bool) : dsrCeAllowed h true = false := by
-  simp [dsrCeAllowed]
 
 end FiveGLean.TS38321

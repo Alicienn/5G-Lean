@@ -42,14 +42,50 @@ def Pdi.effective (e : Endpoints) (p : Pdi) : List PdiParam :=
 
 /-- Feature support needed to reference Traffic Endpoints: PDI optimisation,
 and MTE for more than one. -/
-@[req "REQ-29244-5.2.1A.2-003" "REQ-29244-5.2.1A.1-007"]
+@[req "REQ-29244-5.2.1A.2-003"]
 def Pdi.referencesAllowed (pdiOptimisation mte : Bool) (p : Pdi) : Bool :=
   p.endpoints.isEmpty || (pdiOptimisation && (p.endpoints.length == 1 || mte))
 
 /-- A parameter of a referenced endpoint is not provided again in the PDI. -/
-@[req "REQ-29244-5.2.1A.2-004"]
 def Pdi.noDuplication (e : Endpoints) (p : Pdi) : Bool :=
   (e.filter fun x => p.endpoints.contains x.1).all fun x => x.2.all fun q => !p.params.contains q
+
+/-- The parameters that every one of the PDIs, given by source interface and parameters, has. -/
+def commonParams : List (Nat × List PdiParam) → List PdiParam
+  | [] => []
+  | p :: ps => p.2.filter fun q => ps.all fun r => r.2.contains q
+
+/-- The CP function provisions several PDIs of one session. With the PDI Optimisation feature
+it puts the parameters common to them in one Traffic Endpoint, which each PDI references
+instead of providing them again. -/
+@[req "REQ-29244-5.2.1A.1-007" "REQ-29244-5.2.1A.2-004"]
+def provisionWithEndpoint (pdiOptimisation : Bool) (id : Nat)
+    (pdis : List (Nat × List PdiParam)) : Endpoints × List Pdi :=
+  let common := commonParams pdis
+  if pdiOptimisation && !common.isEmpty then
+    ([(id, common)], pdis.map fun p =>
+      { sourceInterface := p.1, params := p.2.filter fun q => !common.contains q,
+        endpoints := [id] })
+  else
+    ([], pdis.map fun p => { sourceInterface := p.1, params := p.2 })
+
+/-- No PDI provides again a parameter of the Traffic Endpoint it references. -/
+theorem provisionWithEndpoint_noDuplication (opt : Bool) (id : Nat)
+    (pdis : List (Nat × List PdiParam)) :
+    ∀ p ∈ (provisionWithEndpoint opt id pdis).2,
+      p.noDuplication (provisionWithEndpoint opt id pdis).1 = true := by
+  intro p hp
+  unfold provisionWithEndpoint at hp ⊢
+  dsimp only at hp ⊢
+  split at hp
+  · next h =>
+    rw [ite_eq_left h]
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hp
+    simp [Pdi.noDuplication]
+    exact fun _ hq => Or.inr hq
+  · next h =>
+    rw [ite_eq_right h]
+    simp [Pdi.noDuplication]
 
 /-- The CP function may update a Traffic Endpoint at any time. -/
 @[req "REQ-29244-5.2.1A.2-005"]
@@ -277,7 +313,6 @@ def MarAccess.validFor (mode : SteeringMode) (a : MarAccess) : Bool :=
     (a.redundantRole.isNone || mode == .redundant)
 
 /-- Conditions on the optional parameters of a MAR. -/
-@[req "REQ-29244-5.2.7.1-008"]
 def Mar.thresholdsValid (m : Mar) : Bool :=
   ((m.rttThreshold.isNone && m.plrThreshold.isNone) ||
       (m.mode == .loadBalancing && !m.autonomousBalance && !m.ueAssistance) ||
@@ -291,9 +326,25 @@ def Mar.indicatorValid (m : Mar) : Bool :=
   (!m.autonomousBalance && !m.ueAssistance) || m.mode == .loadBalancing
 
 /-- Redundant steering needs the REDSM feature and excludes ATSSS-LL. -/
-@[req "REQ-29244-5.2.7.1-013"]
 def Mar.redundantAllowed (upRedsm : Bool) (m : Mar) : Bool :=
   m.mode != .redundant || (upRedsm && m.functionality != .atsssLl)
+
+/-- The CP function sets the Steering Mode "Redundant" in a MAR, which it may do only with a
+steering functionality other than ATSSS-LL and a UP function that supports REDSM. The Steering
+Mode Indicator flags of Load Balancing are dropped. -/
+@[req "REQ-29244-5.2.7.1-013"]
+def Mar.setRedundant (upRedsm : Bool) (m : Mar) : Option Mar :=
+  if upRedsm && m.functionality != .atsssLl then
+    some { m with mode := .redundant, autonomousBalance := false, ueAssistance := false }
+  else none
+
+/-- The CP function provisions the Threshold values of a MAR: an RTT and/or a PLR with fixed
+split Load Balancing or Priority-based steering, only one of the two with Redundant steering,
+and none otherwise. -/
+@[req "REQ-29244-5.2.7.1-008"]
+def Mar.withThresholds (m : Mar) (rtt plr : Option Nat) : Option Mar :=
+  let m' := { m with rttThreshold := rtt, plrThreshold := plr }
+  if m'.thresholdsValid then some m' else none
 
 /-- An ATSSS capable UPF supports MAR. -/
 def supportsMar (atsss : Bool) : Bool := atsss
@@ -414,7 +465,6 @@ def outcome (cpPsucc upPsucc possible : Bool) (failed : List Nat) : Outcome :=
   else .rejected
 
 /-- The rules the CP function considers activated. -/
-@[req "REQ-29244-5.2.9-004"]
 def activated (requested : List Nat) : Outcome → List Nat
   | .accepted => requested
   | .partiallyAccepted failed => requested.filter fun r => !failed.contains r

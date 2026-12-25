@@ -2464,7 +2464,6 @@ structure NgApCause where
 
 /-- Validity predicate for `NgApCause`: `group` in `0..4` (TS 38.413 ASN.1
 cause group) and non-negative `value`. -/
-@[req "REQ-29571-5.4.4.12-001" "REQ-29571-5.4.4.12-002"]
 def NgApCause.valid (c : NgApCause) : Bool :=
   0 ≤ c.group && c.group ≤ 4 && isValidUinteger c.value
 

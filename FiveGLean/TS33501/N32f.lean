@@ -1043,18 +1043,19 @@ def seppSend (s : SendingSepp) (ids : SeppSender) (iv : List UInt8) (m : HttpMes
        nextHop := md.authorizedIpxId.getD s.peer
        jwe := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m) }, x.2)
 
-/-- Every attribute of a request is integrity protected: each has an entry in the block that
-the JWE takes as additional authenticated data, which the authentication tag covers. -/
+/-- Every attribute of a request is integrity protected: its path and value come back from the
+block that the JWE takes as additional authenticated data together with the block that it
+encrypts, and the authentication tag covers both. -/
 @[req "REQ-33501-5.9.3.3-001"]
 theorem all_attributes_authenticated (s : SendingSepp) (md : Metadata) (iv : List UInt8)
     (m : HttpMessage) :
     let j := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)
-    j.aad.clear.map (·.1) = (restoreFqdn s.delimiter s.domain m).attributes.map (·.path) ∧
+    restore ⟨j.aad.clear, (s.blocks m).ciphered⟩ =
+        (restoreFqdn s.delimiter s.domain m).attributes.map (fun a => (a.path, a.value)) ∧
       (j.ciphertext, j.tag) = s.aead.encrypt s.sessionKey iv j.aad (s.blocks m).ciphered := by
   refine ⟨?_, rfl⟩
-  show (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)).clear.map
-      (·.1) = _
-  rw [reformat_one_entry_per_attribute]
+  show restore (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)) = _
+  rw [restore_reformat]
   simp [closeSensitive]
 
 /-- The protected blocks and the metadata (context ID, message ID, next hop) are

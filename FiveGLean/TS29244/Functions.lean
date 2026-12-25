@@ -1544,7 +1544,6 @@ def SystemState.uniqueAssociations (st : SystemState) : Prop :=
 
 /-- Establish a PFCP association between `cp` and `up`. Enforces uniqueness per
 `(cpNodeId, upNodeId)` pair even if multiple IP addresses are present (clause 5.8.1). -/
-@[req "REQ-29244-5.8.1-002" "REQ-29244-5.8.1-006" "REQ-29244-5.8.1-007"]
 def establishAssociation (st : SystemState) (cp up : NodeIdVal)
     (cpAddrs upAddrs : List EntityAddr) (cpFeats : FuncCpFeatures)
     (upFeats : FuncUpFeatures) : SystemState × FuncCause :=
@@ -1563,7 +1562,6 @@ def establishAssociation (st : SystemState) (cp up : NodeIdVal)
 
 /-- Check that a subsequent non-Heartbeat PFCP node-related message uses the
 exact same Node ID established during Association Setup (clause 5.8.1). -/
-@[req "REQ-29244-5.8.1-010"]
 def validateNodeMsgNodeId (assoc : AssocEntry) (isHeartbeat : Bool)
     (senderRole : NodeRole) (signaledNodeId : NodeIdVal) : FuncCause :=
   if isHeartbeat then .requestAccepted
@@ -1579,7 +1577,6 @@ def acceptSessionFseidIp (_assoc : AssocEntry) (_fseid : FSeid) : Bool := true
 
 /-- CP provisions node-related parameters and supported CP features, and records
 a heartbeat check once an association is established (clause 5.8.2). -/
-@[req "REQ-29244-5.8.2-002"]
 def cpPostAssocSetup (st : SystemState) (cp up : NodeIdVal)
     (cpFeats : FuncCpFeatures) (provisionNodeParams : Bool := true) : SystemState :=
   let assocs' := st.associations.map fun a =>
@@ -1642,7 +1639,6 @@ def upReceiveSessionMsg (st : SystemState) (cp up : NodeIdVal)
 /-- Establish a new PFCP session between `cp` and `up` (clauses 5.8.1, 5.8.2, 5.6.2).
 Fails unless an established association exists and the UP has not indicated graceful
 shutdown. -/
-@[req "REQ-29244-5.8.1-001" "REQ-29244-5.8.2-004" "REQ-29244-5.8.2-005"]
 def establishSession (st : SystemState) (cp up : NodeIdVal)
     (cpIp upIp : EntityAddr) (kind : SessionContextKind := .pduSession) :
     SystemState × FuncCause × Option FuncSession :=
@@ -1671,7 +1667,6 @@ def validateSessionFseid (st : SystemState) (role : NodeRole) (fseid : FSeid) : 
 
 /-- Delete a PFCP session, releasing both its F-SEID and all F-TEIDs assigned
 to it in the UP pool (clauses 5.6.2 and 5.5.3). -/
-@[req "REQ-29244-5.6.2-002"]
 def deleteSession (st : SystemState) (seid : Seid) : SystemState :=
   { st with
     sessions := st.sessions.filter (fun s => s.upFseid.seid != seid)

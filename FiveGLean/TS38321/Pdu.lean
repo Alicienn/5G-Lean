@@ -481,11 +481,38 @@ def AtMostOneTaReport (dir : Direction) (ss : List SubPdu) : Prop :=
 instance (dir : Direction) (ss : List SubPdu) : Decidable (AtMostOneTaReport dir ss) := by
   unfold AtMostOneTaReport; infer_instance
 
+/-- The DSR MAC CEs, single entry or multiple entry. -/
+def CeKind.isDsr : CeKind → Bool
+  | .singleEntryDsr | .multipleEntryDsr => true
+  | _ => false
+
+open FiveGLean.Spec in
+/-- At most one DSR MAC CE per MAC PDU (5.4.9). -/
+@[req "REQ-38321-5.4.9-008"]
+def AtMostOneDsr (dir : Direction) (ss : List SubPdu) : Prop :=
+  countCe dir CeKind.isDsr ss ≤ 1
+
+instance (dir : Direction) (ss : List SubPdu) : Decidable (AtMostOneDsr dir ss) := by
+  unfold AtMostOneDsr; infer_instance
+
+open FiveGLean.Spec in
+/-- A MAC PDU holds no DSR MAC CE when it includes all PDCP SDUs associated with all the pending
+DSRs (5.4.9). `pending`: for each pending DSR, the PDCP SDUs associated with it; `included`: the
+PDCP SDUs that the MAC PDU includes. An SDU is named by a number unique in the MAC entity. -/
+@[req "REQ-38321-5.4.9-009"]
+def NoDsrCeWhenAllIncluded (dir : Direction) (ss : List SubPdu) (pending : List (List Nat))
+    (included : List Nat) : Prop :=
+  (∀ sdus ∈ pending, ∀ sdu ∈ sdus, sdu ∈ included) → countCe dir CeKind.isDsr ss = 0
+
+instance (dir : Direction) (ss : List SubPdu) (pending : List (List Nat)) (included : List Nat) :
+    Decidable (NoDsrCeWhenAllIncluded dir ss pending included) := by
+  unfold NoDsrCeWhenAllIncluded; infer_instance
+
 /-- A valid MAC PDU: well-formed subPDUs, placement rules of 6.1.2, and at most one MAC CE for
 BFR, for Pre-emptive BSR and for Timing Advance reporting. -/
 def PduValid (dir : Direction) (ss : List SubPdu) : Prop :=
   PduWf dir ss ∧ Ordered dir ss ∧ AtMostOneBfr dir ss ∧ AtMostOnePreemptiveBsr dir ss ∧
-    AtMostOneTaReport dir ss
+    AtMostOneTaReport dir ss ∧ AtMostOneDsr dir ss
 
 /-- Valid PDUs round-trip through the codec. -/
 theorem decodePdu_encodePdu_valid (dir : Direction) (ss : List SubPdu) (h : PduValid dir ss) :
