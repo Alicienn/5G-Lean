@@ -78,9 +78,22 @@ namespace FiveGLean.TS24301.NasProt
 #guard commandHash (fun r => r.take 2) [1, 2, 3] true .securityModeControl = some [1, 2]
 #guard commandHash (fun r => r.take 2) [1, 2, 3] true .authenticate = none
 #guard mmeProcesses false true false .serviceRequest
-#guard bearersKept false [.ordinary, .emergency, .rlos] = [.emergency, .rlos]
+#guard bearersAfterServiceRequest true false [.ordinary, .emergency, .rlos] = [.emergency, .rlos]
+#guard bearersAfterServiceRequest false true [.ordinary, .rlos] = [.ordinary, .rlos]
+#guard (onFailedServiceMessage (E := Nat) ⟨some 1, none⟩ true).map (fun r => (r.1, r.2.emm)) =
+  some (9, some 1)
 #guard initialCiphering .attachRequest = .none
 #guard mmeDiscardsInitial (.emmTransport true) .none
-#guard cipheredPart [0, 1, 2, 3, 4, 5, 6, 7] = [6, 7]
+#guard cipheredMessage (fun l => l.map (· + 1)) true [0, 1, 2, 3, 4, 5, 6, 7] =
+  [0, 1, 2, 3, 4, 5, 7, 8]
+#guard cipheredMessage (fun l => l.map (· + 1)) false [0, 1, 2, 3, 4, 5, 6, 7] =
+  [0, 1, 2, 3, 4, 5, 6, 7]
+#guard ueCiphers .notSecure (.controlPlaneServiceRequest true)
+#guard ueCiphers .secure .other
+#guard ueCiphers .secure .tauRequest = false
+#guard ueCiphers .releasedOrMovedToOtherRat .other = false
+#guard partiallyCiphered (fun l => l.map (· + 1)) (.controlPlaneServiceRequest true) [1] [2] [3] =
+  some [1, 3, 3]
+#guard cipheredTransport id (.emmTransport false) [1] = none
 
 end FiveGLean.TS24301.NasProt

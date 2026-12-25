@@ -400,17 +400,13 @@ def onUnverifiedTau (mappingData onlyNonEmergencyNonRlos : Bool) : Next :=
   else if onlyNonEmergencyNonRlos then .authenticate
   else .securityModeControl
 
-/-- SERVICE REJECT answer to an unverified initial service message. -/
-structure ServiceReject where
-  cause : Nat
-  keepsContexts : Bool
-  deriving DecidableEq, Repr
-
-/-- A failed service request of a UE with only ordinary PDN connections is rejected with #9 and
-the contexts are kept. -/
+/-- A failed initial service message of a UE with only ordinary PDN connections is answered by a
+SERVICE REJECT with cause #9; the MME goes on holding the same contexts. The result is the cause
+and what the MME holds. -/
 @[req "REQ-24301-4.4.4.3-032"]
-def onFailedServiceMessage (onlyNonEmergencyNonRlos : Bool) : Option ServiceReject :=
-  if onlyNonEmergencyNonRlos then some ⟨9, true⟩ else none
+def onFailedServiceMessage {E : Type} (held : HeldContexts E) (onlyNonEmergencyNonRlos : Bool) :
+    Option (Nat × HeldContexts E) :=
+  if onlyNonEmergencyNonRlos then some (9, held) else none
 
 /-- An EPS bearer context as far as the local deactivation is concerned. -/
 inductive Bearer where
@@ -419,15 +415,19 @@ inductive Bearer where
   | rlos
   deriving DecidableEq, Repr
 
-/-- After a successful service request by such a UE, the ordinary bearers are deactivated, the
-emergency ones are kept and the RLOS ones may be deactivated. -/
+/-- The bearers of such a UE. After successful completion of the service request procedure the
+ordinary bearers are deactivated, the emergency ones are kept and the RLOS ones may be
+deactivated. -/
 @[req "REQ-24301-4.4.4.3-034", req "REQ-24301-4.4.4.3-035", req "REQ-24301-4.4.4.3-036"]
-def bearersKept (deactivateRlos : Bool) (bearers : List Bearer) : List Bearer :=
-  bearers.filter fun b =>
-    match b with
-    | .ordinary => false
-    | .emergency => true
-    | .rlos => !deactivateRlos
+def bearersAfterServiceRequest (completed deactivateRlos : Bool) (bearers : List Bearer) :
+    List Bearer :=
+  if completed then
+    bearers.filter fun b =>
+      match b with
+      | .ordinary => false
+      | .emergency => true
+      | .rlos => !deactivateRlos
+  else bearers
 
 /-! ## 4.4.5 Ciphering -/
 
@@ -456,7 +456,7 @@ inductive Ciphering where
   deriving DecidableEq, Repr
 
 /-- Ciphering of the initial message on a new connection. -/
-@[req "REQ-24301-4.4.5-003", req "REQ-24301-4.4.5-004", req "REQ-24301-4.4.5-005"]
+@[req "REQ-24301-4.4.5-003"]
 def initialCiphering : Initial → Ciphering
   | .controlPlaneServiceRequest true => .containerValue
   | .emmTransport true => .fromOctet7
@@ -477,14 +477,43 @@ inductive Connection where
 
 /-- Once secure exchange is established the UE and the MME cipher every message until release or
 handover to A/Gb or Iu mode; the MME sends SECURITY MODE COMMAND unciphered. -/
-@[req "REQ-24301-4.4.5-008", req "REQ-24301-4.4.5-009", req "REQ-24301-4.4.5-010",
-  req "REQ-24301-4.4.5-011"]
+@[req "REQ-24301-4.4.5-010", req "REQ-24301-4.4.5-011"]
 def ciphers (c : Connection) (securityModeCommand : Bool) : Bool :=
   c = .secure && !securityModeCommand
 
-/-- The ciphered part of a protected message: octet 7 (index 6) and all following ones. -/
+/-- Whether the UE ciphers and deciphers a message. It starts once secure exchange is established
+and stops at the release or the handover; the messages that are always unciphered stay so; a
+CONTROL PLANE SERVICE REQUEST and an EMM TRANSPORT with a container are ciphered already when
+they are sent to establish the connection. -/
+@[req "REQ-24301-4.4.5-008", req "REQ-24301-4.4.5-009"]
+def ueCiphers (c : Connection) (m : Initial) : Bool :=
+  initialCiphering m != .none || (decide (c = .secure) && !alwaysUnciphered m)
+
+/-- A message to be sent ciphered: octet 7 (index 6) and all following ones are ciphered with
+`eea`, the ciphering algorithm of the current EPS security context. -/
 @[req "REQ-24301-4.4.5-012"]
-def cipheredPart (message : List UInt8) : List UInt8 := message.drop 6
+def cipheredMessage (eea : List UInt8 → List UInt8) (needsCiphering : Bool)
+    (message : List UInt8) : List UInt8 :=
+  if needsCiphering then message.take 6 ++ eea (message.drop 6) else message
+
+/-- The CONTROL PLANE SERVICE REQUEST as the UE sends it: with a container, the value part of that
+container is ciphered with the algorithm of the current EPS security context and the octets before
+and after it stay in clear. -/
+@[req "REQ-24301-4.4.5-004"]
+def partiallyCiphered (eea : List UInt8 → List UInt8) (m : Initial)
+    (before value after : List UInt8) : Option (List UInt8) :=
+  match m with
+  | .controlPlaneServiceRequest true => some (before ++ eea value ++ after)
+  | _ => none
+
+/-- The EMM TRANSPORT message as the UE sends it: with a Data container, ciphered from octet 7
+with the algorithm of the current EPS security context. -/
+@[req "REQ-24301-4.4.5-005"]
+def cipheredTransport (eea : List UInt8 → List UInt8) (m : Initial) (message : List UInt8) :
+    Option (List UInt8) :=
+  match m with
+  | .emmTransport true => some (cipheredMessage eea true message)
+  | _ => none
 
 /-- A receiver discards an unciphered message that should have been ciphered. -/
 @[req "REQ-24301-4.4.5-013"]
