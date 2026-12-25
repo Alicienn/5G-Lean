@@ -4126,3 +4126,28 @@ link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-005	FiveGLean.TS29500.re
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-006	FiveGLean.TS29500.reselectProducer	42f79cc308674a34	b644ba9f96ee83d8	403aab04f3e594b7	def reselectProducer := reselect
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	dc7363f570abc8c9	7757374d3d5ef181	abe06524534d8933	(uriFor s k).map (moveResourceUri · new)
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-009	FiveGLean.TS29500.producerAnswer	bed3cc649ac722a8	03707531ed3fd70a	4ac20f8e1701335b	memberAnswer canHandle newUri
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-010	FiveGLean.TS29500.producerAnswer	543430dc9726aeab	03707531ed3fd70a	4ac20f8e1701335b	memberAnswer canHandle newUri
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-011	FiveGLean.TS29500.acceptNotificationFromSet	776415d19c3e1757	03646667b7abc2c3	6d5bb7a2ef6caa5b	def acceptNotificationFromSet := acceptFromSet
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-007	FiveGLean.TS29500.negotiate	3839054d28e8d25e	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-010	FiveGLean.TS29500.negotiate	1c612273707053e7	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-025	FiveGLean.TS29500.negotiate	91776badac71808e	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-008	FiveGLean.TS29500.createResource	a30f9f03ac9e7170	5a0f959764686a59	1e1a844c65bc632f	⟨api, uri, negotiate client server⟩
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-012	FiveGLean.TS29500.getFeatures	0c3df6b4a82760ca	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-013	FiveGLean.TS29500.featuresAt	10c0c57e402850f1	056e0c8321f84a8d	4cefd41ad4872d53	(r.uri ++ "/").toList.isPrefixOf uri.toList
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-015	FiveGLean.TS29500.defaultNotificationFeatures	8e63ec71a20d6209	dcaff89dea7e6a0c	cdc2cca96baf8c83	negotiate (registered.getD []) producer
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-018	FiveGLean.TS29500.indirectFeatures	b5c375bac2e11006	38358a533336b9d6	f255fd831932c083	if apiRequiresEcho then consumerInfo.map (negotiate · producer) else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-020	FiveGLean.TS29500.mayUse	c41a66e28208bc1e	6b59b6a08313e052	aea8fc26e967bbd7	required.all negotiated.contains
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-022	FiveGLean.TS29500.handleUnsupportedQueryParams	d43c6f24ae0ebda7	5bff18f478fae503	b31d44954ae3344b	else if method.isSafe && !rejectSafe then .ignoreAndProcess
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-026	FiveGLean.TS29500.customOperationFeatures	9eaddc7fc772134e	46ef13a5d493b80d	daa64d046762ebf3	if success then some (negotiate request server) else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-027	FiveGLean.TS29500.customOperationFeatures	f0792fbd0efd23d1	46ef13a5d493b80d	daa64d046762ebf3	if success then some (negotiate request server) else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.2-028	FiveGLean.TS29500.updateNegotiated	3f919f364a21968a	311867fd2198cd12	b5550f9dcf36caab	new.getD current
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.3-002	FiveGLean.TS29500.vendorMemberName	9fc3bcb93bdc1858	1b175fe58a755697	426cf30833647fb7	"vendorSpecific-" ++ String.ofList (List.replicate (6 - d.length) '0') ++ d
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.4-004	FiveGLean.TS29500.sendableParams	4501723dce0f193d	0588edb286c65674	aee7af9150448e73	params.filter (fun p => p.feature.all f.contains)
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.4-007	FiveGLean.TS29500.sendableParams	46434eb888c8ad21	0588edb286c65674	aee7af9150448e73	params.filter (fun p => p.feature.all f.contains)
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.4-005	FiveGLean.TS29500.getFeatures	1aabdf858a9a49fa	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.6.4-006	FiveGLean.TS29500.keepMatching	cbebbca722cd0958	566881f33e90a44b	513dd1049ecd3793	!responseMayIgnore known p || holds r
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.1-001	FiveGLean.TS29500.viaSepp	eb68b7cfe6eb0245	1af7ce3b5266857d	4e6775eac211fa8f	def viaSepp (own target : PlmnId) : Bool := own != target
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.1-002	FiveGLean.TS29500.viaSepp	273c0768436b9e3c	1af7ce3b5266857d	4e6775eac211fa8f	def viaSepp (own target : PlmnId) : Bool := own != target
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.2-001	FiveGLean.TS29500.tlsRequired	e0bea545240933ee	2dd7f1a288160648	66fdd316c9c5c5f3	def tlsRequired (protectedOtherwise : Bool) : Bool := !protectedOtherwise
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.3-004	FiveGLean.TS29500.authorize	0d808baed761a2a4	e8483594b016ba93	ecdaa3a741aec833	else if needed.all t.scopes.contains then .allow
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.3-005	FiveGLean.TS29500.requiredScopes	cda3e2a4aa334236	6b3a282077651b7a	19b23d8eb9c61137	service :: operationScope.toList
