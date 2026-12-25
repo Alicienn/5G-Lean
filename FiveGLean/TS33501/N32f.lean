@@ -698,8 +698,7 @@ theorem relay_keeps_jwe (jws : Jws) (route : List RiAgent) (m : N32fMessage) :
 
 /-- Through two RIs, the second appends its own identity, bound to the same tag
 and signed with its key, and the message goes on to the receiving SEPP. -/
-@[req "REQ-33501-13.2.4.5.2-009" "REQ-33501-13.2.4.5.2-010" "REQ-33501-13.2.4.5.2-011"
-  "REQ-33501-13.2.4.5.2-012"]
+@[req "REQ-33501-13.2.4.5.2-009" "REQ-33501-13.2.4.5.2-010" "REQ-33501-13.2.4.5.2-011"]
 theorem two_ris (jws : Jws) (r1 r2 : RiAgent) (m : N32fMessage) (h : m.mods = []) :
     ∃ s1 s2, (relay jws [r1, r2] m).mods = [s1, s2] ∧ s2.body.identity = r2.name ∧
       s2.body.tag = m.jwe.tag ∧ s2.signature = jws.sign r2.privateKey s2.body ∧
@@ -707,6 +706,23 @@ theorem two_ris (jws : Jws) (r1 r2 : RiAgent) (m : N32fMessage) (h : m.mods = []
   have a := (first_ri jws r1 m h).1
   have b := second_ri_on_patched jws r2 (riProcess jws r1 m) _ a
   exact ⟨_, _, b, rfl, rfl, rfl, rfl⟩
+
+/-- The second RI: it appends its own modification and sends the message to the receiving
+SEPP. -/
+def secondRiForward (jws : Jws) (r : RiAgent) (receivingSepp : String) (m : N32fMessage) :
+    N32fMessage :=
+  { riProcess jws r m with nextHop := receivingSepp }
+
+/-- The second RI appends its JWS object after the one of the first RI and sends the message to
+the receiving SEPP. -/
+@[req "REQ-33501-13.2.4.5.2-012"]
+theorem second_ri_appends_and_sends_to_receiving_sepp (jws : Jws) (r : RiAgent)
+    (receivingSepp : String) (m : N32fMessage) (first : Signed) (h : m.mods = [first]) :
+    (secondRiForward jws r receivingSepp m).mods = [first, signModification jws r.privateKey
+      (modification r.name m.jwe.tag
+        (r.changes (applyModification m.jwe.aad.clear first.body)))] ∧
+    (secondRiForward jws r receivingSepp m).nextHop = receivingSepp :=
+  ⟨second_ri_on_patched jws r m first h, rfl⟩
 
 /-- The second RI adds its own modifications, signs and appends them, and sends
 the message on to the receiving SEPP as the first RI did. -/
@@ -725,10 +741,26 @@ structure HubError where
   reformattedData : UInt64 × Nat
   mods : List Signed
 
-@[req "REQ-33501-13.2.4.5.2-013" "REQ-33501-13.2.4.5.2-014"]
 def hubError (jws : Jws) (hub privateKey : String) (md : Metadata)
     (ops : List (String × String)) : HubError :=
   ⟨(md.messageId, md.contextId), [signModification jws privateKey (modification hub [] ops)]⟩
+
+/-- The error message of a Roaming Hub has a `reformattedData` element with the metadata only,
+and its patch is signed over an object that names the hub. -/
+@[req "REQ-33501-13.2.4.5.2-013"]
+theorem hub_error_has_metadata_and_signed_patch (jws : Jws) (hub privateKey : String)
+    (md : Metadata) (ops : List (String × String)) :
+    (hubError jws hub privateKey md ops).reformattedData = (md.messageId, md.contextId) ∧
+      (hubError jws hub privateKey md ops).mods =
+        [signModification jws privateKey (modification hub (tag := []) ops)] :=
+  ⟨rfl, rfl⟩
+
+/-- The `reformattedData` element holds the N32-f message ID and the N32-f context ID. -/
+@[req "REQ-33501-13.2.4.5.2-014"]
+theorem hub_error_metadata_is_message_and_context_id (jws : Jws) (hub privateKey : String)
+    (md : Metadata) (ops : List (String × String)) :
+    (hubError jws hub privateKey md ops).reformattedData = (md.messageId, md.contextId) :=
+  rfl
 
 /-! ## Verification by the receiving SEPP (clause 13.2.4.7) -/
 
@@ -781,8 +813,7 @@ structure ReceiveEnv where
 /-- The chain is empty, or one patch by the authorized RI under the exchanged
 policy, or that patch followed by one of the configured second RI under the
 configured policy. A longer chain is refused. -/
-@[req "REQ-33501-13.2.4.7-005" "REQ-33501-13.2.4.7-007" "REQ-33501-13.2.4.5.2-001"
-  "REQ-33501-5.9.3.2-011"]
+@[req "REQ-33501-13.2.4.7-005" "REQ-33501-13.2.4.7-007" "REQ-33501-5.9.3.2-011"]
 def chainOkFull (e : ReceiveEnv) : List Signed → Bool
   | [] => true
   | [a] => a.body.identity == e.authorizedIpx && patchOkFull e.known e.verify e.tag e.encrypted a
@@ -790,6 +821,13 @@ def chainOkFull (e : ReceiveEnv) : List Signed → Bool
     a.body.identity == e.authorizedIpx && patchOkFull e.known e.verify e.tag e.encrypted a &&
       patchOkFull e.secondRi.toList e.verify e.tag e.encrypted b
   | _ => false
+
+/-- A message with modifications of more than two RIs is refused. -/
+@[req "REQ-33501-13.2.4.5.2-001"]
+theorem more_than_two_modifications_refused (e : ReceiveEnv) (mods : List Signed)
+    (tooMany : 2 < mods.length) : chainOkFull e mods = false := by
+  match mods, tooMany with
+  | _ :: _ :: _ :: _, _ => rfl
 
 /-- Operations of an acceptable chain, after the JWE check (`jweOk`) and the
 PLMN check (`plmnOk`). -/
@@ -1032,7 +1070,7 @@ def pSeppReceiveInContext (s : ReceivingSepp) (contexts : List ReceiverContext) 
 
 /-- Nothing is accepted unless the JWE tag verifies: the plaintext is only
 returned by a successful AEAD check. -/
-@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"]
+@[req "REQ-33501-13.2.4.8-021"]
 theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
     (h : ∀ key, s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none) :
     pSeppReceive s m = none := by
@@ -1040,6 +1078,19 @@ theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
       s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag) = none := by
     cases s.contexts.lookup m.jwe.aad.metadata.contextId <;> simp [h]
   simp [pSeppReceive, this]
+
+/-- An accepted message was decrypted, its tag verified, with the session key of the context
+it names and the IV, AAD, ciphertext and tag of its JWE object. -/
+@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002"]
+theorem accepted_only_after_decryption_with_context_key (s : ReceivingSepp) (m : N32fMessage)
+    (o : ToNf) (h : pSeppReceive s m = some o) :
+    ∃ sessionKey plain,
+      s.contexts.lookup m.jwe.aad.metadata.contextId = some sessionKey ∧
+      s.aead.decrypt sessionKey m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = some plain := by
+  unfold pSeppReceive at h
+  obtain ⟨plain, decrypted, _⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨sessionKey, context, opened⟩ := Option.bind_eq_some_iff.mp decrypted
+  exact ⟨sessionKey, plain, context, opened⟩
 
 /-- The context ID of the metadata selects the key with which the message is
 decrypted and checked. -/
