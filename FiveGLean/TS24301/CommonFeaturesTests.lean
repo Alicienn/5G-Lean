@@ -43,6 +43,11 @@ namespace FiveGLean.TS24301
 #guard !Saving.mayIncludeWus true { procedure := .tau, hasEmergencyPdn := true }
 #guard Saving.mayActivate ⟨some (.seconds 0), false, false, true, true, false⟩ false
 #guard !Saving.mayActivate ⟨some .deactivated, false, false, true, true, false⟩ true
+#guard (Saving.activatePsm ⟨some (.seconds 0), false, false, true, true, false⟩ false true).isSome
+#guard Saving.activatePsm ⟨some (.seconds 0), false, false, true, true, false⟩ false false = none
+#guard Saving.extendedDrxIe { procedure := .tau } true 5 = some 5
+#guard Saving.extendedDrxIe { procedure := .tau, attachedForEmergency := true } true 5 = none
+#guard Saving.extendedDrxIe { procedure := .attach } false 5 = none
 #guard !Saving.usesEdrx (Saving.onDrxEvent ⟨true, true, false⟩ .emergencyPdnLocallyReleased)
 #guard !Saving.usesWus (Saving.onWusEvent { negotiated := true } .emergencyPdnEstablished)
 #guard Ciot.netStarts true true 600 true true ⟨false, false, false⟩ = some 360

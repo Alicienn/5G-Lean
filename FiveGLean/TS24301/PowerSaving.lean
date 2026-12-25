@@ -79,10 +79,25 @@ def activationForbidden (u : PsmUe) : Bool := u.emergencyAttached || u.emergency
 
 /-- At the expiry of T3324, or with a value of zero, the UE may activate PSM in EMM-IDLE mode
 and NORMAL-SERVICE. -/
-@[req "REQ-24301-5.3.11-008", req "REQ-24301-5.3.11-012"]
+@[req "REQ-24301-5.3.11-012"]
 def mayActivate (u : PsmUe) (t3324Expired : Bool) : Bool :=
   mayUsePsm u.t3324 && (t3324Expired || u.t3324 == some (.seconds 0)) &&
     !activationForbidden u && u.idle && u.normalService
+
+/-- What activating PSM does. -/
+structure Activation where
+  asLayerDeactivated : Bool
+  psmActive : Bool
+  enteredNoCellAvailable : Bool
+  deriving DecidableEq, Repr
+
+/-- Where activation is allowed, the UE may deactivate the AS layer and activate PSM by entering
+EMM-REGISTERED.NO-CELL-AVAILABLE; `takesOption` is its choice. -/
+@[req "REQ-24301-5.3.11-008"]
+def activatePsm (u : PsmUe) (t3324Expired takesOption : Bool) : Option Activation :=
+  if mayActivate u t3324Expired && takesOption then
+    some { asLayerDeactivated := true, psmActive := true, enteredNoCellAvailable := true }
+  else none
 
 /-- Activation needs every one of the conditions of the list. -/
 @[req "REQ-24301-5.3.11-009", req "REQ-24301-5.3.11-010", req "REQ-24301-5.3.11-011",
@@ -149,9 +164,14 @@ def mayRequestEdrx (r : Request) : Bool :=
   !((r.procedure == .attach && (r.emergencyAttachType || r.rlos)) ||
     (r.procedure == .tau && r.attachedForEmergency))
 
-/-- The request is made by including the extended DRX parameters IE. -/
-@[req "REQ-24301-5.3.12-001"]
+/-- Whether the extended DRX parameters IE may be included. -/
 def mayIncludeExtendedDrxParameters (r : Request) : Bool := mayRequestEdrx r
+
+/-- The extended DRX parameters IE of an attach or update request: a UE that wants eDRX, and may
+ask for it in this procedure, includes it. -/
+@[req "REQ-24301-5.3.12-001"]
+def extendedDrxIe (r : Request) (wantsEdrx : Bool) (parameters : Nat) : Option Nat :=
+  if wantsEdrx && mayIncludeExtendedDrxParameters r then some parameters else none
 
 /-- An update of a UE with an emergency PDN connection may still negotiate eDRX. -/
 @[req "REQ-24301-5.3.12-006"]
