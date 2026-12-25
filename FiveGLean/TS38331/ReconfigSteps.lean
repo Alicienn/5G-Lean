@@ -2,6 +2,7 @@ import FiveGLean.TS38331.Reception
 import FiveGLean.TS38331.Sib1Use
 import FiveGLean.TS38331.PagingSteps
 import FiveGLean.TS38331.ScgActivation
+import FiveGLean.TS38331.IabAndPosInfo
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -42,5 +43,17 @@ def dedicatedUlGap (ie : Option (Reception.SetupRelease ScgActivation.UlGap))
   | some (.setup g) => some g
   | some .release => none
   | none => current
+
+/-- `ue-TxTEG-RequestUL-TDOA-Config`: with `setup` the UE positioning assistance
+information procedure runs, which builds the message with the TEG associations
+and sends it once or on every period. -/
+@[req "REQ-38331-5.3.5.3-062"]
+def dedicatedPosAssistance (config : Option (Reception.SetupRelease IabPos.Reporting))
+    (tegs : List (Nat × List Nat)) (now : Nat) (margin : Option Nat) (period periods : Nat) :
+    Option (IabPos.Assistance × List Nat) :=
+  match config with
+  | some (.setup r) =>
+    some (IabPos.assistanceMessage tegs now margin, IabPos.reportTimes r period periods)
+  | _ => none
 
 end FiveGLean.TS38331.ReconfigSteps
