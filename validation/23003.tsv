@@ -2055,3 +2055,29 @@ link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.3.3-001	FiveGLean.TS23003
 link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.3.3-002	FiveGLean.TS23003.Fqdn5Gc.nrfApiRoot	8149ce9fec9b989c	685098ecaf9d19b3	945154bf6587708f	derivedApiRoot (nrfFqdn p)
 link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.3.3-003	FiveGLean.TS23003.Fqdn5Gc.nrfApiRoot	1d718b7d0c5f3f88	685098ecaf9d19b3	945154bf6587708f	derivedApiRoot (nrfFqdn p)
 link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.3.3-004	FiveGLean.TS23003.Fqdn5Gc.nrfApiRoot	cb5bb1ff5e9ceda8	685098ecaf9d19b3	945154bf6587708f	derivedApiRoot (nrfFqdn p)
+batch	23003-4a2342a6-e0fe81.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.3.3-005	FiveGLean.TS23003.Fqdn5Gc.nrfApiRoot	94b4f0a18758dd21	685098ecaf9d19b3	945154bf6587708f	derivedApiRoot (nrfFqdn p)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.3.3-006	FiveGLean.TS23003.Fqdn5Gc.apiRoot_example	7cdd2216c980e089	b44f128893cd8fa0	6c3cde7502a0a693	"https://nrf.5gc.mnc345.mcc012.3gppnetwork.org/"
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.2-001	FiveGLean.TS23003.Fqdn5Gc.nssfFqdn	c337a67c7d366dbf	e4025b1116fb0783	61d6b41697cc4d37	nfFqdn "nssf" p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.2-002	FiveGLean.TS23003.Fqdn5Gc.nssfFqdn	f45bac9132c9d16d	e4025b1116fb0783	61d6b41697cc4d37	nfFqdn "nssf" p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.2-004	FiveGLean.TS23003.Fqdn5Gc.nssfFqdnSnpn	75f8d099552df484	b455bf72fa9030a3	d7b8ddc8cf58a26f	nfFqdnSnpn "nssf" s
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.3-001	FiveGLean.TS23003.Fqdn5Gc.hNssfApiRoot	d7f6910f27f85de6	7880a0bd7438dc11	a9cd8de176055673	configured.getD (nssfApiRoot p)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.3-002	FiveGLean.TS23003.Fqdn5Gc.nssfApiRoot	702c2d4ad2d97168	55c811e8fc260a93	1f5be79541345483	derivedApiRoot (nssfFqdn p)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.3-003	FiveGLean.TS23003.Fqdn5Gc.nssfApiRoot	1d718b7d0c5f3f88	55c811e8fc260a93	1f5be79541345483	derivedApiRoot (nssfFqdn p)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.3-004	FiveGLean.TS23003.Fqdn5Gc.nssfApiRoot	cb5bb1ff5e9ceda8	55c811e8fc260a93	1f5be79541345483	derivedApiRoot (nssfFqdn p)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.3-005	FiveGLean.TS23003.Fqdn5Gc.nssfApiRoot	94b4f0a18758dd21	55c811e8fc260a93	1f5be79541345483	derivedApiRoot (nssfFqdn p)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.4.3-006	FiveGLean.TS23003.Fqdn5Gc.apiRoot_example	e585fe1f6a65e3bd	b44f128893cd8fa0	6c3cde7502a0a693	"https://nssf.5gc.mnc345.mcc012.3gppnetwork.org/"
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.5-002	FiveGLean.TS23003.Fqdn5Gc.amfNameFqdn	7e945737f60524df	087360f9732fc609	37b3630f619bcdef	homePlmn.print (id.labels ++ [lit "amf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.5-003	FiveGLean.TS23003.Fqdn5Gc.amfNameFqdn	337829d87538df59	087360f9732fc609	37b3630f619bcdef	homePlmn.print (id.labels ++ [lit "amf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.5-004	FiveGLean.TS23003.Fqdn5Gc.amfNameFqdn	3f668fe3495f6c4c	087360f9732fc609	37b3630f619bcdef	homePlmn.print (id.labels ++ [lit "amf"]) p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.5-005	FiveGLean.TS23003.Fqdn5Gc.amfNameFqdn	b58209fbddf97fa1	087360f9732fc609	37b3630f619bcdef	def amfNameFqdn (id : Labels) (p : PlmnId)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.5-007	FiveGLean.TS23003.Fqdn5Gc.amfNameFqdnSnpn	c79c9e32b57cb648	1ba87f66d1f5ddcd	05f66b0a342e7a5b	homeSnpn.print (id.labels ++ [lit "amf"]) s
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.5-008	FiveGLean.TS23003.Fqdn5Gc.amfNameFqdnSnpn	7b10e58a095a4e20	1ba87f66d1f5ddcd	05f66b0a342e7a5b	homeSnpn.print (id.labels ++ [lit "amf"]) s
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-001	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	f8ab6026cae726f5	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-002	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	47e44586138d429e	78f00ef2a15293bf	1754c01d7739172f	def taiFqdn (t : PlmnTac 24)
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-003	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	56681a7f216b36e3	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-004	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	16491653d35cb5fd	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-005	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	e50e974934333243	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.6-006	FiveGLean.TS23003.Fqdn5Gc.taiFqdn	0fda9d161541042d	78f00ef2a15293bf	1754c01d7739172f	tai5gs.print [] t
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-001	FiveGLean.TS23003.Fqdn5Gc.amfSetSubdomain	dddad20772993067	f306e6cc9b562264	a2d9ff41e852e14b	lit "amfset" ++ '.' :: homeNetworkDomain p
+link	23003-4a2342a6-e0fe81.a.k.f.c	ok	REQ-23003-28.3.2.7-002	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdn	a9f88fa439bfab56	8522c655a4779811	263575ec53a361ef	amfSetPlmn.print [] k
