@@ -256,17 +256,30 @@ inductive AusfAnswer where
   | noResponse
   deriving DecidableEq, Repr
 
+/-- What the SEAF does when an authentication does not succeed. -/
+structure SeafFailure where
+  action : FailureAction
+  /-- An additional authentication attempt follows the Identification procedure. -/
+  authenticateAgain : Bool
+  deriving DecidableEq, Repr
+
 /-- The serving network fails the authentication if its own check or the AUSF one fails, or if
-no answer comes; it then rejects a UE that used a SUCI and identifies one that used a
-5G-GUTI. `none` means success. -/
+no answer comes. After an answer of the AUSF it rejects a UE that used a SUCI and identifies
+one that used a 5G-GUTI; without an answer it does either, as the SEAF chooses
+(`whenSilent`). It may then authenticate an identified UE again (`again`). `none` means
+success. -/
 @[req "REQ-33501-6.1.3.2.2-005" "REQ-33501-6.1.3.2.2-006"]
-def seafOutcome (seafOk : Bool) (ausf : AusfAnswer) (id : InitialIdentity) :
-    Option FailureAction :=
-  if seafOk && ausf == .confirmed then none else some (onSeafFailure id)
+def seafOutcome (seafOk : Bool) (ausf : AusfAnswer) (id : InitialIdentity)
+    (whenSilent : FailureAction) (again : Bool) : Option SeafFailure :=
+  if seafOk && ausf == .confirmed then none
+  else
+    let action := if ausf == .noResponse then whenSilent else onSeafFailure id
+    some { action, authenticateAgain := again && action == .identificationProcedure }
 
 /-- A RES* refused by either side never succeeds, and neither does a silent AUSF. -/
-theorem seafOutcome_success_iff (b : Bool) (a : AusfAnswer) (id : InitialIdentity) :
-    seafOutcome b a id = none ↔ b = true ∧ a = .confirmed := by
+theorem seafOutcome_success_iff (b : Bool) (a : AusfAnswer) (id : InitialIdentity)
+    (whenSilent : FailureAction) (again : Bool) :
+    seafOutcome b a id whenSilent again = none ↔ b = true ∧ a = .confirmed := by
   unfold seafOutcome
   cases b <;> cases a <;> simp
 
