@@ -668,4 +668,17 @@ theorem cei_radio_cap_requested_then_sent (cfg : GnbCfg) (s : GnbState) (m : NgM
     · cases forPaging <;> simp_all
   simp [ueRadioCapStep, hw.1, hw.2.1, hw.2.2.1, hc]
 
+/-- On a RAN CP RELOCATION INDICATION the AMF asks for the authentication of the UL CP Security
+Information, and on success it initiates the Connection Establishment Indication with the DL CP
+Security Information. -/
+@[req "REQ-38413-8.3.8.2-002"]
+theorem ranCpReloc_authenticated_then_established (s : AmfState) (m : NgMsg) (r fresh : Nat)
+    (ul dl : Val) (hr : m.ranUeId = some r) (hu : m.find? idULCPSecurityInformation = some ul)
+    (hs : s.ranCpIn = none) :
+    (recvRanCpReloc s m).2 = [Sum.inr (AmfOut.authenticate ul)] ∧
+      (authDecisionStep (recvRanCpReloc s m).1 true fresh dl).2 =
+        [Sum.inl (amfMsg .connectionEstablishmentIndication .initiating fresh r
+          [ie idDLCPSecurityInformation .ignore dl])] := by
+  simp [recvRanCpReloc, authDecisionStep, hr, hu, hs]
+
 end FiveGLean.TS38413.UeContext

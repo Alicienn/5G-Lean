@@ -104,7 +104,6 @@ def recvRrcReport (s : AmfState) (m : NgMsg) : ARes :=
     | none => (s, [.inr (.protocolError (.protocol .abstractSyntaxErrorReject))])
 
 /-- The AMF receives a RAN CP RELOCATION INDICATION: authentication of the request. -/
-@[req "REQ-38413-8.3.8.2-002"]
 def recvRanCpReloc (s : AmfState) (m : NgMsg) : ARes :=
   match m.ranUeId, m.find? idULCPSecurityInformation with
   | some r, some ul =>
@@ -307,7 +306,6 @@ def mtDecisionStep (s : AmfState) (ok : Bool) (cause : Cause) : ARes :=
 /-- The result of the authentication of a RAN CP Relocation Indication: on
 success a CONNECTION ESTABLISHMENT INDICATION with the DL CP Security
 Information, on failure one without security information and a local release. -/
-@[req "REQ-38413-8.3.8.2-002"]
 def authDecisionStep (s : AmfState) (ok : Bool) (fresh : Nat) (dl : Val) : ARes :=
   match s.ranCpIn with
   | some r =>
