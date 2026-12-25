@@ -576,12 +576,22 @@ example : String.ofList (ganFastReauthNai
 
 /-! ## Clause 17.3.1: GAN home network domain name -/
 
-@[req "REQ-23003-17.3.1-005"]
 def ganDomainStep1 (i : Imsi) : List Digit × List Digit := derivStep1 i
 
+/-- Step 1 gives the MCC and the MNC of the IMSI, a two digit MNC with a zero at
+the beginning. -/
+@[req "REQ-23003-17.3.1-005"]
+theorem ganDomainStep1_digits (i : Imsi) :
+    ganDomainStep1 i = (i.plmn.mcc.digits, i.plmn.mnc.padded) := rfl
+
 /-- Step 2: `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-17.3.1-006"]
 def ganDomainStep2 (p : PlmnId) : List Char := mncMccDomain true p
+
+/-- Step 2 gives the domain name `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-17.3.1-006"]
+theorem ganDomainStep2_form (p : PlmnId) :
+    ganDomainStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".pub.3gppnetwork.org".toList := rfl
 
 /-- Step 3: add the label `gan.` at the beginning of the domain name. -/
 @[req "REQ-23003-17.3.1-007"]
