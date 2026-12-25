@@ -228,8 +228,8 @@ def cause22 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
     (u, .handled, abort ++ t3346 ++ notify ++ t3448)
 
 /-- Cause #28 (Restricted service area). Over non-3GPP access other than wireline access an
-abnormal case. Otherwise the UE enters 5GMM-REGISTERED.NON-ALLOWED-SERVICE (adapted for non-3GPP
-access) and: unless the service type of the request was "elevated signalling", over 3GPP access it
+abnormal case. Otherwise the UE enters 5GMM-REGISTERED.NON-ALLOWED-SERVICE (the substate applies to
+3GPP access and to wireline access, clause 5.1.3.2.1.4.3) and: unless the service type of the request was "elevated signalling", over 3GPP access it
 waits for the release of the N1 NAS signalling connection and performs the registration procedure
 for mobility and periodic registration update; for "elevated signalling" it does not re-initiate
 the service request until it is in an allowed area; for "high priority access" it does not
@@ -241,7 +241,7 @@ def cause28 (cfg : Cfg) (f : RFacts) (st : Option ServiceType) (u : UeMm) : Res 
   let c := cfg.upd.base
   if c.access == .nonThreeGpp && f.upd.base.wireline == Wireline.notWireline then abn u
   else
-    let u1 := Upd.Reject.onAcc cfg.upd u id (Reg.Reject.adapt c.access (.registered .nonAllowedService))
+    let u1 := Upd.Reject.onAcc cfg.upd u id (.registered .nonAllowedService)
     let a1 : List Action :=
       if st != some .elevatedSignalling && c.access == .threeGpp then [.registerAfterRelease] else []
     let a2 : List Action := if st == some .elevatedSignalling then [.noServiceRequestUntilAllowedArea] else []
