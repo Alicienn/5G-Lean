@@ -154,5 +154,14 @@ open AttachAbnormal
 #guard (counter5Effect 7).startsT3402
 #guard selectsOtherRat true == .mayAttempt && selectsOtherRat false == .shallAttempt
 #guard mayDisableEutra false true true == false
+#guard (c15StoreCurrentTai {} (1, 2) 15 true false false).forRoaming == [(1, 2)]
+#guard (c15StoreCurrentTai {} (1, 2) 15 true true false).forRoaming == []
+#guard (c15NbIot 15 true true (some .nbIotNotAllowed)).search == some .eutran
+#guard c15NbIot 15 true false (some .nbIotNotAllowed) == {}
+#guard c15DefaultSearch 15 false false == some .otherTrackingOrLocationArea
+#guard c22Handling 22 (some 0) false == some .abnormalCase
+#guard c22Handling 22 (some 5) false == some .proceed
+#guard c22T3346OnReject 22 (some 5) false true true 9 == [.stop, .start 5]
+#guard c22T3346OnReject 22 (some 0) false true true 9 == []
 
 end FiveGLean.TS24301

@@ -480,10 +480,19 @@ def c15Atuc (cause : Nat) (present typeCurrentPlmn integrityOk : Bool) : Option 
 
 /-- #15: the current TAI is stored as forbidden for roaming unless a protected reject carries
 "Satellite E-UTRAN not allowed in PLMN" or the utilization control IE. -/
-@[req "REQ-24301-5.5.1.2.5-085"]
 def c15StoresTai (cause : Nat) (integrityProtected satelliteNotAllowed atucIncluded : Bool) : Bool :=
   cause == 15 && (!satelliteNotAllowed || !integrityProtected) &&
     (!atucIncluded || !integrityProtected)
+
+/-- #15: the current TAI joins the list of forbidden tracking areas for roaming when
+`c15StoresTai` says so and it is not in that list yet. -/
+@[req "REQ-24301-5.5.1.2.5-085"]
+def c15StoreCurrentTai (lists : AttachAccept.ForbiddenTaiLists) (tai : Nat × Nat) (cause : Nat)
+    (integrityProtected satelliteNotAllowed atucIncluded : Bool) : AttachAccept.ForbiddenTaiLists :=
+  if c15StoresTai cause integrityProtected satelliteNotAllowed atucIncluded &&
+      !lists.forRoaming.contains tai then
+    { lists with forRoaming := lists.forRoaming ++ [tai] }
+  else lists
 
 /-- #15: LIMITED-SERVICE; a stored TAI of an unprotected reject is memorized as such. -/
 @[req "REQ-24301-5.5.1.2.5-086" "REQ-24301-5.5.1.2.5-087"]
@@ -522,7 +531,7 @@ structure ExtendedReaction where
 /-- #15 with the Extended EMM cause: E-UTRA disabling in WB-S1 mode, NB-IoT disabling in NB-S1
 mode, satellite E-UTRAN disabling when configured and protected (else the value is ignored), each
 followed by its cell search. -/
-@[req "REQ-24301-5.5.1.2.5-088" "REQ-24301-5.5.1.2.5-089" "REQ-24301-5.5.1.2.5-090" "REQ-24301-5.5.1.2.5-091"]
+@[req "REQ-24301-5.5.1.2.5-088" "REQ-24301-5.5.1.2.5-090" "REQ-24301-5.5.1.2.5-091"]
 def c15Extended (cause : Nat) (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
     satelliteDisablingConfigured integrityOk : Bool) (extended : Option ExtendedEmmCause) :
     ExtendedReaction :=
@@ -539,9 +548,24 @@ def c15Extended (cause : Nat) (wbS1 nbS1 eutraDisablingSupported eutraDisablingE
     else { search := some .otherTrackingArea }
   | none => {}
 
+/-- #15 in NB-S1 mode with "NB-IoT not allowed": the UE chooses whether to disable the NB-IoT
+capability and search E-UTRAN. -/
+@[req "REQ-24301-5.5.1.2.5-089"]
+def c15NbIot (cause : Nat) (nbS1 disables : Bool) (extended : Option ExtendedEmmCause) :
+    ExtendedReaction :=
+  if cause == 15 && nbS1 && extended == some .nbIotNotAllowed && disables then
+    { mayDisableNbIot := true, search := some .eutran }
+  else {}
+
+/-- #15 in S1 mode when no Extended EMM cause value applies: the search is for a suitable cell in
+another tracking area or in another location area. -/
+@[req "REQ-24301-5.5.1.2.5-092"]
+def c15DefaultSearch (cause : Nat) (s101 extendedValueApplies : Bool) : Option CellSearch :=
+  if cause == 15 && !s101 && !extendedValueApplies then some .otherTrackingOrLocationArea else none
+
 /-- #15 in S1 mode when no Extended EMM cause value applies: another tracking or location area is
 searched; legacy and 5GMM handling. -/
-@[req "REQ-24301-5.5.1.2.5-092" "REQ-24301-5.5.1.2.5-094" "REQ-24301-5.5.1.2.5-095"]
+@[req "REQ-24301-5.5.1.2.5-094" "REQ-24301-5.5.1.2.5-095"]
 def c15Search (cause : Nat) (c : RejectCtx) (extendedValueApplies : Bool) : AttachRejectEffect :=
   if cause == 15 then
     AttachRejectEffect.merge
@@ -550,9 +574,22 @@ def c15Search (cause : Nat) (c : RejectCtx) (extendedValueApplies : Bool) : Atta
   else {}
 
 /-- #22: a usable T3346 value is required, else the case is abnormal (5.5.1.2.6). -/
-@[req "REQ-24301-5.5.1.2.5-096"]
 def t3346Usable (present : Bool) (value : Nat) (deactivated : Bool) : Bool :=
   present && value != 0 && !deactivated
+
+/-- How a UE handles #22, depending on the T3346 value IE. -/
+inductive C22Case where
+  | proceed
+  | abnormalCase
+  deriving DecidableEq, Repr
+
+/-- #22: the UE proceeds with a T3346 value that is present, neither zero nor deactivated; any
+other case is an abnormal case (5.5.1.2.6). -/
+@[req "REQ-24301-5.5.1.2.5-096"]
+def c22Handling (cause : Nat) (value : Option Nat) (deactivated : Bool) : Option C22Case :=
+  if cause != 22 then none
+  else if value.any (fun v => t3346Usable true v deactivated) then some .proceed
+  else some .abnormalCase
 
 /-- #22 with a usable T3346 value: abort, reset the counter, EU2, ATTEMPTING-TO-ATTACH. -/
 @[req "REQ-24301-5.5.1.2.5-097"]
@@ -563,7 +600,6 @@ def c22State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
 
 /-- #22: T3346 started with the received value when integrity protected, else with a random value
 of the default range. -/
-@[req "REQ-24301-5.5.1.2.5-099" "REQ-24301-5.5.1.2.5-100"]
 def t3346Start (cause : Nat) (integrityProtected : Bool) (received random : Nat) : Option Nat :=
   if cause == 22 then some (if integrityProtected then received else random) else none
 
@@ -574,12 +610,21 @@ inductive T3346Action where
   deriving DecidableEq, Repr
 
 /-- #22: a running T3346 is stopped before it is started again. -/
-@[req "REQ-24301-5.5.1.2.5-098" "REQ-24301-5.5.3.2.5-116" "REQ-24301-5.5.3.3.5-099"]
+@[req "REQ-24301-5.5.3.2.5-116" "REQ-24301-5.5.3.3.5-099"]
 def c22T3346Actions (cause : Nat) (running integrityProtected : Bool) (received random : Nat) :
     List T3346Action :=
   match t3346Start cause integrityProtected received random with
   | some v => (if running then [.stop] else []) ++ [.start v]
   | none => []
+
+/-- #22 with a usable T3346 value: a running T3346 is stopped, then started with the received
+value when the reject is integrity protected and with a random value otherwise. -/
+@[req "REQ-24301-5.5.1.2.5-098" "REQ-24301-5.5.1.2.5-099" "REQ-24301-5.5.1.2.5-100"]
+def c22T3346OnReject (cause : Nat) (value : Option Nat) (deactivated running integrityProtected : Bool)
+    (random : Nat) : List T3346Action :=
+  if value.any (fun v => t3346Usable true v deactivated) then
+    c22T3346Actions cause running integrityProtected (value.getD 0) random
+  else []
 
 /-- #22: legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-101" "REQ-24301-5.5.1.2.5-102"]
