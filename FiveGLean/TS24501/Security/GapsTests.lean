@@ -56,6 +56,24 @@ def cnt : SecCtx := { full with tx := ⟨⟨5, 7⟩⟩, rx := ⟨some ⟨2, 3⟩
   some (⟨5, 7⟩, ⟨2, 3⟩)
 #guard (otherAccessCounts true full).tx == Tx.fresh
 #guard (otherAccessCounts false full).tx == full.tx
+-- conditions of the items on the other access
+def mapped : SecCtx := { full with ksi := ⟨.mapped, 3⟩ }
+#guard otherAccessNativeInUse true true full .connected == some (.sendSmc .threeGpp nat)
+#guard otherAccessNativeInUse true false full .connected == none
+#guard otherAccessNativeInUse false true full .idle == none
+#guard otherAccessNativeInUse true true mapped .idle == none
+#guard otherAccessMappedInUse true true mapped mapped .connected ==
+  some (.sendSmc .nonThreeGpp mapped.ksi)
+#guard otherAccessMappedInUse true true full mapped .idle == none
+#guard otherAccessMappedInUse true false mapped mapped .idle == none
+#guard otherAccessAfterHandover true true full .idle == some .activateAfterRegistrationAccept
+#guard otherAccessAfterHandover false true full .idle == none
+#guard otherAccessAfterHandover true false full .connected == none
+#guard (keepNativeAsNonCurrent true true true st mapped ⟨1, 1⟩).nonCurrent == some full
+#guard keepNativeAsNonCurrent true false true st mapped ⟨1, 1⟩ == st
+#guard (amfMappedWithKsi kdf [1] 4 ⟨1, 1⟩).ksi == ⟨.mapped, 4⟩
+#guard (ueMappedEpsChecked (fun k _ => k) full none).2
+#guard !(ueMappedEpsChecked (fun k _ => k) full (some ⟨0, 1⟩)).2
 #guard initialMessage st == .integrity (some nat)
 #guard initialMessage Store.empty == .plain
 #guard amfCheckInitial st ⟨.native, 4⟩ true == .ksiUnknown
