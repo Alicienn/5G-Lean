@@ -300,7 +300,6 @@ def locReportCancelRule : SemRule where
 /-- 9.3.1.119: *Expected UE Behaviour* of the CN assisted RAN parameters tuning, ignored when the
 *Core Network Assistance Information for RRC INACTIVE* is included (fact
 `cnAssistanceInfoForInactiveIncluded`). -/
-@[req "REQ-38413-9.3.1.119-001"]
 def tuningExpectedBehaviourRule : SemRule where
   key := "CNAssistedRANTuning.expectedUEBehaviour"
   kind := .ignoredUnless
@@ -318,7 +317,6 @@ def pduSessionPairIdRule : SemRule where
 
 /-- 9.3.1.151: *Maximum Data Burst Volume* of an alternative QoS parameter set, ignored unless
 the QoS flow is delay critical (fact `delayCritical`). -/
-@[req "REQ-38413-9.3.1.151-001"]
 def altMdbvRule : SemRule where
   key := "AlternativeQoSParaSetItem.MaximumDataBurstVolume"
   kind := .ignoredUnless
@@ -420,12 +418,25 @@ def hoReportEutraRule : SemRule where
   trig := fun _ v => lHOReport.enumIn v "handoverReportType" [2]
   tgt := fun v => lHOReport.has v "targetcellinE-UTRAN"
 
+/-- `QosFlowSetupRequestItem` -/
+def lQosFlowSetupRequestItem : Layout :=
+  Layout.seq ["qosFlowIdentifier", "qosFlowLevelQosParameters", "e-RAB-ID", "iE-Extensions"] []
+
+/-- At least one Non-GBR QoS flow is being setup: an item of the *QoS Flow Setup Request List* of
+the transfer whose QoS parameters carry no *GBR QoS Flow Information*. -/
+def nonGbrFlowBeingSetup (t : Val) : Bool :=
+  match lPDUSessionResourceSetupRequestTransfer.get t "QosFlowSetupRequestList" with
+  | some (.seqOf flows) => flows.any fun f =>
+      (lQosFlowSetupRequestItem.get f "qosFlowLevelQosParameters").any fun q =>
+        !lQosFlowLevelQosParameters.has q "gBR-QosInformation"
+  | _ => false
+
 /-- 9.3.4.1: PDU Session Resource Setup Request Transfer. -/
 @[req "REQ-38413-9.3.4.1-001"]
 def setupTransferAmbrRule : SemRule where
   key := "PDUSessionResourceSetupRequestTransfer.PDUSessionAggregateMaximumBitRate"
   kind := .requiredIfElseIgnored
-  trig := fun f _ => f "nonGbrFlowBeingSetup"
+  trig := fun _ v => nonGbrFlowBeingSetup v
   tgt := fun v => lPDUSessionResourceSetupRequestTransfer.has v "PDUSessionAggregateMaximumBitRate"
 
 @[req "REQ-38413-9.3.4.1-002"]

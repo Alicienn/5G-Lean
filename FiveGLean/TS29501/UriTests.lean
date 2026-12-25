@@ -32,6 +32,7 @@ private def smf : ApiUri :=
 
 #guard validCallbackUri "https://amf.example.org:443/pre/notify/42"
 #guard validCallbackUri "http://10.0.0.1/cb"
+#guard validCallbackUri "HTTPS://amf.example.org/cb"
 #guard !validCallbackUri "https://amf.example.org/cb?x=1"
 #guard !validCallbackUri "https://amf.example.org/cb#frag"
 #guard !validCallbackUri "https://user@amf.example.org/cb"

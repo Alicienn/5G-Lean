@@ -75,11 +75,26 @@ def pruneHistory (f : Failure) (history : List Report) : List Report :=
 
 /-- The current report is rebuilt from the failure; only the counter carries
 over. -/
-@[req "REQ-38331-5.3.3.7-008" "REQ-38331-5.3.3.7-009" "REQ-38331-5.3.3.7-010"
-  "REQ-38331-5.3.3.7-011"]
+@[req "REQ-38331-5.3.3.7-008" "REQ-38331-5.3.3.7-011"]
 def fresh (s : Store) (f : Failure) : Report :=
   { network := f.network, cell := f.cell, results := f.results, fails := counter s f,
     neighbours := f.neighbours, perRa := f.perRa }
+
+/-- `networkIdentity` of the report. -/
+inductive NetworkIdentity where
+  | plmn (identity : Nat)
+  | snpn (identity : Nat)
+  deriving Repr, DecidableEq
+
+/-- Outside SNPN access mode the report holds the PLMN identity that upper
+layers selected from `plmn-IdentityInfoList`, in SNPN access mode the SNPN
+identity they selected from `npn-IdentityInfoList`. -/
+@[req "REQ-38331-5.3.3.7-009" "REQ-38331-5.3.3.7-010"]
+def networkIdentity (snpnAccessMode : Bool) (selectedPlmn selectedSnpn : Nat) : NetworkIdentity :=
+  if snpnAccessMode then .snpn selectedSnpn else .plmn selectedPlmn
+
+#guard networkIdentity false 1 2 = .plmn 1
+#guard networkIdentity true 1 2 = .snpn 2
 
 def onFailure (s : Store) (f : Failure) : Store :=
   { current := some (fresh s f), history := pruneHistory f (archive s f) }

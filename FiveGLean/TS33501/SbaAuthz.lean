@@ -1153,12 +1153,32 @@ def serveRequest (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest) : 
     .executed
   else .oauthError
 
+/-- What protects a token of the NRF: its signature, checked with the NRF's public key, or a
+MAC computed with a shared secret. -/
+inductive NrfTokenKey where
+  | nrfPublicKey (key : List UInt8)
+  | sharedSecret (key : List UInt8)
+
+/-- The producer serves a request only when the token is intact: its signature verifies with the
+NRF's public key, or its MAC equals the one computed with the shared secret. -/
+@[req "REQ-33501-13.4.1.1.2-037"]
+def serveWithTokenIntegrity
+    (verifySignature : List UInt8 → AccessToken → List UInt8 → Bool)
+    (macOf : List UInt8 → AccessToken → List UInt8) (key : NrfTokenKey) (e : VerifyEnv)
+    (r : AuthorizedRequest) : ServiceAnswer :=
+  if r.peerAuthenticated &&
+      tokenValid { e with integrityOk := fun t =>
+        match key with
+        | .nrfPublicKey publicKey => verifySignature publicKey t r.token.value
+        | .sharedSecret secret => macOf secret t == r.token.value } r.token.claims then
+    .executed
+  else .oauthError
+
 theorem unauthenticated_not_served (p : TokenProtector) (e : VerifyEnv) (t : SignedToken) :
     serveRequest p e ⟨t, false⟩ = .oauthError := rfl
 
 /-- A request is executed only if the signature or MAC of its token verifies with
 the NRF's public key or the shared secret. -/
-@[req "REQ-33501-13.4.1.1.2-037"]
 theorem served_token_verifies (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest)
     (h : serveRequest p e r = .executed) : p.verify r.token.claims r.token.value = true := by
   unfold serveRequest at h
@@ -1440,15 +1460,24 @@ structure N32cTls where
 
 /-- A SEPP that needs a mechanism starts the negotiation over N32-c with its
 request. -/
-@[req "REQ-33501-13.5-002"]
 def negotiationToPerform (agreed : Option N32Mechanism) (updated : Bool)
     (mine : List N32Mechanism) : Option CapabilityRequest :=
   if needsNegotiation agreed updated then some (capabilityRequest mine) else none
 
+/-- The negotiation over N32-c is performed exactly when there is no agreed mechanism or the
+security capabilities have been updated. -/
+@[req "REQ-33501-13.5-002"]
+theorem negotiation_performed_when (agreed : Option N32Mechanism) (updated : Bool)
+    (mine : List N32Mechanism) :
+    negotiationToPerform agreed updated mine =
+      if agreed = none ∨ updated = true then some (capabilityRequest mine) else none := by
+  unfold negotiationToPerform needsNegotiation
+  cases agreed <;> cases updated <;> simp
+
 /-- Over a mutually authenticated TLS connection with integrity, confidentiality
 and replay protection, the responder selects by local policy a mechanism both
 support, and answers with it. -/
-@[req "REQ-33501-13.5-004" "REQ-33501-13.5-005" "REQ-33501-13.5-008" "REQ-33501-13.5-009"]
+@[req "REQ-33501-13.5-004" "REQ-33501-13.5-008" "REQ-33501-13.5-009"]
 def respondCapability (tls : N32cTls) (supported : List N32Mechanism) (r : CapabilityRequest)
     (localPolicy : List N32Mechanism → Option N32Mechanism := List.head?) :
     Option N32Mechanism :=
@@ -1524,5 +1553,22 @@ def afterNegotiation : N32Mechanism → AfterNegotiation
   | .prins => ⟨true, some .prins⟩
   | .tls => ⟨false, some .tls⟩
   | .reserved _ => ⟨false, none⟩
+
+/-- The TLS connection over which the responder selects a mechanism provides integrity,
+confidentiality and replay protection. -/
+@[req "REQ-33501-13.5-005"]
+theorem n32c_tls_protection (tls : N32cTls) (supported : List N32Mechanism)
+    (r : CapabilityRequest) (localPolicy : List N32Mechanism → Option N32Mechanism)
+    (selected : N32Mechanism)
+    (h : respondCapability tls supported r localPolicy = some selected) :
+    tls.protection.integrity = true ∧ tls.protection.confidentiality = true ∧
+      tls.protection.antiReplay = true := by
+  unfold respondCapability at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    rw [hc.2]
+    exact ⟨rfl, rfl, rfl⟩
+  · simp at h
 
 end FiveGLean.TS33501

@@ -26,7 +26,6 @@ structure SuciSizeHandling where
 
 /-- The UE does not send a SUCI whose scheme output is larger than the maximum size. The
 network may reject such a SUCI: `networkPolicyRejects` is its choice. -/
-@[req "REQ-33501-C.1-003"]
 def suciSizeHandling (inputSize outputSize : Nat) (networkPolicyRejects : Bool) :
     SuciSizeHandling :=
   ⟨proprietaryOutputOk inputSize outputSize,
@@ -57,5 +56,15 @@ theorem msinOctets_length (l : List (Fin 10)) : (msinOctets l).length = (l.lengt
   | case3 a b rest ih => simp [msinOctets, ih]; omega
 
 #guard msinOctets [0, 0, 1, 2, 3] == [0x00, 0x21, 0xF3]
+
+/-- With a scheme output larger than 3000 octets plus the input, the UE does not send the SUCI,
+and whether the network rejects it is its choice. -/
+@[req "REQ-33501-C.1-003"]
+theorem oversized_suci_not_sent_may_be_rejected (inputSize outputSize : Nat)
+    (networkPolicyRejects : Bool) (h : 3000 + inputSize < outputSize) :
+    (suciSizeHandling inputSize outputSize networkPolicyRejects).ueSends = false ∧
+      (suciSizeHandling inputSize outputSize networkPolicyRejects).networkRejects =
+        networkPolicyRejects := by
+  simp [suciSizeHandling, proprietaryOutputOk, Nat.not_le.mpr h]
 
 end FiveGLean.TS33501

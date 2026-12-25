@@ -74,13 +74,20 @@ def reusedTypes (extended : Bool) : List String :=
   if extended then ["LinksValueSchema", "Link", "HalTemplate"] else ["LinksValueSchema"]
 
 /-- Group the possible state transitions by relation type: one member per relation type. -/
-@[req "REQ-29501-4.7.3-001" "REQ-29501-4.7.3-002"]
+@[req "REQ-29501-4.7.3-002"]
 def groupLinks (transitions : List (String × Link)) : List (String × List Link) :=
   transitions.foldl
     (fun acc (rel, l) =>
       if acc.any (fun e => e.1 == rel) then
         acc.map (fun e => if e.1 == rel then (e.1, e.2 ++ [l]) else e)
       else acc ++ [(rel, [l])]) []
+
+/-- The representation returned when state transitions are possible: the attributes of the resource
+with a `links` property added that advertises every transition. -/
+@[req "REQ-29501-4.7.3-001"]
+def advertiseTransitions (attrs : List (String × String)) (transitions : List (String × Link)) :
+    HalDoc :=
+  basicDoc attrs (groupLinks transitions)
 
 /-- A `self` link is included when further actions on the resource are expected. -/
 @[req "REQ-29501-4.7.3-003"]

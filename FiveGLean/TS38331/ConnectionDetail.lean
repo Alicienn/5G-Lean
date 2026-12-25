@@ -103,7 +103,6 @@ def timingSteps (f : Fallback) : List Step :=
       else [])
     ++ (if f.posSrs then [.stopPosSrsTat] else [])
 
-@[req "REQ-38331-5.3.3.4-011"]
 def fallbackSteps (f : Fallback) : List Step :=
   timingSteps f ++ (if f.posValidityArea then [.stopPosSrsValidityTat] else [])
     ++ (if f.multicastInactive then [.resetMac] else [])
@@ -149,6 +148,16 @@ theorem fallback_resets (answers : SetupAnswers) (h : answers ≠ .setupRequest)
   simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps]
   exact ⟨fun a => by simp [a], fun a => by simp [a]⟩
 
+/-- The RRC configuration is released except for the default L1 values, the
+default MAC Cell Group and CCCH configurations and the broadcast MRBs. -/
+@[req "REQ-38331-5.3.3.4-011"]
+theorem fallback_releases_configuration (answers : SetupAnswers) (h : answers ≠ .setupRequest)
+    (f : Fallback) :
+    .releaseConfiguration [.defaultL1, .defaultMacCellGroup, .ccch, .broadcastMrbs] ∈
+      onSetupFallback answers f := by
+  simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps]
+  simp
+
 #guard onSetupFallback .setupRequest { ncrMt := true } = []
 
 @[req "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
@@ -160,14 +169,14 @@ def onSetupTimers (t319a : Bool) : List Step :=
 def onRejectT319a (t319aRunning : Bool) : List Step :=
   if t319aRunning then [.stopT319a, .sdtNotOngoing] else []
 
-@[req "REQ-38331-5.3.3.4-023" "REQ-38331-5.3.3.4-024" "REQ-38331-5.3.3.4-027"]
+@[req "REQ-38331-5.3.3.4-023" "REQ-38331-5.3.3.4-027"]
 def onSetupBarring (t390 : Bool) : List Step :=
   (if t390 then [.stopT390, .barringAlleviation] else []) ++ [.stopT320]
 
 /-- On a setup that answers a resume or setup request, the idle measurements
 of T331 end and an L2 U2N Remote or Intermediate Relay UE stops relay
 (re)selection. -/
-@[req "REQ-38331-5.3.3.4-028" "REQ-38331-5.3.3.4-029" "REQ-38331-5.3.3.4-032"]
+@[req "REQ-38331-5.3.3.4-028" "REQ-38331-5.3.3.4-032"]
 def onSetupConnect (answersResumeOrSetup t331 relayedUe : Bool) : List Step :=
   if answersResumeOrSetup then
     (if t331 then [.stopT331, .measurementsStopped] else [])
@@ -182,7 +191,6 @@ inductive SidelinkStep where
   | dedicatedConfiguration
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.4-034" "REQ-38331-5.3.3.4-035"]
 def sidelinkParts (remoteUeConfig dedicatedConfig : Bool) : List SidelinkStep :=
   (if remoteUeConfig then [.remoteUeConfiguration] else [])
     ++ (if dedicatedConfig then [.dedicatedConfiguration] else [])
@@ -264,10 +272,31 @@ def releaseApp (c : AppConfig) : List AppAction :=
 
 /-- On fallback, the configurations not kept for idle or inactive states are
 released with their reports. -/
-@[req "REQ-38331-5.3.3.4-013" "REQ-38331-5.3.3.4-014" "REQ-38331-5.3.3.4-015"
-  "REQ-38331-5.3.3.4-016"]
 def releasedOnFallback (configs : List AppConfig) : List AppAction :=
   (configs.filter fun c => !c.keptInIdle).flatMap releaseApp
+
+/-- The application layer measurement configurations released on an `RRCSetup`:
+those of a fallback from a resume or re-establishment request. -/
+def appOnSetup (answers : SetupAnswers) (configs : List AppConfig) : List AppAction :=
+  if answers = .setupRequest then [] else releasedOnFallback configs
+
+/-- Each configuration without `appLayerIdleInactiveConfig` is forwarded as
+released, released, its reports are discarded and the UE is no longer configured
+to report it. -/
+@[req "REQ-38331-5.3.3.4-013" "REQ-38331-5.3.3.4-014" "REQ-38331-5.3.3.4-015"
+  "REQ-38331-5.3.3.4-016"]
+theorem fallback_releases_app_config (answers : SetupAnswers) (h : answers ≠ .setupRequest)
+    (configs : List AppConfig) (c : AppConfig) (hc : c ∈ configs) (k : c.keptInIdle = false) :
+    .informRelease c.id ∈ appOnSetup answers configs ∧
+      .release c.id ∈ appOnSetup answers configs ∧
+      .discardReports c.id ∈ appOnSetup answers configs ∧
+      .notConfiguredToReport c.id ∈ appOnSetup answers configs := by
+  have m : ∀ a ∈ releaseApp c, a ∈ appOnSetup answers configs := by
+    intro a ha
+    simp only [appOnSetup, h, ↓reduceIte, releasedOnFallback]
+    exact List.mem_flatMap.mpr ⟨c, List.mem_filter.mpr ⟨hc, by simp [k]⟩, ha⟩
+  exact ⟨m _ (by simp [releaseApp]), m _ (by simp [releaseApp]), m _ (by simp [releaseApp]),
+    m _ (by simp [releaseApp])⟩
 
 /-- On every setup, the kept configurations are released outside their PLMN
 list. -/
@@ -514,7 +543,6 @@ inductive CellChangeOutcome where
   | nothing
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003" "REQ-38331-5.3.3.6-004"]
 def cellChangeInSetup (t300OrT302 t390 : Bool) : CellChangeOutcome :=
   if t300OrT302 then .goIdle .connectionFailure
   else if t390 then .stopT390AndAlleviate else .nothing
