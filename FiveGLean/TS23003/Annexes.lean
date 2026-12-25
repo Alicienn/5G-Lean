@@ -75,7 +75,6 @@ structure RaiName where
 namespace RaiName
 
 /-- Printer. -/
-@[req "REQ-23003-C.1-002"]
 def text (r : RaiName) : List Char :=
   "rac".toList ++ (hexFixedUpper 4 r.rac.val ++ (".lac".toList ++
     (hexFixedUpper 4 r.lac.val ++ ('.' :: printTail gprs r.plmn))))
@@ -125,7 +124,6 @@ structure NriName where
 
 namespace NriName
 
-@[req "REQ-23003-C.1-009"]
 def text (n : NriName) : List Char :=
   "nri".toList ++ (hexFixedUpper 4 n.nri.val ++ ('.' :: n.rai.text))
 
@@ -167,7 +165,6 @@ structure IdName (kind : String) where
 
 namespace IdName
 
-@[req "REQ-23003-C.2-002" "REQ-23003-C.3-003"]
 def text {kind : String} (n : IdName kind) : List Char :=
   kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
 
@@ -791,5 +788,59 @@ def GprsServicesUnchanged (services : List LiveService) : Prop :=
   ∀ s ∈ services, s.usesGprs = true →
     ".gprs".toList <:+ s.domain.map Char.toLower ∧
       ¬ ".3gppnetwork.org".toList <:+ s.domain.map Char.toLower
+
+/-! ### Written-out digits of the logical names of Annex C -/
+
+theorem hexFixedUpper_digit_or_AF (w n : Nat) :
+    ∀ c ∈ hexFixedUpper w n, ('0' ≤ c ∧ c ≤ '9') ∨ ('A' ≤ c ∧ c ≤ 'F') := fun c hc => by
+  simpa [isHexUpperChar] using hexFixedUpper_hexChars w n c hc
+
+/-- In the old RA logical name the RAC and LAC are hexadecimal digits, and the MNC and MCC are
+single digits in the range 0-9. -/
+@[req "REQ-23003-C.1-002"]
+theorem RaiName.text_digits (r : RaiName) :
+    r.text = "rac".toList ++ hexFixedUpper 4 r.rac.val ++ ".lac".toList ++
+      hexFixedUpper 4 r.lac.val ++ ".mnc".toList ++ r.plmn.mnc.toChars3 ++ ".mcc".toList ++
+      r.plmn.mcc.toChars ++ ".gprs".toList ∧
+    (∀ c ∈ hexFixedUpper 4 r.rac.val ++ hexFixedUpper 4 r.lac.val,
+      ('0' ≤ c ∧ c ≤ '9') ∨ ('A' ≤ c ∧ c ≤ 'F')) ∧
+    (∀ c ∈ r.plmn.mcc.toChars, '0' ≤ c ∧ c ≤ '9') ∧
+    (∀ c ∈ r.plmn.mnc.toChars3, '0' ≤ c ∧ c ≤ '9') := by
+  have h := plmn_single_digits r.plmn
+  refine ⟨?_, fun c hc => ?_, h.1, h.2.1⟩
+  · simp [RaiName.text, printTail, PlmnId.labels, gprs]
+  · rcases List.mem_append.mp hc with hc | hc <;> exact hexFixedUpper_digit_or_AF _ _ c hc
+
+/-- In the NRI logical name the NRI, RAC and LAC are hexadecimal digits, and the MNC and MCC are
+single digits in the range 0-9. -/
+@[req "REQ-23003-C.1-009"]
+theorem NriName.text_digits (n : NriName) :
+    n.text = "nri".toList ++ hexFixedUpper 4 n.nri.val ++ ".rac".toList ++
+      hexFixedUpper 4 n.rai.rac.val ++ ".lac".toList ++ hexFixedUpper 4 n.rai.lac.val ++
+      ".mnc".toList ++ n.rai.plmn.mnc.toChars3 ++ ".mcc".toList ++ n.rai.plmn.mcc.toChars ++
+      ".gprs".toList ∧
+    (∀ c ∈ hexFixedUpper 4 n.nri.val ++ hexFixedUpper 4 n.rai.rac.val ++
+      hexFixedUpper 4 n.rai.lac.val, ('0' ≤ c ∧ c ≤ '9') ∨ ('A' ≤ c ∧ c ≤ 'F')) ∧
+    (∀ c ∈ n.rai.plmn.mcc.toChars, '0' ≤ c ∧ c ≤ '9') ∧
+    (∀ c ∈ n.rai.plmn.mnc.toChars3, '0' ≤ c ∧ c ≤ '9') := by
+  have h := plmn_single_digits n.rai.plmn
+  refine ⟨?_, fun c hc => ?_, h.1, h.2.1⟩
+  · simp [NriName.text, RaiName.text, printTail, PlmnId.labels, gprs]
+  · rcases List.mem_append.mp hc with hc | hc
+    · rcases List.mem_append.mp hc with hc | hc <;> exact hexFixedUpper_digit_or_AF _ _ c hc
+    · exact hexFixedUpper_digit_or_AF _ _ c hc
+
+/-- In the GSN and target ID logical names the identifier is hexadecimal digits, and the MNC and
+MCC are single digits in the range 0-9. -/
+@[req "REQ-23003-C.2-002" "REQ-23003-C.3-003"]
+theorem IdName.text_digits {kind : String} (n : IdName kind) :
+    n.text = kind.toList ++ hexFixedUpper 4 n.id.val ++ ".mnc".toList ++ n.plmn.mnc.toChars3 ++
+      ".mcc".toList ++ n.plmn.mcc.toChars ++ ".gprs".toList ∧
+    (∀ c ∈ hexFixedUpper 4 n.id.val, ('0' ≤ c ∧ c ≤ '9') ∨ ('A' ≤ c ∧ c ≤ 'F')) ∧
+    (∀ c ∈ n.plmn.mcc.toChars, '0' ≤ c ∧ c ≤ '9') ∧
+    (∀ c ∈ n.plmn.mnc.toChars3, '0' ≤ c ∧ c ≤ '9') := by
+  have h := plmn_single_digits n.plmn
+  refine ⟨?_, hexFixedUpper_digit_or_AF _ _, h.1, h.2.1⟩
+  simp [IdName.text, printTail, PlmnId.labels, gprs]
 
 end FiveGLean.TS23003.Annexes

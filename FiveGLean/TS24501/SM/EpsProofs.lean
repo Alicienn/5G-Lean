@@ -208,7 +208,7 @@ theorem verdict_cause_in_set (c : Ctx) (s : Store) (it : Item) (x : Cause5GSM)
 
 /-- A new flow description with the bearer's EPS bearer identity, or none, and no other error is
 stored for that bearer, and so are the QoS rules associated with it. -/
-@[req "REQ-24501-6.1.4.1-049" "REQ-24501-6.1.4.1-096"]
+@[req "REQ-24501-6.1.4.1-096"]
 theorem validate_flow_ebi_match (p : Pick) (c : Ctx) (s : Store) (f : FlowIn)
     (hop : f.op = .create) (hebi : f.ebi = none ∨ f.ebi = some c.ebi)
     (hsem : flowSemCases c s f = []) (hsyn : flowSynCases c s f = []) :
@@ -225,6 +225,42 @@ theorem validate_flow_ebi_match (p : Pick) (c : Ctx) (s : Store) (f : FlowIn)
   refine ⟨by simp [hstore, Store.apply, hop], fun r hr hq => ?_⟩
   simp only [hstore, Store.apply, hop]
   exact List.mem_map.2 ⟨r, hr, by simp [hq]⟩
+
+/-- In a modification, a flow description that creates or modifies, with the bearer's EPS bearer
+identity or none and with no other error, is stored for that bearer afterwards, and the QoS rules
+associated with it stay stored. The store keeps the identifiers of a flow description only, so a
+modification of a stored one leaves the store as it is. -/
+@[req "REQ-24501-6.1.4.1-049"]
+theorem validate_flow_ebi_match_kept (p : Pick) (c : Ctx) (s : Store) (f : FlowIn)
+    (hop : f.op ≠ .delete) (hebi : f.ebi = none ∨ f.ebi = some c.ebi)
+    (hsem : flowSemCases c s f = []) (hsyn : flowSynCases c s f = []) :
+    ⟨f.qfi, c.ebi⟩ ∈ (validate p c s [.flow f]).store.flows ∧
+      ∀ r ∈ s.rules, r.qfi = f.qfi →
+        ∃ r' ∈ (validate p c s [.flow f]).store.rules, r'.qri = r.qri ∧ r'.qfi = f.qfi := by
+  cases hf : f.op with
+  | delete => exact absurd hf hop
+  | create =>
+    have h := validate_flow_ebi_match p c s f hf hebi hsem hsyn
+    exact ⟨h.1, fun r hr hq => ⟨_, h.2 r hr hq, rfl, hq⟩⟩
+  | modify =>
+    have hcause : ebiCause c (.flow f) = none := by
+      rcases hebi with h | h <;> simp [ebiCause, flowEbiCheck, h]
+    have hv : verdict c s (.flow f) = ⟨.proceed, none⟩ := by
+      simp [verdict, hcause, cases, hsem, hsyn]
+    have hstore : (validate p c s [.flow f]).store = s := by
+      simp [validate, hv, Store.apply, hf]
+    have hmine : s.hasFlow f.qfi c.ebi = true := by
+      unfold flowSemCases at hsem
+      cases hm : c.mode <;> simp [hm, hf] at hsem
+      exact hsem
+    rw [hstore]
+    refine ⟨?_, fun r hr hq => ⟨r, hr, rfl, hq⟩⟩
+    obtain ⟨x, hx, hxe⟩ := List.any_eq_true.1 hmine
+    simp only [Bool.and_eq_true, beq_iff_eq] at hxe
+    obtain ⟨xq, xe⟩ := x
+    obtain ⟨h1, h2⟩ := hxe
+    subst h1; subst h2
+    exact hx
 
 /-- A flow description with another bearer's EPS bearer identity is deleted locally with its QoS
 rules, and the cause of the ACCEPT message is #84 (when the message has no other error). -/

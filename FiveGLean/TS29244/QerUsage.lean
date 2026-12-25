@@ -43,53 +43,42 @@ def referencedByAll (pdrs : List PdrView) (covers : Traffic → Bool) (qer : Nat
 /-! ## Maximum Bitrate -/
 
 /-- APN-AMBR: all the non-GBR bearers of the PDN connection. -/
-@[req "REQ-29244-7.5.2.5-036" "REQ-29244-7.5.4.5-036"]
 def apnAmbrCovers (session : Nat) (t : Traffic) : Bool := t.session == session && !t.gbr
 
 /-- TDF session MBR: all the traffic of the TDF session. -/
-@[req "REQ-29244-7.5.2.5-037" "REQ-29244-7.5.4.5-037"]
 def tdfSessionMbrCovers (tdf : Nat) (t : Traffic) : Bool := t.tdfSession == tdf
 
 /-- Bearer MBR: all the traffic of the bearer. -/
-@[req "REQ-29244-7.5.2.5-038" "REQ-29244-7.5.4.5-038"]
 def bearerMbrCovers (session bearer : Nat) (t : Traffic) : Bool :=
   t.session == session && t.bearer == bearer
 
 /-- SDF MBR: all the traffic of the service data flow. -/
-@[req "REQ-29244-7.5.2.5-039" "REQ-29244-7.5.4.5-039"
-  "REQ-29244-7.5.2.5-042" "REQ-29244-7.5.4.5-042"]
 def sdfMbrCovers (session sdf : Nat) (t : Traffic) : Bool :=
   t.session == session && t.sdf == sdf
 
 /-- Session-AMBR: all the non-GBR QoS flows of the PDU session. -/
-@[req "REQ-29244-7.5.2.5-040" "REQ-29244-7.5.4.5-040"]
 def sessionAmbrCovers (session : Nat) (t : Traffic) : Bool := t.session == session && !t.gbr
 
 /-- QoS Flow MBR: all the traffic of the QoS flow. -/
-@[req "REQ-29244-7.5.2.5-041" "REQ-29244-7.5.4.5-041"]
 def qosFlowMbrCovers (session qfi : Nat) (t : Traffic) : Bool :=
   t.session == session && t.qfi == qfi
 
 /-- Authorized DL Session-AMBR for offloading: the DL non-GBR QoS flows of the PDU session
 that are authorized for offloading. -/
-@[req "REQ-29244-7.5.2.5-043" "REQ-29244-7.5.4.5-043"]
 def offloadAmbrCovers (session : Nat) (t : Traffic) : Bool :=
   t.session == session && !t.gbr && t.downlink && t.offloaded
 
 /-! ## Guaranteed Bitrate -/
 
 /-- Aggregate GBR: all the traffic of the GBR bearer. -/
-@[req "REQ-29244-7.5.2.5-044" "REQ-29244-7.5.4.5-044"]
 def aggregateGbrCovers (session bearer : Nat) (t : Traffic) : Bool :=
   t.session == session && t.bearer == bearer && t.gbr
 
 /-- QoS Flow GBR: all the traffic of the QoS flow. -/
-@[req "REQ-29244-7.5.2.5-045" "REQ-29244-7.5.4.5-045"]
 def qosFlowGbrCovers (session qfi : Nat) (t : Traffic) : Bool :=
   t.session == session && t.qfi == qfi && t.gbr
 
 /-- SDF GBR: all the traffic of the service data flow. -/
-@[req "REQ-29244-7.5.2.5-046" "REQ-29244-7.5.4.5-046"]
 def sdfGbrCovers (session sdf : Nat) (t : Traffic) : Bool :=
   t.session == session && t.sdf == sdf && t.gbr
 
@@ -97,15 +86,86 @@ def sdfGbrCovers (session sdf : Nat) (t : Traffic) : Bool :=
 
 /-- Serving PLMN Rate Control (downlink): all the PDRs of the UE in the PDN connection or
 PDU session. -/
-@[req "REQ-29244-7.5.2.5-047"]
 def servingPlmnRateCovers (ue session : Nat) (t : Traffic) : Bool :=
   t.ue == ue && t.session == session && t.downlink
 
 /-- APN Rate Control (EPC): all the PDRs of the UE in all PDN connections to the APN. Small
 Data Rate Control (5GC): the PDRs of the PDU session. -/
-@[req "REQ-29244-7.5.2.5-048"]
 def apnOrSmallDataRateCovers (epc : Bool) (ue apn session : Nat) (t : Traffic) : Bool :=
   t.ue == ue && (if epc then t.apn == apn else t.session == session)
+
+/-! ## The value of the IE -/
+
+/-- The IE of a QER may be set to a parameter when the QER is referenced by all the PDRs whose
+traffic the parameter covers. -/
+def rateFor {α : Type} (pdrs : List PdrView) (qer : Nat) (covers : Traffic → Bool)
+    (value : α) : Option α :=
+  if referencedByAll pdrs covers qer then some value else none
+
+variable {α : Type} (pdrs : List PdrView) (qer : Nat) (value : α)
+
+/-- The Maximum Bitrate may carry the APN-AMBR. -/
+@[req "REQ-29244-7.5.2.5-036" "REQ-29244-7.5.4.5-036"]
+def apnAmbrMbr (session : Nat) : Option α :=
+  rateFor pdrs qer (apnAmbrCovers session) value
+
+/-- The Maximum Bitrate may carry the TDF session MBR. -/
+@[req "REQ-29244-7.5.2.5-037" "REQ-29244-7.5.4.5-037"]
+def tdfSessionMbr (tdf : Nat) : Option α :=
+  rateFor pdrs qer (tdfSessionMbrCovers tdf) value
+
+/-- The Maximum Bitrate may carry the bearer MBR. -/
+@[req "REQ-29244-7.5.2.5-038" "REQ-29244-7.5.4.5-038"]
+def bearerMbr (session bearer : Nat) : Option α :=
+  rateFor pdrs qer (bearerMbrCovers session bearer) value
+
+/-- The Maximum Bitrate may carry the SDF MBR. -/
+@[req "REQ-29244-7.5.2.5-039" "REQ-29244-7.5.4.5-039" "REQ-29244-7.5.2.5-042" "REQ-29244-7.5.4.5-042"]
+def sdfMbr (session sdf : Nat) : Option α :=
+  rateFor pdrs qer (sdfMbrCovers session sdf) value
+
+/-- The Maximum Bitrate may carry the Session-AMBR. -/
+@[req "REQ-29244-7.5.2.5-040" "REQ-29244-7.5.4.5-040"]
+def sessionAmbrMbr (session : Nat) : Option α :=
+  rateFor pdrs qer (sessionAmbrCovers session) value
+
+/-- The Maximum Bitrate may carry the QoS Flow MBR. -/
+@[req "REQ-29244-7.5.2.5-041" "REQ-29244-7.5.4.5-041"]
+def qosFlowMbr (session qfi : Nat) : Option α :=
+  rateFor pdrs qer (qosFlowMbrCovers session qfi) value
+
+/-- The Maximum Bitrate may carry the authorized DL Session-AMBR for offloading. -/
+@[req "REQ-29244-7.5.2.5-043" "REQ-29244-7.5.4.5-043"]
+def offloadAmbrMbr (session : Nat) : Option α :=
+  rateFor pdrs qer (offloadAmbrCovers session) value
+
+/-- The Guaranteed Bitrate may carry the aggregate GBR of a bearer. -/
+@[req "REQ-29244-7.5.2.5-044" "REQ-29244-7.5.4.5-044"]
+def aggregateGbr (session bearer : Nat) : Option α :=
+  rateFor pdrs qer (aggregateGbrCovers session bearer) value
+
+/-- The Guaranteed Bitrate may carry the QoS Flow GBR. -/
+@[req "REQ-29244-7.5.2.5-045" "REQ-29244-7.5.4.5-045"]
+def qosFlowGbr (session qfi : Nat) : Option α :=
+  rateFor pdrs qer (qosFlowGbrCovers session qfi) value
+
+/-- The Guaranteed Bitrate may carry the SDF GBR. -/
+@[req "REQ-29244-7.5.2.5-046" "REQ-29244-7.5.4.5-046"]
+def sdfGbr (session sdf : Nat) : Option α :=
+  rateFor pdrs qer (sdfGbrCovers session sdf) value
+
+/-- The Packet Rate may carry the downlink rate of Serving PLMN Rate Control, for a UE using
+CIoT EPS Optimizations. -/
+@[req "REQ-29244-7.5.2.5-047"]
+def servingPlmnPacketRate (ciot : Bool) (ue session : Nat) : Option α :=
+  if ciot then rateFor pdrs qer (servingPlmnRateCovers ue session) value else none
+
+/-- The Packet Rate may carry the rate of APN Rate Control, or of Small Data Rate Control for
+a PDU session using CIoT EPS Optimizations. -/
+@[req "REQ-29244-7.5.2.5-048"]
+def apnOrSmallDataPacketRate (epc ciot : Bool) (ue apn session : Nat) : Option α :=
+  if epc || ciot then rateFor pdrs qer (apnOrSmallDataRateCovers epc ue apn session) value
+  else none
 
 /-- The uses of the DL Flow Level Marking and the CP function that sets each. -/
 inductive MarkingUse where
