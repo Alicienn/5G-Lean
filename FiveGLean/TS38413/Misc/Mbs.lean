@@ -43,11 +43,13 @@ def pathFailure : Val → Bool
   | .choice 1 l => (V.elems l).any fun it => (V.field? it 1) == some (.enum 0)
   | _ => false
 
-/-- The shared NG-U unicast TNL information of an `MBS-SessionTNLInfoNGRAN`. -/
-def sessionTnlUnicast : Val → Option Val
-  | .choice 0 v => some v
-  | .choice 1 l => (V.elems l).findSome? fun it => V.field? it 1
-  | _ => none
+/-- The Shared NG-U Unicast TNL Information of an `MBS-SessionTNLInfoNGRAN`: the
+information itself (location independent), or every item of the list that has one,
+each with its MBS Area Session ID (location dependent). -/
+def sessionTnlUnicasts : Val → List Val
+  | .choice 0 v => [v]
+  | .choice 1 l => (V.elems l).filter fun it => (V.field? it 1).isSome
+  | _ => []
 
 /-- Handling of a BROADCAST SESSION SETUP REQUEST by the NG-RAN node: the MBS
 Service Area and the MBS Session FSA ID List are taken into account, the
@@ -117,11 +119,11 @@ def bcTransportRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
   | some s =>
+    let info : Option Val :=
+      (transferVal cfg m idBroadcastTransportRequestTransfer "BroadcastTransportRequestTransfer")
+        >>= fun t => V.field? t 1
     let tnl : List Eff :=
-      match (transferVal cfg m idBroadcastTransportRequestTransfer "BroadcastTransportRequestTransfer")
-          >>= (fun t => V.field? t 1) >>= sessionTnlUnicast with
-      | some u => [.mbSmf s "downlinkTermination" u]
-      | none => []
+      ((info.map sessionTnlUnicasts).getD []).map fun u => .mbSmf s "downlinkTermination" u
     awaitDecision st m tnl
 
 /-- Reception of a DISTRIBUTION SETUP REQUEST by the AMF. The MB-SMF uses the
