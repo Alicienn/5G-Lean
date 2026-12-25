@@ -39,5 +39,8 @@ open Atsss ISmf CIoT ContextTransfer
 #guard wakeUpCells true false true (some []) 3 == []
 #guard extendedBufferingTime (some 9) true 4 == some 9
 #guard activeAt { enabled := true, activeTimes := [(1, 5)] } 6 == false
+#guard sendReconnection true false ==
+  some ("UE", "UE Configuration Update", "UE reconnection indication")
+#guard sendReconnection false true == none
 
 end FiveGLean.TS23502.MobilitySessionTests
