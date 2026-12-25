@@ -7904,3 +7904,29 @@ link	38321-3a6bbde1-eac2aa.a.k.f.c	ok	REQ-38321-5.22.1.5-010	FiveGLean.TS38321.s
 link	38321-3a6bbde1-eac2aa.a.k.f.c	ok	REQ-38321-5.22.1.5-008	FiveGLean.TS38321.slSrOnMode2	039e4cdb09abfee1	69eafb950ee8c904	32cebc83dc31da5b	pending.filter fun p => !slSrCancelledByMode2 p.trigger
 link	38321-3a6bbde1-eac2aa.a.k.f.c	ok	REQ-38321-5.22.1.6-002	FiveGLean.TS38321.slBsrRegularTrigger	40b32f48ad9b8cdf	e85f032669efbf26	423b47002006ae43	mode1 && newLcg.isSome
 link	38321-3a6bbde1-eac2aa.a.k.f.c	ok	REQ-38321-5.22.1.6-003	FiveGLean.TS38321.slBsrRegularTrigger	1ba92eb019986e64	e85f032669efbf26	423b47002006ae43	others.all fun p => decide (newPriority < p)
+batch	38321-3a6bbde1-42c928.a.k.f.c	aud-3a6bbde1	2026-12-25
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-004	FiveGLean.TS38321.slBsrRegularTrigger	eb0eaaa5faf83c69	e85f032669efbf26	423b47002006ae43	others.isEmpty || others.all fun p => decide (newPriority < p)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-006	FiveGLean.TS38321.slBsrHandle	200e8fb28f245f85	9dd4d754220d5238	66256ac08bd7489b	({ s with regular := true, hasData := true }, slBsrDelayCmds cfg delayApplied, [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-015	FiveGLean.TS38321.slBsrHandle	9fd2396b37bd3fb3	9dd4d754220d5238	66256ac08bd7489b	(s, if gen.isSome then slBsrGenerateCmds cfg allTrunc else [],
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-016	FiveGLean.TS38321.slBsrHandle	4d084734239ce8c3	9dd4d754220d5238	66256ac08bd7489b	(s, if gen.isSome then slBsrGenerateCmds cfg allTrunc else [],
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-020	FiveGLean.TS38321.slBsrHandle	abb158651e75a5f9	9dd4d754220d5238	66256ac08bd7489b	| .input .newDataGrant => (s, slBsrNewGrantCmds cfg, [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-008	FiveGLean.TS38321.slPrioritizeLcgs	ea78aa0ef2db01a1	99163602fed2d354	d8a5d30c78f6b8d7	(match slThres with | some t => decide (slHighest < t) | none => false)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-009	FiveGLean.TS38321.slBsrReport_prioritized	8df7354932666a5e	d438230dd241d1d8	bbd8a511c0be3117	slBsrLcpItem false f = .prioritizedSlBsrCe
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-010	FiveGLean.TS38321.slBsrReport_prioritized	e34354143a8dd662	d438230dd241d1d8	bbd8a511c0be3117	slBsrReportedLcgs f p lcgs availBytes = slTruncatedLcgs (lcgs.filter p) availBytes
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-011	FiveGLean.TS38321.slBsrFormat	fc93a26a105f2002	8818c1c7fb2f52a4	dde51ed04c02ecc3	else if allBits ≤ availBits then .allLcgs
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-012	FiveGLean.TS38321.slBsrReport_truncated	8478bcf6f902f716	c8773677fa74c56f	763db478a83ff087	p lcgs availBytes = slTruncatedLcgs lcgs availBytes
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-014	FiveGLean.TS38321.slBsrGenerate	59f231d918c7a0f6	0f3f9e970f9f758e	90f08a19111868ab	if s.any && (available && accommodates) then
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-019	FiveGLean.TS38321.slBsrGenerate	7e592ad852371e3d	0f3f9e970f9f758e	90f08a19111868ab	some (if s.regular then .regular else if s.periodic then .periodic else .padding)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-017	FiveGLean.TS38321.slBsrSrNeeded	098b486a44a60efa	8baed3e4a1453dd8	9a3e03dcd205c16f	regular && !delayRunning && (!available || !accommodates ||
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-018	FiveGLean.TS38321.slBsr_atMostOne	a79ad1a5bf7bb634	3a390a6ad2281e78	2b544e938917cbef	(fun o => match o with | .generate _ => true | _ => false)).length ≤ 1
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-021	FiveGLean.TS38321.slBsrOnGrantFits	641f10cc1e713e99	b4d2cbf8df504d86	c5966682ef2d31a3	((if cancel then s.cancelAll else s), [.cancelSr])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-022	FiveGLean.TS38321.slBsrOnPdu	87d5a125d655bea8	8d21efcff2e81954	7971c0adb3566087	({ s with regular := since.regular, periodic := since.periodic, padding := since.padding },
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.6-023	FiveGLean.TS38321.slBsrOnMode2	98e02eebe8e3a328	ddd28f56e34ea65f	87713c5f0ad3acaf	(s.cancelAll, [.stop .retx, .stop .periodic], [.cancelSr])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.7-002	FiveGLean.TS38321.slLatency_start	a29fd98eda3fbd85	502cb608f17aef82	7430bf488b5a2f23	TimerCmd.start SlRptTimer.report l ∈ (slRptHandle l sr m ctx s (.input (.check acc))).2.1
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.7-003	FiveGLean.TS38321.slLatencyMachine_cancel_on_expiry	5aa2c9f9808ea37d	25b50c09421bcae7	c60385fca6cb278f	(slRptHandle l sr m ctx s (.expiry .report)).1.triggered = false
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.7-004	FiveGLean.TS38321.slLatency_generate_cancels	fd113ec98effe63d	c7f982be0f166aca	464cc049c1414f4b	[.generateCe])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.7-005	FiveGLean.TS38321.slLatency_generate_cancels	0734b82258c117c8	c7f982be0f166aca	464cc049c1414f4b	(if ctx.timers.isRunning .report then [] else [.start .report l]) ++ [.stop .report],
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.7-006	FiveGLean.TS38321.slLatency_generate_cancels	3f8e6cc807ef56ee	c7f982be0f166aca	464cc049c1414f4b	({ triggered := false },
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.7-007	FiveGLean.TS38321.slLatency_sr	098b486a44a60efa	171187531404e577	7b4574b7df7185eb	(slRptHandle l true true ctx s (.input (.check false))).2.2 = [.triggerSr]
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.9-002	FiveGLean.TS38321.slIucRequestStep	c58a025d33259d1a	bbd3a640ca55c840	f13204c4b1522ed7	slCeStep triggered accommodates false false
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.22.1.9-003	FiveGLean.TS38321.slIucRequestStep	3f002c03beb61fe2	bbd3a640ca55c840	f13204c4b1522ed7	slCeStep triggered accommodates false false
