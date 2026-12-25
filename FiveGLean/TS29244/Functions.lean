@@ -195,17 +195,14 @@ inductive TunnelGranularity where
   | perPdnOrDn
   deriving DecidableEq, Repr
 
-/-- Tunnels the CP function may establish for EPC: per bearer of a PDN connection, per UP
-function or PDN. The data forwarding scenarios named with each are examples. -/
-@[req "REQ-29244-5.3.1-010" "REQ-29244-5.3.1-011"]
-def epcTunnelGranularityAllowed (g : TunnelGranularity) : Bool :=
-  g == .perBearer || g == .perUpFunction || g == .perPdnOrDn
-
-/-- Tunnels the CP function may establish for 5GC: per PDU session, per UP function or DN. The
-data forwarding scenarios named with each are examples. -/
-@[req "REQ-29244-5.3.1-013" "REQ-29244-5.3.1-014"]
-def gc5TunnelGranularityAllowed (g : TunnelGranularity) : Bool :=
-  g == .perPduSession || g == .perUpFunction || g == .perPdnOrDn
+/-- Tunnels the CP function may establish: for EPC one Sx-u tunnel per bearer of a PDN
+connection, per UP function or per PDN, and for 5GC one N4-u tunnel per PDU session, per UP
+function or per DN. The data forwarding scenarios named with each are examples. -/
+@[req "REQ-29244-5.3.1-010" "REQ-29244-5.3.1-011" "REQ-29244-5.3.1-013" "REQ-29244-5.3.1-014"]
+def tunnelGranularityAllowed (dep : DeploymentKind) (g : TunnelGranularity) : Bool :=
+  match dep with
+  | .epc => g == .perBearer || g == .perUpFunction || g == .perPdnOrDn
+  | .gc5 => g == .perPduSession || g == .perUpFunction || g == .perPdnOrDn
 
 /-- Check the mandatory tunnel granularity for Scenario 3 (buffering in CP). -/
 def isValidScenario3Tunnel (s : ForwardingScenario) (dep : DeploymentKind)

@@ -694,9 +694,16 @@ theorem gate_future_values_closed : ulGateOpen [some (.num 0x08)] = false ∧
 def mbr : IeDef := { type := 26, layout := [uint 5, uint 5] }
 
 /-- Values received in bits per second are converted to kbps, rounding up. -/
-@[req "REQ-29244-8.2.8-003" "REQ-29244-8.2.8-004" "REQ-29244-8.2.8-002"]
+@[req "REQ-29244-8.2.8-003" "REQ-29244-8.2.8-004"]
 def mbrOfBps (ulBps dlBps : Nat) : Env :=
   [some (.num (bpsToKbps ulBps)), some (.num (bpsToKbps dlBps))]
+
+/-- The UL and DL MBR fields carry kilobits per second, as binary integers on five octets. -/
+@[req "REQ-29244-8.2.8-002"]
+theorem mbr_fields_kbps_binary (ulBps dlBps : Nat) :
+    encodeVals mbr.layout (mbrOfBps ulBps dlBps) =
+      Bytes.beEncode 5 (bpsToKbps ulBps) ++ Bytes.beEncode 5 (bpsToKbps dlBps) := by
+  simp [mbr, mbrOfBps, uint, encodeVals, Field.encode]
 
 /-! ## 8.2.9 GBR -/
 
@@ -705,9 +712,16 @@ def mbrOfBps (ulBps dlBps : Nat) : Env :=
 def gbr : IeDef := { type := 27, layout := [uint 5, uint 5] }
 
 /-- Values received in bits per second are converted to kbps, rounding up. -/
-@[req "REQ-29244-8.2.9-003" "REQ-29244-8.2.9-004" "REQ-29244-8.2.9-002"]
+@[req "REQ-29244-8.2.9-003" "REQ-29244-8.2.9-004"]
 def gbrOfBps (ulBps dlBps : Nat) : Env :=
   [some (.num (bpsToKbps ulBps)), some (.num (bpsToKbps dlBps))]
+
+/-- The UL and DL GBR fields carry kilobits per second, as binary integers on five octets. -/
+@[req "REQ-29244-8.2.9-002"]
+theorem gbr_fields_kbps_binary (ulBps dlBps : Nat) :
+    encodeVals gbr.layout (gbrOfBps ulBps dlBps) =
+      Bytes.beEncode 5 (bpsToKbps ulBps) ++ Bytes.beEncode 5 (bpsToKbps dlBps) := by
+  simp [gbr, gbrOfBps, uint, encodeVals, Field.encode]
 
 /-! ## 8.2.10 QER Correlation ID -/
 

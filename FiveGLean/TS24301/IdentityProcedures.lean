@@ -422,8 +422,10 @@ def onInformation (supports : Bool) (content : List Nat) : Information :=
   if supports then { accepted := true, contentUsable := content, emmStatusCause := none }
   else { accepted := false, contentUsable := [], emmStatusCause := some 97 }
 
-/-- The MME retransmits after mobility. -/
+/-- The MME retransmits the EMM INFORMATION after an intra-MME handover, successful or failed. -/
 @[req "REQ-24301-5.4.5.4-001", req "REQ-24301-5.4.5.4-002"]
-def retransmitsInformation (f : Failure) : Bool := retransmits f
+def retransmitsInformation : Failure → Bool
+  | .intraMmeHandoverSucceeded inList => inList
+  | .handoverFailure s1 => s1
 
 end FiveGLean.TS24301.Identity

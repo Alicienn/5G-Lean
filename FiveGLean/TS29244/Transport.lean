@@ -41,7 +41,7 @@ structure Datagram where
 
 /-- A request goes to port 8805, from one of the IP addresses of the sending entity to one of
 the IP addresses of the peer entity; `i` and `j` choose them. -/
-@[req "REQ-29244-4.3.2-001" "REQ-29244-4.3.2-003" "REQ-29244-4.2.1-001" "REQ-29244-4.2.2-001"]
+@[req "REQ-29244-4.3.2-001" "REQ-29244-4.3.2-003" "REQ-29244-4.2.2-001"]
 def request (senderAddresses peerAddresses : List (List UInt8)) (i j srcPort : Nat) :
     Option Datagram :=
   senderAddresses[i]?.bind fun src => peerAddresses[j]?.map fun dst =>
@@ -72,6 +72,16 @@ theorem response_request (senderAddresses peerAddresses : List (List UInt8))
   simp only [request, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨src, _, dst, _, rfl⟩ := h
   rfl
+
+/-- PFCP runs over UDP: a request and the response to it are both UDP datagrams. -/
+@[req "REQ-29244-4.2.1-001"]
+theorem pfcp_uses_udp (senderAddresses peerAddresses : List (List UInt8))
+    (i j srcPort : Nat) (d : Datagram)
+    (h : request senderAddresses peerAddresses i j srcPort = some d) :
+    d.protocol = .udp ∧ (response d).protocol = .udp := by
+  simp only [request, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨src, _, dst, _, rfl⟩ := h
+  exact ⟨rfl, rfl⟩
 
 /-- The peer address of a session may be changed by a Session Modification. -/
 def peerAddress (current : List UInt8) (modified : Option (List UInt8)) : List UInt8 :=

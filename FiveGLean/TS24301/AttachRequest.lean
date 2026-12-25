@@ -543,13 +543,13 @@ structure DisasterIdCtx where
 /-- The UE determined PLMN with disaster condition IE is included when the UE has determined that
 PLMN and the GUTI that would identify it (the Additional GUTI if included, the EPS mobile identity
 otherwise) was not mapped from a 5G-GUTI assigned by it. -/
-@[req "REQ-24301-5.5.1.2.2-027"]
 def includesDisasterPlmnIe (d : DisasterIdCtx) : Bool :=
   d.determinedPlmnKnown &&
     !(if d.additionalGutiIncluded then d.additionalGutiFromDeterminedPlmn
       else d.identityGutiFromDeterminedPlmn)
 
 /-- The IE only accompanies a disaster roaming attach. -/
+@[req "REQ-24301-5.5.1.2.2-027"]
 def ruleDisasterPlmn (r : AttachReq) (purpose : AttachPurpose) (d : DisasterIdCtx) : AttachReq :=
   { r with disasterPlmnIe := purpose == .disasterRoaming && includesDisasterPlmnIe d }
 

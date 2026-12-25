@@ -23,4 +23,10 @@ namespace FiveGLean.TS24301.Attach
 #guard gutiKind false true .native == .native
 #guard maySkipAuthentication .epsRlosAttach
 
+#guard resetsImplCounterOnN1Registration true true true
+#guard !resetsImplCounterOnN1Registration true false true
+#guard !resetsImplCounterOnSelectionInS1 false true
+#guard disasterRoamingAttachType false true = none
+#guard disasterRoamingAttachType true true = some .disasterRoamingAttach
+
 end FiveGLean.TS24301.Attach
