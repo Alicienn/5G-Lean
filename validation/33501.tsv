@@ -5227,3 +5227,104 @@ link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.2.2-030	FiveGLean.TS33501
 link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.2.2-031	FiveGLean.TS33501.ownPlmnOk	70bc30ec9ec07bd1	0a4230e2be005b26	9f595391063e5e9b	(t.producerPlmn.map fun x => p.plmn == some x).getD true
 link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.2.2-032	FiveGLean.TS33501.pSeppAccepts	188e0e45173aa407	73db78c6656ba76c	a106cca3285deeab	(t.consumerPlmn.map (· == remotePlmn)).getD true
 link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.2.2-033	FiveGLean.TS33501.pSeppAcceptsSnpn	20f0f7e4793b7faf	9be52089836bfc7a	b99e0873939d94c3	(t.consumerSnpn.map (· == remoteSnpn)).getD true
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.1-001	FiveGLean.TS33501.tokenRequestAfterDiscovery	b6b0d2cc4bd0a69b	0d5056db1419b80b	9d8db03ca63bd5c7	if discovered.isEmpty then q else instanceRequest q discovered
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.1-003	FiveGLean.TS33501.consumerServiceRequest	4e705981a09a9dd9	7592fe4832f96606	2667a450f6c5092f	{ apiRoot, token := some token, cca }
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.1-004	FiveGLean.TS33501.ccaAudience	8e9b2b195e655ea4	86e8fba5f423cef3	3d9072af46f5030f	if scpMayReselect then [producerType, "NRF"] else [producerType]
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.1-005	FiveGLean.TS33501.ccaAudience	955682b5298fa56b	86e8fba5f423cef3	3d9072af46f5030f	if scpMayReselect then [producerType, "NRF"] else [producerType]
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.1-006	FiveGLean.TS33501.scpForward_keeps	f4f27d9dd6288eb2	e61149bca166164b	2b043cdb1750bcd3	(scpForward root m).token = m.token ∧ (scpForward root m).cca = m.cca
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.2-001	FiveGLean.TS33501.tokenRequestAfterDiscovery	b6b0d2cc4bd0a69b	0d5056db1419b80b	9d8db03ca63bd5c7	if discovered.isEmpty then q else instanceRequest q discovered
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.2-005	FiveGLean.TS33501.consumerServiceRequest	a1021a9593618630	7592fe4832f96606	2667a450f6c5092f	{ apiRoot, token := some token, cca }
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.2-006	FiveGLean.TS33501.ccaAudience	9cf0d5a77107b54b	86e8fba5f423cef3	3d9072af46f5030f	if scpMayReselect then [producerType, "NRF"] else [producerType]
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.2-007	FiveGLean.TS33501.ccaAudience	955682b5298fa56b	86e8fba5f423cef3	3d9072af46f5030f	if scpMayReselect then [producerType, "NRF"] else [producerType]
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.1.2-008	FiveGLean.TS33501.scpForward_keeps	66cb29d6690aade6	e61149bca166164b	2b043cdb1750bcd3	(scpForward root m).token = m.token ∧ (scpForward root m).cca = m.cca
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.3.2-008	FiveGLean.TS33501.scpResponse	e6439aab3bac95c3	a9758f3c3e4622b7	b3b23abdfce76397	⟨status, if includeToken then used else none⟩
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.4-001	FiveGLean.TS33501.sourceContext	a86388f0f917271e	8331b9a21de27ae0	99533dead6944bb7	⟨subscriptions, if forward then stored else none⟩
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.4.1.1A-001	FiveGLean.TS33501.interPlmn_issued_by_home	76c9393994e81139	740ad80472cae131	a9728578159922b7	Neither the cNRF as authorization server of the cPLMN nor its authentication of the consumer is stated.
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1A-002	FiveGLean.TS33501.interPlmn_issued_by_home	c6e244c47d8b59a7	740ad80472cae131	a9728578159922b7	∃ home ∈ nrfs, q.producerPlmn = some home.plmn ∧ s.claims.issuer = home.id
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.4.1.1A-006	FiveGLean.TS33501.interPlmn_unverified	40d39b2a7e158128	609b76327c1880fb	f5e91eab713bd533	The authentication of the consumer by the NRF in the consumer PLMN is not represented.
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.5-001	FiveGLean.TS33501.mayConvey	a66d831cdf6f6bb4	c4e2d55b1e586c4a	e6653a0605338553	agreed.map fun _ => message
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.5-006	FiveGLean.TS33501.capabilityRequest	cb4bf49a9ad3a1c3	330d496e55b211f1	a9e35b5ff0bee0ab	⟨"POST", "exchange-capability", mine⟩
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.5-007	FiveGLean.TS33501.capabilityRequest	b10b36fbfdd0c4e1	330d496e55b211f1	a9e35b5ff0bee0ab	The priority order is only assumed of a free list, nothing orders it.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.5-010	FiveGLean.TS33501.afterNegotiation	6438680f3d38a654	cbba99e3a98e6e39	4475ba5adaed8483	Keeping N32-c is an unnamed positional flag in an anonymous constructor.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.5-011	FiveGLean.TS33501.afterNegotiation	aafaf21628c13f33	cbba99e3a98e6e39	4475ba5adaed8483	Tearing down N32-c is an unnamed positional flag in an anonymous constructor.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.5-012	FiveGLean.TS33501.afterNegotiation	69b82f56abdfba61	cbba99e3a98e6e39	4475ba5adaed8483	Terminating the connection is an unnamed positional flag in an anonymous constructor.
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-14.1.3-001	FiveGLean.TS33501.sorXmac	d42a9b80b4cdc84b	83c2788d48ed10fc	1e0c0a990269ed6f	if ackRequested then some (Crypto.Kdf.sorMacIUe kausf counter) else none
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-14.1.3-002	FiveGLean.TS33501.sorXmac	77951c328edec5b3	83c2788d48ed10fc	1e0c0a990269ed6f	if ackRequested then some (Crypto.Kdf.sorMacIUe kausf counter) else none
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-14.1.4-001	FiveGLean.TS33501.upuXmac	afaea9108d7ccbca	48143cc9432b8a7c	79fab8b074176817	ackIndication.map fun _ => Crypto.Kdf.upuMacIUe kausf counter
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-14.1.4-002	FiveGLean.TS33501.upuXmac	91391a66a499cc07	48143cc9432b8a7c	79fab8b074176817	ackIndication.map fun _ => Crypto.Kdf.upuMacIUe kausf counter
+batch	33501-734ede52-4b4ce7.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-14.3.2-002	FiveGLean.TS33501.access_token_plmn_ids	319620c8536d3e24	b368cfe076ad7a14	6527625e94586c83	t.consumerPlmn = some consumer ∧ t.producerPlmn = some producer
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-15.2-001	FiveGLean.TS33501.management_outside_uses_tls	f1435677cea80e57	3712575a775dfa6f	53c38bd1dd3ba6b7	c.mechanism = some .tls ∧ c.mutualAuth = true
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-15.3-001	FiveGLean.TS33501.management_outside_uses_tls	c7aa8640cd67df60	3712575a775dfa6f	53c38bd1dd3ba6b7	Integrity, replay and confidentiality protection are hidden behind the constant .full.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-15.4-001	FiveGLean.TS33501.managementAllows	0b7c8a868a6c90d7	0255b1d91ce6e1c0	5ddd83c57789930f	| .localPolicy => policy c.certIdentity
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-16.2-001	FiveGLean.TS33501.allowedNssai	4f6e5f8b114a4250	f24a950d3c70552e	323242449934c793	if primaryDone then
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-16.2-002	FiveGLean.TS33501.allowedNssai	b3e9be43e48e500b	f24a950d3c70552e	323242449934c793	(slices.filter fun s => s.2 == .notRequired || s.2 == .succeeded).map (·.1)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-16.2-003	FiveGLean.TS33501.ongoing_not_requested	3ee0b670c630c775	6b4570c8857ca20e	8e151de29508b9c3	(h : ongoing s = true) : s ∉ ueRequestedNssai wanted ongoing
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.2-004	FiveGLean.TS33501.initial_registration_authenticates	8b14cf3dc22851bf	a6be3cd5d5b2780d	1feca3334e112a1b	The initial registration is an unnamed positional true.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-16.2-006	FiveGLean.TS33501.nssaaRequired	3ea374d4e7b7b52b	81f4062002e6da66	721aa8e7a0e6235b	subscriptionRequires && !stillValidSuccess && !ongoing
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.3-007	FiveGLean.TS33501.registration_may_skip_known_result	014ab29ceac65b65	e69c995c8872770c	c33dc4922dac55b7	The network policy to skip is an unnamed positional flag.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.3-008	FiveGLean.TS33501.eapIdRequest	a69966f533363450	02f4aa91ed94cd9b	c601ee762abcd50f	The EAP identity request is an unnamed positional true in an anonymous constructor.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.4-001	FiveGLean.TS33501.reauth_request_to_proxy_or_nssaaf	6281deb70fc7e3ee	8028fa6a43cf887d	3cebc3c4f3c30a9b	The use of an AAA-P is an unnamed positional flag.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-16.4-003	FiveGLean.TS33501.onReauthRequest	be6986031db44e7a	49c6e1dffc4ded0c	5bcb62fe89d15937	if registered && !allowed.contains snssai then status.filter (·.1 != snssai) else status
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.6.3-001	FiveGLean.TS33501.external_af_filter_mapped	16eb8f1df4df1323	523bc8e4119ef1c0	f796299db8e1ada3	The AF deployed outside the operator domain is an unnamed positional true.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.6.3-003	FiveGLean.TS33501.external_af_filter_mapped	fc963299b1c2f01e	523bc8e4119ef1c0	f796299db8e1ada3	The AF deployed outside the operator domain is an unnamed positional true.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-16.6.3-004	FiveGLean.TS33501.external_af_notification_mapped	d935fa8cecbf2f4e	0f6c518e466a3ce1	c27c60df802adf53	The AF deployed outside the operator domain is an unnamed positional true.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.2-003	FiveGLean.TS33501.upfAcceptsProxy	6709f4ec81036131	36c61b80080eb1fa	e20c0b2964cbe407	certIds.any (hostMatches · urlHost)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.3-001	FiveGLean.TS33501.upf_recovers_and_strips	4224f2890a97b0c6	47914e4cc3278e9e	215bbd1736d5d987	upfProcess dec (asTransform enc c payload (some i)) = (payload, some i)
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-18.2.3-002	FiveGLean.TS33501.no_info_no_fields	73cbfefe7641dc52	0b9c6ad0e531593f	3b1806afee688c5b	The zero length and the absent fields are positional values of an anonymous constructor.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.5-001	FiveGLean.TS33501.mriKey	3758df12cfa2c48b	1641e4530ad44687	fc651442754b1def	exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.5-002	FiveGLean.TS33501.mriKey	0bbd376462adfb00	1641e4530ad44687	fc651442754b1def	exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.6-001	FiveGLean.TS33501.forwardedNonce	bd11fafbf5bef192	4a1b1a93993ded0b	1cc1ca62dc6ab80f	(vcid.setWidth 32 : BitVec 32) ++ counter
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.6-002	FiveGLean.TS33501.acceptCounter	0d1023ce6b240b20	5cdeaaf06c1ed85d	1055305832ae475b	if seen.contains c then none else some (c :: seen)
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-18.2.6-003	FiveGLean.TS33501.acceptCounter	53d6193c6382ee01	5cdeaaf06c1ed85d	1055305832ae475b	The discarded end to end packet is only the constant none of the counter list.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-18.2.7-001	FiveGLean.TS33501.registerVcid	649da9aa65613ecd	1656fef65bdbf8e9	4900a6235e492bf3	if used.contains v then none else some (v :: used)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.2-008	FiveGLean.TS33501.kausfForSnId	f7347519f0ea5ff7	5040ac5efa394e9a	1024789541e0b75b	kausf ck ik (utf8 (ueServingNetworkName snId)) sqnXorAk
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.4-003	FiveGLean.TS33501.resStarForSnId	f7347519f0ea5ff7	df57337fb4af0c5f	2e58200e901de5ef	resStar ck ik (utf8 (seafServingNetworkName snId)) rand res
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.6-006	FiveGLean.TS33501.kseafForSnId	f7347519f0ea5ff7	f2ae830033307d57	79473a27d4b6c6cb	kseaf kAusf (utf8 (seafServingNetworkName snId))
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.7.1-001	FiveGLean.TS33501.abba_provided_by_seaf	1612aa8fceeff2c3	be815b4a2e9e5b01	2642717e7ba57c2f	FiveGLean.Crypto.Kdf.kamf kseafUe supi seafAbba
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.7.1-003	FiveGLean.TS33501.ueKamfFromRequest	80e5758cff7e7f25	25a7aa512dcddb3e	b8fe08500e26305b	ueKamf kseafUe supi request.abba
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.10-002	FiveGLean.TS33501.nh_sync_input	011fad2a51e19dc5	66dde018ba7c2a6e	752df9651b39949b	((initialChain kgnbKey).advance kamf 1).key = nextHop kamf kgnbKey
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.16-003	FiveGLean.TS33501.deriveKsn_input	0256041d97e8a04b	31ef371762d0f08f	de1f5b2ca44eb647	[natBE 2 counter]
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.16-004	FiveGLean.TS33501.deriveKsn_input	9088ea9fe4b02f41	31ef371762d0f08f	de1f5b2ca44eb647	(natBE 2 counter).length = 2
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.16-005	FiveGLean.TS33501.mnDeriveKsn	6590a8375cf5e19d	bab6b99ed35c7114	20e63bb64d8e2693	deriveKsn (match master with | .gnb => kgnbKey | .ngEnb => kenbKey) counter
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-A.17-003	FiveGLean.TS29509.sorExtra	e7fcc41ebbd6ce9a	2886faa1fe46836b	418630913bada3a3	match i.sorTransparentInfo, i.steeringContainer with
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.1-002	FiveGLean.TS33501.proprietaryOutputOk	4548e68108b3f9ad	90b02c95f3f103e9	793a5dcaf44539a3	outputSize ≤ 3000 + inputSize
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.2-001	FiveGLean.TS33501.nullScheme	837454b262405a48	3dfddd1970421571	0de1dcc012a137d3	def nullScheme (input : List UInt8) : List UInt8 := input
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.1-002	FiveGLean.TS33501.msinOctets	9fbc737b8274e60b	ec0a987de0f8a49a	e8f826aa89c9396b	UInt8.ofNat (b.val * 16 + a.val) :: msinOctets rest
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.1-003	FiveGLean.TS33501.msinOctets	67a4d33cea756489	ec0a987de0f8a49a	e8f826aa89c9396b	| [d] => [UInt8.ofNat (0xF0 + d.val)]
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.3-001	FiveGLean.TS33501.sidf_decrypts_with_private_key	5e7d5e52b337c841	b46adbdf593ad928	1becb87a8a38dc87	The use of the received ephemeral public key of the UE is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-001	FiveGLean.Crypto.Ecies.ephPublic	577e7a21c8193933	b10bb7198601c5ef	7d886a71c45b0a0f	Neither the named curves nor their prime fields are stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-006	FiveGLean.Crypto.Ecies.ephPublic	ee5654255fbcf9d1	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-002	FiveGLean.Crypto.Ecies.counterBlock	08661ce09c554a58	b4591fe6bef25675	72d1ab1312205e8f	icb.take 12 ++ Kdf.natBE 4 ((bytesToNat (icb.drop 12) + i) % 2 ^ 32)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-003	FiveGLean.Crypto.Ecies.macTag	56c382e9529ceaed	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-004	FiveGLean.Crypto.Ecies.sharedSecret	ac5fb095c297f720	4abbd0673c1ad761	b1251bd909b497ab	Only the shared secret calculation is stated, not the key generation of profile A.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.0-007	FiveGLean.Crypto.Ecies.sharedSecret	5f9e3b95c00af8fd	4abbd0673c1ad761	b1251bd909b497ab	match decompress peer with
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.0-005	FiveGLean.Crypto.Ecies.conceal	4ea0e106a909b511	493a6500b826be5c	a70192323b67ec33	The use of the X25519 output as input Z of the KDF is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-003	FiveGLean.Crypto.Ecies.ephPublic	0d69cdf7073209b0	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-004	FiveGLean.Crypto.Ecies.sharedSecret	c29d039be209f319	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-005	FiveGLean.Crypto.Ecies.Profile.pubLen	f793c7b7bfcfe9f0	db998f1092d5241b	f06b50f3fcfffe2f	Point compression not applicable is not stated, only a public key length.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	def keyingData (z eph : List UInt8) : List UInt8 := x963Kdf z eph 64
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-012	FiveGLean.Crypto.Ecies.macTag	83cd9650589d279a	1be8216ca04950c3	6424b0cc8f9f419b	The empty SharedInfo2 is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	The MAC key length of 32 octets is not stated, only an offset.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.1-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	AES in CTR mode is hidden behind ctr32Keystream.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.1-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-003	FiveGLean.Crypto.Ecies.ephPublic	d17491f2dc280422	b10bb7198601c5ef	7d886a71c45b0a0f	The curve secp256r1 is hidden behind the constant pG.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-004	FiveGLean.Crypto.Ecies.sharedSecret	2cb51cc84bec24c0	4abbd0673c1ad761	b1251bd909b497ab	| some q => p256Shared d q
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-005	FiveGLean.Crypto.Ecies.Profile.pubLen	cded69dd8b589144	db998f1092d5241b	f06b50f3fcfffe2f	Point compression is not stated, only a public key length.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	def keyingData (z eph : List UInt8) : List UInt8 := x963Kdf z eph 64
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	The MAC key length of 32 octets is not stated, only an offset.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-012	FiveGLean.Crypto.Ecies.sealParts	83cd9650589d279a	e20b582a07f0768d	e8248d91e4e1df1b	The empty SharedInfo2 is not stated.
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-C.3.4.2-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	AES in CTR mode is hidden behind ctr32Keystream.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-C.3.4.2-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-001	FiveGLean.Crypto.Zuc.nea0Keystream	fce8b3d0f85a8d6f	a31579d9b38ec85b	abceeb5e4263146f	List.replicate length 0
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-002	FiveGLean.Crypto.Zuc.nea0Keystream	a559473ab7326af1	a31579d9b38ec85b	abceeb5e4263146f	List.replicate length 0
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-003	FiveGLean.Crypto.Zuc.nea0	bd60b4eb1853f786	1391c332f2873c9d	9d991d562572798f	xorBytes m (nea0Keystream m.length)
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-004	FiveGLean.Crypto.Zuc.nia0	f579936de71da0d4	622ab858e470c4c3	f4c539671bb4c21b	def nia0 (_m : List UInt8) : UInt32 := 0
+link	33501-734ede52-4b4ce7.a.k.f.c	hollow	REQ-33501-D.1-005	FiveGLean.TS33501.rrcReplayProtection	f27cfd703d8ff747	aa844ca2707ceaf7	f88afa21a621f78f	A prohibition stated by a predicate that no behaviour calls.
+link	33501-734ede52-4b4ce7.a.k.f.c	ok	REQ-33501-D.1-005	FiveGLean.TS33501.replay_protection_with_integrity	f27cfd703d8ff747	bb8db87fbbb69e54	0f15487f4e82b197	if algs.integrity = 0 then ctx.rx.accepted else c :: ctx.rx.accepted

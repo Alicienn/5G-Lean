@@ -170,14 +170,41 @@ inductive Profile where
   deriving DecidableEq, Repr
 
 /-- Length of the ephemeral public key in the scheme output. -/
-@[req "REQ-33501-C.3.4.1-005" "REQ-33501-C.3.4.2-005"]
 def Profile.pubLen : Profile → Nat
   | .A => 32
   | .B => 33
 
+/-- The named curves of the two profiles. -/
+inductive NamedCurve where
+  | curve25519
+  | secp256r1
+  deriving DecidableEq, Repr
+
+/-- The prime of the field that a named curve is defined over. -/
+def NamedCurve.fieldPrime : NamedCurve → Nat
+  | .curve25519 => 2 ^ 255 - 19
+  | .secp256r1 => pP
+
+/-- Each profile uses a named curve over a prime field: Curve25519 for profile A, secp256r1 for
+profile B. -/
+@[req "REQ-33501-C.3.4.0-001" "REQ-33501-C.3.4.2-003"]
+def Profile.namedCurve : Profile → NamedCurve
+  | .A => .curve25519
+  | .B => .secp256r1
+
+/-- Whether a profile compresses points. -/
+inductive PointCompression where
+  | notApplicable
+  | compressed
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-C.3.4.1-005" "REQ-33501-C.3.4.2-005"]
+def Profile.pointCompression : Profile → PointCompression
+  | .A => .notApplicable
+  | .B => .compressed
+
 /-- Ephemeral public key from an ephemeral private key (32 octets). -/
-@[req "REQ-33501-C.3.4.0-001" "REQ-33501-C.3.4.1-003" "REQ-33501-C.3.4.2-003"
-  "REQ-33501-C.3.4.0-006"]
+@[req "REQ-33501-C.3.4.1-003" "REQ-33501-C.3.4.0-006"]
 def ephPublic : Profile → List UInt8 → Option (List UInt8)
   | .A, priv => if priv.length = 32 then some (x25519 priv basePointA) else none
   | .B, priv =>
@@ -186,8 +213,7 @@ def ephPublic : Profile → List UInt8 → Option (List UInt8)
 
 /-- Diffie-Hellman shared secret from a private key and the peer's public key. Profile A
 rejects the all-zero output (low order points), profile B rejects points off the curve. -/
-@[req "REQ-33501-C.3.4.0-004" "REQ-33501-C.3.4.1-004" "REQ-33501-C.3.4.2-004"
-  "REQ-33501-C.3.4.0-007"]
+@[req "REQ-33501-C.3.4.1-004" "REQ-33501-C.3.4.2-004" "REQ-33501-C.3.4.0-007"]
 def sharedSecret : Profile → List UInt8 → List UInt8 → Option (List UInt8)
   | .A, priv, peer =>
     if priv.length = 32 ∧ peer.length = 32 then
@@ -218,7 +244,6 @@ def keyingData (z eph : List UInt8) : List UInt8 := x963Kdf z eph 64
 def encKey (z eph : List UInt8) : List UInt8 := (keyingData z eph).take 16
 @[req "REQ-33501-C.3.4.1-015" "REQ-33501-C.3.4.2-015"]
 def icbOf (z eph : List UInt8) : List UInt8 := ((keyingData z eph).drop 16).take 16
-@[req "REQ-33501-C.3.4.1-010" "REQ-33501-C.3.4.2-010"]
 def macKey (z eph : List UInt8) : List UInt8 := (keyingData z eph).drop 32
 
 /-- The `i`-th counter block: the standard incrementing function of
@@ -230,13 +255,13 @@ def counterBlock (icb : List UInt8) (i : Nat) : List UInt8 :=
 #guard counterBlock (List.replicate 16 0xff) 1 == List.replicate 12 0xff ++ [0, 0, 0, 0]
 
 /-- AES-128 CTR keystream over these counter blocks. -/
+@[req "REQ-33501-C.3.4.1-013" "REQ-33501-C.3.4.2-013"]
 def ctr32Keystream (key icb : List UInt8) (n : Nat) : List UInt8 :=
   ((List.range ((n + 15) / 16)).flatMap fun i =>
     Aes.encryptBlock key (counterBlock icb i)).take n
 
 /-- AES-CTR keystream padded with zeroes to at least `n` octets (the padding never
 applies to the real AES implementation). -/
-@[req "REQ-33501-C.3.4.1-013" "REQ-33501-C.3.4.2-013"]
 def ksFix (key icb : List UInt8) (n : Nat) : List UInt8 :=
   let k := ctr32Keystream key icb n
   k ++ List.replicate (n - k.length) 0
@@ -246,8 +271,7 @@ theorem ksFix_length_ge (key icb : List UInt8) (n : Nat) : n ≤ (ksFix key icb 
   omega
 
 /-- HMAC-SHA-256 truncated to 8 octets (padded to 8 for the length lemma). -/
-@[req "REQ-33501-C.3.4.0-003" "REQ-33501-C.3.4.1-009" "REQ-33501-C.3.4.2-009"
-  "REQ-33501-C.3.4.1-012"]
+@[req "REQ-33501-C.3.4.0-003" "REQ-33501-C.3.4.1-009" "REQ-33501-C.3.4.2-009"]
 def macTag (mk ct : List UInt8) : List UInt8 :=
   let t := (hmacSha256 mk ct).take 8
   t ++ List.replicate (8 - t.length) 0
@@ -258,7 +282,6 @@ theorem macTag_length (mk ct : List UInt8) : (macTag mk ct).length = 8 := by
   omega
 
 /-- Ciphertext and MAC tag of a plaintext under the shared secret and ephemeral key. -/
-@[req "REQ-33501-C.3.4.2-012"]
 def sealParts (z eph pt : List UInt8) : List UInt8 × List UInt8 :=
   let ct := xorBytes pt (ksFix (encKey z eph) (icbOf z eph) pt.length)
   (ct, macTag (macKey z eph) ct)
@@ -266,6 +289,18 @@ def sealParts (z eph pt : List UInt8) : List UInt8 × List UInt8 :=
 /-- The scheme output: ephemeral public key, ciphertext, MAC tag. -/
 def sealWith (z eph pt : List UInt8) : List UInt8 :=
   eph ++ (sealParts z eph pt).1 ++ (sealParts z eph pt).2
+
+/-- The input of the MAC of ECIES: the ciphertext followed by SharedInfo2. -/
+def macInput (ciphertext sharedInfo2 : List UInt8) : List UInt8 := ciphertext ++ sharedInfo2
+
+/-- SharedInfo2 is the empty string: the MAC tag of the scheme output is over the ciphertext
+followed by nothing. -/
+@[req "REQ-33501-C.3.4.1-012" "REQ-33501-C.3.4.2-012"]
+theorem mac_tag_with_empty_shared_info2 (z eph pt : List UInt8) :
+    (sealParts z eph pt).2 =
+      macTag (macKey z eph)
+        (macInput (ciphertext := (sealParts z eph pt).1) (sharedInfo2 := [])) := by
+  simp [sealParts, macInput]
 
 /-- MAC check, then decryption. -/
 def openParts (z eph ct tag : List UInt8) : Option (List UInt8) :=
@@ -322,7 +357,6 @@ theorem openParts_sealParts (z eph pt : List UInt8) :
 
 /-- Concealment at the UE: ephemeral key pair from `ephPriv`, shared secret with the home
 network public key, scheme output. -/
-@[req "REQ-33501-C.3.4.0-005"]
 def conceal (pr : Profile) (hnPub ephPriv plain : List UInt8) : Option (List UInt8) :=
   match ephPublic pr ephPriv, sharedSecret pr ephPriv hnPub with
   | some eph, some z => some (sealWith z eph plain)
@@ -336,6 +370,48 @@ def deconceal (pr : Profile) (hnPriv out : List UInt8) : Option (List UInt8) :=
     | some z => openParts z eph ct tag
     | none => none
   | none => none
+
+/-- Profile A generates its key pair and computes its shared secret with X25519 of RFC 7748. -/
+@[req "REQ-33501-C.3.4.0-004"]
+theorem profileA_key_generation_and_shared_secret_are_x25519 (priv peer : List UInt8)
+    (privLength : priv.length = 32) (peerLength : peer.length = 32)
+    (nonZero : (x25519 priv peer).all (· == 0) = false) :
+    ephPublic .A priv = some (x25519 priv basePointA) ∧
+      sharedSecret .A priv peer = some (x25519 priv peer) := by
+  simp [ephPublic, sharedSecret, privLength, peerLength, nonZero]
+
+/-- In profile A the shared secret output of X25519 is the input Z of the ECIES KDF that derives
+the keys of the concealment. -/
+@[req "REQ-33501-C.3.4.0-005"]
+theorem profileA_x25519_output_is_kdf_input_z (hnPub ephPriv plain eph z : List UInt8)
+    (publicKey : ephPublic .A ephPriv = some eph)
+    (shared : sharedSecret .A ephPriv hnPub = some z) :
+    z = x25519 ephPriv hnPub ∧ conceal .A hnPub ephPriv plain = some (sealWith z eph plain) ∧
+      keyingData z eph = x963Kdf (x25519 ephPriv hnPub) eph 64 := by
+  have output : z = x25519 ephPriv hnPub := by
+    have h := shared
+    simp only [sharedSecret] at h
+    split at h
+    · split at h
+      · simp at h
+      · exact (Option.some.inj h).symm
+    · simp at h
+  refine ⟨output, ?_, ?_⟩
+  · simp [conceal, publicKey, shared]
+  · rw [output]
+    rfl
+
+/-- To de-conceal, the home network uses the ephemeral public key that it received, at the head
+of the scheme output, and its own private key. -/
+@[req "REQ-33501-C.3.3-001"]
+theorem deconceal_uses_received_ephemeral_key_and_private_key (pr : Profile)
+    (hnPriv receivedEph ciphertext tag : List UInt8) (ephLength : receivedEph.length = pr.pubLen)
+    (tagLength : tag.length = 8) :
+    deconceal pr hnPriv (receivedEph ++ ciphertext ++ tag) =
+      (sharedSecret pr hnPriv receivedEph).bind fun z => openParts z receivedEph ciphertext tag := by
+  unfold deconceal
+  rw [splitOutput_join _ _ _ _ ephLength tagLength]
+  cases h : sharedSecret pr hnPriv receivedEph <;> simp [h]
 
 theorem deconceal_sealWith (pr : Profile) (hnPriv eph z plain : List UInt8)
     (hl : eph.length = pr.pubLen) (hz : sharedSecret pr hnPriv eph = some z) :
