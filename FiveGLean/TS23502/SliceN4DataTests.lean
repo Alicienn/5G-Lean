@@ -51,6 +51,10 @@ open FiveGLean.TS23502
   [.subscribeDnAaaNotification, .assignAddress 4]
 #guard (SecondaryAuth.vlanHandling .ip true [1]).isNone
 #guard SecondaryAuth.dnAaaChange ⟨true, 1⟩ .revoke == ⟨false, 1⟩
+#guard SecondaryAuth.onAaaEvent .revoke true == .release
+#guard SecondaryAuth.onAaaEvent (.update 2) false == .none
+#guard SecondaryAuth.onReauthFailure true == (.release, true)
+#guard SecondaryAuth.onReauthFailure false == (.none, false)
 #guard SecondaryAuth.onUeUnreachable false == .requestRelease
 #guard SecondaryAuth.l2tpRequired ["corp"] "corp"
 #guard (SecondaryAuth.pcoAuthentication true none none).isNone
