@@ -3283,3 +3283,28 @@ link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.1-026	FiveGLean.TS33501.se
 link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.1-029	FiveGLean.TS33501.seafEapHandOver	1ab2a6a1750378bc	e746b0237a0c0c67	ef7b6a1048067cd3	seafHandOver s.ngKsi s.abba knownSupi (.success k su)
 link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.1-030	FiveGLean.TS33501.ueKamf	d6b1174071b879b9	c60e05074ea248e0	987788ff9535d837	kamf kseafUe supi abba
 link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-002	FiveGLean.TS33501.udmHeAv	e0d52bd7d973f1d1	4cc71afa577fb293	e308db77be9317c3	xresStar := resStar ck ik snn rand res
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-003	FiveGLean.TS33501.udmHeAv	2a4deafcb50adcb0	4cc71afa577fb293	e308db77be9317c3	xresStar := resStar ck ik snn rand res
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-004	FiveGLean.TS33501.udmResponseAka	7c241e2a719c400f	572c6ff5332fd1c7	b8514519473137a3	{ av := he, method := .fiveGAka, akma := akmaSubscription }
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-005	FiveGLean.TS33501.udmResponseAka	682009a33904d325	572c6ff5332fd1c7	b8514519473137a3	akma := akmaSubscription
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-006	FiveGLean.TS33501.ausfChallenge	ca79ed6ab1272188	d546804944183829	f040202c6b2857d7	{ xresStar := he.xresStar, kausf := he.kausf, kseaf := av.kseaf, fromSuci, received,
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-008	FiveGLean.TS33501.ausfChallenge	24e7e73658ad73e9	d546804944183829	f040202c6b2857d7	(av.se, {
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-007	FiveGLean.TS33501.ausfAv	f71df89ab1b0f8c3	143c66fd5bedbe95	b5144c473ace9c43	{ se := { rand := he.rand, autn := he.autn, hxresStar := hresStar he.rand he.xresStar },
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-009	FiveGLean.TS33501.seafAkaRequest	8f3e66c225968a0a	f093ae25189481e5	019c090da7420c13	{ rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-010	FiveGLean.TS33501.seafAkaRequest	8864e8cbdf9297e7	f093ae25189481e5	019c090da7420c13	ngKsi, abba := seafAbba
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-011	FiveGLean.TS33501.seafAkaRequest	f8fcb9e1dd5cb090	f093ae25189481e5	019c090da7420c13	abba := seafAbba
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-012	FiveGLean.TS33501.seafAkaRequest	e4298dca11c7df0b	f093ae25189481e5	019c090da7420c13	abba := seafAbba
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-013	FiveGLean.TS33501.ueAuthenticate	f4c905714bbe27b1	9d7f99e39350937e	94fb53be801cc413	match usim rand autn with
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-017	FiveGLean.TS33501.ueAuthenticate	92db5325b55958ac	9d7f99e39350937e	94fb53be801cc413	resStar ck ik snn rand res
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-020	FiveGLean.TS33501.ueAuthenticate	ddefad69018c7d8a	9d7f99e39350937e	94fb53be801cc413	if separationBit autn then
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-014	FiveGLean.TS33501.usimRun	9e32df1d5ef3485f	833490e600720b4a	ae1ced98aad923a3	if st.sqnMs < n ∧ n ≤ st.sqnMs + delta then
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-015	FiveGLean.TS33501.usim_accepts_arpfAv	a566a3ec1c119a0c	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-016	FiveGLean.TS33501.meAccept	ac7f6d8d27243d91	1ffc103066748436	c720f7518b1d9c37	(r.res, r.ck, r.ik)
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-021	FiveGLean.TS33501.ue_returns_res_star	13c001b6645b4b96	c88f9e30d70203c8	46477794fe0f028f	.authenticationResponse (resStar ck ik snn rand res)
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-022	FiveGLean.TS33501.seafCheck	5783d1dbb7a9a785	7535f00564d83b21	c8e1c3cda6504083	hresStar av.rand resStar == av.hxresStar
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-023	FiveGLean.TS33501.seafCheck	4e234afd19b1f3d5	7535f00564d83b21	c8e1c3cda6504083	hresStar av.rand resStar == av.hxresStar
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-025	FiveGLean.TS33501.seafOnResponse	dd2b150475dbdcc6	2e4f60bbaef7e05a	99320fc0d6797983	some (seafCheck av r, { resStar := r })
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-026	FiveGLean.TS33501.ausfConfirm	cde29795500de950	d533419e7e1bee8c	77763ad7d395d98f	if p.expired && rejectExpired then .failure
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-027	FiveGLean.TS33501.ausfConfirm	46a1110207cd661f	d533419e7e1bee8c	77763ad7d395d98f	if p.expired && rejectExpired then .failure
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-028	FiveGLean.TS33501.ausfConfirm	e706ad9789c481d2	d533419e7e1bee8c	77763ad7d395d98f	else if res == p.xresStar then
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-029	FiveGLean.TS33501.ausfConfirm	04db6ff9297ce4be	d533419e7e1bee8c	77763ad7d395d98f	.success p.kseaf (if p.fromSuci then some p.supi else none)
+link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.3.2.0-030	FiveGLean.TS33501.ausfReport	6043ec769047198a	899c50dab053bd39	c3333c03e551721b	{ supi, success, timestamp := now, method := m, servingNetworkName := snn }
