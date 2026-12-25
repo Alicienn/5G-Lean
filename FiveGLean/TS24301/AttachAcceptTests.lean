@@ -15,8 +15,8 @@ open FiveGLean.TS24301.Attach
 #guard mmeChecksRestrictions false false false
 #guard !appliesApnCongestionControl true true && appliesApnCongestionControl false true
 #guard mmeAcceptStart true == { sendsAccept := true, t3450Running := true }
-#guard mayAcceptWithoutPdn true true false false
-#guard !mayAcceptWithoutPdn true true true false
+#guard (answerToPdnRequest true true true false false).esm = .esmDummyMessage
+#guard !(answerToPdnRequest true true true true false).discardsRequestContainer
 #guard mayActivateDedicatedBearers true false
 #guard !mayActivateDedicatedBearers false true
 #guard !emcBsBit true true

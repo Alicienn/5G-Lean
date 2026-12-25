@@ -46,13 +46,30 @@ def mmeAcceptStart (accepted : Bool) : MmeAcceptStart :=
 /-- An accepted attach with a PDN CONNECTIVITY REQUEST carries the default bearer activation. -/
 def includesDefaultBearerRequest (pdnRequested : Bool) : Bool := pdnRequested
 
-/-- The attach may be accepted without a PDN connection when the UE supports EMM-REGISTERED
-without PDN connection, the MME supports it and the PDN connection is restricted by subscription,
-and neither the attach type nor the request type is emergency or RLOS. -/
+/-- ESM message that goes with the ATTACH ACCEPT of an attach that requested PDN
+connectivity. -/
+inductive AcceptEsmMessage where
+  | esmDummyMessage
+  | activateDefaultBearerContextRequest
+  deriving DecidableEq, Repr
+
+/-- What the MME sends, and whether it discards the ESM message container of the request. -/
+structure PdnRequestAnswer where
+  esm : AcceptEsmMessage
+  discardsRequestContainer : Bool
+  deriving DecidableEq, Repr
+
+/-- The answer of the MME to an accepted attach that carried a PDN CONNECTIVITY REQUEST: an ESM
+DUMMY MESSAGE, discarding the request, when the UE indicated support of EMM-REGISTERED without PDN
+connection, the MME supports it and the subscription restricts the PDN connection, and neither the
+attach type nor the request type is an emergency or RLOS one; otherwise the default bearer. -/
 @[req "REQ-24301-5.5.1.2.4-006" "REQ-24301-5.5.1.2.4-007" "REQ-24301-5.5.1.2.4-008" "REQ-24301-5.5.1.2.4-009"]
-def mayAcceptWithoutPdn (ueSupports mmeSupportsAndRestricted emergencyOrRlosAttach
-    emergencyOrRlosRequest : Bool) : Bool :=
-  ueSupports && mmeSupportsAndRestricted && !emergencyOrRlosAttach && !emergencyOrRlosRequest
+def answerToPdnRequest (ueIndicatedNoPdn mmeSupportsNoPdn pdnRestrictedBySubscription
+    emergencyOrRlosAttachType emergencyHandoverOrRlosRequestType : Bool) : PdnRequestAnswer :=
+  if ueIndicatedNoPdn && mmeSupportsNoPdn && pdnRestrictedBySubscription
+      && !emergencyOrRlosAttachType && !emergencyHandoverOrRlosRequestType then
+    { esm := .esmDummyMessage, discardsRequestContainer := true }
+  else { esm := .activateDefaultBearerContextRequest, discardsRequestContainer := false }
 
 /-- Dedicated bearers may be activated by the network in WB-S1 mode and never in NB-S1 mode. -/
 @[req "REQ-24301-5.5.1.2.4-010" "REQ-24301-5.5.1.2.4-011"]

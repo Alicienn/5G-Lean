@@ -578,17 +578,21 @@ inductive ProtectionContext where
   | eps
   deriving DecidableEq, Repr
 
-/-- The 5G NAS context when "interworking without N26 not supported" was received and such a
-context exists. -/
+/-- An attach that follows a change from N1 mode uses the 5G NAS context when "interworking
+without N26 not supported" was received and such a context exists. -/
 @[req "REQ-24301-5.5.1.2.2-076"]
-def protectionWith5gNas (n26NotSupportedIndicated valid5gNas : Bool) : Bool :=
-  n26NotSupportedIndicated && valid5gNas
+def protectionWith5gNas (afterN1Mode n26NotSupportedIndicated valid5gNas : Bool) : Bool :=
+  afterN1Mode && n26NotSupportedIndicated && valid5gNas
 
-/-- The EPS security context protects the message when it is valid. -/
+/-- Context for an attach that follows a change from N1 mode to S1 mode in EMM-IDLE mode, or that
+a UE previously registered in N1 mode initiates: the 5G NAS context in the case above, otherwise
+the EPS security context when it is valid. `none` when the attach does not come from N1 mode. -/
 @[req "REQ-24301-5.5.1.2.2-077"]
-def protectionContext (n26NotSupportedIndicated valid5gNas validEps : Bool) : ProtectionContext :=
-  if protectionWith5gNas n26NotSupportedIndicated valid5gNas then .nas5g
-  else if validEps then .eps else .none
+def protectionContext (afterN1Mode n26NotSupportedIndicated valid5gNas validEps : Bool) :
+    Option ProtectionContext :=
+  if !afterN1Mode then none
+  else if protectionWith5gNas afterN1Mode n26NotSupportedIndicated valid5gNas then some .nas5g
+  else if validEps then some .eps else some .none
 
 /-- Composition of all the capability rules (no requirement cited here). -/
 def buildRequest (f : UeFeatures) (purpose : AttachPurpose) (d : DisasterIdCtx := {}) :
