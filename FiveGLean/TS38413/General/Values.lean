@@ -203,8 +203,9 @@ theorem keepConnected_antitone (e a b : Nat) (hab : a ≤ b)
 /-- For logged MDT the list of PNI-NPNs (pairs of PLMN identity and CAG ID) has at most 144
 entries with at most 12 different PLMN identities; a PLMN identity may be repeated. -/
 @[req "REQ-38413-9.3.3.65-001"]
-def loggedCagListOk (l : List (Nat × Nat)) : Bool :=
-  decide (l.length ≤ 144) && decide ((l.map (·.1)).eraseDups.length ≤ 12)
+def loggedCagListOk (loggedMdt : Bool) (l : List (Nat × Nat)) : Bool :=
+  !loggedMdt ||
+    decide (l.length ≤ 144) && decide ((l.map (·.1)).eraseDups.length ≤ 12)
 
 /-! ## Transport layer address (9.3.2.4) and forwarding lists -/
 
