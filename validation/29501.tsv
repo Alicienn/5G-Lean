@@ -1094,3 +1094,29 @@ link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-002	FiveGLean.TS29501.link
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-003	FiveGLean.TS29501.linkListOk	576d4f1ed63593e6	62432b001cb701fb	6dd60589398d1f33	l.item.map (·.href) == requested
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-004	FiveGLean.TS29501.linkListOk	917850912502f2cf	62432b001cb701fb	6dd60589398d1f33	l.self == returnedUri
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.9.4-005	FiveGLean.TS29501.requestsFromLinks	21e783cb2f568cee	2d12c9c568d95d98	591df79a2bfc8283	l.item.map (fun x => (.get, x.href))
+batch	29501-ce611a55-bfe035.a.k.f.c	aud-ce611a55	2026-12-25
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.5-002	FiveGLean.TS29501.pushConforms	76e00c58b50cf24d	71ed465c520f1d8d	0dfa6f2d5117dbcb	x.promises.all (fun p => p.method == .get &&
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.5-003	FiveGLean.TS29501.pushConforms	af49b3c03721516c	71ed465c520f1d8d	0dfa6f2d5117dbcb	resources.any (fun r => r.1 == p.uri && x.responses.lookup p.stream == some r.2)) &&
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.5-004	FiveGLean.TS29501.pushConforms	aabf5029f583d66c	71ed465c520f1d8d	0dfa6f2d5117dbcb	resources.all (fun r => x.linksInData.contains r.1)
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.5-006	FiveGLean.TS29501.pushConforms	aabf5029f583d66c	71ed465c520f1d8d	0dfa6f2d5117dbcb	resources.all (fun r => x.linksInData.contains r.1)
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.5-005	FiveGLean.TS29501.pushAllowed	b43c2d52de7cfef7	43cd4c2b89cd3d38	9cb764d4fca77d5b	| some v => v == 1
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.5-007	FiveGLean.TS29501.consumerPushAction	266422fbb7b5ef8c	c04cf818cbfe5255	20b5761de5c669b7	if receivedInTime then none else some (.get, uri)
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.6-003	FiveGLean.TS29501.recommendedDelivery	e1a9be3dd0d840e3	dc6de8ad850b16bd	23edb3f869ec3e17	if producerSupportsPush && enablePush = some 1 then some .serverPush else none
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.6-004	FiveGLean.TS29501.pushAllowed	7e2d8bf086b324b3	43cd4c2b89cd3d38	9cb764d4fca77d5b	| none => producerDecides
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.9.6-005	FiveGLean.TS29501.pushAllowedIndirect	588d457c1027e3d6	9856f92f6d7b9ede	e6a85da5f860e38f	!indirect || negotiated
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.10-002	FiveGLean.TS29501.serviceScopeOk	2fa6b6a466783b19	d3abf115aa62c838	01b398464040361b	s.serviceScope == serviceName
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.10-003	FiveGLean.TS29501.authorized	85192a61fd7264f2	1a5fd6749e44f578	c6fc5cea25ee89af	(match operationScope with | none => true | some o => tokenScopes.contains o)
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.10-006	FiveGLean.TS29501.authorized	926b91b43b0271db	1a5fd6749e44f578	c6fc5cea25ee89af	tokenScopes.contains s.serviceScope &&
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.10-006	FiveGLean.TS29501.service_scope_grants_all	926b91b43b0271db	d9731a74a19d4397	644ebd402d058d53	authorized s tok none = true
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.10-008	FiveGLean.TS29501.scopeDesignOk	7380ff6f90fc4e7a	8bff4c5f57313689	003080349683ba83	!differentRightsNeeded || !s.additional.isEmpty
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-4.10-012	FiveGLean.TS29501.additionalScopesDescribed	05c7ee02e6f12888	a0fef0722b0a32b8	b279f4ca24242ba3	s.additional.all (fun (n, d) => !d.isEmpty && !((openApi.lookup n).getD "").isEmpty)
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.1.2-002	FiveGLean.TS29501.uriApiNameOk	ee25ba6b5dc81daf	662c0ca02a2480c0	09acc5023568786f	name == apiNameInUri serviceName || (abbreviations.contains name && isLowerWithHyphen name)
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.1.3.2-006	FiveGLean.TS29501.isPathSegmentValue	454aad0fd67947e0	d603f297468b897d	df8207bc9eaca44b	| c :: rest => isPchar c && isPathSegmentValue rest
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.1.3.2-007	FiveGLean.TS29501.percentEncode	432ace897a474b88	82ee5533f8ecb767	42a49406c23931cb	if isPchar c then [c]
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.1.3.3-001	FiveGLean.TS29501.queryParamNameOk	a12182e6f1c421c4	d3151af1ba507671	f41d0249aed6791b	isLowerWithHyphen n
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.1.4-003	FiveGLean.TS29501.enumValueOk	18cb935fea0d31df	0c1258d9987d260a	27e539339f9ded83	isUpperWithUnderscoreStrict v
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.2.0-001	FiveGLean.TS29501.presenceOk	4030e852dcb803cd	6a3b5a900c620071	8aa78be100f4d207	| .O => true
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.2.0-002	FiveGLean.TS29501.presenceOk	8a4b83c85f1d771e	6a3b5a900c620071	8aa78be100f4d207	| .C => !conditionHolds || present
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.2.0-003	FiveGLean.TS29501.presenceOk	9963332f790f4109	6a3b5a900c620071	8aa78be100f4d207	| .M => present
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.2.2-006	FiveGLean.TS29501.queryRowsOk	1a42e05b059e0760	761308dec46e40e7	fa58618cb72b8e1b	!rows.isEmpty && rows.all (fun r => (r.name != "n/a" || rows.length == 1) &&
+link	29501-ce611a55-bfe035.a.k.f.c	ok	REQ-29501-5.2.2-007	FiveGLean.TS29501.parsePresence_isSome	ef26498c21d302b3	0693493ac9e82b82	48fab527a8b9e413	(parsePresence s).isSome ↔ s = "M" ∨ s = "C" ∨ s = "O"
