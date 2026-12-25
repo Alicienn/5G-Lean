@@ -3097,3 +3097,28 @@ link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.14-001	FiveGLean.TS29571.P
 link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.15-001	FiveGLean.TS29571.CollectionPeriodRmmLteMdt.ofString?	ffa07014bf60c773	eed420d4e84d2bbb	15a3ac27a697df53	some .n60000
 link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.16-001	FiveGLean.TS29571.MeasurementPeriodLteMdt.ofString?	b77348f957de79d4	1d25135f85d6be2a	d18d062a26f62c07	some .n10240
 link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.17-001	FiveGLean.TS29571.ReportIntervalNrMdt.ofString?	0baac5212687f308	1a26ef5e71813bd0	935f2440ac8ad24b	some .n40960
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.18-001	FiveGLean.TS29571.LoggingIntervalNrMdt.ofString?	9b6a8d0a88085a05	509d66992567786c	573de1a9b68f1a47	some .n61440
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.19-001	FiveGLean.TS29571.CollectionPeriodRmmNrMdt.ofString?	28ec94042d88037f	c35de550897683d8	7bdf01fa4ac6b7a3	some .n60000
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.20-001	FiveGLean.TS29571.LoggingDurationNrMdt.ofString?	e7eedb7311324031	92bcef30e77fa2c5	f1fd31363c7dd84b	some .n7200
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.21-002	FiveGLean.TS29571.QoeServiceType.ofString?	2de1b85b431ad622	afe60dcacb5b5206	ac90b958de1c791b	some .mtsi
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.22-001	FiveGLean.TS29571.AvailableRanVisibleQoeMetric.ofString?	2ac4663669925910	ed7becd1e0e451fa	839927dd6c93464b	some .playoutDelayForMediaStartup
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.24-001	FiveGLean.TS29571.BluetoothRssi.ofString?	d69d081ec13eac31	870f33d88544c711	bb217820b09bfe0f	some .isTrue
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.25-001	FiveGLean.TS29571.WlanRssi.ofString?	2fb68823f9ded273	6893a3270f815454	94196dfef050e393	some .isTrue
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.26-001	FiveGLean.TS29571.WlanRtt.ofString?	d7ccd405cc48f7ed	60975aa84eb5e650	3c2f4c1785fdce0f	some .isTrue
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-001	FiveGLean.TS29571.isValidTraceRef	12f01dadb08dea64	8ea170336ffab7a0	1c3689c4526c8db7	plmn.all isAsciiDigit && isHexString 6 tid
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-002	FiveGLean.TS29571.isValidTraceId	6fc919c8f1a5c214	8a8c8047276f21d0	e4dafb1ef6acdc73	isHexString 6 s.toList
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-003	FiveGLean.TS29571.isValidTraceId	99892f651bcef660	8a8c8047276f21d0	e4dafb1ef6acdc73	isHexString 6 s.toList
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-004	FiveGLean.TS29571.hexStringValue	b8ca654c9fdb24ea	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-007	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-011	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-018	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-005	FiveGLean.TS29571.isValidNeTypeList	d1786faceca3e1d4	3e80114e1013010a	7dac0c23ccc47d6f	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-006	FiveGLean.TS29571.isValidNeTypeList	2449b549bc2ef23b	3e80114e1013010a	7dac0c23ccc47d6f	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-009	FiveGLean.TS29571.isValidTraceEventList	d1786faceca3e1d4	c881487e74770b91	fe5f7bf9fe92725b	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-010	FiveGLean.TS29571.isValidTraceEventList	2449b549bc2ef23b	c881487e74770b91	fe5f7bf9fe92725b	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-013	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	c774a220ce1e3ab4	250aec591bb7f007	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-014	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	c774a220ce1e3ab4	250aec591bb7f007	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-015	FiveGLean.TS29571.TraceData.sink	bf6f6899a6cb9f1f	42db63ce6307fa2d	762e481d9ad30ed7	some u => .consumer u
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-016	FiveGLean.TS29571.isValidInterfaceList	d1786faceca3e1d4	58cbc46fad2fffa4	7305546a21703243	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-017	FiveGLean.TS29571.isValidInterfaceList	2449b549bc2ef23b	58cbc46fad2fffa4	7305546a21703243	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-020	FiveGLean.TS29571.TraceData.tracedInterfaces	9fcf6cc9acfc014e	72fd71bc5f604ca1	09c128f4d1df1907	if t.interfaceList.isNone then applicable else listed
