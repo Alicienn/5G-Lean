@@ -2,6 +2,9 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29244.Provisioning
+import FiveGLean.TS29244.SessionProc
+import FiveGLean.TS29244.Ie.Part2
+import FiveGLean.TS29244.Ie.Part6
 
 /-!
 # TS 29.244 clause 5.20: access traffic steering, switching and splitting
@@ -50,7 +53,7 @@ def Steering.isMpquic : Steering → Bool
 
 /-- Access combinations a MA PDU session supports: the UE has to support the
 combinations involving EPC or ePDG. -/
-@[req "REQ-29244-5.20.1-003" "REQ-29244-5.20.1-004" "REQ-29244-5.20.1-005"]
+@[req "REQ-29244-5.20.1-003" "REQ-29244-5.20.1-004"]
 def combinationAllowed (threeGpp non3Gpp : Core) (ueSupports : Bool) : Bool :=
   match threeGpp, non3Gpp with
   | .fiveGC, .fiveGC => true
@@ -71,7 +74,6 @@ structure Features where
   deriving DecidableEq, Repr
 
 /-- Whether a functionality may be used for a session type. -/
-@[req "REQ-29244-5.20.1-015" "REQ-29244-5.20.2A.1-002" "REQ-29244-5.20.2A.1-003"]
 def usableFor : PduType → Steering → Bool
   | .ip, .mpquicE => false
   | .ip, _ => true
@@ -81,12 +83,10 @@ def usableFor : PduType → Steering → Bool
 
 /-- Per flow exactly one functionality is used; different flows of an IP session
 may use different ones. -/
-@[req "REQ-29244-5.20.1-014"]
 def flowAssignmentValid (t : PduType) (flows : List (Nat × Steering)) : Bool :=
   decide (flows.map (·.1)).Nodup && flows.all (fun f => usableFor t f.2)
 
 /-- UPF selection for a MA PDU session. -/
-@[req "REQ-29244-5.20.1-017"]
 def selectUpf (wanted : List Steering) (needRedundant : Bool) (ups : List Features) :
     Option Features :=
   ups.find? fun f => wanted.all f.supported.contains && (!needRedundant || f.redundantSteering)
@@ -105,8 +105,6 @@ structure DlPdr where
 
 /-- Which downlink PDRs need a MAR: every non-GBR one, and GBR ones only with the
 redundant steering mode. -/
-@[req "REQ-29244-5.20.1-018" "REQ-29244-5.20.1-020" "REQ-29244-5.20.4.1-001"
-  "REQ-29244-5.20.4.1-002"]
 def needsMar (redundant : Bool) (p : DlPdr) : Bool := !p.gbr || redundant
 
 theorem needsMar_nonGbr (r : Bool) : needsMar r ⟨false⟩ = true := rfl
@@ -122,7 +120,6 @@ inductive Interface where
   deriving DecidableEq, Repr
 
 /-- The interface used towards an access. -/
-@[req "REQ-29244-5.20.1-026"]
 def interfaceFor : Core → Interface
   | .fiveGC => .n3n9
   | .epc => .s5s8
@@ -130,7 +127,6 @@ def interfaceFor : Core → Interface
 
 /-- Uplink PDRs for the two tunnels: one per access, several towards EPC for
 dedicated bearers. -/
-@[req "REQ-29244-5.20.1-023"]
 def ulPdrs (non3GppBearers threeGppBearers : Nat) : List (Access × Nat) :=
   (List.range (max 1 threeGppBearers)).map (Access.threeGpp, ·) ++
   (List.range (max 1 non3GppBearers)).map (Access.non3Gpp, ·)
@@ -241,7 +237,6 @@ def usePmfRtt (smallestDelay ueRtt upfWithoutPmf : Bool) : Bool :=
   !(smallestDelay && !ueRtt && upfWithoutPmf)
 
 /-- The redundant mode is not set with ATSSS-LL. -/
-@[req "REQ-29244-5.20.3.1-009"]
 def steeringModeValid (s : Steering) (redundant : Bool) : Bool := !(redundant && s == .atsssLl)
 
 /-! ## MPTCP and MPQUIC sessions (5.20.2.3, 5.20.2A.3) -/
@@ -259,7 +254,7 @@ structure MptcpEntry where
 
 /-- The proxy creates the entry with the remote host and either the UE address or
 an N6 routable one. -/
-@[req "REQ-29244-5.20.2.3-006" "REQ-29244-5.20.2.3-003" "REQ-29244-5.20.2.3-004"
+@[req "REQ-29244-5.20.2.3-003" "REQ-29244-5.20.2.3-004"
   "REQ-29244-5.20.2.3-005"]
 def mptcpEntry (links : List (Access × Endpoint)) (ue : Endpoint) (n6 : Option Endpoint)
     (remote : Endpoint) : MptcpEntry :=
@@ -389,7 +384,6 @@ def Availability.get (a : Availability) : Access → Bool
   | .non3Gpp => a.non3Gpp
 
 /-- A change of availability is reported when the SMF asked for it. -/
-@[req "REQ-29244-5.20.4.2-002"]
 def accessReport (instructed : Bool) (a : Availability) (x : Access) (v : Bool) :
     Option (Access × Bool) :=
   if instructed && a.get x != v then some (x, v) else none
@@ -401,7 +395,6 @@ def updateMar (m : Mar) : Access → Option Nat → Mar
   | .non3Gpp, f => { m with non3GppFar := f }
 
 /-- The FAR the UPF uses towards an access: none once removed or unavailable. -/
-@[req "REQ-29244-5.20.5-003"]
 def dlFar (m : Mar) (a : Availability) (x : Access) : Option Nat :=
   if a.get x then (match x with | .threeGpp => m.threeGppFar | .non3Gpp => m.non3GppFar) else none
 
@@ -552,5 +545,353 @@ theorem provideAtsss_together (f : Features) (needed : List Steering) (pmf : Boo
 theorem provideAtsss_pmf_presence (f : Features) (needed : List Steering) (qfis : List Nat) :
     ∃ c, provideAtsss f true needed true qfis = some c ∧ c.pmfi = true := by
   simp [provideAtsss, addPmf]
+
+/-! ## Setting up a MA PDU session (5.20.1) -/
+
+/-- A packet flow of the session, the steering functionality the SMF chose for it and the
+kind of traffic of its downlink PDR. -/
+structure MaFlow where
+  flow : Nat
+  steering : Steering
+  gbr : Bool
+  /-- The Steering Mode is "Redundant". -/
+  redundant : Bool
+  deriving DecidableEq, Repr
+
+/-- What the SMF knows about the MA PDU session it establishes. -/
+structure MaSession where
+  pduType : PduType
+  threeGppCore : Core
+  non3GppCore : Core
+  ueSupports : Bool
+  flows : List MaFlow
+  non3GppBearers : Nat := 1
+  threeGppBearers : Nat := 1
+  deriving Repr
+
+/-- What the downlink PDR of a flow is associated with. -/
+inductive DlRule where
+  /-- A MAR holding the FARs towards the accesses. -/
+  | mar
+  /-- A DL FAR, without a MAR. -/
+  | far
+  deriving DecidableEq, Repr
+
+/-- The rules of the PFCP Session Establishment Request to the PSA UPF. -/
+structure MaRequest where
+  upf : Features
+  ulPdrs : List (Access × Nat)
+  dlRules : List (MaFlow × DlRule)
+  tunnels : List (Access × Interface)
+  deriving Repr
+
+/-- Whether the SMF may establish the session: the access combination is supported, each
+packet flow has one usable functionality and no Steering Mode is excluded. -/
+def MaSession.allowed (s : MaSession) : Bool :=
+  combinationAllowed s.threeGppCore s.non3GppCore s.ueSupports && !s.flows.isEmpty &&
+    flowAssignmentValid s.pduType (s.flows.map fun f => (f.flow, f.steering)) &&
+    s.flows.all fun f => steeringModeValid f.steering f.redundant
+
+/-- The rule of the downlink PDR of a flow. -/
+def dlRuleOf (f : MaFlow) : MaFlow × DlRule :=
+  (f, if needsMar f.redundant ⟨f.gbr⟩ then .mar else .far)
+
+/-- The SMF establishes the PFCP session of a MA PDU session on one of the candidate PSA
+UPFs. -/
+def establishMa (s : MaSession) (ups : List Features) : Option MaRequest :=
+  if s.allowed then
+    (selectUpf (s.flows.map (·.steering)) (s.flows.any (·.redundant)) ups).map fun u =>
+      { upf := u
+        ulPdrs := Atsss.ulPdrs s.non3GppBearers s.threeGppBearers
+        dlRules := s.flows.map dlRuleOf
+        tunnels := [(.threeGpp, interfaceFor s.threeGppCore),
+          (.non3Gpp, interfaceFor s.non3GppCore)] }
+  else none
+
+/-- What an accepted request is made of. -/
+theorem establishMa_some (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) :
+    s.allowed = true ∧
+      selectUpf (s.flows.map (·.steering)) (s.flows.any (·.redundant)) ups = some r.upf ∧
+      r.ulPdrs = Atsss.ulPdrs s.non3GppBearers s.threeGppBearers ∧
+      r.dlRules = s.flows.map dlRuleOf ∧
+      r.tunnels = [(.threeGpp, interfaceFor s.threeGppCore),
+        (.non3Gpp, interfaceFor s.non3GppCore)] := by
+  unfold establishMa at h
+  split at h
+  · rename_i ha
+    obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact ⟨ha, hu, rfl, rfl, rfl⟩
+  · simp at h
+
+theorem MaSession.allowed_parts (s : MaSession) (h : s.allowed = true) :
+    combinationAllowed s.threeGppCore s.non3GppCore s.ueSupports = true ∧ s.flows ≠ [] ∧
+      (s.flows.map (·.flow)).Nodup ∧ (∀ f ∈ s.flows, usableFor s.pduType f.steering = true) ∧
+      ∀ f ∈ s.flows, steeringModeValid f.steering f.redundant = true := by
+  simp only [MaSession.allowed, flowAssignmentValid, Bool.and_eq_true, Bool.not_eq_true',
+    decide_eq_true_eq, List.all_eq_true, List.map_map, List.forall_mem_map] at h
+  obtain ⟨⟨⟨hc, he⟩, hn, hu⟩, hs⟩ := h
+  refine ⟨hc, ?_, ?_, hu, hs⟩
+  · intro hnil
+    simp [hnil] at he
+  · simpa [Function.comp_def] using hn
+
+/-- 3GPP access on 5GC with non-3GPP access on ePDG/EPC is served only when the UE supports
+it; then the non-3GPP access uses the S2b-U tunnel, and such a session is established. -/
+@[req "REQ-29244-5.20.1-005"]
+theorem establishMa_epdg (s : MaSession) (ups : List Features)
+    (h3 : s.threeGppCore = .fiveGC) (hn : s.non3GppCore = .epdg) :
+    (s.ueSupports = false → establishMa s ups = none) ∧
+      (∀ r, establishMa s ups = some r →
+        s.ueSupports = true ∧ r.tunnels = [(.threeGpp, .n3n9), (.non3Gpp, .s2b)]) ∧
+      (establishMa ⟨.ip, .fiveGC, .epdg, true, [⟨0, .mptcp, false, false⟩], 1, 1⟩
+        [⟨[.mptcp], false⟩]).isSome = true := by
+  have key : ∀ r, establishMa s ups = some r → s.ueSupports = true := by
+    intro r h
+    have hc := (s.allowed_parts (establishMa_some s ups r h).1).1
+    simpa [h3, hn, combinationAllowed] using hc
+  refine ⟨fun hf => ?_, fun r h => ⟨key r h, ?_⟩, by decide⟩
+  · cases h : establishMa s ups with
+    | none => rfl
+    | some r => simp [key r h] at hf
+  · rw [(establishMa_some s ups r h).2.2.2.2, h3, hn]
+    rfl
+
+/-- The tunnels run over N3/N9 towards 5GC, over S5-U/S8-U towards EPC and over S2b-U
+towards the ePDG. -/
+@[req "REQ-29244-5.20.1-026"]
+theorem establishMa_tunnels (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) :
+    (s.threeGppCore = .epc → r.tunnels = [(.threeGpp, .s5s8), (.non3Gpp, .n3n9)]) ∧
+      (s.non3GppCore = .epdg → r.tunnels = [(.threeGpp, .n3n9), (.non3Gpp, .s2b)]) := by
+  obtain ⟨ha, _, _, _, ht⟩ := establishMa_some s ups r h
+  have hc := (s.allowed_parts ha).1
+  constructor <;> intro hx <;> rw [ht] <;>
+    cases h3 : s.threeGppCore <;> cases hn : s.non3GppCore <;>
+    simp_all [combinationAllowed, interfaceFor]
+
+/-- The UP function allocates one uplink CN tunnel per uplink PDR, from the identifier
+`base` on. -/
+def allocateUlTunnels (base : Nat) (pdrs : List (Access × Nat)) :
+    List ((Access × Nat) × Nat) :=
+  pdrs.zip (List.range' base pdrs.length)
+
+/-- The request has uplink PDRs for both accesses, exactly one each without dedicated
+bearers, and the UP function allocates a distinct tunnel to each of them. -/
+@[req "REQ-29244-5.20.1-023"]
+theorem establishMa_ulPdrs (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) (base : Nat) :
+    (∀ a : Access, ∃ b, (a, b) ∈ r.ulPdrs) ∧
+      (s.threeGppBearers = 1 → s.non3GppBearers = 1 →
+        r.ulPdrs = [(.threeGpp, 0), (.non3Gpp, 0)]) ∧
+      (allocateUlTunnels base r.ulPdrs).map (·.1) = r.ulPdrs ∧
+      ((allocateUlTunnels base r.ulPdrs).map (·.2)).Nodup := by
+  rw [(establishMa_some s ups r h).2.2.1]
+  refine ⟨fun a => ⟨0, ?_⟩, fun h3 hn => ?_, ?_, ?_⟩
+  · have h0 : ∀ n : Nat, 0 ∈ List.range (max 1 n) := fun n => List.mem_range.mpr (by omega)
+    cases a
+    · exact List.mem_append_left _ (List.mem_map.mpr ⟨0, h0 _, rfl⟩)
+    · exact List.mem_append_right _ (List.mem_map.mpr ⟨0, h0 _, rfl⟩)
+  · rw [h3, hn]
+    rfl
+  · exact List.map_fst_zip (by simp)
+  · unfold allocateUlTunnels
+    rw [List.map_snd_zip (by simp)]
+    exact List.nodup_range'
+
+/-- Every downlink PDR with non-GBR traffic gets a MAR, one per PDR. -/
+@[req "REQ-29244-5.20.1-018"]
+theorem establishMa_nonGbr (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) :
+    r.dlRules.map (·.1) = s.flows ∧ ∀ f ∈ s.flows, f.gbr = false → (f, .mar) ∈ r.dlRules := by
+  rw [(establishMa_some s ups r h).2.2.2.1]
+  refine ⟨by simp [dlRuleOf, Function.comp_def], fun f hf hg => ?_⟩
+  exact List.mem_map.mpr ⟨f, hf, by simp [dlRuleOf, needsMar, hg]⟩
+
+/-- A downlink PDR with GBR traffic using the Redundant steering mode is associated with a
+MAR. -/
+@[req "REQ-29244-5.20.1-020" "REQ-29244-5.20.4.1-001"]
+theorem establishMa_gbr_redundant (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) (f : MaFlow) (hf : f ∈ s.flows) (_hg : f.gbr = true)
+    (hr : f.redundant = true) : (f, .mar) ∈ r.dlRules := by
+  rw [(establishMa_some s ups r h).2.2.2.1]
+  exact List.mem_map.mpr ⟨f, hf, by simp [dlRuleOf, needsMar, hr]⟩
+
+/-- A downlink PDR with GBR traffic not using the Redundant steering mode is associated with a
+DL FAR and no MAR. -/
+@[req "REQ-29244-5.20.4.1-002"]
+theorem establishMa_gbr_far (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) (f : MaFlow) (hf : f ∈ s.flows) (hg : f.gbr = true)
+    (hr : f.redundant = false) : (f, .far) ∈ r.dlRules ∧ (f, .mar) ∉ r.dlRules := by
+  rw [(establishMa_some s ups r h).2.2.2.1]
+  refine ⟨List.mem_map.mpr ⟨f, hf, by simp [dlRuleOf, needsMar, hg, hr]⟩, fun hm => ?_⟩
+  obtain ⟨g, _, he⟩ := List.mem_map.mp hm
+  obtain ⟨hgf, hrule⟩ := Prod.ext_iff.mp he
+  simp only [dlRuleOf] at hgf hrule
+  subst hgf
+  simp [needsMar, hg, hr] at hrule
+
+/-- Elements of a list with distinct keys are equal when their keys are. -/
+theorem eq_of_nodup_keys {α β : Type} (g : α → β) :
+    ∀ l : List α, (l.map g).Nodup → ∀ a ∈ l, ∀ b ∈ l, g a = g b → a = b
+  | [], _, _, ha, _, _, _ => by simp at ha
+  | _ :: l, h, a, ha, b, hb, he => by
+    rw [List.map_cons, List.nodup_cons] at h
+    rcases List.mem_cons.mp ha with ha' | ha' <;> rcases List.mem_cons.mp hb with hb' | hb'
+    · rw [ha', hb']
+    · exact absurd (List.mem_map.mpr ⟨b, hb', by rw [← he, ha']⟩) h.1
+    · exact absurd (List.mem_map.mpr ⟨a, ha', by rw [he, hb']⟩) h.1
+    · exact eq_of_nodup_keys g l h.2 a ha' b hb' he
+
+/-- Different packet flows of an IP session may use different functionalities at the same
+time, but a flow has only one. -/
+@[req "REQ-29244-5.20.1-014"]
+theorem establishMa_one_per_flow (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) :
+    (∀ f ∈ s.flows, ∀ g ∈ s.flows, f.flow = g.flow → f.steering = g.steering) ∧
+      (establishMa ⟨.ip, .fiveGC, .fiveGC, true,
+        [⟨0, .mptcp, false, false⟩, ⟨1, .atsssLl, false, false⟩], 1, 1⟩
+        [⟨[.mptcp, .atsssLl], false⟩]).isSome = true := by
+  have hn := (s.allowed_parts (establishMa_some s ups r h).1).2.2.1
+  refine ⟨fun f hf g hg he => ?_, by decide⟩
+  rw [eq_of_nodup_keys _ _ hn f hf g hg he]
+
+/-- An Ethernet MA PDU session uses ATSSS-LL or MPQUIC-E only. -/
+@[req "REQ-29244-5.20.1-015"]
+theorem establishMa_ethernet (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) (he : s.pduType = .ethernet) :
+    ∀ f ∈ s.flows, f.steering = .atsssLl ∨ f.steering = .mpquicE := by
+  intro f hf
+  have hu := (s.allowed_parts (establishMa_some s ups r h).1).2.2.2.1 f hf
+  rw [he] at hu
+  cases hs : f.steering <;> simp_all [usableFor]
+
+/-- MPQUIC-UDP and MPQUIC-IP are applied only to IP MA PDU sessions. -/
+@[req "REQ-29244-5.20.2A.1-002"]
+theorem establishMa_mpquicIp (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) (f : MaFlow) (hf : f ∈ s.flows)
+    (hq : f.steering = .mpquicUdp ∨ f.steering = .mpquicIp) : s.pduType = .ip := by
+  have hu := (s.allowed_parts (establishMa_some s ups r h).1).2.2.2.1 f hf
+  cases ht : s.pduType
+  · rfl
+  · rcases hq with hq | hq <;> simp [ht, hq, usableFor] at hu
+
+/-- MPQUIC-E is applied only to Ethernet MA PDU sessions. -/
+@[req "REQ-29244-5.20.2A.1-003"]
+theorem establishMa_mpquicE (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) (f : MaFlow) (hf : f ∈ s.flows)
+    (hq : f.steering = .mpquicE) : s.pduType = .ethernet := by
+  have hu := (s.allowed_parts (establishMa_some s ups r h).1).2.2.2.1 f hf
+  cases ht : s.pduType
+  · simp [ht, hq, usableFor] at hu
+  · rfl
+
+/-- The SMF does not set the Steering Mode "Redundant" for a flow steered by ATSSS-LL. -/
+@[req "REQ-29244-5.20.3.1-009"]
+theorem establishMa_atsssLl (s : MaSession) (ups : List Features) (r : MaRequest)
+    (h : establishMa s ups = some r) :
+    ∀ p ∈ r.dlRules, p.1.steering = .atsssLl → p.1.redundant = false := by
+  obtain ⟨ha, _, _, hd, _⟩ := establishMa_some s ups r h
+  rw [hd]
+  intro p hp hs
+  obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hp
+  have hv := (s.allowed_parts ha).2.2.2.2 f hf
+  simp only [dlRuleOf] at hs ⊢
+  simpa [steeringModeValid, hs] using hv
+
+/-- The SMF selects a PSA UPF supporting the ATSSS functionalities of the session and, if a
+flow needs it, the Redundant steering mode; it establishes the session when such a UPF is
+among the candidates. -/
+@[req "REQ-29244-5.20.1-017"]
+theorem establishMa_upf (s : MaSession) (ups : List Features) :
+    (∀ r, establishMa s ups = some r →
+      r.upf ∈ ups ∧ r.upf.supported ≠ [] ∧ (∀ f ∈ s.flows, f.steering ∈ r.upf.supported) ∧
+        ((∃ f ∈ s.flows, f.redundant = true) → r.upf.redundantSteering = true)) ∧
+      (s.allowed = true → ∀ u ∈ ups, (∀ f ∈ s.flows, f.steering ∈ u.supported) →
+        u.redundantSteering = true → (establishMa s ups).isSome = true) := by
+  constructor
+  · intro r h
+    obtain ⟨ha, hsel, _⟩ := establishMa_some s ups r h
+    have hm := List.mem_of_find?_eq_some hsel
+    have hp := List.find?_some hsel
+    simp only [Bool.and_eq_true, List.all_eq_true, List.forall_mem_map, List.contains_iff_mem,
+      Bool.or_eq_true, Bool.not_eq_true'] at hp
+    refine ⟨hm, ?_, hp.1, fun ⟨f, hf, hr⟩ => ?_⟩
+    · obtain ⟨f, hf⟩ := List.exists_mem_of_ne_nil _ (s.allowed_parts ha).2.1
+      exact List.ne_nil_of_mem (hp.1 f hf)
+    · have : s.flows.any (·.redundant) = true := List.any_eq_true.mpr ⟨f, hf, hr⟩
+      rcases hp.2 with h2 | h2
+      · simp [this] at h2
+      · exact h2
+  · intro ha u hu hsup hred
+    have : (selectUpf (s.flows.map (·.steering)) (s.flows.any (·.redundant)) ups).isSome :=
+      List.find?_isSome.mpr ⟨u, hu, by
+        simp only [hred, Bool.or_true, Bool.and_true, List.all_eq_true, List.forall_mem_map,
+          List.contains_iff_mem]
+        exact hsup⟩
+    simp [establishMa, ha, this]
+
+/-! ## Procedures of the UP function and of the proxy -/
+
+/-- The MPTCP proxy stores the session entry when a multipath connection is set up. -/
+def setUpMptcp (table : List MptcpEntry) (links : List (Access × Endpoint)) (ue : Endpoint)
+    (n6 : Option Endpoint) (remote : Endpoint) : List MptcpEntry :=
+  mptcpEntry links ue n6 remote :: table
+
+/-- The stored entry holds the address and port of the remote host, towards which the proxy
+sends the uplink packets of the connection. -/
+@[req "REQ-29244-5.20.2.3-006"]
+theorem setUpMptcp_remote (table : List MptcpEntry) (links : List (Access × Endpoint))
+    (ue : Endpoint) (n6 : Option Endpoint) (remote : Endpoint) (p : Packet) :
+    ∃ e ∈ setUpMptcp table links ue n6 remote,
+      e.remote = remote ∧ (translateUplink e p).dst = remote :=
+  ⟨_, List.mem_cons_self, rfl, rfl⟩
+
+/-- The UP function detects a change of availability of an access and, when instructed,
+reports it in a PFCP Session Report Request: Report Type SESR and the Access Availability
+Information. -/
+def reportAccessChange (s : SessionProcState) (upSeid : Seid) (instructed : Bool)
+    (a : Availability) (x : Access) (v : Bool) :
+    Option (SessionReportReqMsg × SessionProcState) :=
+  (accessReport instructed a x v).bind fun c =>
+    buildUpSessionReportReq s upSeid
+      { reportKind := 32
+        details := Ie.encodeVals Ie.accessAvailabilityInformation.layout
+          (Ie.accessAvailabilityValue (c.1 == .non3Gpp) c.2) }
+
+/-- An instructed UP function sends the report with the access type and the new availability;
+without the instruction it sends nothing. -/
+@[req "REQ-29244-5.20.4.2-002"]
+theorem reportAccessChange_sends (s : SessionProcState) (upSeid : Seid) (a : Availability)
+    (x : Access) (v : Bool) (ctx : SessionContext) (cp : FSeid)
+    (hs : assocLookup s.sessions upSeid = some ctx) (hc : ctx.remoteFseid = some cp)
+    (hv : (a.get x != v) = true) :
+    (∃ m s', reportAccessChange s upSeid true a x v = some (m, s') ∧
+      Ie.ReportType.sesr.isSet [some (.bytes [UInt8.ofNat m.report.reportKind])] = true ∧
+      m.report.details = Ie.encodeVals Ie.accessAvailabilityInformation.layout
+        (Ie.accessAvailabilityValue (x == .non3Gpp) v)) ∧
+      reportAccessChange s upSeid false a x v = none := by
+  refine ⟨?_, by simp [reportAccessChange, accessReport]⟩
+  simp only [reportAccessChange, accessReport, Bool.true_and, hv, ite_true, Option.bind_some,
+    buildUpSessionReportReq, hs, hc]
+  exact ⟨_, _, rfl,
+    (by decide : Ie.ReportType.sesr.isSet [some (.bytes [UInt8.ofNat 32])] = true), rfl⟩
+
+/-- The accesses, with their FAR, towards which the UP function may send downlink traffic. -/
+def dlDestinations (m : Mar) (a : Availability) : List (Access × Nat) :=
+  [Access.threeGpp, Access.non3Gpp].filterMap fun x => (dlFar m a x).map (x, ·)
+
+/-- After the Update MAR removing the forwarding information of an access, nothing more is
+sent on that access. -/
+@[req "REQ-29244-5.20.5-003"]
+theorem dlDestinations_removed (m : Mar) (a : Availability) (x : Access) :
+    ∀ d ∈ dlDestinations (updateMar m x none) a, d.1 ≠ x := by
+  intro d hd
+  obtain ⟨y, _, hy⟩ := List.mem_filterMap.mp hd
+  obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.mp hy
+  intro h
+  simp only at h
+  subst h
+  cases y <;> simp [dlFar, updateMar] at hf
 
 end FiveGLean.TS29244.Atsss
