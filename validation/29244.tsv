@@ -6535,3 +6535,28 @@ link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-006	FiveGLean.TS29244.Fo
 link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-008	FiveGLean.TS29244.Forwarding.nocpTriggered	34de16d555d20c0f	4ae9b60e159c44f8	08dbb2aa7283a937	a.buff && a.nocp && (dir == .downlink)
 link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-010	FiveGLean.TS29244.Forwarding.bdpnTriggered	fbe7ed42ea8a908c	2931823d414b7664	7da95fe42e73448f	caps.ddds && a.bdpn && (dir == .downlink)
 link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-011	FiveGLean.TS29244.Forwarding.evalDuplicateBranch	dcb7a46f9a39f2c8	2b7f007f9bce5670	24a7819a7d85c52f	if f.applyAction.dupl then
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-012	FiveGLean.TS29244.Forwarding.evalIpMulticastJoin	0481841e8dde50c7	da68267b24535594	67bd7cd44b7dc92f	if a.ipma then some true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-013	FiveGLean.TS29244.Forwarding.evalRedundantTxBranch	b5f1969910347cc7	51c5d468fd4cdf26	59cc0f02e2e27c07	if f.applyAction.dfrt then
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-014	FiveGLean.TS29244.Forwarding.evalRedundantEliminate	396ff3921ffd96dd	18e4418f2f534848	183cfbd7cb30510f	f.applyAction.edrt && f.redundantTxDetectionParams.isSome
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-015	FiveGLean.TS29244.Forwarding.ApplyAction.validDuplCombination	4d2be85fc27232e1	2d0084e445fd21c5	bb38718792d1784b	!a.dupl || (a.drop || a.forw || a.buff)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-016	FiveGLean.TS29244.Forwarding.ApplyAction.validRedundantTx	21cf766b05892e31	2dca3edb830bb16c	adee5b6a96935ec7	!a.dfrt || a.forw
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-017	FiveGLean.TS29244.Forwarding.ApplyAction.validRedundantRx	bd949b95919d4dec	ff349a4d7d0b0550	743889a632aa2a9b	!a.edrt || a.forw
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-021	FiveGLean.TS29244.Forwarding.canAttachHeaderEnrichment	ba6babf5cac239fe	f45d7a59170feffd	7b0f2851a4c5d0af	f.headerEnrichment.isEmpty || caps.heeu
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.3.1-023	FiveGLean.TS29244.Forwarding.canAttachHeaderHandling	b884997646ef6b15	d34de012bcc1649c	a10667160ea4cc47	f.headerHandlingRules.isEmpty || caps.ushph
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.4.1-010	FiveGLean.TS29244.Forwarding.canSetEdbnPolicy	b3028da292c14c67	e75ec6643f2100bc	6cbea462d224540f	caps.edbnc && b.dlBufferingDuration.isSome
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.4.2-004	FiveGLean.TS29244.Forwarding.canProvisionDlBufferingSuggestedCountInModReq	1449d714d2a5e246	b852c53270981595	37cbf28a24ce518f	Bool := caps.dbdm
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.5.2-002	FiveGLean.TS29244.Forwarding.applyQerGating	f34eceb66c582345	0677417d7020208f	cfb6fb79f509efb7	| .uplink => q.ulGate == .open
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.2.5.2-004	FiveGLean.TS29244.Forwarding.applyQerDlFlowMarking	4c6869286e77a76f	f39535557ffbffcf	212ebcac34589393	{ pkt with flowMark := some m }
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.4.11-007	FiveGLean.TS29244.Pcc.measureTraffic	c3cfaa6c7bfceac7	effef5763bc831a0	08249ff6e9896cb7	trigger := .startOfTraffic
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.4.11-014	FiveGLean.TS29244.Pcc.stop_adi_carries_started_instance	c9271ad23984dbd2	a86cdedea41a5f63	dbd66d63de28fecb	(buildAppDetectionInfo cfg appId ev true started).appId = appId
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.4.11-015	FiveGLean.TS29244.Pcc.stop_adi_carries_started_instance	df7f23b65d319a9c	a86cdedea41a5f63	dbd66d63de28fecb	.appInstanceId = started
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.4-006	FiveGLean.TS29244.Ethernet.Store.deletePdr	5ba900fc3e157d6c	eac757857040b529	9a198366f2a1d25b	(s, pdrs.filter (·.1 != pdr))
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.5-006	FiveGLean.TS29244.Ethernet.startReport	1ce578454adeefb8	e28a12b467470b32	8aa728f3a33700ab	MacEvent := .detected known
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.5-007	FiveGLean.TS29244.Ethernet.observe	991c3831454470b7	ee2be5a271aa0fed	82a2f4936f79455b	else (src :: known, some (.detected [src]))
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.7-002	FiveGLean.TS29244.Ethernet.admitted	3906346d3e57ea13	bbff01c46b499c6e	9df5acf38ec7eb93	| some l => outerVid.any l.contains
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.7-004	FiveGLean.TS29244.Ethernet.forwarded	97738445c43574cb	61930890b7e6a9b4	ced52421941e68d3	pdrs.any (·.matches p)
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.7-008	FiveGLean.TS29244.Ethernet.combinedDownlinkFilter	1aed8fd8c2bde7bb	dfd6c1e175cc2f93	4c8997a7020a61c7	sTag := some { vid := some sTag }
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.13.3A-003	FiveGLean.TS29244.Ethernet.Filter.applied	21f24c5332ffe95c	2f3bb9643eb9a7b8	9accca60856eb843	if access then { f with src := f.dst, dst := f.src } else f
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.18.1-004	FiveGLean.TS29244.AssocMsg.recvAssocUpdateRequest	94a7419a15d103c0	d3e5eb1f10271bc8	0a1657ad73c493d7	cause := some .requestAccepted
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.20.1-003	FiveGLean.TS29244.Atsss.combinationAllowed	d6591f558193e725	d3dc625f889ef255	6d2b7b5d1119bf5b	| .fiveGC, .fiveGC => true
+link	29244-16c1aef1-b77729.a.k.f.c	ok	REQ-29244-5.20.1-004	FiveGLean.TS29244.Atsss.combinationAllowed	4890fc073657e64c	d3dc625f889ef255	6d2b7b5d1119bf5b	| .epc, .fiveGC => ueSupports
