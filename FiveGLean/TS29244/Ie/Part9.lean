@@ -48,7 +48,6 @@ def mpquicAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
 
 /-- In the same case the Link-Specific Multipath IP Address carries all four
 addresses, IPv4 and IPv6 for 3GPP and non-3GPP access. -/
-@[req "REQ-29244-8.2.158-009"]
 def multipathAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
   !(ipv4v6 && mpquicUdpOrIpRequired control) || numAt vs 0 == 0x0F
 
@@ -89,7 +88,7 @@ theorem upfMpquicAddressInfo_complete (hasV4 hasV6 : Bool) (control : Env) (prox
   exact Or.inr (by decide)
 
 /-- For an IPv4v6 session the UPF allocates all four link-specific multipath addresses. -/
-@[req "REQ-29244-5.20.2A.2-011"]
+@[req "REQ-29244-5.20.2A.2-011" "REQ-29244-8.2.158-009"]
 theorem upfMultipathAddresses_complete (hasV4 hasV6 : Bool) (control : Env)
     (v4 v6 nv4 nv6 : List UInt8) :
     multipathAddressesComplete (hasV4 && hasV6) control
