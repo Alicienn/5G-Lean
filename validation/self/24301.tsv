@@ -275,6 +275,7 @@ self	24301-429346d7-49f480.a.k.f.c	REQ-24301-5.2.3.2.4-001	FiveGLean.TS24301.Sta
 self	24301-429346d7-49f6a4.a.k.f.c	REQ-24301-4.4.3.5-001	FiveGLean.TS24301.NasProt.onCloseToWrap
 self	24301-429346d7-8a1bad.a.k.f.c	REQ-24301-5.4.2.6-008	FiveGLean.TS24301.Auth.failureForSqn
 self	24301-429346d7-8a1bad.a.k.f.c	REQ-24301-5.4.2.7-002	FiveGLean.TS24301.Auth.onT3460Expiry
+self	24301-429346d7-8a547e.a.k.f.c	REQ-24301-5.5.1.2.4-017	FiveGLean.TS24301.AttachAccept.mmeNegotiatedNbDrx
 self	24301-429346d7-bc7cf8.a.k.f.c	REQ-24301-5.3.15-026	FiveGLean.TS24301.Ciot.mayUse
 self	24301-429346d7-bc7cf8.a.k.f.c	REQ-24301-5.3.15-028	FiveGLean.TS24301.Ciot.passToLower
 self	24301-429346d7-bc7cf8.a.k.f.c	REQ-24301-5.3.15-030	FiveGLean.TS24301.Ciot.passToLower
