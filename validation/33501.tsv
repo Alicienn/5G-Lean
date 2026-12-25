@@ -3737,3 +3737,18 @@ link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-002	FiveGLean.Crypto.Kdf.kt
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-003	FiveGLean.Crypto.Kdf.ktnapKey	e365b8f4a0049cf7	4368a2eb3dd5bc21	e3f068efe9d1986b	ktnap key .tnap
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-004	FiveGLean.Crypto.Kdf.kft	383fab232a4fda11	58fa33b11cba0a35	b4267f0ada5ec30f	ktnap key .tnapFtRefresh
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.23-001	FiveGLean.Crypto.Kdf.kiab	c9e27721d69a07e9	ed69e4e010ee1394	a0e90636ab7ee787	kdf key [fcKiab] [cuIp, duIp]
+batch	33501-734ede52-7e7879.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-002	FiveGLean.Crypto.Kdf.kiab	2f22d54721784144	ed69e4e010ee1394	a0e90636ab7ee787	[fcKiab]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-003	FiveGLean.Crypto.Kdf.kiab	5cc6b41087967b89	ed69e4e010ee1394	a0e90636ab7ee787	[cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-004	FiveGLean.Crypto.Kdf.kiab	9d352f69022b1f1a	ed69e4e010ee1394	a0e90636ab7ee787	kdf key [fcKiab] [cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-005	FiveGLean.Crypto.Kdf.kiab	06a1808b346c9a87	ed69e4e010ee1394	a0e90636ab7ee787	[cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-006	FiveGLean.Crypto.Kdf.kiab	c754e4ad6c51bab1	ed69e4e010ee1394	a0e90636ab7ee787	kdf key [fcKiab] [cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-007	FiveGLean.Crypto.Kdf.iabInputKey	25d3b92ddb110e02	2363925ca4d52b1a	bfb491aba62c5787	| .setup => kgnbKey
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-008	FiveGLean.Crypto.Kdf.iabInputKey	c094a63c44f2f4e2	2363925ca4d52b1a	bfb491aba62c5787	| .enDcSn => sKgnb
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-009	FiveGLean.Crypto.Kdf.iabInputKey	92b5a5883a44ba0c	2363925ca4d52b1a	bfb491aba62c5787	| .nrDcSn => ksnKey
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-010	FiveGLean.Crypto.Kdf.kiabCuCp	90d2c0a202aa939e	148a86bee520197d	363c41d607652e93	kiab key cuCpIp duIp
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-011	FiveGLean.Crypto.Kdf.kiabCuUp	b2ae7a827f2f7db4	a9ce43c45c6b1197	7dd7e0941a3b8847	kiab key cuUpIp duIp
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.1-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.1-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.2-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.2-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
