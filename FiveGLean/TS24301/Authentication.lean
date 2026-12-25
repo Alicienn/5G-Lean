@@ -444,9 +444,10 @@ structure TransmissionFailureActions where
   reinitiates : Reinitiation
   deriving DecidableEq, Repr
 
-/-- T3418 and T3420 stop, if running, and the triggering TAU or attach is re-initiated. -/
+/-- On a transmission failure of the AUTHENTICATION RESPONSE or FAILURE, T3418 and T3420 stop, if
+running, and the triggering TAU or attach is re-initiated. -/
 @[req "REQ-24301-5.4.2.7-033" "REQ-24301-5.4.2.7-034"]
-def reinitiate (running : List Nat) (triggeredByTau triggeredByAttach : Bool) :
+def onTransmissionFailure (running : List Nat) (triggeredByTau triggeredByAttach : Bool) :
     TransmissionFailureActions :=
   { stoppedTimers := running.filter (fun t => t == 3418 || t == 3420),
     reinitiates := if triggeredByTau then .tau else if triggeredByAttach then .attach else .none }
@@ -479,11 +480,12 @@ def taiNotInList (taiInList responseSent : Bool) : Option CellChangeOption :=
     some { mayDiscardResponse := true, continuesWithTau := true }
   else none
 
-/-- The MME retransmits the AUTHENTICATION REQUEST after a handover failure or an intra MME
-handover into a TA of the list. -/
+/-- An AUTHENTICATION REQUEST not delivered due to handover is retransmitted after a successful intra
+MME handover into a TA of the list, or after a handover failure while the S1 connection exists. -/
 @[req "REQ-24301-5.4.2.7-038" "REQ-24301-5.4.2.7-039"]
-def mmeRetransmitsAfterHandover (intraMmeHandoverCompleted taiInList handoverFailed s1Exists : Bool) : Bool :=
-  (intraMmeHandoverCompleted && taiInList) || (handoverFailed && s1Exists)
+def mmeRetransmitsAfterHandover
+    (notDelivered intraMmeHandoverCompleted taiInList handoverFailed s1Exists : Bool) : Bool :=
+  notDelivered && ((intraMmeHandoverCompleted && taiInList) || (handoverFailed && s1Exists))
 
 /-- What the UE does with an AUTHENTICATION REJECT it does not accept. -/
 structure IgnoredReject where

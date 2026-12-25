@@ -56,10 +56,12 @@ namespace FiveGLean.TS24301.Auth
 #guard secondRequestDuringT3418 false false true == some 'e'
 #guard requestDuringT3420 true false false false == none
 #guard (resynchronisation true).isSome
-#guard (reinitiate [3418, 3410] true false).stoppedTimers == [3418]
+#guard (onTransmissionFailure [3418, 3410] true false).stoppedTimers == [3418]
 #guard (serviceRequestTransmissionFailure [] true false).initiatesTau
 #guard (taiNotInList false false).map (·.mayDiscardResponse) == some true
-#guard mmeRetransmitsAfterHandover true true false false && mmeRetransmitsAfterHandover false false true true
+#guard mmeRetransmitsAfterHandover true true true false false
+#guard mmeRetransmitsAfterHandover true false false true true
+#guard !mmeRetransmitsAfterHandover false true true true true
 #guard (discardsRejectWithoutTimers false false false false).isSome
 #guard discardsRejectWithoutTimers true false false false == none
 #guard networkFailsCheck true false [] && networkFailsCheck false false [(20, true), (21, true), (26, false)]
