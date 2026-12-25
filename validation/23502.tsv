@@ -8541,3 +8541,29 @@ link	23502-4594dc00-0d2848.a.k.f.c	ok	REQ-23502-4.15.9.4-015	FiveGLean.TS23502.T
 link	23502-4594dc00-0d2848.a.k.f.c	ok	REQ-23502-4.15.9.4-016	FiveGLean.TS23502.TimeSync.storeInUeContext	54aea407006a9f78	23701a2b08e7eb68	b75b222bcb609e5b	if supported then some received else context
 link	23502-4594dc00-0d2848.a.k.f.c	ok	REQ-23502-4.15.9.4-020	FiveGLean.TS23502.TimeSync.storeInUeContext	927fcab2783117a7	23701a2b08e7eb68	b75b222bcb609e5b	if supported then some received else context
 link	23502-4594dc00-0d2848.a.k.f.c	ok	REQ-23502-4.15.9.4-018	FiveGLean.TS23502.TimeSync.reconnectionUpdate	646b694e31c25251	a62c87e3425d9805	7272671ea88da4af	if a.reconnect then some ⟨true⟩
+batch	23502-ec1b10cb-165de6.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-034	FiveGLean.TS23502.ue_service_gap_suppresses_followOn	7c7e81cab16eb4eb	9ad244028124e11f	19bfeba150c50823	(ueBuildRegRequest s inp).2.followOnRequest = false
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-035	FiveGLean.TS23502.regRadioCapId_nonCleartext	da8d7a2d3acab766	3a549be85e7d2be0	668b6b44f758d7d7	(ueBuildRegRequest s inp).2.ueRadioCapId = some id
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-057	FiveGLean.TS23502.runGeneralRegistration_epsFallback	0daa419f4c01444b	9ac85f61f0e32830	bfc235097e3e8dc7	sys'.ran.epsFallbackPossible = some true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-058	FiveGLean.TS23502.regAmfStep	ac07c5c16c87a086	155f1b8eec6660ae	62fee173a17e6b33	oldAmfStatusRejectSent := authFail && cfg.amfChanged
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-069	FiveGLean.TS23502.runGeneralRegistration_authorizations	7c29aba84100047e	e23230b26408ac52	da9aed773b104c5b	sys'.ran.iabAuthorized = sub.iabOperationAllowed
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-072	FiveGLean.TS23502.runGeneralRegistration_ncrAuthorization	bca20a878ac61448	7aa73bd1bd76871c	216958963604f7a3	sys'.ran.ncrMtAuthorized = sub.ncrOperationAllowed
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.2.2.2.2-080	FiveGLean.TS23502.emergency_unauth_accept_no_udm	2fab71244d65f094	d4cc91520a581dea	022e4ee1291fbd0f	s'.udmRegistered = false
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.1-001	FiveGLean.TS23502.relReleasePrefixes	bcb2791c5f2cddcb	20a8ce7d92857672	22f625787eb5261b	{ s with ipPrefixes := [] }
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.1-002	FiveGLean.TS23502.relMayReleaseN19	54059664cdd5a3c1	7c3998e1a5a90688	01af6ce64f78d10f	remainingGroupSessions == 0
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-001	FiveGLean.TS23502.relPcfRequestRelease	0e391b2a55f7df2a	b7f80ebf6ecba412	162f3c28a6efc1ef	if wantsRelease then some { sessionId := sessionId } else none
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-002	FiveGLean.TS23502.relAmfReleaseSmContextAllowed	24ac0949e7984164	6a926de66a61d01c	bf0525cf7965ad9b	!needsN1 && !needsN2
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-004	FiveGLean.TS23502.relSmfTriggerDecide	9753175dcca49ee5	469f40a6aab04ba2	244a7eb60fcb7e4b	def relSmfTriggerDecide
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-005	FiveGLean.TS23502.relSmfExternalOrPolicyTrigger	17fb3826d13d8c40	e608e0e6af5cdf70	8785fddade24054b	| .dnCancelAuth => true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-006	FiveGLean.TS23502.relSmfExternalOrPolicyTrigger	cc1b90856c1e0c06	e608e0e6af5cdf70	8785fddade24054b	| .chfRequest => true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-007	FiveGLean.TS23502.relSmfExternalOrPolicyTrigger	99e196ebf2ed696c	e608e0e6af5cdf70	8785fddade24054b	| .localPolicySsc => true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-008	FiveGLean.TS23502.relSmfInactivityTrigger	84b451276a44333a	3e0b459e9dbc1957	f0045d2c5229b987	| .emergencyInactivity => emergencyInactivityReport
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-009	FiveGLean.TS23502.relSmfInactivityTrigger	eb4afa4bb4b8087f	3e0b459e9dbc1957	f0045d2c5229b987	nonRoaming && sliceUsageControlReport
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-011	FiveGLean.TS23502.relAmfSliceOrAuthReleaseAllowed	c73606b308567ee6	20f27ed551dfa326	1b4c248761ff51af	| .sliceInstanceUnavailable => needsN1
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-012	FiveGLean.TS23502.relAmfSliceOrAuthReleaseAllowed	8424aa060c82222d	20f27ed551dfa326	1b4c248761ff51af	| .nsReauthFailure => needsN1
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-013	FiveGLean.TS23502.relAmfSliceOrAuthReleaseAllowed	56307661815c2ac8	20f27ed551dfa326	1b4c248761ff51af	| .sliceAuthRevocation => needsN1
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-014	FiveGLean.TS23502.relAmfOptimizationOrAccessReleaseAllowed	5fac723963156d87	d40c8e1df89624ef	8da80500ebcd009b	| .cpOnlyNotApplicable => needsN1
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-015	FiveGLean.TS23502.relAmfMbsrReleaseAllowed	0630f4634443d827	53d7316001e63ae9	71e3011c81ef9037	wasAuthorized && !isAuthorized
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-016	FiveGLean.TS23502.relAmfReleaseIndicationCase	3115fadc045a22ef	23eeca569bc87e1e	da51b8d7535d2c47	.mwabBhInvalid
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-017	FiveGLean.TS23502.relAmfReleaseIndicationCase	ef41770941e62266	23eeca569bc87e1e	da51b8d7535d2c47	.sliceCongestedOrUnavailable
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.4.2-018	FiveGLean.TS23502.relAmfLadnAreaChangeRelease	85fb8e8da31eb893	b14995ba959e0934	4b4ff070d7f6c48f	(!hadArea && configuresArea)
