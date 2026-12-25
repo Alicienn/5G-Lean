@@ -8667,3 +8667,25 @@ link	23502-4594dc00-0ec054.a.k.f.c	ok	REQ-23502-5.2.6.11.6-001	FiveGLean.TS23502
 link	23502-4594dc00-0ec054.a.k.f.c	ok	REQ-23502-5.2.7.2.2-001	FiveGLean.TS23502.NrfServices.homeNetworkIdsInProfile	bee8bb565ba0f822	61f18503d5324dbe	a460c23811268e73	if addsRealm then some realm else none
 link	23502-4594dc00-0ec054.a.k.f.c	ok	REQ-23502-5.2.7.2.2-004	FiveGLean.TS23502.NrfServices.chfInstancePair	9b1663b09583030c	000c9cea8d0f6ac1	30e9296ca1616e1b	(!providesNfSetId && !providesNfServiceSetId) || chooses
 link	23502-4594dc00-0ec054.a.k.f.c	ok	REQ-23502-5.2.7.2.5-001	FiveGLean.TS23502.NrfServices.homeNetworkIdsInSubscription	bee8bb565ba0f822	729575ff14cf4ea4	cec1f3fb8c473b93	if addsRealm then some realm else none
+batch	23502-4594dc00-288c92.a.k.f.c	aud-4594dc00	2026-12-25
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.2.4-006	FiveGLean.TS23502.SecondaryAuth.l2tpSetup	7941b6f12b8cb22f	c95fa7866dc28f45	6e001077e5944607	if sends then (tunnelParams c).map
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.2.4-007	FiveGLean.TS23502.SecondaryAuth.l2tpSetup	a130d02ff7e94074	c95fa7866dc28f45	6e001077e5944607	⟨t, ⟨c.supi, c.dnn, c.pcoAuth⟩⟩
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.2.4-008	FiveGLean.TS23502.SecondaryAuth.upfHandle	1e2d2542052ba455	aa7bf36140621878	71508ebd38ed2723	if newTunnel || !tunnels.contains s.tunnel then
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.2.4-009	FiveGLean.TS23502.SecondaryAuth.upfHandle	3fa0fdc79d25832a	aa7bf36140621878	71508ebd38ed2723	upfAllocates && fromLns then reply.ueAddress
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.3.2-070	FiveGLean.TS23502.modAmfMaySendToRan	5b4666370b6c4853	307ebd043c38b811	621ddb1be929f637	if sends then (modAmfForwardToRan ctx n2 n1).1 else none
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.3.2-085	FiveGLean.TS23502.modSmfStep8N4	ac807334e42b882a	de5cef6cc4d8125d	bdc7b9bbc524740f	pduSessionId := pduSessionId
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.3.2-086	FiveGLean.TS23502.modSmfStep8N4	284acaf589ac38e8	de5cef6cc4d8125d	bdc7b9bbc524740f	alreadyUpdatedIn2a then rules.filter
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.3.2-087	FiveGLean.TS23502.modSmfStep8N4	54777af15db06c82	de5cef6cc4d8125d	bdc7b9bbc524740f	{ qfi := l4sQfi, op := .modify, ecnL4sUpf := true } :: baseRules
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-4.3.3.2-087	FiveGLean.TS23502.mod_n4_ecn_l4s_indicator	54777af15db06c82	a9fe1aae6ced418a	1074ccc3972e186f	r.qfi = l4sQfi ∧ r.ecnL4sUpf = true
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.7.2.5-022	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters	1797c4406cd84997	92e371843a6243b6	ad66d4ca361774c7	.tais, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.7.2.5-023	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters	f18bdd2db20aa63d	92e371843a6243b6	ad66d4ca361774c7	.tais, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.7.2.5-024	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters	03dc0aee9129fff4	92e371843a6243b6	ad66d4ca361774c7	.tais, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.7.2.5-025	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters	871c6d28402a9ed3	92e371843a6243b6	ad66d4ca361774c7	.tais, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.7.3.2-003	FiveGLean.TS23502.NrfServices.homeNetworkIdsInRequest	01555edc579d3247	0436af03b4ad6fa4	9b673333d1909df3	if addsRealm then some realm else none
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.7.3.2-053	FiveGLean.TS23502.NrfServices.dccfQueryParameters	8f482e652ae9a0fa	a68b2c36024af8f8	b0e84d7dd9d56bd7	itemsFor target .dccf [.tais
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.8.2.10-004	FiveGLean.TS23502.SmfServices.traceRecordDestination	89df5adabfdd85a3	9d7e64a47a5616e4	ffd98ab94f509423	(requirements.omcIdentity, record)
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.8.3.1-013	FiveGLean.TS23502.SmfServices.candidateDnaiReport	c4fb79342ed11c72	253f2bf51c3bb459	ea27937acd616793	if source != target then some (source, target) else none
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.8.3.1-038	FiveGLean.TS23502.SmfServices.indirectUpfSubscription	21c08792f6e0adcf	3b0244bf4705dd7f	a456d608e21c030f	if subscribes then some ("Nsmf_EventExposure", .smf, event) else none
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.8.3.1-040	FiveGLean.TS23502.SmfServices.eventAcknowledgement	63a619b01e40ad49	b5f84daa376ede21	21c4775f6363779b	if event == .upPathChange && provides then
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.8.3.1-041	FiveGLean.TS23502.SmfServices.eventAcknowledgement	a7f7195f94c2b09b	b5f84daa376ede21	21c4775f6363779b	if event == .upPathChange && provides then
+link	23502-4594dc00-288c92.a.k.f.c	ok	REQ-23502-5.2.26.2.1-019	FiveGLean.TS23502.UpfExposure.subscriptionRoute	1f79b4c47ff8b6d7	8fa3f52526f2a1c9	d7ce9bdc941c916b	| .viaSmf => [(consumer, smf), (smf, upf)]
