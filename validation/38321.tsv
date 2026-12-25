@@ -8536,3 +8536,28 @@ link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-049	FiveGLean.TS38321.taHand
 link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-050	FiveGLean.TS38321.onTatExpiry	aa1999f6506688ca	67427b32eabd2bc4	d214fde2b3b16183	if s.rachLessCltmSwitch then tatExpiryRachLessCltm s
 link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-051	FiveGLean.TS38321.onTatExpiry	5cc8159dd85e577b	67427b32eabd2bc4	d214fde2b3b16183	if s.rachLessCltmSwitch then tatExpiryRachLessCltm s
 link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-052	FiveGLean.TS38321.onTatExpiry_ptag_release	e453ac119e7d852b	1a324c1290542d9c	2531a0db989a5517	TaOutput.flushAllHarq ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-053	FiveGLean.TS38321.onTatExpiry_ptag_release	eea42f625dc89702	1a324c1290542d9c	2531a0db989a5517	TaOutput.notifyRrcReleasePucch true ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-054	FiveGLean.TS38321.onTatExpiry_ptag_release	53ea1c89a4ef292f	1a324c1290542d9c	2531a0db989a5517	TaOutput.notifyRrcReleaseSrs true ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-055	FiveGLean.TS38321.onTatExpiry_ptag_clear	8f80e24acce17ff4	df9f902fe0937501	3b96fc7c6f79bdb7	TaOutput.clearConfiguredAssignmentsAndGrants true ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-056	FiveGLean.TS38321.onTatExpiry_ptag_clear	d1442fda8000e889	df9f902fe0937501	3b96fc7c6f79bdb7	TaOutput.clearSpCsiPusch true ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-057	FiveGLean.TS38321.onTatExpiry_ptag_clear	86b3055d8a001b14	df9f902fe0937501	3b96fc7c6f79bdb7	TaOutput.considerAllTatExpired ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-058	FiveGLean.TS38321.onTatExpiry_ptag_clear	14245060279be411	df9f902fe0937501	3b96fc7c6f79bdb7	TaOutput.maintainNta true g ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-059	FiveGLean.TS38321.onTatExpiry_scell_release	b89c15d45b59238f	574d8a20fead867f	d73198c6a5c6e61b	TaOutput.flushHarqOfScells g ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-060	FiveGLean.TS38321.onTatExpiry_scell_release	4529fc15beff6893	574d8a20fead867f	d73198c6a5c6e61b	TaOutput.notifyRrcReleasePucch false ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-061	FiveGLean.TS38321.onTatExpiry_scell_release	648fdd2c54d070c0	574d8a20fead867f	d73198c6a5c6e61b	∀ i ∈ csiCg1ToClear cfg.csiReports g, TaOutput.clearCsiReportCg1 i ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-062	FiveGLean.TS38321.onTatExpiry_scell_release	a4ade585311e0e09	574d8a20fead867f	d73198c6a5c6e61b	TaOutput.notifyRrcReleaseSrs false ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-063	FiveGLean.TS38321.onTatExpiry_scell_clear	987c544b683f5861	a32096799193e324	0f6bf512537f7d37	TaOutput.clearConfiguredAssignmentsAndGrants false ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-064	FiveGLean.TS38321.onTatExpiry_scell_clear	073cf9c307aee532	a32096799193e324	0f6bf512537f7d37	TaOutput.clearSpCsiPusch false ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-065	FiveGLean.TS38321.onTatExpiry_scell_clear	471ca417c207e0ec	a32096799193e324	0f6bf512537f7d37	TaOutput.maintainNta false g ∈ out
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-066	FiveGLean.TS38321.onTatExpiry_twoTags_clear	ba2f7f90149be18d	c20fc845efc9e097	d11f0f13721922ab	(∀ r ∈ dl, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.1)
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-067	FiveGLean.TS38321.onTatExpiry_twoTags_clear	134cd90671c5e8a8	c20fc845efc9e097	d11f0f13721922ab	(∀ r ∈ ul, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.2.1)
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-068	FiveGLean.TS38321.onTatExpiry_twoTags_clear	6438df206c0d80c5	c20fc845efc9e097	d11f0f13721922ab	(∀ r ∈ csi, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.2.2.1)
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-069	FiveGLean.TS38321.onTatExpiry_twoTags_clear	471ca417c207e0ec	c20fc845efc9e097	d11f0f13721922ab	[.clearByTciAssociation g, .maintainNta false g]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-070	FiveGLean.TS38321.taHandle_posSrsTat_expiry	ffb80142a44681e8	2211a0c7137ea3d6	1c0237d06a23358f	(s, [], [.notifyRrcReleasePosSrs])
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-071	FiveGLean.TS38321.taHandle_cgSdtTat_expiry	eb08822bfb30c669	9facd1f289a9f0f4	bf63e112f1382e47	TaOutput.clearConfiguredUplinkGrants ∈ outs
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-074	FiveGLean.TS38321.taHandle_cgSdtTat_expiry	c578955860b8e8e5	9facd1f289a9f0f4	bf63e112f1382e47	TaOutput.flushAllHarq ∈ outs
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-075	FiveGLean.TS38321.taHandle_cgSdtTat_expiry	471ca417c207e0ec	9facd1f289a9f0f4	bf63e112f1382e47	TaOutput.maintainNta false ptag ∈ outs
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-072	FiveGLean.TS38321.taHandle_cgSdtTat_expiry_noPdcch	21cfa18bc50447a1	b06529e0992ac947	75385c76243b368f	r.1.cgSdtOngoing = false ∧ TaOutput.cgSdtTerminated ∈ r.2.2
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-073	FiveGLean.TS38321.taHandle_cgSdtTat_expiry_noPdcch	a688024efabd958f	b06529e0992ac947	75385c76243b368f	TaOutput.indicateCgSdtTatExpiry ∈ r.2.2
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-078	FiveGLean.TS38321.ulAllowedCgSdt	25257ea571536fd9	61c6bb756166feaa	94db8d163f13fb0f	raPreambleOrMsgA || !cgSdtOngoing || cgSdtTatRunning || posSrsTatRunning
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-080	FiveGLean.TS38321.multiPanelSdmPuschAllowed	3be49e35ed95efc5	62c2a26a21b25355	d2aafbdd3118bc47	!multipanelSchemeSdm || puschTciTagRunning.all id
