@@ -53,8 +53,7 @@ def inactivityTimers (t : Timers) : List Act :=
 
 /-- A running T316 is stopped; its elapsed time and the PSCell are recorded for
 the fast recovery report, or the report is cleared. -/
-@[req "REQ-38331-5.3.8.3-005" "REQ-38331-5.3.8.3-006" "REQ-38331-5.3.8.3-007"
-  "REQ-38331-5.3.8.3-008"]
+@[req "REQ-38331-5.3.8.3-005" "REQ-38331-5.3.8.3-008"]
 def fastRecovery (t : Timers) : List Act :=
   when_ t.t316 (.stop "T316" ::
     (if t.fastMcgReporting then
@@ -121,8 +120,7 @@ def idleFields : List String :=
   ["measIdleCarrierListNR", "measIdleCarrierListEUTRA", "validityAreaList",
     "measReselectionCarrierListNR", "measReselectionValidityDuration", "measIdleValidityDuration"]
 
-@[req "REQ-38331-5.3.8.3-021" "REQ-38331-5.3.8.3-022" "REQ-38331-5.3.8.3-023"
-  "REQ-38331-5.3.8.3-024"]
+@[req "REQ-38331-5.3.8.3-021" "REQ-38331-5.3.8.3-023" "REQ-38331-5.3.8.3-024"]
 def idleMeasurements (c : IdleConfig) : List Act :=
   when_ c.t331Running [.stop "T331", .apply "5.7.8.3"]
     ++ when_ c.setup ([.store "measIdleDuration", .startFor "T331" c.measIdleDuration]
@@ -135,13 +133,15 @@ theorem present_field_stored (c : IdleConfig) (f : String) (h : c.setup = true)
   unfold idleMeasurements when_
   simp [h, k, p]
 
+/-- Each of the two validity durations that the message contains is stored. -/
 @[req "REQ-38331-5.3.8.3-029" "REQ-38331-5.3.8.3-030"]
-theorem validity_durations_stored (c : IdleConfig) (h : c.setup = true)
-    (p : "measReselectionValidityDuration" ∈ c.fields)
-    (q : "measIdleValidityDuration" ∈ c.fields) :
-    .store "measReselectionValidityDuration" ∈ idleMeasurements c ∧
-      .store "measIdleValidityDuration" ∈ idleMeasurements c :=
-  ⟨present_field_stored c _ h (by decide) p, present_field_stored c _ h (by decide) q⟩
+theorem validity_durations_stored (c : IdleConfig) (h : c.setup = true) :
+    ("measReselectionValidityDuration" ∈ c.fields →
+      .store "measReselectionValidityDuration" ∈ idleMeasurements c) ∧
+    ("measIdleValidityDuration" ∈ c.fields →
+      .store "measIdleValidityDuration" ∈ idleMeasurements c) :=
+  ⟨fun p => present_field_stored c _ h (by decide) p,
+    fun q => present_field_stored c _ h (by decide) q⟩
 
 theorem nothing_stored_without_setup (c : IdleConfig) (f : String) (h : c.setup = false) :
     .store f ∉ idleMeasurements c := by
@@ -215,14 +215,14 @@ def resources (s : Suspend) : List Act :=
       | .release => [.release "validity area SRS"]
       | .absent => [])
 
-@[req "REQ-38331-5.3.8.3-041" "REQ-38331-5.3.8.3-042"]
+@[req "REQ-38331-5.3.8.3-042"]
 def preconfiguredAreas (s : Suspend) : List Act :=
   match s.srsValidityPreconfig with
   | .setup => [.store "preconfigured SRS validity areas", .apply "5.7.20"]
   | .release => [.remove "preconfigured SRS validity areas"]
   | .absent => []
 
-@[req "REQ-38331-5.3.8.3-043" "REQ-38331-5.3.8.3-044" "REQ-38331-5.3.8.3-045"]
+@[req "REQ-38331-5.3.8.3-045"]
 def mobilityCleanup (h : Held) : List Act :=
   .apply "LTM configuration release (5.3.5.18.7)" ::
     when_ h.condReconfig [.remove "VarConditionalReconfig entries"]
@@ -239,13 +239,10 @@ structure MeasId where
 
 /-- Measurement identities for conditional triggers go with their report
 configurations, and with objects nothing else uses. -/
-@[req "REQ-38331-5.3.8.3-048"]
 def keptIds (ids : List MeasId) : List MeasId := ids.filter (!·.condTrigger)
 
-@[req "REQ-38331-5.3.8.3-046"]
 def removedReports (ids : List MeasId) : List Nat := (ids.filter (·.condTrigger)).map (·.report)
 
-@[req "REQ-38331-5.3.8.3-047"]
 def removedObjects (ids : List MeasId) : List Nat :=
   (ids.filter fun m => m.condTrigger &&
     ids.all fun k => k.object != m.object || k.condTrigger).map (·.object)
@@ -447,12 +444,12 @@ def waiting (f : Final) : List Act :=
           .indicate "barring for all access categories but 0 and 2"]
       | none => [])
 
-@[req "REQ-38331-5.3.8.3-093" "REQ-38331-5.3.8.3-094" "REQ-38331-5.3.8.3-095"]
+@[req "REQ-38331-5.3.8.3-093" "REQ-38331-5.3.8.3-095"]
 def barringEnd (f : Final) : List Act :=
   when_ f.t390 [.stop "T390", .apply "5.3.14.4"] ++ [.indicate "RRC connection suspended"]
 
 /-- A remote-capable UE may also select a relay. -/
-@[req "REQ-38331-5.3.8.3-096" "REQ-38331-5.3.8.3-097" "REQ-38331-5.3.8.3-098"]
+@[req "REQ-38331-5.3.8.3-096" "REQ-38331-5.3.8.3-097"]
 def enter (f : Final) : List Act :=
   .enterInactive f.remoteCapable ::
     when_ f.resumeIndication [.apply "paging with the stored full I-RNTI (5.3.2.3)"]
@@ -464,15 +461,15 @@ structure Multicast where
   mcch : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.8.3-099" "REQ-38331-5.3.8.3-100" "REQ-38331-5.3.8.3-101"]
+@[req "REQ-38331-5.3.8.3-100" "REQ-38331-5.3.8.3-101"]
 def multicast (m : Multicast) : List Act :=
   when_ (m.setup && m.ptmForListenedSession && m.sameCell)
       (.apply "multicast PTM configuration (5.10.3)"
         :: when_ m.mcch [.apply "monitor multicast MCCH-RNTI (5.10.1.2)"])
-    ++ [.remove "logged CSI measurement entries"]
+    ++ [.remove "logged CSI measurement entries",
+      .remove "configuration and cell information entries of VarCSI-LogMeasReport"]
 
 /-- Without `suspendConfig` the release goes to idle. -/
-@[req "REQ-38331-5.3.8.3-102"]
 def withoutSuspend (suspendIncluded : Bool) : List Act :=
   when_ (!suspendIncluded) [.goIdle "other"]
 
@@ -657,7 +654,7 @@ theorem leaves_connected_once (m : Release) : (actions m).countP Act.isExit = 1 
     omega
 
 /-- Without activated security every field but the timers is ignored. -/
-@[req "REQ-38331-5.3.8.3-012" "REQ-38331-5.3.8.3-013"]
+@[req "REQ-38331-5.3.8.3-013"]
 theorem unprotected_ignores_content (m : Release) (h : m.securityActivated = false) :
     actions m = timerActions m.timers ++ [.goIdle "other"] := by
   simp [actions, h, unprotected]

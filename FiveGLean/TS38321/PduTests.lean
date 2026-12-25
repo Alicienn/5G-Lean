@@ -267,9 +267,17 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
 #guard AperiodicCsiTriggerStateSubselection.codepoint ⟨0, 0, [⟨0b101⟩]⟩ 2 == some 2
 #guard AperiodicCsiTriggerStateSubselection.codepoint ⟨0, 0, [⟨0b101⟩]⟩ 1 == none
 -- TCI states 1 and 3 activated: codepoints 0 and 1 (the first is 0).
-#guard TciStatesActivationDeactivationPdsch.codepoint ⟨0, 0, 0, [⟨0b1010⟩]⟩ 1 == some 0
-#guard TciStatesActivationDeactivationPdsch.codepoint ⟨0, 0, 0, [⟨0b1010⟩]⟩ 3 == some 1
-#guard TciStatesActivationDeactivationPdsch.codepoint ⟨0, 0, 0, [⟨0b1010⟩]⟩ 0 == none
+#guard TciStatesActivationDeactivationPdsch.codepoint (fun _ => true) ⟨0, 0, 0, [⟨0b1010⟩]⟩ 1
+  == some 0
+#guard TciStatesActivationDeactivationPdsch.codepoint (fun _ => true) ⟨0, 0, 0, [⟨0b1010⟩]⟩ 3
+  == some 1
+#guard TciStatesActivationDeactivationPdsch.codepoint (fun _ => true) ⟨0, 0, 0, [⟨0b1010⟩]⟩ 0
+  == none
+-- Without a TCI state 1, its bit is ignored: no codepoint, and it is not counted.
+#guard TciStatesActivationDeactivationPdsch.codepoint (fun i => i != 1) ⟨0, 0, 0, [⟨0b1010⟩]⟩ 3
+  == some 0
+#guard TciStatesActivationDeactivationPdsch.codepoint (fun i => i != 1) ⟨0, 0, 0, [⟨0b1010⟩]⟩ 1
+  == none
 
 /-! ## P bit setting rules (F6) -/
 

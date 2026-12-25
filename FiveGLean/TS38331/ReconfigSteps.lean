@@ -12,6 +12,12 @@ import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.RlfReport
 import FiveGLean.TS38331.SubsequentCpac
 import FiveGLean.TS38331.KeyUpdate
+import FiveGLean.TS38331.MobilityFromNr
+import FiveGLean.TS38331.IdleMeas
+import FiveGLean.TS38331.ReleaseContent
+import FiveGLean.TS38331.AccessControl
+import FiveGLean.TS38331.PagingRest
+import FiveGLean.TS38331.Mbs
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -335,5 +341,82 @@ def snSrbProtection (st : SubsequentCpac.Stored) (newCounter : Bool) (srbs : Lis
   else []
 
 #guard snSrbProtection .mcg true [1, 3] = [.integrity 3, .ciphering 3]
+
+/-- On `RRCRelease` a running T316 is stopped: with fast MCG recovery reporting
+its elapsed time and the PSCell, by global identity if available and else by
+physical identity and frequency, go to `VarRLF-Report`. -/
+@[req "REQ-38331-5.3.8.3-006" "REQ-38331-5.3.8.3-007"]
+def releaseStopsT316 (s : MobNr.State) : MobNr.State := MobNr.stopT316 s
+
+theorem release_records_t316 (s : MobNr.State) (elapsed : Nat) (h : s.t316 = some elapsed)
+    (k : s.supportsFastMcgReport = true) :
+    ((releaseStopsT316 s).rlfReport.map fun r => (r.elapsedT316, r.pscell)) =
+      some (some elapsed,
+        some (MobNr.psCellId s.pscellCgi s.pscellPci s.pscellFrequency)) := by
+  simp [releaseStopsT316, MobNr.stopT316, h, k]
+
+/-- On `RRCRelease` with `measIdleConfig`, a running T331 is stopped and the
+actions of 5.7.8.3 release `VarMeasIdleConfig`. -/
+@[req "REQ-38331-5.3.8.3-022"]
+def releaseIdleConfig {α : Type} (t331Running : Bool) (config : Option α) : Option α :=
+  IdleMeas.configAfterT331 t331Running config
+
+/-- On `RRCRelease` with `suspendConfig` the preconfigured positioning SRS of
+the validity areas is stored, and the actions of 5.7.20 apply the one of the
+camped cell after a resume for SRS positioning. -/
+@[req "REQ-38331-5.3.8.3-041"]
+def storeSrsAreas (releaseAfterPosResume : Bool) (received : List (List Nat × Nat))
+    (cell : Nat) : List (List Nat × Nat) × List IabPos.SrsAction :=
+  (received, IabPos.srsForCell releaseAfterPosResume received cell)
+
+/-- The LTM configuration release procedure of 5.3.5.18.7 for the MCG and then
+for the SCG. -/
+@[req "REQ-38331-5.3.8.3-043"]
+def suspendReleasesLtm : Reest.Stage := Reest.releaseLtm
+
+/-- Every entry of the MCG and of the SCG `VarConditionalReconfig` is removed. -/
+@[req "REQ-38331-5.3.8.3-044"]
+def suspendRemovesConditional (d : Reception.Config) : Reception.Config :=
+  { d with cond := { d.cond with entries := [] },
+           scgCond := { d.scgCond with entries := [] } }
+
+/-- The conditional measurement identities of the MCG and of the SCG are removed
+with their reporting configurations, and the objects that only they use. -/
+@[req "REQ-38331-5.3.8.3-046" "REQ-38331-5.3.8.3-047" "REQ-38331-5.3.8.3-048"]
+def suspendRemovesCondMeas (d : Reception.Config) : Reception.Config :=
+  { d with meas := Reest.removeCondMeas d.meas, scgMeas := Reest.removeCondMeas d.scgMeas }
+
+/-- `RRCRelease` with `suspendConfig` stops a running T390 for every category in
+`running`; the alleviation actions of 5.3.14.4 then run for each of them. `st`
+is the barring state once the `waitTime` of the message has started T302. -/
+@[req "REQ-38331-5.3.8.3-094"]
+def releaseAlleviates (st : Uac.State) (running : List Nat) (upperToldBarred : Nat → Bool)
+    (multicast : Bool) : List (Nat × List Uac.Follow) :=
+  (running.filter (Uac.alleviatedByT390 st)).map fun c =>
+    (c, Uac.onAlleviation c (upperToldBarred c) multicast)
+
+/-- `resumeIndication`: the entered `RRC_INACTIVE` UE handles a paging record
+with its stored full I-RNTI as in 5.3.2.3. -/
+@[req "REQ-38331-5.3.8.3-098"]
+def releaseResumeIndication (indicated : Bool) (u : PagingRest.Ue)
+    (causeSupported accessType mtSdt : Bool) (g : PagingRest.GroupList) :
+    List PagingRest.Outcome :=
+  if indicated then
+    PagingRest.record { u with inactive := true } causeSupported accessType mtSdt g
+      (.fullIRnti u.iRnti)
+  else []
+
+/-- The multicast PTM configuration is applied when `multicastConfigInactive` is
+set up for a session the UE still listens to and it stays on the same cell: each
+configured MRB gets its entities as in 5.10.3, in place of those of the same
+identity. -/
+@[req "REQ-38331-5.3.8.3-099"]
+def releaseAppliesPtm (m : ReleaseContent.Multicast) (s : Mbs.Established)
+    (configured : List Mbs.MrbInfo) (cell : Nat) : Mbs.Established :=
+  if m.setup && m.ptmForListenedSession && m.sameCell then
+    configured.foldl (fun s i =>
+      Mbs.establishMulticast
+        { s with mrbs := Mbs.releaseEntities s.mrbs .multicast i.mrbId i.sessionId } i cell) s
+  else s
 
 end FiveGLean.TS38331.ReconfigSteps

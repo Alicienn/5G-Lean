@@ -762,7 +762,7 @@ the UE is not configured for high priority access, is not re-established, with
 cause #28; otherwise the SMF is indicated to re-establish the user-plane resources,
 and the result and cause are those the SMF reports; the UE presence in the LADN
 service area is forwarded for a LADN PDU session. -/
-@[req "REQ-24501-5.5.1.3.4-296" "REQ-24501-5.5.1.3.4-298" "REQ-24501-5.5.1.3.4-300"]
+@[req "REQ-24501-5.5.1.3.4-296" "REQ-24501-5.5.1.3.4-298"]
 def reactivateOne (c : UpdConfig) (p : Nat) : Reactivation :=
   let blocked := c.nonAllowedArea && (!isEmergencyPsi c p || !c.base.highPriorityAccess)
   if blocked then
