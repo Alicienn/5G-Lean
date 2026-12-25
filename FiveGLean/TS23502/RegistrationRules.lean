@@ -79,6 +79,14 @@ def amfPeriodicTimerChoice (req : RegRequest) (baseTimer : Option Nat)
     (basesOnUnavailability : Bool) : Option Nat :=
   if basesOnUnavailability then amfDeterminePeriodicRegTimer req baseTimer else baseTimer
 
+/-- For a UE using NR satellite access with discontinuous coverage, the AMF may provide
+Return To Coverage Notification Not Required and an Unavailability Period Duration and Start
+(each its own choice). -/
+@[req "REQ-23502-4.2.2.2.2-151"]
+def amfSatelliteReturnProvision (discontinuousCoverage returnNotRequired : Bool)
+    (duration start : Option Nat) : Bool × Option Nat × Option Nat :=
+  if discontinuousCoverage then (returnNotRequired, duration, start) else (false, none, none)
+
 /-! ## AUSF -/
 
 /-- For a Disaster Roaming Registration the AMF may put the indication of Disaster Roaming

@@ -48,6 +48,9 @@ open FiveGLean.TS23502
 #guard (amfReleaseBindingKeepingUe [(1, 4)] 1 ⟨true, true⟩).1 == []
 #guard dataBearer true true == .userPlane
 #guard capMatchRequest true (some 3) == some ⟨some 3⟩
+#guard amfMaySendCapMatchRequest true false (some 3) == none
+#guard amfMaySendCapMatchRequest false true (some 3) == none
+#guard amfMaySendCapMatchRequest true true none == some ⟨none⟩
 
 -- A session marked control-plane-only cannot use N3.
 #guard !(sessionMayUseN3 ⟨true, true⟩ ⟨3, true⟩)
