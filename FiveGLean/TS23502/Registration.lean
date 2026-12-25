@@ -455,9 +455,9 @@ def registrationNasContainer (isInitialNas hasValidNasSecCtx needsNonCleartextIe
   if isInitialNas && hasValidNasSecCtx && needsNonCleartextIes then some payload else none
 
 /-- The paging related information of the UE: the paging probability information is only
-sent by a UE that supports one of the three assistance informations, the subgrouping and
-LP-WUS indications as the UE holds them. -/
-@[req "REQ-23502-4.2.2.2.2-025" "REQ-23502-4.2.2.2.2-026"]
+sent by a UE that supports one of the three assistance informations; the other indications
+are kept as the UE holds them. -/
+@[req "REQ-23502-4.2.2.2.2-025"]
 def uePagingInfo (supportsWus supportsPeips supportsLpWusps : Bool) (caps : RegPagingCaps) :
     RegPagingCaps :=
   { caps with
@@ -1359,7 +1359,6 @@ def amfSyncEventExposure (cfg : RegAmfConfig) (initiate : Bool) (udm supi : Nat)
 
 /-- The Partially Allowed NSSAI for a UE that supports partial slice support: with the TAI
 lists for the Registration Accept, and without them for the N2 message that carries it. -/
-@[req "REQ-23502-4.2.2.2.2-094"]
 def amfPartialAllowedNssai (req : RegRequest) (partly : List RegPartialSnssai) :
     List RegPartialSnssai × List RegSnssai :=
   if req.ueMmCap.partialSliceInRa then (partly, partly.map (·.snssai)) else ([], [])
@@ -1420,7 +1419,7 @@ def ladnAvailableIn (area : Option RegistrationArea) (l : RegLadnInfo) : Bool :=
 
 /-- Select LADN Information for the Registration Area; include per-DNN and S-NSSAI
 entries only when the UE indicated support. -/
-@[req "REQ-23502-4.2.2.2.2-112" "REQ-23502-4.2.2.2.2-113"]
+@[req "REQ-23502-4.2.2.2.2-112"]
 def amfSelectLadnInfo (cfg : RegAmfConfig) (req : RegRequest)
     (area : Option RegistrationArea := cfg.allocatedArea) : List RegLadnInfo :=
   let available := cfg.ladnInfo.filter fun l => ladnAvailableIn area l
