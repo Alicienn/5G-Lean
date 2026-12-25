@@ -11,6 +11,7 @@ import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.RlfReport
 import FiveGLean.TS38331.SubsequentCpac
+import FiveGLean.TS38331.KeyUpdate
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -299,5 +300,20 @@ def applyStoredCondReconfiguration (stored : List (Nat × Reception.Message)) (c
     | some m => Reception.receive c m d
     | none => (d, [])
   | .subsequentCpac _ => (d, [])
+
+/-- Selection of the `sk-Counter` value of a subsequent CPAC candidate
+(5.3.5.13.8): the first value of a set other than the serving one is selected and
+the security key update procedure of 5.3.5.7 is performed with it. -/
+@[req "REQ-38331-5.3.5.13.8-024"]
+def selectSkCounterAndUpdateKey (set : Option Nat) (s : SubsequentCpac.SkState) :
+    SubsequentCpac.SkState × List KeyUpdate.Action :=
+  let r := SubsequentCpac.skStep set s
+  (r.1, r.2.flatMap fun a =>
+    match a with
+    | .selectSkCounter v => KeyUpdate.keyUpdate (.skCounter v)
+    | _ => [])
+
+#guard (selectSkCounterAndUpdateKey (some 2) { lists := [(2, [7])] }).2 =
+  KeyUpdate.secondaryUpdate 7
 
 end FiveGLean.TS38331.ReconfigSteps

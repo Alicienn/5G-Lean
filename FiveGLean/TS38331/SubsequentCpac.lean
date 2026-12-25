@@ -174,8 +174,7 @@ def useSkCounter (set v : Nat) (s : SkState) : SkState × List Action :=
 /-- When the entry has a `securityCellSetId` other than the serving one, the
 first counter of its list is selected, the key is updated, the value is removed
 and the set becomes the serving one. -/
-@[req "REQ-38331-5.3.5.13.8-024" "REQ-38331-5.3.5.13.8-025" "REQ-38331-5.3.5.13.8-026"
-  "REQ-38331-5.3.5.13.8-027"]
+@[req "REQ-38331-5.3.5.13.8-025" "REQ-38331-5.3.5.13.8-026" "REQ-38331-5.3.5.13.8-027"]
 def skStep (set : Option Nat) (s : SkState) : SkState × List Action :=
   match set with
   | none => (s, [])
