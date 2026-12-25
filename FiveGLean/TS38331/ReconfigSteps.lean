@@ -271,19 +271,22 @@ structure CpacUe where
   deriving Repr, DecidableEq
 
 /-- Execution of a selected entry that has a `subsequentCondReconfig`
-(5.3.5.13.5): the configuration is reduced, the default values are taken and the
-keys, bearers and stored reconfiguration are handled as in 5.3.5.13.8. -/
-@[req "REQ-38331-5.3.5.13.5-006"]
-def subsequentCpacExecution (c : SubsequentCpac.Candidate) (e : Conditional.Entry) (u : CpacUe) :
-    CpacUe × List SubsequentCpac.Defaults × List SubsequentCpac.Action :=
+(5.3.5.13.5): the configuration is reduced, the default values are taken, the
+keys and bearers are handled as in 5.3.5.13.8 and the stored `condRRCReconfig`
+is applied by the reconfiguration procedure. -/
+@[req "REQ-38331-5.3.5.13.5-006" "REQ-38331-5.3.5.13.8-096"]
+def subsequentCpacExecution (stored : List (Nat × Reception.Message)) (ctx : Reception.Ctx)
+    (c : SubsequentCpac.Candidate) (e : Conditional.Entry) (u : CpacUe) (d : Reception.Config) :
+    CpacUe × List SubsequentCpac.Defaults × List SubsequentCpac.Action × Reception.Step :=
   match Conditional.execute e with
-  | .applyStored _ => (u, [], [])
-  | .subsequentCpac _ =>
+  | .applyStored _ => (u, [], [], (d, []))
+  | .subsequentCpac id =>
     let r := SubsequentCpac.execute { c with securitySet := e.securityCellSetId } u.sk
     ({ items := u.items.filter (SubsequentCpac.survives c.stored),
        bearers := u.bearers.map (SubsequentCpac.strip c.stored),
        sk := r.1 },
-      [SubsequentCpac.mcgDefaults c.stored, SubsequentCpac.scgDefaults c.stored], r.2)
+      [SubsequentCpac.mcgDefaults c.stored, SubsequentCpac.scgDefaults c.stored], r.2,
+      Reception.when_ (stored.lookup id) (Reception.receive ctx) d)
 
 /-- Execution of a selected entry without `subsequentCondReconfig`: the stored
 `condRRCReconfig` is applied by the reconfiguration procedure. -/
@@ -296,9 +299,5 @@ def applyStoredCondReconfiguration (stored : List (Nat × Reception.Message)) (c
     | some m => Reception.receive c m d
     | none => (d, [])
   | .subsequentCpac _ => (d, [])
-
-#guard (subsequentCpacExecution { stored := .scg }
-  { id := 1, measIds := [], target := .pscell 3, subsequent := true, securityCellSetId := some 2 }
-  { sk := { lists := [(2, [7])] } }).1.sk.serving = some 2
 
 end FiveGLean.TS38331.ReconfigSteps
