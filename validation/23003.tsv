@@ -1626,3 +1626,28 @@ link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-15.5-007	FiveGLean.TS23003.Legac
 link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-15.5-008	FiveGLean.TS23003.Legacy.serviceAnnouncementFqdn	16491653d35cb5fd	49f04a0d1c90c05a	888752427ec08d8f	realmChars "mbmsbs".toList true p
 link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-15.5-009	FiveGLean.TS23003.Legacy.serviceAnnouncementFqdn	9e2a9b2fd25650b6	49f04a0d1c90c05a	888752427ec08d8f	realmChars "mbmsbs".toList true p
 link	23003-4a2342a6-c4a800.a.k.f.c	hollow	REQ-23003-16.2-001	FiveGLean.TS23003.Legacy.bsfAddressUsim_alphabet	cdd4a909d905966d	2ecc245e57e942ae	6e1e6a12bb65c78f	Only the address derived from a USIM is covered; the address derived from the ISIM IMPI is also a BSF address and nothing requires this of it.
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-003	FiveGLean.TS23003.Legacy.UiccIdentity.bsfAddress?	1f82360081190cc6	d627fe83c8d96758	e827f5229f3c8843	| .usim i => some (bsfAddressUsim i)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-004	FiveGLean.TS23003.Legacy.bsfAddressUsim	bd5a4d6ef9ba3799	f0679a2005772819	b894264f9dbbb907	bsfStep3 (bsfStep2 i.plmn)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-005	FiveGLean.TS23003.Legacy.bsfStep1	cdabfe094e8219eb	2708283a62fbafa1	bb25fbd9a34a4ecb	derivStep1 i
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-006	FiveGLean.TS23003.Legacy.bsfStep2	88973b854c57fbd8	50f31944995f94d8	6fe89a86dda9e647	mncMccDomain true p
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-007	FiveGLean.TS23003.Legacy.bsfStep3	0f480339d954cdd3	2f716a4a11682014	96a36f24a2d27e9b	addLabel "bsf".toList d
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-008	FiveGLean.TS23003.Legacy.bsfAddressIsim?	3e14d220da18348a	510ad9bde02bf193	295d495a72db03ef	(impiDomain? impi).map
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-009	FiveGLean.TS23003.Legacy.impiDomain?	cb00cbcc758c69b6	b1ae97b50e2e02a7	c2047635ab2ad70f	(splitAt? '@' impi).map
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-010	FiveGLean.TS23003.bsfFromImpi_first	86ee499c3d402199	b66eabf00e0ef19a	a53bf98e46cf290f	(bsfFromImpiLabels ls).head? = some "bsf".toList
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-011	FiveGLean.TS23003.bsfFromImpi_rest	cb424ba315ce5bbe	be8b1b2aa9c524f6	e3cc3443d068e537	bsfFromImpiLabels (base ++ ["3gppnetwork".toList, "org".toList])
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-16.2-012	FiveGLean.TS23003.bsfFromImpi_rest	61b9d3f7f7c57216	be8b1b2aa9c524f6	e3cc3443d068e537	"bsf".toList :: (base ++ ["pub".toList, "3gppnetwork".toList, "org".toList])
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-001	FiveGLean.TS23003.Legacy.ganRealm_isDomain	b1cdbb4f335bf92c	c0adfd0fe00efc54	3995e346e623dbab	IsDomain (ganRealm i)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-002	FiveGLean.TS23003.Legacy.ganRealm_alphabet	cdd4a909d905966d	a96bee1bee4996d3	69b01d12c1eb315b	∀ l ∈ splitDots (ganRealm i), LabelAlphabet l
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-003	FiveGLean.TS23003.Legacy.ganRealm_bounds	7b84641640bfda83	a596ba4eb9e339f0	cf6a3a2d6c9fc92f	∀ l ∈ splitDots (ganRealm i), LabelBounds l
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-004	FiveGLean.TS23003.Legacy.ganRealm	e420c5e756465047	f9b4b8df596f6da0	9737396cd11c53eb	ganRealmStep3 (ganRealmStep2 i.plmn)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-005	FiveGLean.TS23003.Legacy.ganRealmStep1	61127784455a5389	2c681f1545a7a1d4	602cde249d9b87f3	derivStep1 i
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-006	FiveGLean.TS23003.Legacy.ganRealmStep2	9691f6aaaad9af2e	eebd558e99f4c7d8	ac6f87bfafe08b83	mncMccDomain false p
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.1-007	FiveGLean.TS23003.Legacy.ganRealmStep3	1adcd50b70b29448	5888e43346df1cbf	c12874a1d5d93007	addLabel "gan".toList d
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.2-001	FiveGLean.TS23003.Legacy.ganFullAuthNai	565d1b881186c2aa	7c5e61387c2bd98a	04b0f2fbbd440647	fullAuthNai "gan".toList n
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.2-002	FiveGLean.TS23003.Legacy.ganFullAuthNai	3a5d5b88caab234b	7c5e61387c2bd98a	04b0f2fbbd440647	fullAuthNai "gan".toList n
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.2-003	FiveGLean.TS23003.Legacy.ganFullAuthNai_realm	5ad9a0ceb6e1b859	4fb5145af7f887ab	be7b53fc725cbb8f	splitAt? '@' (ganFullAuthNai n) = some (imsiUser n.method n.imsi, ganRealm n.imsi)
+link	23003-4a2342a6-c4a800.a.k.f.c	hollow	REQ-23003-17.2.3-001	FiveGLean.TS23003.Legacy.ganFastReauthNai	fa53d4d821ff9a52	52399cbb04ed1150	78f13aa05321bbf3	The identity received is joined to a realm whatever its characters are, so nothing requires the result to take the form of a NAI.
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.3-002	FiveGLean.TS23003.Legacy.ganFastReauthNai	0924774d1f8e24a9	52399cbb04ed1150	78f13aa05321bbf3	| .usernameOnly u => u ++ '@' :: ganRealm imsi
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.3-003	FiveGLean.TS23003.Legacy.ganFastReauthNai	4d4c4a12903b2f02	52399cbb04ed1150	78f13aa05321bbf3	| .completeNai u r => u ++ '@' :: r
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.3.1-001	FiveGLean.TS23003.Legacy.ganDomain_isDomain	234609d0cd5be4c1	bcc0f69bf938471b	54e1a4e50de2485b	IsDomain (ganDomain i)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.3.1-002	FiveGLean.TS23003.Legacy.ganDomain_alphabet	cdd4a909d905966d	49508c8539df9add	77926cee5d3b999b	∀ l ∈ splitDots (ganDomain i), LabelAlphabet l
