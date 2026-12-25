@@ -1283,3 +1283,28 @@ link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.5-001	FiveGLean.TS23003.Guti.v
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.5-002	FiveGLean.TS23003.Guti.Lmsi.Allocatable	c470cf621e317a38	9c334dd0917bf997	7620d9b8c7a923ef	l.val ≠ 0
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.5-003	FiveGLean.TS23003.Guti.Lmsi.interpret?	86c8e5b2730d6a0b	9b24aa6b06e0b41a	0bbf5dfce4c93e6f	if l.val = 0 then none else some l
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.7-001	FiveGLean.TS23003.Guti.sgsnSignatureOctets	5b3b53494f5c7e1c	8b8be73fdfc79142	84f2be74e466b45b	allocated.map PtmsiSignature.octets
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.7-002	FiveGLean.TS23003.Guti.PtmsiSignature.Allocatable	325ae10cff2e4950	11b1e14e4950666c	7c109f6f6df6120f	s.val ≠ 2 ^ 24 - 1
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-002	FiveGLean.TS23003.Guti.Gummei	18ce6df2e764fa2c	c5965639ad5f42e6	5dfcb8dea068b0a0	mmei : Mmei
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-008	FiveGLean.TS23003.Guti.Gummei	adc5cfbe99fe70a1	c5965639ad5f42e6	5dfcb8dea068b0a0	plmn : PlmnId
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-003	FiveGLean.TS23003.Guti.Mmei	51a6e8a6637f576e	0ef54dd35867a1c0	95d3e55c50706362	code : Mmec
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-004	FiveGLean.TS23003.Guti.Guti	77372e9aea3ed536	cb55f6c85f629571	068d42b344116aa4	mtmsi : Mtmsi
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-005	FiveGLean.TS23003.Guti.STmsi	baca304a16ff034e	ae4e9859ad53fa6c	7316259ee513fd2c	mtmsi : Mtmsi
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-005	FiveGLean.TS23003.Guti.Guti.sTmsi	baca304a16ff034e	e7f74f9913c53ba4	601279656a2d5f4b	⟨g.gummei.mmei.code, g.mtmsi⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-006	FiveGLean.TS23003.Guti.MmecUnique	8a3b684bc4127bb5	b84d14457e7c2c48	efc18477db63c817	(e.pool = f.pool ∨ ∃ a, a ∈ poolArea e.pool ∧ a ∈ poolArea f.pool) → e.owner = f.owner
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-009	FiveGLean.TS23003.Guti.Mtmsi	c18954ff837eb12b	5c6d37c3f1568dd6	b938de7aa3a5c1ef	abbrev Mtmsi := Fin (2 ^ 32)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-010	FiveGLean.TS23003.Guti.Mmegi	1babd17ef7b3cf13	8a92648c62c698f0	8d03ba98932fb223	abbrev Mmegi := Fin (2 ^ 16)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.1-011	FiveGLean.TS23003.Guti.Mmec	f74e2e797800e78e	da8414037708ca45	ac6751c66a121613	abbrev Mmec := Fin (2 ^ 8)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.0-001	FiveGLean.TS23003.Guti.Ptmsi.Valid	5141250fdc26d4a2	91dc355eff95f3b4	e6afdf59ea129da3	top2 p.val = 3
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.0-002	FiveGLean.TS23003.Guti.Mtmsi.SetForHandover	6cc1f93a163e794d	68d5c2438557c473	ab0abc855a6d310f	mayHandover = true → m.HandoverCapable
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.0-003	FiveGLean.TS23003.Guti.Ptmsi.nri	dc63fa57b33213e3	979856f3ed619910	ce0b1070b11cbd37	Tmsi.nriOf len p.val
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.1.2-001	FiveGLean.TS23003.Guti.mapGutiToUtran	05121c8515fa40b8	086948320c162e52	6fa6379dfff518d3	rai := ⟨⟨g.gummei.plmn, g.gummei.mmei.groupId⟩, g.gummei.mmei.code⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.1.2-003	FiveGLean.TS23003.Guti.NriLengthMappable	9172fecab3c616dc	68927eddc607258d	5794bf611d899ba3	len ≤ 8
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.1.3-001	FiveGLean.TS23003.Guti.reverseMapUtranToGuti	987b201a8d84b623	4f6beaf5f2b88fe1	b6f41cdb0ac90917	mtmsi := ⟨p.val / 2 ^ 30 * 2 ^ 30 + p.val / 2 ^ 24 % 2 ^ 6 * 2 ^ 24
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.1.3-002	FiveGLean.TS23003.Guti.reverseMapUtranToGuti	d1e0ff90c93096f8	4f6beaf5f2b88fe1	b6f41cdb0ac90917	| true => ⟨p.val / 2 ^ 16 % 2 ^ 8, by omega⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.2.2-001	FiveGLean.TS23003.Guti.mapUtranToGuti	c069e8b79f4d84b5	6c52c22c2db55425	f7dee4b1ab0d74c3	gummei := ⟨rai.lai.plmn, ⟨rai.lai.lac, ⟨p.val / 2 ^ 16 % 2 ^ 8, by omega⟩⟩⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.2.2-002	FiveGLean.TS23003.Guti.LacGroupIdDisjoint	15ea0b356431f2e9	86feeb151775eb9d	b0ddad40dc17794b	∀ l ∈ lacs, ∀ g ∈ groupIds, l.val ≠ g.val
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.2.2-003	FiveGLean.TS23003.Guti.LacGroupIdMsbRule	21c60be52625e213	c0eadeae5d305317	01a45f16966d152f	(∀ l ∈ lacs, l.val < 2 ^ 15) ∧ (∀ g ∈ groupIds, 2 ^ 15 ≤ g.val)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.9-001	FiveGLean.TS23003.Guti.STmsi	42f5d0d46d0d90b3	ae4e9859ad53fa6c	7316259ee513fd2c	mmec : Mmec
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-002	FiveGLean.TS23003.Guti.Guami	88fd7358a60a2c8c	1fab5d87643fbf84	438448cab57a7ca5	amfi : Amfi
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-003	FiveGLean.TS23003.Guti.Amfi	94ee37b8cc57eb44	bdaff3be9d5d4996	dd2e960d801e2bcb	pointer : AmfPointer
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-004	FiveGLean.TS23003.Guti.FiveGGuti	472066d7e6a6d329	a37073a937e3bec1	d4aac4d51201bf97	guami : Guami
