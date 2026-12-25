@@ -145,7 +145,7 @@ def Item.plain (id : PsId) (t : Octets) : Item := ⟨id, none, none, t⟩
 
 /-- Build the Setup Response for the entries of a request, given the answers of
 the environment. -/
-@[req "REQ-38413-8.2.1.2-005" "REQ-38413-8.2.1.2-006" "REQ-38413-8.2.1.2-058"
+@[req "REQ-38413-8.2.1.2-005" "REQ-38413-8.2.1.2-006"
   "REQ-38413-8.2.1.2-059" "REQ-38413-8.2.1.2-063"]
 def setupStep (cfg : GnbCfg) (ans : PsId → SetupAns)
     (acc : List Sess × List Item × List Item × List GnbOut) (e : PEntry SetupTransfer) :
@@ -161,7 +161,7 @@ def setupStep (cfg : GnbCfg) (ans : PsId → SetupAns)
         acc.2.2.2 ++ (e.nas.map (GnbOut.nasToUe (some e.id))).toList ++
           (if vs.isEmpty then [] else [GnbOut.preempt vs]))
 
-@[req "REQ-38413-8.2.1.2-076"]
+@[req "REQ-38413-8.2.1.2-058" "REQ-38413-8.2.1.2-076"]
 def finishSetup (cfg : GnbCfg) (s : GnbState) (es : List (PEntry SetupTransfer))
     (ans : PsId → SetupAns) : GnbState × NgMsg × List GnbOut :=
   let (ss, ok, bad, outs) := es.foldl (setupStep cfg ans) (s.sessions, [], [], [])
@@ -274,8 +274,7 @@ def imsOuts {T : Type} (cfg : GnbCfg) (es : List (PEntry T)) : List GnbOut :=
         then some (GnbOut.imsFallback e.id) else none
 
 /-- Reception of a PDU SESSION RESOURCE SETUP REQUEST. -/
-@[req "REQ-38413-8.2.1.2-002" "REQ-38413-8.2.1.2-003" "REQ-38413-8.2.1.2-007"
-  "REQ-38413-8.2.1.2-065"]
+@[req "REQ-38413-8.2.1.2-002" "REQ-38413-8.2.1.2-003" "REQ-38413-8.2.1.2-007"]
 def onSetupReq (cfg : GnbCfg) (s : GnbState) (r : SetupReq) : GnbState × List GOut :=
   let active := s.sessions.map (·.id)
   let dups := dupIds (r.items.map (·.id))
@@ -296,8 +295,7 @@ def onSetupReq (cfg : GnbCfg) (s : GnbState) (r : SetupReq) : GnbState × List G
       (pre ++ [GnbOut.allocateSetup s.nextTag req]).map Sum.inr)
 
 /-- Reception of a PDU SESSION RESOURCE MODIFY REQUEST. -/
-@[req "REQ-38413-8.2.3.2-002" "REQ-38413-8.2.3.2-003"
-  "REQ-38413-8.2.3.2-060"]
+@[req "REQ-38413-8.2.3.2-002" "REQ-38413-8.2.3.2-003"]
 def onModReq (cfg : GnbCfg) (s : GnbState) (r : ModReq) : GnbState × List GOut :=
   let known := s.sessions.map (·.id)
   let dups := dupIds (r.items.map (·.id))
