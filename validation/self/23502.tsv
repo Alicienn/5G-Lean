@@ -38,3 +38,6 @@ self	23502-bb3699bc-398da5.f.c	REQ-23502-4.23.9.1-005	FiveGLean.TS23502.ISmf.rul
 self	23502-bb3699bc-398da5.f.c	REQ-23502-5.2.2.3.4-001	FiveGLean.TS23502.AmfServices.consumersToNotify
 self	23502-bb3699bc-815685	REQ-23502-4.2.2.2.2-093	FiveGLean.TS23502.amfRejectReason
 self	23502-bb3699bc-815685	REQ-23502-4.2.2.2.2-113	FiveGLean.TS23502.amfSelectLadnInfo
+self	23502-ec1b10cb-cca9f3.a.k.f.c	REQ-23502-4.3.2.4-007	FiveGLean.TS23502.SecondaryAuth.l2tpSetup
+self	23502-ec1b10cb-cca9f3.a.k.f.c	REQ-23502-4.3.3.2-087	FiveGLean.TS23502.modSmfStep8N4
+self	23502-ec1b10cb-cca9f3.a.k.f.c	REQ-23502-4.3.3.2-087	FiveGLean.TS23502.mod_n4_ecn_l4s_indicator

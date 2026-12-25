@@ -316,15 +316,16 @@ def lnsTunnelParams : LnsAddress → TunnelParams
   | .ip address => ⟨toString address⟩
   | .hostname name => ⟨name⟩
 
-/-- The SMF sends tunnel and session information to the UPF over N4; the session
-information carries the calling number, the DNN and the PAP/CHAP data of the PCO. -/
+/-- The SMF may send (`sends`) tunnel and session information to the UPF over N4; the session
+information carries the calling number, the DNN and the PAP/CHAP data of the PCO. `none`: nothing
+of it is sent. -/
 @[req "REQ-23502-4.3.2.4-006" "REQ-23502-4.3.2.4-007"]
-def l2tpSetup (c : L2tpContext) : Option L2tpSetup :=
-  (tunnelParams c).map fun t => ⟨t, ⟨c.supi, c.dnn, c.pcoAuth⟩⟩
+def l2tpSetup (sends : Bool) (c : L2tpContext) : Option L2tpSetup :=
+  if sends then (tunnelParams c).map fun t => ⟨t, ⟨c.supi, c.dnn, c.pcoAuth⟩⟩ else Option.none
 
 /-- No L2TP setup is sent when L2TP is not required. -/
-theorem l2tpSetup_none (c : L2tpContext) (h : c.required = false) :
-    l2tpSetup c = Option.none := by
+theorem l2tpSetup_none (sends : Bool) (c : L2tpContext) (h : c.required = false) :
+    l2tpSetup sends c = Option.none := by
   simp [l2tpSetup, tunnelParams, h]
 
 /-- UPF behaviour once the setup is received. -/
@@ -333,13 +334,13 @@ structure LnsReply where
   dnsServer : Option Nat
   deriving DecidableEq, Repr
 
-/-- The UPF may open a new tunnel when none exists to the LNS; if the SMF asked
-the UPF to allocate the address, the UPF may take it from the LNS, which may also
-provide information such as the DNS server address. -/
+/-- The UPF may decide to set up a new tunnel (`newTunnel`), and has to when it holds none to the
+LNS; if the SMF asked the UPF to allocate the address, the UPF may take it from the LNS
+(`fromLns`), which may also provide information such as the DNS server address. -/
 @[req "REQ-23502-4.3.2.4-008" "REQ-23502-4.3.2.4-009"]
-def upfHandle (tunnels : List TunnelParams) (s : L2tpSetup) (upfAllocates : Bool)
+def upfHandle (tunnels : List TunnelParams) (s : L2tpSetup) (newTunnel upfAllocates fromLns : Bool)
     (reply : LnsReply) : List TunnelParams × Option Nat × Option Nat :=
-  (if tunnels.contains s.tunnel then tunnels else s.tunnel :: tunnels,
-   if upfAllocates then reply.ueAddress else Option.none, reply.dnsServer)
+  (if newTunnel || !tunnels.contains s.tunnel then s.tunnel :: tunnels else tunnels,
+   if upfAllocates && fromLns then reply.ueAddress else Option.none, reply.dnsServer)
 
 end FiveGLean.TS23502.SecondaryAuth

@@ -200,4 +200,10 @@ private def n2Info : ModN2SmInfo := { pduSessionId := 1, sessionAmbr := 1, flows
 #guard (modSmfMayUpdateUpf true 1 [{ qfi := 1, op := .delete }, { qfi := 2, op := .create }]).map
   (fun r => r.rules.map (·.qfi)) == some [2]
 
+-- After step 2a, step 8 still sends the rules of the removed flows, and only if the SMF updates.
+#guard (modSmfStep8N4 1 true true [{ qfi := 1, op := .delete }, { qfi := 2, op := .create }]
+  false 0 { pduSessionId := 1, uli := ⟨1, none⟩ } none).map (fun r => r.rules.map (·.qfi)) == some [1]
+#guard modSmfStep8N4 1 false false [{ qfi := 2, op := .create }] false 0 { pduSessionId := 1, uli := ⟨1, none⟩ }
+  none == none
+
 end FiveGLean.TS23502
