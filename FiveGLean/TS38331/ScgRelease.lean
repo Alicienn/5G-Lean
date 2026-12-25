@@ -111,24 +111,27 @@ def nrDcCleanup (t : Trigger) (s : State) : State :=
     { s with mcgCondEntries := nrCondCleanup s.mcgCondEntries, servingSecurityCellSetId := none }
   | .eutra => s
 
-/-- Only when the release was triggered by E-UTRA (EN-DC): CPC removal and the
-running timers of the SpCell are stopped. -/
-@[req "REQ-38331-5.3.5.4-015" "REQ-38331-5.3.5.4-016" "REQ-38331-5.3.5.4-017"
-  "REQ-38331-5.3.5.4-018"]
-def enDcCleanup (t : Trigger) (s : State) : State × List Action :=
+/-- Only when the release was triggered by E-UTRA (EN-DC): CPC removal. -/
+@[req "REQ-38331-5.3.5.4-015"]
+def enDcCleanup (t : Trigger) : List Action :=
   match t with
-  | .nr => (s, [])
-  | .eutra =>
-    ({ s with t310 := false, t312 := false, t304 := false },
-      .cpcRemoval :: (if s.t310 then [.stopT310] else []) ++
-        (if s.t312 then [.stopT312] else []) ++ (if s.t304 then [.stopT304] else []))
+  | .nr => []
+  | .eutra => [.cpcRemoval]
+
+/-- For both triggers, the running T310, T312 and T304 of the SpCell are
+stopped. -/
+@[req "REQ-38331-5.3.5.4-016" "REQ-38331-5.3.5.4-017" "REQ-38331-5.3.5.4-018"]
+def stopSpCellTimers (s : State) : State × List Action :=
+  ({ s with t310 := false, t312 := false, t304 := false },
+    (if s.t310 then [.stopT310] else []) ++ (if s.t312 then [.stopT312] else []) ++
+      (if s.t304 then [.stopT304] else []))
 
 /-- SCG release (5.3.5.4). -/
 def releaseScg (t : Trigger) (s : State) : State × List Action :=
   let r1 := releaseBearers s
   let r2 := releaseConfiguration r1.1
-  let r3 := enDcCleanup t (nrDcCleanup t r2.1)
-  (r3.1, r1.2 ++ r2.2 ++ r3.2)
+  let r3 := stopSpCellTimers (nrDcCleanup t r2.1)
+  (r3.1, r1.2 ++ r2.2 ++ enDcCleanup t ++ r3.2)
 
 /-- After an SCG release no RLC bearer, BH channel, application layer
 measurement or SCG conditional entry remains. -/
@@ -229,6 +232,7 @@ def mrdcRelease (c : MrdcCtx) (s : State) : State × List MrdcAction :=
 
 #guard (releaseScg .eutra { scg := { bearers := [⟨4, .drb 0, false⟩] } }).1.scg.bearers = []
 #guard Action.stopT304 ∈ (releaseScg .eutra { t304 := true }).2
-#guard Action.stopT304 ∉ (releaseScg .nr { t304 := true }).2
+#guard Action.stopT304 ∈ (releaseScg .nr { t304 := true }).2
+#guard Action.cpcRemoval ∉ (releaseScg .nr {}).2
 
 end FiveGLean.TS38331.ScgRelease
