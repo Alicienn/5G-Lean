@@ -451,3 +451,9 @@ link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.1-001	FiveGLean.TS24007.dro
 link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.1-002	FiveGLean.TS24007.dropUnnecessary	a5a7cebd221c1ff4	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
 link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.2-001	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	7c1d9d1b626da1cc	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
 link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.4.2-002	FiveGLean.TS24007.IE.decodeValueVersions	d715666c30a96149	60fb9cdfacf375b1	0aea8bb18b35336f	| .error _ => decodeValueIgnoringExtra d value
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.2.3.2.1-002	FiveGLean.TS24007.diagnoseOnConnection_rel98_bit8	c493f276cc0882a3	c81447f625ab1d44	3993d1308484d083	diagnoseOnConnection true p usesTransport allowed implemented mt = .notDefinedForPD
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.2.3.2.1-003	FiveGLean.TS24007.diagnoseOnConnection_rel98_bit7	0dc98bff3ed5d4be	f243c1774549ed9d	b0ae19e2640828b7	diagnoseOnConnection true p false allowed implemented mt = .notDefinedForPD
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.2.3.2.2-002	FiveGLean.TS24007.diagnoseOnConnection_rel99_bits	76829d84c5897793	a19ec824d2f60dcf	5936f52beb03226f	bit mt 8 ≠ defaultBit8 p
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.2.3.2.2-003	FiveGLean.TS24007.diagnoseOnConnection_rel99_rr_bit8	f46de1077afeab82	685071d1198dce83	6bbbd2773f7afecb	diagnoseOnConnection false .rr usesTransport allowed implemented mt = .notDefinedForPD
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.2.3.2.3.2.2-001	FiveGLean.TS24007.Sequenced.cnReceive	8c19fe352f01cff9	a5b067ce184089c8	fb8f196a6e1b9037	cnStep f ms (references f) nsd
+link	24007-4a2342a6-01291f.a.k.f.c	ok	REQ-24007-11.2.3.2.3.2.2-002	FiveGLean.TS24007.Sequenced.cnReceive	53469764887d8453	a5b067ce184089c8	fb8f196a6e1b9037	cnStep f ms (references f) nsd
