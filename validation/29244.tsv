@@ -6333,3 +6333,28 @@ link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.2-003	FiveGLean.TS2924
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.2-003	FiveGLean.TS29244.activeOci_expired_is_none	7d71aba42cf55375	03ccfe1b3cbc0510	84cbf2fc19785deb	activeOci table key now = none
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.3-001	FiveGLean.TS29244.publishOci_metric_le_100	72a2e7a75fffa417	55c3060a9eb0b143	f1e3cc1e99bfcdaf	(publishOci cur vp rm sc ext gt).reductionMetric ≤ 100
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.3-007	FiveGLean.TS29244.includeOverloadInfoIn	e61377a25b761797	abe5ddb8fdce9116	7669322cb6ddc5f3	shouldIncludeInfo (.messageSubset msgTypes) false 0 msgType
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-002	FiveGLean.TS29244.lossDropCount	aa8bd5ed3dde3913	ea5392819270a5b3	68b834149810a61b	(total * min metric 100) / 100
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-005	FiveGLean.TS29244.lossDropCount	b885ea863c160044	ea5392819270a5b3	68b834149810a61b	(total * min metric 100) / 100
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-002	FiveGLean.TS29244.throttleBatch	aa8bd5ed3dde3913	e7bf208c50bdeef6	c7557a58ba990e5b	let dropTarget := lossDropCount reqs.length reductionMetric
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-005	FiveGLean.TS29244.throttleBatch	b885ea863c160044	e7bf208c50bdeef6	c7557a58ba990e5b	let dropTarget := lossDropCount reqs.length reductionMetric
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-003	FiveGLean.TS29244.throttleDecision	5c81486565370e95	5c42ed9066a3fc97	31546158d43eee2f	if !msg.isRequest then .send
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-004	FiveGLean.TS29244.throttleDecision	bb02926245d12fce	5c42ed9066a3fc97	31546158d43eee2f	if !msg.isRequest then .send
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-003	FiveGLean.TS29244.throttle_never_drops_response	5c81486565370e95	357d5e2dc47f3dce	fc0290063709a98f	throttleDecision msg drop = .send
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.1-004	FiveGLean.TS29244.throttle_never_drops_response	bb02926245d12fce	357d5e2dc47f3dce	fc0290063709a98f	throttleDecision msg drop = .send
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.4.2.1-003	FiveGLean.TS29244.lossDropCount	c7f88383945a1a0a	ea5392819270a5b3	68b834149810a61b	(total * min metric 100) / 100
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.5.1-002	FiveGLean.TS29244.sortByDropOrder	0fdc9e2a2bccdc30	c4fe2c4f9fff5a68	def770d6e23f18ab	insertByDropOrder cfg m (sortByDropOrder cfg ms)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.5.1-003	FiveGLean.TS29244.deriveMessagePriority	77de2d3d238b01d4	1a3ee215d8b4f97b	055653e57fd3ca9b	min 15 (highestArpPriority arps defaultPriority)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.5.1-004	FiveGLean.TS29244.prioritizeIncoming	ef38cb1ca72aae0b	45bca95f392826c1	4ecc83016b16312f	insertByAcceptOrder cfg m (prioritizeIncoming cfg ms)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.5.2-004	FiveGLean.TS29244.deriveMessagePriority	5a742c247095724e	1a3ee215d8b4f97b	055653e57fd3ca9b	if isEmergencyOrEmps then 0 else min 15
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.5.2-005	FiveGLean.TS29244.highestArpPriority	b1879142e505cb72	5a6ff34b3c0c72c5	9e4e132d61cf708f	| a :: rest => rest.foldl min a
+link	29244-16c1aef1-89d180.a.k.f.c	wrong	REQ-29244-6.2.4.5.2-006	FiveGLean.TS29244.responsePriority	d99535d70f283125	22df3ec232668687	3e4dd2ea6528d0c7	a side copy; the response headers of the real handlers are built by buildMatchedResponseHeader
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.5.1-004	FiveGLean.TS29244.PfcpNodeState.lookupPfd	ed1a1fd163504b30	58fe7c1bb2313bef	eae1ac3e05351dab	assocLookup s.pfdTable appId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.5.1-004	FiveGLean.TS29244.pfd_scope_shared_across_cps	ed1a1fd163504b30	62db63b69f4afbb4	418258bcc933855b	s.lookupPfd cp1 aid = s.lookupPfd cp2 aid
+link	29244-16c1aef1-89d180.a.k.f.c	wrong	REQ-29244-6.2.5.2-002	FiveGLean.TS29244.handlePfdResponse	6fd35274a089c98a	7582c1a3169f3cde	9344a70ee34f098f	on an accepted empty request the UP function deletes all PFDs but the CP function keeps them
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.5.3-003	FiveGLean.TS29244.handlePfdRequest_no_papfd_atomic	f3f6d7a7910319c5	c328bb1471d9b662	4caa2e198cd8e1ab	table' = table ∧ resp.cause = .errorInvalid bad.appId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.5.3-006	FiveGLean.TS29244.applyAppPfds	910a3751512e5017	5617378067f084f6	07f88f5bc6b7de37	applyAppPfds (assocSet table a.appId a.pfds) rest
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.5.3-007	FiveGLean.TS29244.applyAppPfds	0b8d9706ff367324	5617378067f084f6	07f88f5bc6b7de37	applyAppPfds (assocSet table a.appId a.pfds) rest
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.1-002	FiveGLean.TS29244.supportsAssocSetupInitiator	97553a998d021efa	419f7435e57b5b23	a3b74c0627f4ef2f	if cpInitiated then true else feats.upInitiatedAssoc
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.1-004	FiveGLean.TS29244.supportsAssocSetupInitiator	943852ddba6a534a	419f7435e57b5b23	a3b74c0627f4ef2f	if cpInitiated then true else feats.upInitiatedAssoc
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.1-003	FiveGLean.TS29244.buildCpAssocSetupReq	266b34d3bf8ce3ba	988006e6ec80d122	6f3b43a22c3edc07	nodeId := s.nodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.1-004	FiveGLean.TS29244.buildCpAssocSetupReq	0b116d6531475e0b	988006e6ec80d122	6f3b43a22c3edc07	features := s.features
