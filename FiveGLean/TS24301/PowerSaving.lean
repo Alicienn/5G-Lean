@@ -79,10 +79,25 @@ def activationForbidden (u : PsmUe) : Bool := u.emergencyAttached || u.emergency
 
 /-- At the expiry of T3324, or with a value of zero, the UE may activate PSM in EMM-IDLE mode
 and NORMAL-SERVICE. -/
-@[req "REQ-24301-5.3.11-008", req "REQ-24301-5.3.11-012"]
+@[req "REQ-24301-5.3.11-012"]
 def mayActivate (u : PsmUe) (t3324Expired : Bool) : Bool :=
   mayUsePsm u.t3324 && (t3324Expired || u.t3324 == some (.seconds 0)) &&
     !activationForbidden u && u.idle && u.normalService
+
+/-- What activating PSM does. -/
+structure Activation where
+  asLayerDeactivated : Bool
+  psmActive : Bool
+  enteredNoCellAvailable : Bool
+  deriving DecidableEq, Repr
+
+/-- Where activation is allowed, the UE may deactivate the AS layer and activate PSM by entering
+EMM-REGISTERED.NO-CELL-AVAILABLE; `takesOption` is its choice. -/
+@[req "REQ-24301-5.3.11-008"]
+def activatePsm (u : PsmUe) (t3324Expired takesOption : Bool) : Option Activation :=
+  if mayActivate u t3324Expired && takesOption then
+    some { asLayerDeactivated := true, psmActive := true, enteredNoCellAvailable := true }
+  else none
 
 /-- Activation needs every one of the conditions of the list. -/
 @[req "REQ-24301-5.3.11-009", req "REQ-24301-5.3.11-010", req "REQ-24301-5.3.11-011",
@@ -149,12 +164,31 @@ def mayRequestEdrx (r : Request) : Bool :=
   !((r.procedure == .attach && (r.emergencyAttachType || r.rlos)) ||
     (r.procedure == .tau && r.attachedForEmergency))
 
-/-- The request is made by including the extended DRX parameters IE. -/
-@[req "REQ-24301-5.3.12-001"]
+/-- Whether the extended DRX parameters IE may be included. -/
 def mayIncludeExtendedDrxParameters (r : Request) : Bool := mayRequestEdrx r
 
-/-- An update of a UE with an emergency PDN connection may still negotiate eDRX. -/
+/-- The extended DRX parameters IE of an attach or update request: a UE that wants eDRX, and may
+ask for it in this procedure, includes it. -/
+@[req "REQ-24301-5.3.12-001"]
+def extendedDrxIe (r : Request) (wantsEdrx : Bool) (parameters : Nat) : Option Nat :=
+  if wantsEdrx && mayIncludeExtendedDrxParameters r then some parameters else none
+
+/-- The eDRX parameters that the negotiation yields: those the network grants to a UE that asked
+for them, if it accepts. -/
+def negotiatedEdrx (r : Request) (wantsEdrx : Bool) (requested : Nat) (networkAccepts : Bool)
+    (granted : Nat) : Option Nat :=
+  if (extendedDrxIe r wantsEdrx requested).isSome && networkAccepts then some granted else none
+
+/-- An update of a UE with an emergency PDN connection may still negotiate eDRX: the UE asks and
+the network may grant. -/
 @[req "REQ-24301-5.3.12-006"]
+theorem negotiates_with_emergency_pdn (r : Request) (requested granted : Nat)
+    (ht : r.procedure = .tau) (_hp : r.hasEmergencyPdn = true)
+    (ha : r.attachedForEmergency = false) :
+    negotiatedEdrx r true requested true granted = some granted := by
+  simp [negotiatedEdrx, extendedDrxIe, mayIncludeExtendedDrxParameters, mayRequestEdrx, ht, ha]
+
+/-- An update of a UE with an emergency PDN connection may still include the request. -/
 theorem edrx_with_emergency_pdn (r : Request) (ht : r.procedure = .tau)
     (_hp : r.hasEmergencyPdn = true) (ha : r.attachedForEmergency = false) :
     mayIncludeExtendedDrxParameters r = true := by
@@ -234,11 +268,13 @@ def acceptableEdrxCycle (psmAccepted edrxAccepted : Bool) (activeSeconds cycleSe
 def mayRejectForDcn (dedicatedCoreNetwork : Bool) (r : Periodic.MmRequest) : Bool :=
   dedicatedCoreNetwork && !Periodic.shouldNotReject r
 
-/-- Such a reject follows the general congestion control: the exempt requests are spared and the
-back-off values are spread. -/
+/-- Such a reject follows the general congestion control: the exempt requests are spared, the
+network may include a back-off value (`includes`), and the values are spread. -/
 @[req "REQ-24301-5.3.14-002"]
-def dcnRejectBackoff (r : Periodic.MmRequest) (base spread ueIndex : Nat) : Option Nat :=
-  if mayRejectForDcn true r then some (Periodic.spreadValue base spread ueIndex) else none
+def dcnRejectBackoff (r : Periodic.MmRequest) (includes : Bool) (base spread ueIndex : Nat) :
+    Option Nat :=
+  if mayRejectForDcn true r && includes then some (Periodic.spreadValue base spread ueIndex)
+  else none
 
 /-! ## WUS assistance -/
 

@@ -319,3 +319,9 @@ TS 23.122. PLMN selection is not modelled, and handing the list on unchanged sta
 
 5.1.4-001 has a UE with GMM and EMM both enabled maintain one common registration. A record with
 one registration flag does not state it; the consistency of that record is linked to 5.1.4-002.
+
+## Link-by-link validation of clause 5.3.15
+
+5.3.15-021 has the MME decide whether a requested PDN connection is an SCEF or an SGi PDN
+connection as specified in TS 23.401. That choice is not modelled: the function for the "Control
+plane only" indication takes it as an input.
