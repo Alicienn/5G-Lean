@@ -191,12 +191,10 @@ def ipFilterSetInEthernetFilter (filteringRequired ipPayload : Bool) : Bool := f
 def steeringModeExtraAllowed (latterCase : Bool) : Bool := latterCase
 
 /-- Redundant steering takes a maximum RTT or a maximum loss rate, not both. -/
-@[req "REQ-29244-7.5.2.8-012"]
 def redundantThresholdsValid (redundant : Bool) (rtt lossRate : Option Nat) : Bool :=
   !(redundant && rtt.isSome && lossRate.isSome)
 
 /-- In all other cases the IE is absent. -/
-@[req "REQ-29244-7.5.2.8-017"]
 def steeringExtraAbsent (applicable present : Bool) : Bool := applicable || !present
 
 /-- The DL Flow Level Marking related values may be taken from the listed sources; any provided value is used. -/
