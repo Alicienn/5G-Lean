@@ -9725,3 +9725,28 @@ link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.2-009	FiveGLean.TS29244.Anne
 link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-002	FiveGLean.TS29244.AnnexB.eligiblePgw	06ae9ec02618b3e1	8a87e7ecebd6c495	0ce96e483de9b16f	u.apns.contains r.apn
 link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-003	FiveGLean.TS29244.AnnexB.eligiblePgw	e172ebfb804b2107	8a87e7ecebd6c495	0ce96e483de9b16f	eligibleSgw r u && u.apns.contains r.apn
 link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-004	FiveGLean.TS29244.AnnexB.eligiblePgw	e303ac6247eb251b	8a87e7ecebd6c495	0ce96e483de9b16f	eligibleSgw r u && u.apns.contains r.apn
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-006	FiveGLean.TS29244.AnnexB.bestPgw	119e820c67e14bf1	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-007	FiveGLean.TS29244.AnnexB.bestPgw	3984c063b50c7e32	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-009	FiveGLean.TS29244.AnnexB.bestPgw	47c7526585c62660	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.3-013	FiveGLean.TS29244.AnnexB.bestPgw	dddc95f0fda99b95	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.4-001	FiveGLean.TS29244.AnnexB.selectCombined	5c01c2c97679a1bc	0695c4d4929bddcc	d7822c2159dfab6f	(couples r ups).foldl (fun best c =>
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-B.2.4-004	FiveGLean.TS29244.AnnexB.selectCombined	43c4cf95ec87a61a	0695c4d4929bddcc	d7822c2159dfab6f	| some b => if coupleRank r c < coupleRank r b then some c else some b) none
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.1-006	FiveGLean.TS29244.AnnexD.install	5a8e1c59ba352b5e	891cacaeb4bde1ae	5bd05514084fcfb7	if sameUpf then [fromSmf ++ ismfRules]
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.1-007	FiveGLean.TS29244.AnnexD.install	111a6e8ec5f9fbed	891cacaeb4bde1ae	5bd05514084fcfb7	let fromSmf := smfRules.filter (·.offload)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.1-010	FiveGLean.TS29244.AnnexD.overN16a	f3478d25a945ba37	62c21adce838ddef	d11290b2cdc40b83	| .sessionEstablishment | .sessionModification | .sessionDeletion | .sessionReport => true
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.1-011	FiveGLean.TS29244.AnnexD.overN16a	ab3d8c4545d0dc23	62c21adce838ddef	d11290b2cdc40b83	| _ => false
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-002	FiveGLean.TS29244.AnnexD.inRange	4ac6dd60fb3bb287	25e600acde568159	9b251fd944104aab	if ismf then decide (r.id ≤ 255) && decide (65536 ≤ r.precedence)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-003	FiveGLean.TS29244.AnnexD.inRange	1f900118975b2b51	25e600acde568159	9b251fd944104aab	else decide (256 ≤ r.id) && decide (r.precedence ≤ 65535)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-009	FiveGLean.TS29244.AnnexD.smfUlPdr	79083317a5a8e16a	8b26286bd178c932	4a860e4975718f23	(⟨endpoint, none, none⟩,
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-010	FiveGLean.TS29244.AnnexD.smfUlPdr	337eed0e9f973b0f	8b26286bd178c932	4a860e4975718f23	{ uplink := true, source := .access, trafficEndpoint := endpoint, filters := filters
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-011	FiveGLean.TS29244.AnnexD.smfUlPdr	4171d29c10be4293	8b26286bd178c932	4a860e4975718f23	{ uplink := true, source := .access, trafficEndpoint := endpoint, filters := filters
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-012	FiveGLean.TS29244.AnnexD.smfUlPdr	485ae44ef4c6ab8b	8b26286bd178c932	4a860e4975718f23	{ uplink := true, source := .access, trafficEndpoint := endpoint, filters := filters
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-016	FiveGLean.TS29244.AnnexD.smfDlFar	e8521bbbb3280e08	d7930376087c15cb	dbe512dc4d31b907	(⟨endpoint, none, none⟩, ⟨id, .access, forward, none, none⟩)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-017	FiveGLean.TS29244.AnnexD.smfDlFar	3aff08e3c3bf8431	d7930376087c15cb	dbe512dc4d31b907	(⟨endpoint, none, none⟩, ⟨id, .access, forward, none, none⟩)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-020	FiveGLean.TS29244.AnnexD.smfDlFar	33fa3571b19afb8e	d7930376087c15cb	dbe512dc4d31b907	(⟨endpoint, none, none⟩, ⟨id, .access, forward, none, none⟩)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-021	FiveGLean.TS29244.AnnexD.onlyOffload	b8adc04d9a9018d2	92ae37f28afcd2ef	312f9e1d67b0f96b	def onlyOffload (rules : List Rule) : List Rule := rules.filter (·.offload)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.1-024	FiveGLean.TS29244.AnnexD.translateUl	6f533b257cc0267b	aad181eb3adbea85	a0dd4d9492ac4b0f	{ p with trafficEndpoint := mapping p.trafficEndpoint, outerHeaderRemoval := true }
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.2-002	FiveGLean.TS29244.AnnexD.removal	1ded6280f6544a63	550ae001600a7d4a	bab2eba59f17400f	[(.ulcl, reports .ulcl), (.psa2, reports .psa2)]
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.6-004	FiveGLean.TS29244.AnnexD.releaseSteps	c0593cd99915c4f7	465aad671d66835d	c5ea0c8f2e4be00f	(r.pendingReports.take early, r.pendingReports.drop early)
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.6-005	FiveGLean.TS29244.AnnexD.onReleaseRequest	ec6077d7037de650	0586a7f7eb772299	23130ab5847a5b53	def onReleaseRequest (r : Release) : Release := { r with sessions := [], released := true }
+link	29244-1b252c14-98c5a4.a.k.f.c	ok	REQ-29244-D.2.7-005	FiveGLean.TS29244.AnnexD.forwardingPdr	337eed0e9f973b0f	3875cf13d638c2dc	3dcf65cc68bf4c43	{ uplink := true, source := .access, trafficEndpoint := endpoint, filters := filters
