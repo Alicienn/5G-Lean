@@ -436,8 +436,7 @@ def requiresParameterAck (p : UeConfigParams) : Bool :=
 /-- Whether the AMF requests acknowledgement in the Configuration Update Indication: for every UE
 Configuration Update, except one that provides only NITZ, without any other parameter, Network
 Slicing Subscription Change or registration indication. -/
-@[req "REQ-23502-4.2.4.2-002" "REQ-23502-4.2.4.2-003" "REQ-23502-4.2.4.2-012"
-  "REQ-23502-4.2.4.2-025"]
+@[req "REQ-23502-4.2.4.2-003" "REQ-23502-4.2.4.2-012" "REQ-23502-4.2.4.2-025"]
 def requiresConfigAck (p : UeConfigParams) (slicingSubChange regRequested : Bool) : Bool :=
   !(p.nitz.isSome && !hasNonNitzParams p && !slicingSubChange && !regRequested)
 
@@ -1124,7 +1123,7 @@ def amfHandlePolicyTransfer (s : AmfState) (supi : Nat) (container : List Nat)
       (s, [.pagingRequest supi])
 
 /-- Computable AMF step function covering clauses 4.2.2.3, 4.2.4.2, 4.2.4.3, and 4.2.6. -/
-@[req "REQ-23502-4.2.4.2-001" "REQ-23502-4.2.4.2-032"]
+@[req "REQ-23502-4.2.4.2-001" "REQ-23502-4.2.4.2-002" "REQ-23502-4.2.4.2-032"]
 def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
   | .recvUeDeregRequest deregType target secondaryRatReq =>
     amfHandleUeDeregRequest s deregType target secondaryRatReq

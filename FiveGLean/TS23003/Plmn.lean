@@ -305,7 +305,6 @@ namespace Nid
 def assignmentMode (n : Nid) : NidAssignmentMode := NidAssignmentMode.ofCode n.mode
 
 /-- The NID as 11 lower-case hexadecimal digits. -/
-@[req "REQ-23003-28.2-004"]
 def toChars (n : Nid) : List Char := hexFixed 1 n.mode.val ++ hexFixed 10 n.value.val
 
 /-- Reads 11 hexadecimal digits. -/
@@ -367,9 +366,23 @@ def homeNetworkDomain (p : PlmnId) : List Char :=
   "5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList
 
 /-- `5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-28.2-004"]
 def snpnHomeNetworkDomain (s : SnpnId) : List Char :=
   "5gc.nid".toList ++ s.nid.toChars ++ ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList
+
+/-- In the SNPN Home Network Domain the MNC and MCC are encoded on 3 digits, a 2 digit MNC
+getting a `0` at the left side, and the NID as 11 hexadecimal digits. -/
+@[req "REQ-23003-28.2-004"]
+theorem snpnHomeNetworkDomain_encoding (x : SnpnId) (mcc : Mcc) (d e : Digit) (nid : Nid) :
+    x.plmn.mnc.toChars3.length = 3 ∧ x.plmn.mcc.toChars.length = 3 ∧
+    snpnHomeNetworkDomain ⟨⟨mcc, .two d e⟩, nid⟩ = "5gc.nid".toList ++
+      (hexFixed 1 nid.mode.val ++ hexFixed 10 nid.value.val) ++ ".mnc".toList ++
+      ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++ ".3gppnetwork.org".toList ∧
+    (hexFixed 1 nid.mode.val ++ hexFixed 10 nid.value.val).length = 11 := by
+  refine ⟨?_, ?_, ?_, by simp⟩
+  · cases x.plmn.mnc <;> rfl
+  · rfl
+  · simp [snpnHomeNetworkDomain, PlmnId.labels, Nid.toChars, Mnc.toChars3, Mnc.padded,
+      digitsToChars, show Digit.toChar 0 = '0' from rfl]
 
 /-- The Home Network Domain of an SNPN used by an NF: the one pre-configured in
 the NF if there is one, otherwise the structured one. A pre-configured value has to be

@@ -158,6 +158,13 @@ private def tN11 : PduEstN11Request :=
   | .rejected .pduTypeNotAllowed tr none => tr.n2 == none
   | _ => false
 
+-- The subscribed User Plane Security Policy takes precedence over the local configuration
+#guard match pduEstSmfCreateSession tSmfCfg .nonRoaming
+  { tSub with upSecurityPolicy := some .notNeeded } tN11 false
+  [{ qfi := 1 }] 777 (some "10.0.0.1") [] false false false none with
+  | .accepted _ tr _ _ => tr.n2.map (·.upSecurityPolicy) == some .notNeeded
+  | _ => false
+
 -- Failure cleanup releases every allocated resource
 private def tActiveCtx : PduEstSmContext :=
   { pduId := 10, supi := some "imsi-1", servingSNssai := tSlice, hplmnSNssai := tHplmnSlice,
