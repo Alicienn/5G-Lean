@@ -501,7 +501,7 @@ theorem counter_sor_is_16_bit_with_kausf (k : Octets) :
     · cases h
 
 /-- The same for CounterUPU. -/
-@[req "REQ-33501-6.15.2.2-001" "REQ-33501-6.15.2.2-012"]
+@[req "REQ-33501-6.15.2.2-012"]
 theorem upu_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     (k k' : KausfCounters) (s : UeKausfCounters) (p : Octets) (ack : Bool) (m m' : HomeMessage)
     (h : k.protect true macOf p ack = some (m, k')) :
@@ -517,6 +517,28 @@ theorem upu_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨rfl, rfl, ?_⟩
     by_cases hv : v < 0xFFFF <;> simp [hv]
+
+/-- The AUSF and the UE each hold CounterUPU with K_AUSF, and it is a 16-bit counter: every
+value that the AUSF issues for a new K_AUSF, and every value that the UE accepts and stores,
+is below 2 ^ 16. -/
+@[req "REQ-33501-6.15.2.2-001"]
+theorem counter_upu_is_16_bit_with_kausf (k : Octets) :
+    (ausfOnNewKausf k).kausf = k ∧ (ueOnStoreKausf k).kausf = k ∧
+      (∀ n, ∀ x ∈ (ausfOnNewKausf k).upu.issued n, x < 2 ^ 16) ∧
+      ∀ (u u' : UeCounter) (counter : Nat) (macOk : Bool),
+        ueUpuAccept u counter macOk = some u' → u'.stored < 2 ^ 16 := by
+  refine ⟨rfl, rfl, fun n x hx => ?_, fun u u' c m h => ?_⟩
+  · have := AusfCounter.issued_le n (ausfOnNewKausf k).upu (by
+      intro w hw
+      simp [ausfOnNewKausf, AusfCounter.onNewKausf] at hw
+      omega) x hx
+    omega
+  · unfold ueUpuAccept UeCounter.accept at h
+    split at h
+    · cases h
+      show c < 2 ^ 16
+      omega
+    · cases h
 
 /-- The UDM stores the expected XMAC-I_UE only when it asks for an
 acknowledgement, and compares it with what comes back. -/
@@ -628,12 +650,19 @@ structure UpuHeaderDecision where
 
 /-- The header is protected only when the UE's support is known; when unknown an
 acknowledgement is required. -/
-@[req "REQ-33501-6.15.2.1-004" "REQ-33501-6.15.2.1-005"]
+@[req "REQ-33501-6.15.2.1-005"]
 def udmHeaderProtection (ueSupport : Option Bool) : UpuHeaderDecision :=
   match ueSupport with
   | some true => { includeHeaderInUpuData := true, requireAcknowledgement := false }
   | some false => { includeHeaderInUpuData := false, requireAcknowledgement := false }
   | none => { includeHeaderInUpuData := false, requireAcknowledgement := true }
+
+/-- A UDM that supports UPU header protection and earlier received the UE capability saying that
+it is supported chooses whether to put the UPU header information in the UPU Data. -/
+@[req "REQ-33501-6.15.2.1-004"]
+def udmIncludesUpuHeader (udmSupports : Bool) (ueCapabilityReceived : Option Bool)
+    (udmChooses : Bool) : Bool :=
+  udmSupports && ueCapabilityReceived == some true && udmChooses
 
 /-- A UE that supports UPU header protection says so in its acknowledgement. -/
 def ueAckCapability (supportsHeaderProtection : Bool) : Option Bool :=
@@ -646,10 +675,16 @@ structure UpuAcknowledgement where
   headerProtectionCapability : Option Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.15.2.1-020"]
 def ueUpuAcknowledgement (supportsHeaderProtection : Bool) (macIUe : Octets) :
     UpuAcknowledgement :=
   { macIUe, headerProtectionCapability := ueAckCapability supportsHeaderProtection }
+
+/-- The acknowledgement of a UE that supports UPU header protection reports that capability as
+supported. -/
+@[req "REQ-33501-6.15.2.1-020"]
+theorem acknowledgement_reports_header_protection (macIUe : Octets) :
+    (ueUpuAcknowledgement true macIUe).headerProtectionCapability = some true :=
+  rfl
 
 /-- The UDM keeps the capability it learns for later updates. -/
 def udmStoreCapability (stored fromAck : Option Bool) : Option Bool := fromAck.or stored
@@ -789,13 +824,31 @@ structure UpuUlNasTransport where
 /-- After the UE verified an update for which the UDM asked an acknowledgement, it sends a UL
 NAS Transport with the UPU-MAC-I_UE of Annex A.20, computed from K_AUSF and the two octets of
 Counter_UPU, in the transparent container. -/
-@[req "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019"]
 def ueUpuUplink (supportsHeaderProtection : Bool) (kausf : Octets)
     (macOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     Option UpuUlNasTransport :=
   (ueOnUpu macOf (fun counter _ => FiveGLean.Crypto.Kdf.upuMacIUe kausf
       [UInt8.ofNat (counter / 256), UInt8.ofNat (counter % 256)]) u m).2.map
     fun mac => ⟨ueUpuAcknowledgement supportsHeaderProtection mac⟩
+
+/-- When the UDM asked for an acknowledgement and the UE has verified the UPU-MAC-I_AUSF and
+accepted the CounterUPU, the UE sends a UL NAS Transport whose transparent container holds the
+UPU-MAC-I_UE of Annex A.20 over K_AUSF and that counter. -/
+@[req "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019"]
+theorem verified_update_is_acknowledged (supportsHeaderProtection : Bool) (kausf : Octets)
+    (macOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage)
+    (asked : m.ackRequested = true) (verified : macOf m.counter m.payload = m.mac)
+    (fresh : u.stored < m.counter) (bound : m.counter ≤ 0xFFFF) :
+    ∃ uplink, ueUpuUplink supportsHeaderProtection kausf macOf u m = some uplink ∧
+      uplink.container.macIUe = FiveGLean.Crypto.Kdf.upuMacIUe kausf
+        [UInt8.ofNat (m.counter / 256), UInt8.ofNat (m.counter % 256)] := by
+  have accepted : u.accept m.counter (macOf m.counter m.payload == m.mac) =
+      some ⟨m.counter⟩ := by
+    simp [UeCounter.accept, verified, fresh, bound]
+  refine ⟨⟨ueUpuAcknowledgement supportsHeaderProtection
+    (FiveGLean.Crypto.Kdf.upuMacIUe kausf
+      [UInt8.ofNat (m.counter / 256), UInt8.ofNat (m.counter % 256)])⟩, ?_, rfl⟩
+  simp [ueUpuUplink, ueOnUpu, ueOnSor, accepted, asked]
 
 /-- The UPU procedure uses the same two delivery forms. -/
 @[req "REQ-33501-6.15.2.1-006" "REQ-33501-6.15.2.1-009"]
