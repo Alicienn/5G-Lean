@@ -1019,4 +1019,40 @@ theorem ciphering_not_needed (cfg : GnbCfg) (s : SecInd) (h : s.confidentiality 
   rw [h]
   rfl
 
+/-- When the node handles a user plane failure by releasing the QoS flows and the tunnel (it then
+triggers the Notify procedure), the Modify Response transfer carries the report "QoS flows and
+tunnel to be released". -/
+@[req "REQ-38413-8.2.3.2-072"]
+theorem settleModify_release_reported {cfg : GnbCfg} {old : Sess} {sn : Option ASN1.Val}
+    {t : ModTransfer} {pf : List (Qfi × Cause)} {o : ModOk} {r : ModRes} {ses : Sess}
+    {vs : List Victim}
+    (h : settleModify cfg old sn t pf (.ok o) = .success r ses vs (some .release)) :
+    RespIe.upFailureReportReleased ∈ r.ies := by
+  unfold settleModify at h
+  dsimp only at h
+  rcases ite_eq_success h with ⟨_, h⟩ | ⟨_, h⟩
+  · cases h
+  · injection h with hr _ _ hup
+    subst hr
+    simp only [hup, modRespIes, nodup, List.mem_eraseDups]
+    exact respIes_forced _ _ _ _ (List.mem_append_right _ (List.Mem.head _))
+
+/-- When the node handles a user plane failure by moving the QoS flows to another tunnel (it then
+triggers the Modify Indication procedure), the Modify Response transfer carries the report "QoS
+flows to be moved". -/
+@[req "REQ-38413-8.2.3.2-073"]
+theorem settleModify_move_reported {cfg : GnbCfg} {old : Sess} {sn : Option ASN1.Val}
+    {t : ModTransfer} {pf : List (Qfi × Cause)} {o : ModOk} {r : ModRes} {ses : Sess}
+    {vs : List Victim}
+    (h : settleModify cfg old sn t pf (.ok o) = .success r ses vs (some .move)) :
+    RespIe.upFailureReportMoved ∈ r.ies := by
+  unfold settleModify at h
+  dsimp only at h
+  rcases ite_eq_success h with ⟨_, h⟩ | ⟨_, h⟩
+  · cases h
+  · injection h with hr _ _ hup
+    subst hr
+    simp only [hup, modRespIes, nodup, List.mem_eraseDups]
+    exact respIes_forced _ _ _ _ (List.mem_append_right _ (List.Mem.head _))
+
 end FiveGLean.TS38413.PduSession

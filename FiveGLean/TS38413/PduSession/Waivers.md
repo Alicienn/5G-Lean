@@ -1,7 +1,9 @@
 # Sentences of clause 8.2 that the model abstracts
 
-Every normative sentence of clauses 8.2.1 to 8.2.5 (211 requirement IDs) is
-linked with `@[req]` to a declaration. For the sentences below, the declaration
+The normative sentences of clauses 8.2.1 to 8.2.5 (211 requirement IDs) are
+linked with `@[req]` to a declaration, except 8.2.1.2-065, -071 and 8.2.3.2-060, which the review
+found only partly formalized (the Downlink TL Container of -071 is not handled: TS 29.585 is not
+modelled). For the sentences below, the declaration
 carries only the *interface* of the sentence (a flag, an IE, an output event) and
 not the effect, because the effect is outside the NGAP procedure. Nothing here
 is a refusal to model the NGAP-visible part.
@@ -124,6 +126,8 @@ choice is a configuration parameter. All theorems of `Theorems.lean` and of
   `settleModify_noFlow` (a node failure of an accepted answer occurs only under `.sessionFailure`);
   test `q6`.
 * 8.2.1.2-065 / 8.2.3.2-060 ("in the Response Transfer IE or in the Unsuccessful Transfer IE"): the
-  same two parameters decide the IMS voice case when the IMS flow is the only flow.
+  same two parameters decide the IMS voice case when the IMS flow is the only flow. The two
+  sentences are not linked: no single declaration both starts the fallback and reports the flow with
+  the fallback cause.
 * AMB-6303: the interface precondition is the wrapper `gate` of
   `Composition/PduSessionGate.lean`, not a parameter of the machines.

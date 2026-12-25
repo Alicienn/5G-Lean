@@ -531,4 +531,15 @@ def DsrEntryPresent (bufferSize : Nat) : Bool := bufferSize != 0
 def dsrBt? (additionalBsTableAllowed : Bool) (bt bufferSize : Nat) : Option Nat :=
   if additionalBsTableAllowed && DsrEntryPresent bufferSize then some bt else none
 
+/-- The TRS information indicated to lower layers for SCell `i` (5.9): the TRS ID that a received
+Enhanced SCell Activation/Deactivation MAC CE indicates for it, when the SCell was deactivated
+prior to receiving that CE. The CE indicates a TRS ID only for an SCell that it activates. -/
+@[req "REQ-38321-5.9-003"]
+def scellTrsToLowerLayers (received : Ce) (i : Nat) (wasDeactivated : Bool) : Option Nat :=
+  if !wasDeactivated then none
+  else match received with
+    | .enhancedSCellActivationDeactivationOneOctet x => x.trsIdOf i
+    | .enhancedSCellActivationDeactivationFourOctets x => x.trsIdOf i
+    | _ => none
+
 end FiveGLean.TS38321

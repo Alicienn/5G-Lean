@@ -139,10 +139,20 @@ def cgAvailable (utoUci indicatedUnused multiPusch validMultiPusch : Bool) : Boo
 theorem type1_not_available_when_unused (m v : Bool) : cgAvailable true true m v = false := by
   simp [cgAvailable]
 
-/-- The MAC entity does not use a Type 1 grant for mode-B UE-initiated CSI
-reporting to build UL-SCH MAC PDUs. -/
+/-- A configured uplink grant, as far as the generation of UL-SCH MAC PDUs looks at it. -/
+structure CgRef where
+  index : Nat
+  type1 : Bool
+  /-- Configured in `pusch-ResourceOfModeB` (mode-B UE-initiated CSI reporting). -/
+  modeBResource : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The configured uplink grants that the MAC entity may use to generate a MAC PDU for UL-SCH data
+transmission (5.8.2 and 5.4): a Type 1 grant configured for mode-B UE-initiated CSI reporting is
+not one of them. -/
 @[req "REQ-38321-5.8.2-001"]
-def usableForUlSch (type1 modeBCsiResource : Bool) : Bool := !(type1 && modeBCsiResource)
+def ulSchDataGrants (grants : List CgRef) : List CgRef :=
+  grants.filter fun g => !(g.type1 && g.modeBResource)
 
 /-! ## SSB selection for Type 1 grants with SDT, RACH-less handover, LTM -/
 
@@ -528,40 +538,41 @@ def type1ReinitOnBwp (p : FrameParams) (c : BwpCond) (stored : Option Type1Cfg) 
     Option (Nat × Nat) :=
   if c.isActive then stored.map (type1Init p) else none
 
-/-- The additional PUSCH allocations of a configured grant, as determined by
-clause 6.1.2.3 of TS 38.214 from `cg-nrofPUSCH-InSlot` / `cg-nrofSlots`: the
-symbol offsets, relative to the first configured uplink grant, of the extra
-allocations (that clause is not part of this formalization; the offsets are an
-input, AMB-9711). -/
+/-- The allocations of a configured grant within one period, as clause 6.1.2.3 of TS 38.214
+determines them from `cg-nrofSlots` and `cg-nrofPUSCH-InSlot`. -/
 structure AddPusch where
-  nrofPuschInSlotConfigured : Bool := false
-  nrofSlotsConfigured : Bool := false
-  offsets : List Nat := []
+  /-- `cg-nrofSlots`: number of consecutive slots allocated within a period, when configured. -/
+  nrofSlots : Option Nat := none
+  /-- `cg-nrofPUSCH-InSlot`: number of consecutive PUSCH allocations within a slot, when
+  configured. -/
+  nrofPuschInSlot : Option Nat := none
+  /-- Length in symbols of the first PUSCH allocation. -/
+  length : Nat
+  symbolsPerSlot : Nat := 14
   deriving Repr
 
-/-- The uplink grants that occur for a configured grant of Type 1 or 2 whose first
-grant starts at `first`: the first grant, and, if `cg-nrofPUSCH-InSlot` or
-`cg-nrofSlots` is configured, the grants of the additional PUSCH allocations,
-which the MAC entity considers as uplink grants too. -/
+/-- The uplink grants that occur for a configured grant of Type 1 or Type 2 whose first grant
+starts at symbol `first`. When `cg-nrofPUSCH-InSlot` or `cg-nrofSlots` is configured they include
+the additional PUSCH allocations of clause 6.1.2.3 of TS 38.214: the allocations of a slot have the
+length of the first one and follow each other without gaps, and the same allocations repeat in each
+of the consecutive slots. -/
 @[req "REQ-38321-5.8.2-042"]
 def cgGrantSymbols (a : AddPusch) (first : Nat) : List Nat :=
-  first :: (if a.nrofPuschInSlotConfigured || a.nrofSlotsConfigured then
-              a.offsets.map (first + ·) else [])
+  (List.range (a.nrofSlots.getD 1)).flatMap fun slot =>
+    (List.range (a.nrofPuschInSlot.getD 1)).map fun i =>
+      first + slot * a.symbolsPerSlot + i * a.length
 
-/-- Without `cg-nrofPUSCH-InSlot` and `cg-nrofSlots` there is a single grant. -/
+/-- Without `cg-nrofSlots` and `cg-nrofPUSCH-InSlot` the only grant is the first one. -/
 theorem cgGrantSymbols_plain (a : AddPusch) (first : Nat)
-    (h1 : a.nrofPuschInSlotConfigured = false) (h2 : a.nrofSlotsConfigured = false) :
+    (h1 : a.nrofSlots = none) (h2 : a.nrofPuschInSlot = none) :
     cgGrantSymbols a first = [first] := by
   simp [cgGrantSymbols, h1, h2]
 
-/-- With one of them configured, every additional allocation is a grant. -/
-theorem cgGrantSymbols_additional (a : AddPusch) (first o : Nat)
-    (h : a.nrofPuschInSlotConfigured = true ∨ a.nrofSlotsConfigured = true) (ho : o ∈ a.offsets) :
-    first + o ∈ cgGrantSymbols a first := by
-  unfold cgGrantSymbols
-  have : (a.nrofPuschInSlotConfigured || a.nrofSlotsConfigured) = true := by
-    rcases h with h | h <;> simp [h]
-  simp only [this, ite_true]
-  exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨o, ho, Nat.add_comm _ _ ▸ rfl⟩)
+/-- Allocation `i` of slot `slot` of the period is a grant. -/
+theorem cgGrantSymbols_additional (a : AddPusch) (first slot i : Nat)
+    (hs : slot < a.nrofSlots.getD 1) (hi : i < a.nrofPuschInSlot.getD 1) :
+    first + slot * a.symbolsPerSlot + i * a.length ∈ cgGrantSymbols a first := by
+  simp only [cgGrantSymbols, List.mem_flatMap, List.mem_map, List.mem_range]
+  exact ⟨slot, hs, i, hi, rfl⟩
 
 end FiveGLean.TS38321
