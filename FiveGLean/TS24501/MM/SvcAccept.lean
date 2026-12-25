@@ -13,7 +13,8 @@ import FiveGLean.TS24501.MM.RegReject
 * UE side: `acceptActions` is the handling of the SERVICE ACCEPT (local release of the PDU
   sessions the AMF indicates as inactive, the PDU session reactivation result, T3448, the
   forbidden TAIs, the registration after the accept). `acceptHook` is `Hooks.accept`: the core
-  already resets the attempt counter, stops T3517 and enters 5GMM-REGISTERED, and `Hooks.Wf`
+  already resets the attempt counter, stops T3517 and enters 5GMM-REGISTERED (not for case h,
+  which stays ongoing), and `Hooks.Wf`
   requires that the hook neither commands T3517 nor changes the attempt counter, so the hook
   returns the UE context unchanged. The actions for the other layers (the SM layer, T3448,
   which is run by the 5GMM layer, the forbidden TAI lists, which `UeMm` does not hold) are

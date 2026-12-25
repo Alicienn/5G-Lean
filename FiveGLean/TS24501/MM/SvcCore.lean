@@ -1129,18 +1129,24 @@ def onT3517 (cfg : Config) (u : UeMm) (s : SvcUe) : Step :=
     ((x.1, x.2.1), cmds ++ x.2.2, outs.map .inr)
   | none => ((u, s), [], [])
 
-/-- The SERVICE ACCEPT (clause 5.6.1.4 through the `accept` hook): the procedure
-completes, T3517 stops and the counter is reset. -/
+/-- The SERVICE ACCEPT (clause 5.6.1.4 through the `accept` hook). For cases other
+than h) the procedure completes, T3517 stops and the counter is reset. For case h)
+the information elements are processed but the procedure stays ongoing and T3517
+keeps running: it completes with the indication of the lower layers
+(`onChangedToS1Success`; table 10.2.1). -/
 @[req "REQ-24501-5.6.1.1-020" "REQ-24501-5.6.1.4.1-001" "REQ-24501-5.6.1.4.1-002"
   "REQ-24501-5.6.1.4.2-031"]
 def onAccept (cfg : Config) (u : UeMm) (s : SvcUe) (ies : Bytes) : Step :=
   match s.ongoing with
-  | some _ =>
+  | some q =>
     let r := cfg.hooks.accept u s ies
-    let u1 := CounterReset.apply .serviceCompleted r.ue
-    let u2 := if state cfg u1 == .serviceRequestInitiated then setState cfg u1 (registeredAgain s.before) else u1
-    ((u2, { s with ongoing := none, sent := none, mRetries := 0 }), .stop .t3517 :: r.cmds,
-      .inr .accepted :: r.outs.map .inr)
+    if q.kind == .h then
+      (({ r.ue with serviceRequestAttempts := u.serviceRequestAttempts }, s), r.cmds, r.outs.map .inr)
+    else
+      let u1 := CounterReset.apply .serviceCompleted r.ue
+      let u2 := if state cfg u1 == .serviceRequestInitiated then setState cfg u1 (registeredAgain s.before) else u1
+      ((u2, { s with ongoing := none, sent := none, mRetries := 0 }), .stop .t3517 :: r.cmds,
+        .inr .accepted :: r.outs.map .inr)
   | none => ((u, s), [], [])
 
 /-- The SERVICE REJECT (clause 5.6.1.5 through the `reject` hook). A handled cause

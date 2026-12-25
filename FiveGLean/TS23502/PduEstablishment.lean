@@ -1131,6 +1131,8 @@ structure PduEstSubData where
   ipIndex : Option Nat := none
   redundancyAllowed : Bool := true
   sliceUsagePolicy : Option PduEstSliceUsagePolicy := none
+  /-- Subscribed User Plane Security Policy for the DNN and S-NSSAI, if the UDM holds one. -/
+  upSecurityPolicy : Option PduEstUpPolicy := none
   deriving Repr
 
 /-- Helper checking whether a DNN is permitted by the subscription data. -/
@@ -1278,8 +1280,9 @@ structure PduEstPcfReq where
   deriving DecidableEq, Repr
 
 /-- In an ON-SNPN the SMF includes in the request to the PCF the GPSI, the PVS addresses and the
-Onboarding Indication that are available to it. -/
-@[req "REQ-23502-4.3.2.2.1-048"]
+Onboarding Indication that are available to it. The SMF step function does not call this yet
+(its N11 request carries neither the PVS addresses nor the Onboarding Indication), so no
+requirement is linked here. -/
 def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (req : PduEstPcfReq) (gpsi : Option PduEstGpsi)
     (pvsAddresses : List String) (onboarding : Bool) : PduEstPcfReq :=
   if isOnSnpn then
@@ -1645,7 +1648,6 @@ def pduEstN2ServingSNssai (slices : PduEstSliceSelection) : PduEstSNssai :=
 /-- The SMF determines the User Plane Security Enforcement information: the subscribed User Plane
 Security Policy of the UDM, and the local configuration for the DNN and S-NSSAI only when there is
 none. -/
-@[req "REQ-23502-4.3.2.2.1-077"]
 def pduEstSmfDetermineUpPolicy (subscribed : Option PduEstUpPolicy)
     (localForDnnSlice : PduEstUpPolicy) : PduEstUpPolicy :=
   subscribed.getD localForDnnSlice
@@ -2136,7 +2138,7 @@ subscribes to, subscription data, and it uses SSC mode 1. For an existing PDU se
 (`existing` is the stored SM context, identified by the PDU session ID) no new context is made
 up: the SSC mode, the PDU session type, the anchor UPF, the address, the prefix and the PCF are
 those of the stored context, and a request naming no stored context is rejected. -/
-@[req "REQ-23502-4.3.2.2.1-075" "REQ-23502-4.3.2.2.1-094"]
+@[req "REQ-23502-4.3.2.2.1-075" "REQ-23502-4.3.2.2.1-077" "REQ-23502-4.3.2.2.1-094"]
 def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuthRequired : Bool)
     (defaultRules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
@@ -2151,6 +2153,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
   let rej := fun (c : PduEstCause) =>
     PduEstSmfResult.rejected c (pduEstBuildRejectTransfer n11.pduId c) none
   let em := n11.requestType.isEmergency
+  let upPolicy := pduEstSmfDetermineUpPolicy sub.upSecurityPolicy cfg.upSecurityPolicy
   if n11.requestType.isExisting && kept.isNone then rej .existingSessionNotFound
   else if !em && !sub.snssaiAllowed hplmnS then rej .sliceNotAllowed
   else if !em && !sub.dnnAllowed n11.selectedDnn then rej .dnnNotSupported
@@ -2160,7 +2163,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
   else if pduEstSmfRedundancyRejected req.redundancy sub.redundancyAllowed
             cfg.redundancyPossible cfg.acceptWithoutRedundancy then
     rej .redundancyNotAllowed
-  else if pduEstSmfIntegrityRejected cfg.upSecurityPolicy req.integrityMaxDataRate
+  else if pduEstSmfIntegrityRejected upPolicy req.integrityMaxDataRate
             cfg.minIntegrityRateWhenRequired then
     rej .integrityRateTooLow
   else
@@ -2220,7 +2223,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
       let n2 : Option PduEstN2SmInfo :=
         if n11.cpCiotIndication then none
         else some (pduEstSmfN2SmInfo n11.pduId cnTunnel qosProfiles n11.slices n11.selectedDnn
-          cfg.upSecurityPolicy (if redundant then req.redundancy else {}) cfg.tlContainer)
+          upPolicy (if redundant then req.redundancy else {}) cfg.tlContainer)
       let ulDescs := pduEstN1UlProtocolDescs rules
       let n1Accept : PduEstN1Accept := {
         pduId := n11.pduId
@@ -2651,8 +2654,9 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
     cases hred : (pduEstSmfRedundancyRejected n11.ueReq.redundancy sub.redundancyAllowed
                   cfg.redundancyPossible cfg.acceptWithoutRedundancy)
     · simp only [hred, Bool.false_eq_true, ↓reduceIte] at h
-      cases hint : (pduEstSmfIntegrityRejected cfg.upSecurityPolicy n11.ueReq.integrityMaxDataRate
-                    cfg.minIntegrityRateWhenRequired)
+      cases hint : (pduEstSmfIntegrityRejected
+                    (pduEstSmfDetermineUpPolicy sub.upSecurityPolicy cfg.upSecurityPolicy)
+                    n11.ueReq.integrityMaxDataRate cfg.minIntegrityRateWhenRequired)
       · simp only [hint, Bool.false_eq_true, ↓reduceIte] at h
         cases hssc : selectSscMode {
           ueMode := n11.ueReq.requestedSscMode

@@ -180,17 +180,20 @@ theorem threshold_reached_reports (features : UrrFeatures) (st : UrrState) (m : 
   subst ht htr
   cases q <;> cases qt <;> simp [evalPairThresholdQuota, hnew, hr]
 
-/-- A Volume, Time or Event Quota stops forwarding (unless the operator policy or an exemption
-lets limited traffic through) when reached; without a threshold the usage is also reported. -/
+/-- A Volume, Time or Event Quota, when reached, stops forwarding, or lets only limited traffic
+through as the operator policy of the UP function allows (exempted traffic and quota action
+apply first); without a threshold the usage is also reported. -/
 @[req "REQ-29244-5.2.2.2.1-005" "REQ-29244-5.2.2.2.1-009" "REQ-29244-5.2.2.2.1-026"]
-theorem quota_reached_stops (features : UrrFeatures) (st : UrrState) (m : Measure)
-    (qu : Nat) (appId sdfFilter : Option String)
+theorem quota_reached_stops_or_limits (policy : LimitedTrafficPolicy) (features : UrrFeatures)
+    (st : UrrState) (m : Measure) (qu : Nat) (appId sdfFilter : Option String)
     (hn : canGenerateTriggeredReport features st = true)
     (hq : (m.pair st).quota = some qu) (hr : qu ≤ m.used st) :
-    userPlaneAction features st appId sdfFilter =
-        packetActionAtZeroQuota features st.rule appId sdfFilter ∧
+    userPlaneHandling policy features st appId sdfFilter =
+        applyLimitedTrafficPolicy policy appId sdfFilter
+          (packetActionAtZeroQuota features st.rule appId sdfFilter) ∧
       ((m.pair st).threshold = none → SendsReport features st false m.quotaFlag) := by
-  refine ⟨userPlaneAction_of_quota features st m qu appId sdfFilter hq hr, fun hno => ?_⟩
+  refine ⟨by rw [userPlaneHandling,
+    userPlaneAction_of_quota features st m qu appId sdfFilter hq hr], fun hno => ?_⟩
   refine sendsReport_of_detected features st false _ hn (quotaFlag_none m) ?_
   rw [quotaFlag_detect]
   rcases hp : m.pair st with ⟨t, q, tt, qt⟩
@@ -198,6 +201,28 @@ theorem quota_reached_stops (features : UrrFeatures) (st : UrrState) (m : Measur
   simp only at hq hno
   subst hq hno
   simp [evalPairThresholdQuota, hr]
+
+/-- The Volume and Time Thresholds give the usage after which the UP function reports the
+network resources usage of the URR to the CP function. -/
+@[req "REQ-29244-7.5.2.4-008" "REQ-29244-7.5.4.4-010" "REQ-29244-7.5.2.4-016"
+  "REQ-29244-7.5.4.4-014"]
+theorem volume_time_threshold_reports (features : UrrFeatures) (st : UrrState)
+    (hn : canGenerateTriggeredReport features st = true) (hnew : st.thresholdReported = false) :
+    (∀ v, st.activeVolumeThreshold = some v → st.rule.triggers.volth = true →
+      v ≤ st.counts.volumeAfterQos.total → SendsReport features st false (·.volth)) ∧
+    (∀ t, st.activeTimeThreshold = some t → st.rule.triggers.timth = true →
+      t ≤ st.counts.duration → SendsReport features st false (·.timth)) :=
+  ⟨fun v hv htr hr => threshold_reached_reports features st .volume v hn hv htr hnew hr,
+   fun t ht htr hr => threshold_reached_reports features st .time t hn ht htr hnew hr⟩
+
+/-- The Event Threshold gives the number of events after which the UP function reports to the
+CP function for the URR. -/
+@[req "REQ-29244-7.5.2.4-012" "REQ-29244-7.5.4.4-018"]
+theorem event_threshold_reports (features : UrrFeatures) (st : UrrState) (n : Nat)
+    (hn : canGenerateTriggeredReport features st = true) (hnew : st.thresholdReported = false)
+    (hv : st.activeEventThreshold = some n) (htr : st.rule.triggers.eveth = true)
+    (hr : n ≤ st.counts.events) : SendsReport features st false (·.eveth) :=
+  threshold_reached_reports features st .event n hn hv htr hnew hr
 
 /-- With a threshold and a quota and only the threshold trigger set, the quota never causes a
 report: a report is sent only when the threshold is reached. -/
@@ -219,18 +244,21 @@ theorem threshold_trigger_only_reports_at_threshold (features : UrrFeatures) (st
   exact ⟨hq, ht, fun h1 h2 =>
     sendsReport_of_detected features st due _ hn (thresholdFlag_none m) (ht.2 ⟨h1, h2⟩)⟩
 
-/-- When the quota is then reached, forwarding stops without a new report of that measurement
-(the threshold, applied again, not being reached). -/
+/-- When the quota is then reached, forwarding stops, or only limited traffic is forwarded as
+the operator policy allows, without a new report of that measurement (the threshold, applied
+again, not being reached). -/
 @[req "REQ-29244-5.2.2.2.1-022"]
-theorem quota_after_threshold_stops_silently (features : UrrFeatures) (st : UrrState)
-    (m : Measure) (th qu : Nat) (due : Bool) (appId sdfFilter : Option String)
+theorem quota_after_threshold_silent (policy : LimitedTrafficPolicy) (features : UrrFeatures)
+    (st : UrrState) (m : Measure) (th qu : Nat) (due : Bool) (appId sdfFilter : Option String)
     (hp : m.pair st = ⟨some th, some qu, true, false⟩)
     (hr : qu ≤ m.used st) (hth : m.used st < th) :
-    userPlaneAction features st appId sdfFilter =
-        packetActionAtZeroQuota features st.rule appId sdfFilter ∧
+    userPlaneHandling policy features st appId sdfFilter =
+        applyLimitedTrafficPolicy policy appId sdfFilter
+          (packetActionAtZeroQuota features st.rule appId sdfFilter) ∧
       m.thresholdFlag (detectReportingTriggers st due) = false ∧
       m.quotaFlag (detectReportingTriggers st due) = false := by
-  refine ⟨userPlaneAction_of_quota features st m qu appId sdfFilter (by rw [hp]) hr, ?_, ?_⟩
+  refine ⟨by rw [userPlaneHandling,
+    userPlaneAction_of_quota features st m qu appId sdfFilter (by rw [hp]) hr], ?_, ?_⟩
   · have : ¬ th ≤ m.used st := by omega
     simp [thresholdFlag_detect, hp, evalPairThresholdQuota, this]
   · simp [quotaFlag_detect, hp, evalPairThresholdQuota]
@@ -352,7 +380,7 @@ def applyCreditPool (features : UrrFeatures) (pool : UrrState) (members : List U
 /-- A credit pool reports when the counted usage exceeds the threshold, or without threshold
 the quota, and above the quota the packets of every Aggregated URR are handled as for an
 exhausted quota. -/
-@[req "REQ-29244-5.2.2.3.2-002" "REQ-29244-5.2.2.3.2-003"]
+@[req "REQ-29244-5.2.2.3.2-002"]
 theorem credit_pool_reports_and_stops (features : UrrFeatures) (pool : UrrState)
     (members : List UrrState) (hn : canGenerateTriggeredReport features pool = true) :
     let used := calcCreditPoolUsage pool.rule.aggregatedUrrs members false
@@ -390,12 +418,31 @@ theorem credit_pool_reports_and_stops (features : UrrFeatures) (pool : UrrState)
     · rw [ite_eq_right h] at hid
       exact absurd (List.contains_iff_mem.mpr hid) h
 
+/-- Above the quota of a credit pool, the packets of every Aggregated URR stop being forwarded,
+or only limited traffic is forwarded as the operator policy allows; without threshold the usage
+is also reported. -/
+@[req "REQ-29244-5.2.2.3.2-003"]
+theorem credit_pool_quota_stops_or_limits (policy : LimitedTrafficPolicy)
+    (features : UrrFeatures) (pool : UrrState) (members : List UrrState) (q : Nat)
+    (hn : canGenerateTriggeredReport features pool = true)
+    (hq : pool.rule.volume.quota = some q)
+    (hu : q < calcCreditPoolUsage pool.rule.aggregatedUrrs members false) :
+    (pool.rule.volume.threshold = none →
+      (applyCreditPool features pool members).1.isSome = true) ∧
+    ∀ m ∈ (applyCreditPool features pool members).2.2,
+      m.rule.urrId ∈ pool.rule.aggregatedUrrs.map (·.urrId) →
+      ∀ appId sdf, userPlaneHandling policy features m appId sdf =
+        applyLimitedTrafficPolicy policy appId sdf
+          (packetActionAtZeroQuota features m.rule appId sdf) := by
+  obtain ⟨hrep, hstop⟩ := (credit_pool_reports_and_stops features pool members hn).2 q hq hu
+  exact ⟨hrep, fun m hm hid appId sdf => by rw [userPlaneHandling, hstop m hm hid appId sdf]⟩
+
 /-! ## Quotas received from the CP function (5.2.2.3.1) -/
 
 /-- The UP function takes new quotas of a URR. When one is zero, it handles packets as for an
 exhausted quota (exempted traffic keeps the FAR of the PDR, otherwise the FAR ID for Quota
 Action applies or forwarding stops) and reports the usage since the last report, if any. -/
-@[req "REQ-29244-5.2.2.3.1-013" "REQ-29244-5.2.2.3.1-014" "REQ-29244-5.2.2.3.1-015"]
+@[req "REQ-29244-5.2.2.3.1-013" "REQ-29244-5.2.2.3.1-015"]
 def receiveQuota (features : UrrFeatures) (st : UrrState)
     (volumeQuota timeQuota eventQuota : Option Nat)
     (appId sdfFilter : Option String) :

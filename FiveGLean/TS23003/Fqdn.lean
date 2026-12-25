@@ -1035,7 +1035,6 @@ theorem nfFqdn_injective (nf : String) (h : isDnsLabel (lit nf) = true) {p q : P
   exact this.2
 
 /-- NRF FQDN of a PLMN (clause 28.3.2.3.2). -/
-@[req "REQ-23003-28.3.2.3.2-001" "REQ-23003-28.3.2.3.2-002"]
 def nrfFqdn (p : PlmnId) : List Char := nfFqdn "nrf" p
 
 /-- NRF FQDN of an SNPN for scenarios where the NID is available. -/
@@ -1054,11 +1053,9 @@ def nrfFqdnForSupi (preconfigured : Option (List Char)) (supiIsImsi : Bool) (s :
 def nrfFqdnOfRealm (realm : List Char) : List Char := lit "nrf" ++ '.' :: realm
 
 /-- NSSF FQDN of a PLMN (clause 28.3.2.4.2). -/
-@[req "REQ-23003-28.3.2.4.2-001" "REQ-23003-28.3.2.4.2-002"]
 def nssfFqdn (p : PlmnId) : List Char := nfFqdn "nssf" p
 
 /-- The constructed NSSF FQDN of an SNPN. -/
-@[req "REQ-23003-28.3.2.4.2-004"]
 def nssfFqdnSnpn (s : SnpnId) : List Char := nfFqdnSnpn "nssf" s
 
 /-- The NSSF FQDN of an SNPN used by an NF: the one pre-configured in the NF if there is
@@ -1067,9 +1064,13 @@ one, otherwise the constructed one. -/
 def nssfFqdnSnpnFor (preconfigured : Option (List Char)) (s : SnpnId) : List Char :=
   preconfigured.getD (nssfFqdnSnpn s)
 
+/-- The NRF FQDN is the Home Network Domain Name of the PLMN prefixed with the label `nrf.`. -/
+@[req "REQ-23003-28.3.2.3.2-001"]
 theorem nrfFqdn_eq (p : PlmnId) : nrfFqdn p = "nrf.".toList ++ homeNetworkDomain p := by
   rw [nrfFqdn, nfFqdn_eq]; rfl
 
+/-- The NSSF FQDN is the Home Network Domain Name prefixed with the label `nssf.`. -/
+@[req "REQ-23003-28.3.2.4.2-001"]
 theorem nssfFqdn_eq (p : PlmnId) : nssfFqdn p = "nssf.".toList ++ homeNetworkDomain p := by
   rw [nssfFqdn, nfFqdn_eq]; rfl
 
@@ -1177,13 +1178,9 @@ theorem parseDerived?_toChars (a : List Char) :
   simp
 
 /-- The API root of the hNRF services. -/
-@[req "REQ-23003-28.3.2.3.3-002" "REQ-23003-28.3.2.3.3-003" "REQ-23003-28.3.2.3.3-004"
-  "REQ-23003-28.3.2.3.3-005"]
 def nrfApiRoot (p : PlmnId) : ApiRoot := derivedApiRoot (nrfFqdn p)
 
 /-- The API root of the hNSSF services. -/
-@[req "REQ-23003-28.3.2.4.3-002" "REQ-23003-28.3.2.4.3-003" "REQ-23003-28.3.2.4.3-004"
-  "REQ-23003-28.3.2.4.3-005"]
 def nssfApiRoot (p : PlmnId) : ApiRoot := derivedApiRoot (nssfFqdn p)
 
 /-- A vNRF that has not obtained the NRF FQDN of the target PLMN constructs that FQDN
@@ -1461,7 +1458,7 @@ def smsfFqdn (ids : Labels) (p : PlmnId) : List Char :=
   homePlmn.print (ids.labels ++ [lit "smsf"]) p
 
 /-- The Diameter realm of an SMSF is the Home Network Domain Name. -/
-@[req "REQ-23003-28.3.2.10-004" "REQ-23003-28.3.2.10-005"]
+@[req "REQ-23003-28.3.2.10-004"]
 def smsfDiameterRealm (p : PlmnId) : List Char := homeNetworkDomain p
 
 /-- The Diameter realm is the trailing part of the Diameter identity. -/
@@ -1903,6 +1900,57 @@ example : isDomainName (taiFqdn ⟨plmn345_12, ⟨0x0B1A21, by decide⟩⟩) = t
   some ⟨⟨3, 4, 5⟩, .three 0 1 2⟩
 #guard parseNrfFqdn? true (lit "nrf.5gc.mnc112.mcc345.3gppnetwork.org") = none
 #guard parseNrfFqdn? true (lit "nssf.5gc.mnc012.mcc345.3gppnetwork.org") = none
+
+/-! ## Written-out forms of the NRF and NSSF FQDN and API roots -/
+
+/-- `nrf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.3.2-002"]
+theorem nrfFqdn_form (p : PlmnId) :
+    nrfFqdn p = "nrf.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  rw [nrfFqdn_eq]
+  simp [homeNetworkDomain]
+
+/-- `nssf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.4.2-002"]
+theorem nssfFqdn_form (p : PlmnId) :
+    nssfFqdn p = "nssf.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  rw [nssfFqdn_eq]
+  simp [homeNetworkDomain]
+
+/-- `nssf.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.4.2-004"]
+theorem nssfFqdnSnpn_form (s : SnpnId) :
+    nssfFqdnSnpn s = "nssf.5gc.nid".toList ++ s.nid.toChars ++ ".".toList ++ s.plmn.labels ++
+      ".3gppnetwork.org".toList := by
+  rw [nssfFqdnSnpn_eq]
+  simp [snpnHomeNetworkDomain]
+
+/-- The API root of the hNRF: the authority is the NRF FQDN, the scheme is `https`, the port
+is the default one, 443, and no API prefix is used. -/
+@[req "REQ-23003-28.3.2.3.3-002" "REQ-23003-28.3.2.3.3-003" "REQ-23003-28.3.2.3.3-004"
+  "REQ-23003-28.3.2.3.3-005"]
+theorem nrfApiRoot_components (p : PlmnId) :
+    (nrfApiRoot p).authority = nrfFqdn p ∧
+    (nrfApiRoot p).toChars = "https://".toList ++ nrfFqdn p ++ ['/'] ∧
+    (nrfApiRoot p).port = none ∧ (nrfApiRoot p).effectivePort = 443 ∧
+    (nrfApiRoot p).apiPrefix = none :=
+  ⟨rfl, derivedApiRoot_toChars _, rfl, rfl, rfl⟩
+
+/-- The API root of the hNSSF: the authority is the NSSF FQDN, the scheme is `https`, the port
+is the default one, 443, and no API prefix is used. -/
+@[req "REQ-23003-28.3.2.4.3-002" "REQ-23003-28.3.2.4.3-003" "REQ-23003-28.3.2.4.3-004"
+  "REQ-23003-28.3.2.4.3-005"]
+theorem nssfApiRoot_components (p : PlmnId) :
+    (nssfApiRoot p).authority = nssfFqdn p ∧
+    (nssfApiRoot p).toChars = "https://".toList ++ nssfFqdn p ++ ['/'] ∧
+    (nssfApiRoot p).port = none ∧ (nssfApiRoot p).effectivePort = 443 ∧
+    (nssfApiRoot p).apiPrefix = none :=
+  ⟨rfl, derivedApiRoot_toChars _, rfl, rfl, rfl⟩
+
+/-- The Diameter realm of an SMSF is `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.10-005"]
+theorem smsfDiameterRealm_form (p : PlmnId) :
+    smsfDiameterRealm p = "5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := rfl
 
 /-! ## Written-out forms of the FQDN formats (clauses 28.3.2 and 28.17) -/
 
