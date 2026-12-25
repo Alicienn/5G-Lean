@@ -25,6 +25,9 @@ namespace FiveGLean.TS24301
 #guard (Periodic.onT3412 false false false .normalService).periodicTauDue
 #guard Periodic.storeT3412 true 60 { t3312 := some 30 } = { t3412 := some 60, t3312 := some 30 }
 #guard Periodic.storeT3412 false 60 { t3312 := some 30 } = { t3412 := some 60 }
+#guard Periodic.t3346InReject .attachReject true true 60 = some 60
+#guard Periodic.t3346InReject .attachReject true false 60 = none
+#guard Periodic.t3346InReject .attachReject false true 60 = none
 #guard (Periodic.onT3412 true true false .noCell).localDetach
 #guard (Periodic.onNormalService (Periodic.onT3423Expiry { t3423Running := true })).initiateTau
 #guard Periodic.t3402After (.fromReject 9) (.attachReject (.seconds 3) false) = .fromReject 9

@@ -355,9 +355,12 @@ inductive MmReject where
   | serviceReject
   deriving DecidableEq, Repr
 
-/-- The network may include T3346 in a reject while the congestion control is active. -/
+/-- The T3346 value of a reject message: while the congestion control is active, the network may
+include one; `includes` is its choice. -/
 @[req "REQ-24301-5.3.9-015"]
-def mayIncludeT3346 (controlActive : Bool) (_message : MmReject) : Bool := controlActive
+def t3346InReject (_message : MmReject) (controlActive includes : Bool) (value : Nat) :
+    Option Nat :=
+  if controlActive && includes then some value else none
 
 /-- A back-off value for the UE of this index, spread over `spread` values above the base. -/
 def spreadValue (base spread ueIndex : Nat) : Nat := base + ueIndex % spread
