@@ -267,7 +267,6 @@ inductive Execution where
 /-- The selected entry is executed by the subsequent CPAC actions when it has a
 `subsequentCondReconfig`, and by applying the stored reconfiguration
 otherwise. -/
-@[req "REQ-38331-5.3.5.13.5-006" "REQ-38331-5.3.5.13.5-007"]
 def execute (e : Entry) : Execution :=
   if e.subsequent then .subsequentCpac e.id else .applyStored e.id
 
