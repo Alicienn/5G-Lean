@@ -380,6 +380,7 @@ def deactivate (g : CellGroup.Group) : CellGroup.Group :=
 /-- What comes back of the inactive context: with `fullConfig` the full
 configuration procedure runs instead; otherwise the SCells and the SCG are
 released unless the message restores them, and the SCells are deactivated. -/
+@[req "REQ-38331-5.3.13.4-009"]
 def restore (c : Reception.Ctx) (m : Message) : Stage :=
   if m.content.fullConfig then Reception.fullConfiguration { c with restoring := true } m.content
   else
@@ -530,8 +531,7 @@ theorem restored (c : Reception.Ctx) (m : Message) (d : Config)
       simp [restore, h, ha, hr, Stage.then, deactivate, kept]
   · cases ha : m.restoreMcgSCells <;> simp [restore, h, ha, b, Stage.then, deactivate]
 
-/-- Without `restoreSCG` the MR-DC configuration of the context is released. -/
-@[req "REQ-38331-5.3.13.4-009"]
+/-- Without `restoreSCG` the SCG of the context is no longer configured. -/
 theorem restore_scg (c : Reception.Ctx) (m : Message) (d : Config)
     (h : m.content.fullConfig = false) (b : m.restoreScg = false) :
     (restore c m d).1.scgConfigured = false := by
