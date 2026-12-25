@@ -1424,3 +1424,28 @@ link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-002	FiveGLean.TS23003.Apn.we
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-003	FiveGLean.TS23003.Apn.wellFormed	1f6ff93447fdb908	095a98be25774c90	8fbc84c9322f6feb	ls.all isDnsLabel
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-004	FiveGLean.TS23003.Apn.effectiveEncoding	c5f195d8490531e4	98204514fc12d127	713e1b305d769aaf	stage3Override.getD encode
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-001	FiveGLean.TS23003.Apn.NiLength	b141893d9cfb9b5f	eb8140b2d1fd477a	2b4225b39ac58107	ni ≠ [] ∧ (encode ni).length ≤ 63
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-002	FiveGLean.TS23003.Apn.NiForbiddenStrings	8a7b482310c78a29	3ceab4606c02195a	b73301006737fe13	startsForbidden ni = false ∧ endsInGprs ni = false
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-003	FiveGLean.TS23003.Apn.NiNotReserved	960f8b8f42fdaac8	2e5bfdafb37ecf04	9d315e8739fba7eb	toText ni ≠ ['*'] ∧ toText ni ≠ []
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-004	FiveGLean.TS23003.Apn.NiIsInternetDomain	3ce76f060075ff5d	c19bf7a97344b36f	3c040bd15c13b3a3	1 < ni.length → registered ni
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-005	FiveGLean.TS23003.Apn.NiAllocatedByOwner	fe2df2fcfa7bbe43	83ca757cabba7571	317c8643b0d4c917	1 < ni.length → reservedBy ni = some plmnOrg
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-006	FiveGLean.TS23003.Apn.ServiceAccess	c066c17601387809	893782f3a5e02457	666e69afcc3fff5b	(3 ≤ ni.length ∧ ∃ r ∈ reserved, ni.head? = some r)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-008	FiveGLean.TS23003.Apn.ServiceAccess	0d3252651af3dcab	893782f3a5e02457	666e69afcc3fff5b	ni ∈ ggsnFqdns
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-009	FiveGLean.TS23003.Apn.ServiceAccess	c718ccc59d502844	893782f3a5e02457	666e69afcc3fff5b	(∃ r ∈ reserved, ni = [r])
+link	23003-4a2342a6-9ff397.a.k.f.c	wrong	REQ-23003-9.1.1-010	FiveGLean.TS23003.Apn.ReservedLabelsAgreed	2ae255f9ab06869a	4e3c8363f9faeb41	c5c24bbc06b5596f	List equality rejects the same agreed table written in another order, and the condition that the two operators have a roaming agreement is absent.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-001	FiveGLean.TS23003.Apn.defaultOi	1a927c0174f83738	2229704bf0fab392	3529bb100a7fb187	[mncLabel p, mccLabel p, gprsLabel]
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-005	FiveGLean.TS23003.Apn.defaultOi	3ef3032f3400c54a	2229704bf0fab392	3529bb100a7fb187	[mncLabel p, mccLabel p, gprsLabel]
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-006	FiveGLean.TS23003.Apn.defaultOi	56681a7f216b36e3	2229704bf0fab392	3529bb100a7fb187	mncLabel p
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-007	FiveGLean.TS23003.Apn.defaultOi	16491653d35cb5fd	2229704bf0fab392	3529bb100a7fb187	mccLabel p
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-9.1.2-002	FiveGLean.TS23003.Apn.defaultOi_injective	96587384b808acbf	c3e9ba1646b68fb8	59e8aca289d668d3	Covers only two PLMNs whose MNCs have the same length: nothing is said for a two digit and a three digit MNC.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-004	FiveGLean.TS23003.Apn.selectOi	9041f437e88613bd	0bcb771cce1ea94a	cd5e9685ff82215b	if vplmnSelected then defaultOi serving
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-008	FiveGLean.TS23003.Apn.replacementOi	574ae3a9ce902ee7	539f984ed8cf7c25	2c4cb7233f1bd88f	pre ++ defaultOi p
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.2-009	FiveGLean.TS23003.Apn.replacementOi	58c5bf7e8bb5f36a	539f984ed8cf7c25	2c4cb7233f1bd88f	def replacementOi (pre : Labels) (p : PlmnId) : Labels := pre ++ defaultOi p
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.2-001	FiveGLean.TS23003.Apn.WildcardAllowed	c75d128e0da2c5b1	f7a1638e492aa5a8	e51cbe3698913a2f	f = .wildcard → operatorAllowsAnyNetwork = true
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.2-002	FiveGLean.TS23003.Apn.SgsnApnChoice	8f3c2db34786ab4d	411f07ebc31991c3	b3c4fa64d61637d7	| .wildcard => chosen = fromMs ∨ chosen = default
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.2.3-001	FiveGLean.TS23003.Apn.Ctsmsi.SigInAssignedRange	92a3b509044ccb54	328fd9730183b245	f6cd035d093d750f	1 ≤ m.sig.val ∧ m.sig.val ≤ 0xFFFFE
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.2.3-002	FiveGLean.TS23003.Apn.Ctsmsi.AssignmentAllowed	f5d5a5e4f2affe45	f03fb14479d12612	3ff7d075f4168ed7	(m.ty = assignedIndividualType ∨ m.ty = assignedGroupType) ∧ SigInAssignedRange m
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.2.3-003	FiveGLean.TS23003.Apn.Ctsmsi.receiveAssignment	08d0888d8a4af39c	e2ad6c99a4d42d31	b35dfc98e3eb7ecb	if AssignmentAllowed assigned then assigned else current
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.2.3-004	FiveGLean.TS23003.Apn.Ctsmsi.IsConnectionlessBroadcastId	7606b340bae65fe5	ea03add6b941efad	b7183cf9df3269b7	m.ty = assignedGroupType ∧ m.sig.val = 0xFFFFF
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.3.1-001	FiveGLean.TS23003.Apn.CtsMsEnrolment.enrol	853d34c29b2424cd	fa54ecb97df9453d	6e616f6c4f16f6c7	⟨assigned, relatedFpbi assigned⟩
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.3.2.1-001	FiveGLean.TS23003.Apn.Fpbi.cls	ea91896b756f0f1a	8ac2007e43f45b33	c7db07b605f31c87	if f.ty = 1 then .B else .A
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-10.3.2.2-001	FiveGLean.TS23003.Apn.classAKey	493c0e721f1133bf	da47cdc01820d8ed	54559e52778edcb7	⟨Fpbi.classA fpn, 19⟩
