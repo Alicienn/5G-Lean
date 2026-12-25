@@ -8841,3 +8841,29 @@ link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.4.3.2.3-003	FiveGLean.TS2924
 link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.4.3.3-003	FiveGLean.TS29244.changedForPeer	9541201c3651154f	2aaf05208eb8a6c2	8714a076c6571acb	assocLookup provided peer != some seq
 link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.4.3.3-004	FiveGLean.TS29244.includeOverloadInfoIn	0586d45330412513	abe5ddb8fdce9116	7669322cb6ddc5f3	shouldIncludeInfo (.messageSubset msgTypes) false 0 msgType
 link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.4.3.3-005	FiveGLean.TS29244.provideOci	84e3e193cb76a8cc	f83ebe7fa1482aa2	71b58bf08d02c787	if shouldIncludeInfo policy (changedForPeer provided peer oci.seqNum) tick msgType then
+batch	29244-1b252c14-30f18c.a.k.f.c	aud-1b252c14	2026-12-25
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.3.3-006	FiveGLean.TS29244.provideOci	0d6268e1d70b2c7b	f83ebe7fa1482aa2	71b58bf08d02c787	if shouldIncludeInfo policy (changedForPeer provided peer oci.seqNum) tick msgType then
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.3.3-008	FiveGLean.TS29244.handlePiggybackOci	b5b51b9a9270492a	c1e434c14a8585eb	b70a662b30924c5b	{ s with ociTable := recvOci s.ociTable key oci now reset }
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.4.1-001	FiveGLean.TS29244.throttleTowards	0af9d2ee1a1b162b	301f22b56de5fa1f	1e82c134b49eb90f	| some oci => throttleBatch cfg oci.reductionMetric msgs
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.4.2.1-001	FiveGLean.TS29244.provideOci	9f9867dcacc96795	f83ebe7fa1482aa2	71b58bf08d02c787	({ msg with oci := some { oci with extParams := supportedExt support oci.extParams } },
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.1-001	FiveGLean.TS29244.throttleBatch	93e4b01c902b3763	e7bf208c50bdeef6	c7557a58ba990e5b	let prioDropCount := dropTarget - normalDropCount
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.1-002	FiveGLean.TS29244.insertByDropOrder	0fdc9e2a2bccdc30	127ced4d337c0653	69e700076d25a533	if pm ≥ px then m :: x :: xs else x :: insertByDropOrder cfg m xs
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.2-002	FiveGLean.TS29244.signalledPriority	1b1eb7a48a7e687f	91671096d98c4147	8f664713bcfd600f	if cfg.useMessagePriority then priority else none
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.2-007	FiveGLean.TS29244.effectivePriority	8d87c78976f897b6	119797d904ec3d6a	a559fa57b4cc516b	if isRequest then cfg.defaultPriority
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.2-008	FiveGLean.TS29244.effectivePriority	01aa0a60cffb080a	119797d904ec3d6a	a559fa57b4cc516b	else originalReqPriority.getD cfg.defaultPriority
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.2-007	FiveGLean.TS29244.effectivePriority_request_default	8d87c78976f897b6	ff8223d3cade54d9	9f0e53cf0542999b	effectivePriority cfg true h = cfg.defaultPriority
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.4.5.2-008	FiveGLean.TS29244.effectivePriority_response_inherits	01aa0a60cffb080a	2e0400a2c65c46a5	7752aee639dfa76f	effectivePriority cfg false h (some reqPrio) = reqPrio
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.5.1-001	FiveGLean.TS29244.handlePfdRequest	59ce8fb5bba9f6e0	cc4a9041fd8d0ae2	0821e22c38f4c78f	let table' := applyAppPfds table entries
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.5.1-003	FiveGLean.TS29244.handlePfdRequest	0666557d14e83b3d	cc4a9041fd8d0ae2	0821e22c38f4c78f	let table' := applyAppPfds table entries
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.5.1-002	FiveGLean.TS29244.setPfdmFeature	ebaf3b6ecac6b9dc	10a07d82723731ab	64f9ddcd3bfc03cb	{ feats with pfdm := supportsPfdm }
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.5.2-003	FiveGLean.TS29244.handlePfdResponseAtCp_partial	3c7a6fa648232004	8e6f8fb6b1b13dc4	fdddc24d2798774b	s'.failed = s.failed ++ resp.failedAppIds ∧
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.5.3-004	FiveGLean.TS29244.handlePfdRequest_papfd_partial	397142162487bba2	6bfc6c1dee6f40db	c3fa34c2e24d6c0f	resp.cause = .requestPartiallyAccepted ∧
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.5.3-008	FiveGLean.TS29244.handlePfdRequest_valid_accepted	7da4fdcc5848dc8f	7b681436ca3a069b	d999ef2bfbdea783	(handlePfdRequest table active upP cpP val req).2.1.cause = .requestAccepted
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.1-001	FiveGLean.TS29244.handleUpAssocSetupReq	bb53a49a0f682561	789cfae6a926f108	5ca291a2a796d4d7	associations := upStoreAssociation s.associations peerIp req
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.1-003	FiveGLean.TS29244.cpInitiatedAssocSetup_supported	7dae6f3d4ed7e7f9	8947b8242c7ae00d	1ef5f05c543bb793	cpCanInitiateSession (cpInitiatedAssocSetup cp up).1 up.nodeId = true ∧
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.2.2-001	FiveGLean.TS29244.upStoreAssociation	35dda1dd907d81b7	e02ffa22c287654c	190025420d3ff8c3	assocSet associations req.nodeId
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.2.2-002	FiveGLean.TS29244.handleUpAssocSetupReq_stores_peer	b73e995c67a2f35e	82144c7af8d94771	aa7dcadb540b664b	∃ r, out = .setupResponse r ∧ r.cause = .requestAccepted ∧ r.nodeId = s.nodeId
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.2.2-003	FiveGLean.TS29244.handleUpAssocSetupReq_stores_peer	f755ab584701b8d6	82144c7af8d94771	aa7dcadb540b664b	r.cause = .requestAccepted
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.2.2-004	FiveGLean.TS29244.handleUpAssocSetupReq_stores_peer	69a034f4c6c863c0	82144c7af8d94771	aa7dcadb540b664b	r.nodeId = s.nodeId
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.2.2-010	FiveGLean.TS29244.handleUpAssocSetupReq	3a10935d6c004eac	789cfae6a926f108	5ca291a2a796d4d7	(s, .versionNotSupported { header := hdr })
+link	29244-1b252c14-30f18c.a.k.f.c	ok	REQ-29244-6.2.6.2.2-013	FiveGLean.TS29244.handleUpAssocSetupReq	d1bcc06602a9ecac	789cfae6a926f108	5ca291a2a796d4d7	associations := upStoreAssociation s.associations peerIp req
