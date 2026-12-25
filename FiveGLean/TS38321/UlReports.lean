@@ -62,7 +62,6 @@ inductive ReportTriggering where
 
 /-- Triggers of a pre-emptive BSR (5.4.7): an UL grant provided to a child
 node or UE, or a BSR received from one. -/
-@[req "REQ-38321-5.4.7-001" "REQ-38321-5.4.7-002" "REQ-38321-5.4.7-003"]
 def preemptiveBsrTrigger (configured grantToChild bsrFromChild : Bool) :
     Option ReportTriggering :=
   if configured && (grantToChild || bsrFromChild) then some .triggerPreemptiveBsr else none
