@@ -41,17 +41,40 @@ def fileFactsOk (f : OpenApiFileFacts) : Bool := f.compliant && (f.oneFilePerApi
 /-- Number of leading spaces of a line. -/
 def leadingSpaces (l : List Char) : Nat := (l.takeWhile (· == ' ')).length
 
-/-- A character that is white space other than a normal space (tab, no-break space and others). -/
-def isBadSpace (c : Char) : Bool := (c.isWhitespace && c != ' ' && c != '\n') || c == '\u00A0'
+/-- A character that is white space other than a normal space: the ASCII controls (tab, carriage
+return, vertical tab, form feed, next line) and the other Unicode spaces (no-break, ogham, en to hair,
+line and paragraph separators, narrow no-break, mathematical, ideographic, zero width). -/
+def isBadSpace (c : Char) : Bool :=
+  [0x09, 0x0B, 0x0C, 0x0D, 0x85, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF].contains c.toNat ||
+    (0x2000 ≤ c.toNat && c.toNat ≤ 0x200B)
 
-/-- Documentation guidelines: no tabs, no no-break spaces, only normal spaces, indentation by multiples
-of two spaces. -/
+/-- Documentation guidelines: no tabs, no no-break spaces, only normal spaces. -/
 @[req "REQ-29501-5.3.2-006" "REQ-29501-5.3.2-007" "REQ-29501-5.3.2-008"]
 def yamlLineOk (l : List Char) : Bool :=
-  !l.any isBadSpace && leadingSpaces l % 2 == 0
+  !l.any isBadSpace
 
 /-- The lines of a text. -/
 def textLines (s : String) : List (List Char) := splitChar '\n' s.toList
+
+/-- A line that only holds a comment. -/
+def isCommentLine (l : List Char) : Bool := (l.dropWhile (· == ' ')).head? == some '#'
+
+/-- Whether a line opens a block scalar (`|` or `>`, with an optional chomping sign). -/
+def opensBlockScalar (l : List Char) : Bool :=
+  match (l.reverse.dropWhile (· == ' ')) with
+  | '|' :: _ | '>' :: _ => true
+  | '-' :: '|' :: _ | '-' :: '>' :: _ | '+' :: '|' :: _ | '+' :: '>' :: _ => true
+  | _ => false
+
+/-- The lines that belong to the collections of a file: blank lines, comment lines and the content
+of block scalars (indented more than `block`, the line that opened them) are left out. -/
+def structuralLines : Option Nat → List (List Char) → List (List Char)
+  | _, [] => []
+  | block, l :: rest =>
+    if l.all (· == ' ') || block.any (fun k => decide (k < leadingSpaces l)) then
+      structuralLines block rest
+    else if isCommentLine l then structuralLines none rest
+    else l :: structuralLines (if opensBlockScalar l then some (leadingSpaces l) else none) rest
 
 /-- Each nested scope is indented by exactly two more spaces than the enclosing one. -/
 def indentationStepsOk : Nat → List (List Char) → Bool
@@ -60,14 +83,15 @@ def indentationStepsOk : Nat → List (List Char) → Bool
     decide (leadingSpaces l ≤ prev + 2) && decide (leadingSpaces l % 2 = 0) &&
       indentationStepsOk (leadingSpaces l) rest
 
-/-- A file follows the style rules (comments with `#` are ordinary lines). -/
+/-- A file follows the style rules: no other white space than the normal space, and collection
+scopes indented by two spaces (blank lines, comments and block scalar content do not open scopes). -/
 @[req "REQ-29501-5.3.2-004"]
 def yamlStyleOk (s : String) : Bool :=
-  (textLines s).all yamlLineOk && indentationStepsOk 0 (textLines s)
+  (textLines s).all yamlLineOk && indentationStepsOk 0 (structuralLines none (textLines s))
 
 /-- A line with trailing spaces (not recommended). -/
 @[req "REQ-29501-5.3.2-009"]
-def hasTrailingSpace (l : List Char) : Bool := l.getLast? == some ' '
+def hasTrailingSpace (l : List Char) : Bool := l.getLast?.any (fun c => c == ' ' || isBadSpace c)
 
 /-- The "PL" style is used for the specification. -/
 def styleIsPL (style : String) : Bool := style == "PL"
@@ -111,16 +135,25 @@ def archiveUrl (series : String) (tsNumber : String) : String :=
 
 /-- `externalDocs` names the TS number, its version and title, and gives the archive folder URL; the
 version is updated whenever the TS changes the OpenAPI file. -/
-@[req "REQ-29501-5.3.4-001" "REQ-29501-5.3.4-002" "REQ-29501-5.3.4-003"]
+@[req "REQ-29501-5.3.4-002" "REQ-29501-5.3.4-003"]
 def externalDocsOk (tsNumber tsVersion tsTitle series : String) (changedOpenApiInThisVersion : Bool)
     (versionUpdated : Bool) (d : ExternalDocs) : Bool :=
   (d.description.splitOn tsNumber).length > 1 && (d.description.splitOn tsVersion).length > 1 &&
   (d.description.splitOn tsTitle).length > 1 && d.url == archiveUrl series tsNumber &&
   (!changedOpenApiInThisVersion || versionUpdated)
 
-/-- The `servers` field has `{apiRoot}` as variable. -/
+/-- An OpenAPI file provides an `externalDocs` object and that object has the required contents. -/
+@[req "REQ-29501-5.3.4-001"]
+def fileExternalDocsOk (tsNumber tsVersion tsTitle series : String)
+    (changedOpenApiInThisVersion versionUpdated : Bool) (provided : Option ExternalDocs) : Bool :=
+  provided.any
+    (externalDocsOk tsNumber tsVersion tsTitle series changedOpenApiInThisVersion versionUpdated)
+
+/-- The `servers` field encodes the API URI `{apiRoot}/<apiName>/<apiVersion>`, with `{apiRoot}` as
+a variable. -/
 @[req "REQ-29501-5.3.5-001"]
-def serversOk (url : String) : Bool := (url.splitOn "{apiRoot}").length > 1
+def serversOk (apiName apiVersion url : String) : Bool :=
+  url == "{apiRoot}/" ++ apiName ++ "/" ++ apiVersion
 
 /-- The name of the file of another 3GPP OpenAPI file: `TSxxyyy_<API name>.yaml` or
 `TSxxyyy_CommonData.yaml`. -/
@@ -138,11 +171,12 @@ def refFileNameOk (name : String) : Bool :=
 def referencedFileName (annexName : Option String) (tsNoDot apiNameOrCommon : String) : String :=
   annexName.getD (refFileName tsNoDot apiNameOrCommon)
 
-/-- A reference to a fragment of another file, which must be in the same folder (no path). -/
+/-- A reference to a fragment of another file (`fragment` is its path inside that file, such as
+`components/responses/400`); the file must be in the same folder (no path). -/
 @[req "REQ-29501-5.3.6-001" "REQ-29501-5.3.6-002"]
-def localRef (file schema : String) : Option String :=
+def localRef (file fragment : String) : Option String :=
   if file.toList.contains '/' then none
-  else some (file ++ "#/components/schemas/" ++ schema)
+  else some (file ++ "#/" ++ fragment)
 
 /-- A non-specific reference means the latest version of the TS in the same Release. -/
 @[req "REQ-29501-5.3.6-009"]
