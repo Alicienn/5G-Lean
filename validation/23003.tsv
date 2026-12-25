@@ -1651,3 +1651,29 @@ link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.3-002	FiveGLean.TS23003.Leg
 link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.2.3-003	FiveGLean.TS23003.Legacy.ganFastReauthNai	4d4c4a12903b2f02	52399cbb04ed1150	78f13aa05321bbf3	| .completeNai u r => u ++ '@' :: r
 link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.3.1-001	FiveGLean.TS23003.Legacy.ganDomain_isDomain	234609d0cd5be4c1	bcc0f69bf938471b	54e1a4e50de2485b	IsDomain (ganDomain i)
 link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-17.3.1-002	FiveGLean.TS23003.Legacy.ganDomain_alphabet	cdd4a909d905966d	49508c8539df9add	77926cee5d3b999b	∀ l ∈ splitDots (ganDomain i), LabelAlphabet l
+batch	23003-4a2342a6-f23505.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.1-003	FiveGLean.TS23003.Legacy.ganDomain_bounds	7b84641640bfda83	f33926c61ab04d99	6956e2257c37d5a3	∀ l ∈ splitDots (ganDomain i), LabelBounds l
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.1-004	FiveGLean.TS23003.Legacy.ganDomain	ad1a605b926c36da	61ff60b6838658b1	37ece335ad2094c7	ganDomainStep3 (ganDomainStep2 i.plmn)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.1-005	FiveGLean.TS23003.Legacy.ganDomainStep1	61127784455a5389	4b5fe41eaae22d94	f4ae48b5468ac60f	derivStep1 i
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.1-006	FiveGLean.TS23003.Legacy.ganDomainStep2	88973b854c57fbd8	f0f840176ad6d09e	4159f17c9cf131a3	mncMccDomain true p
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.1-007	FiveGLean.TS23003.Legacy.ganDomainStep3	0636db5e2d753f15	63fd101bfa86c50b	8cd6604199e0076f	addLabel "gan".toList d
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.2-004	FiveGLean.TS23003.Legacy.psegwName	37891177c6cf22a0	3b6f25d79249e407	f1a1e569509d990f	provisioned.getD (psegwFqdn i)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.2-005	FiveGLean.TS23003.Legacy.psegwFqdn	3244f1af15b7ac2b	d9b0d3034f655a56	cc0895c8a3712bf3	ganDomain i
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.2-006	FiveGLean.TS23003.Legacy.psegwFqdn	709d0ec1acbb11e7	d9b0d3034f655a56	cc0895c8a3712bf3	addLabel "psegw".toList (ganDomain i)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.3-004	FiveGLean.TS23003.Legacy.pgancName	37891177c6cf22a0	2599e8057e939894	b97ce978477503a3	provisioned.getD (pgancFqdn i)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.3-005	FiveGLean.TS23003.Legacy.pgancFqdn	3244f1af15b7ac2b	0ee85c5c53eba953	286b026f12572e6b	ganDomain i
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-17.3.3-006	FiveGLean.TS23003.Legacy.pgancFqdn	e683999c5c2d333a	0ee85c5c53eba953	286b026f12572e6b	addLabel "pganc".toList (ganDomain i)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-18.7-001	FiveGLean.TS23003.Legacy.cMsisdn	b7b0328431428280	6d0c2cc0de1d81ac	a06a7a5a2371e31b	| some x => x.toMsisdn
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-18.9-001	FiveGLean.TS23003.Legacy.AMsisdn	f9bcea94347e8f87	8c7c03509a251e2d	0460227e5b5b90ab	number : Msisdn
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-18.9-002	FiveGLean.TS23003.Legacy.AMsisdnAssignment	cbf30296cf78c036	b7b27b04abebb2eb	cba7cf1214b7d753	∀ i j a, assign i = some a → assign j = some a → i = j
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-001	FiveGLean.TS23003.Fqdn.IsFqdn	8e64893d04a35cf5	fa617a96b6e5f2ce	fc5870cf48eb42cb	(∀ l ∈ ls, isDnsLabel l = true) ∧ s.length ≤ 255
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-002	FiveGLean.TS23003.Epc.ValidFqdn	cdd4a909d905966d	010059e06cdd4d76	fab314449c8de66f	ls ≠ [] ∧ VL ls
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-003	FiveGLean.TS23003.Epc.ValidFqdn	7b84641640bfda83	010059e06cdd4d76	fab314449c8de66f	ls ≠ [] ∧ VL ls
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-004	FiveGLean.TS23003.Epc.homeRealm	fb5b4ae715761e0e	d4d8b57adabd7f67	17ead80fae0342d7	(fun _ => [L "epc"])
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-005	FiveGLean.TS23003.Epc.homeRealm	c25107141ebd8f7e	d4d8b57adabd7f67	17ead80fae0342d7	plmnCodec (β := Unit)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-006	FiveGLean.TS23003.Epc.imsiHomeRealm	ad2d4742e539fd65	a63a7592d403dddf	746c84168bfe6087	(imsiPlmn? imsi twoDigitMnc).map homeRealm.toChars
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-007	FiveGLean.TS23003.Epc.imsiHomeRealm	cdabfe094e8219eb	a63a7592d403dddf	746c84168bfe6087	imsiPlmn? imsi twoDigitMnc
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-008	FiveGLean.TS23003.Epc.imsiHomeRealm	383e2042b6a71ba0	a63a7592d403dddf	746c84168bfe6087	homeRealm.toChars
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.2-009	FiveGLean.TS23003.Epc.imsiHomeRealm	51b3eb70fe0e812e	a63a7592d403dddf	746c84168bfe6087	homeRealm.toChars
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.1-001	FiveGLean.TS23003.Epc.ueNaiBasis	425e0cc289e1f2b5	1787184b0b1c7629	32bdfebb47bbd843	def ueNaiBasis : AttachKind → NaiBasis
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.1-002	FiveGLean.TS23003.Epc.ueNaiBasis	fded3758d465547d	1787184b0b1c7629	32bdfebb47bbd843	| .nonEmergency => .imsi
