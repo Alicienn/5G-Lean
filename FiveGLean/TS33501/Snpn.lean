@@ -87,11 +87,22 @@ the UE is configured for it, else the SUCI. -/
 def snpnSuci (methodProtects configured : Bool) (suci anonymous : String) : String :=
   if methodProtects && configured then anonymous else suci
 
-@[req "REQ-33501-I.5-002" "REQ-33501-I.2.2.2.2-004"]
+@[req "REQ-33501-I.5-002"]
 theorem snpnSuci_anonymous_only_if (m c : Bool) (suci anonymous : String)
     (hne : anonymous ≠ suci) :
     snpnSuci m c suci anonymous = anonymous ↔ m = true ∧ c = true := by
   cases m <;> cases c <;> simp [snpnSuci, Ne.symm hne]
+
+/-- The UE sends an anonymous SUCI exactly when the EAP method supports SUPI privacy and the UE
+is configured to do so. -/
+@[req "REQ-33501-I.2.2.2.2-004"]
+theorem anonymous_suci_needs_method_privacy_and_configuration
+    (methodSupportsSupiPrivacy configuredForAnonymousSuci : Bool) (suci anonymousSuci : String)
+    (different : anonymousSuci ≠ suci) :
+    snpnSuci methodSupportsSupiPrivacy configuredForAnonymousSuci suci anonymousSuci =
+        anonymousSuci ↔
+      methodSupportsSupiPrivacy = true ∧ configuredForAnonymousSuci = true :=
+  snpnSuci_anonymous_only_if _ _ _ _ different
 
 /-- Over non-3GPP access, the anonymous identity replaces a SUCI that cannot be built. -/
 def holderIdentity (suciPossible methodProtects configured : Bool) (suci anonymous : String) :
@@ -145,9 +156,24 @@ def udmChAnswer (deconceal : Nat → String) : ChIdentity → Option String
 theorem udm_resolves_suci (d : Nat → String) (c : Nat) :
     udmChAnswer d (.suci c) = some (d c) := rfl
 
-@[req "REQ-33501-I.2.2.2.2-010"]
 theorem udm_aborts_without_realm (d : Nat → String) (u : String) :
     udmChAnswer d (.anonymous u none) = none := rfl
+
+/-- What the UDM does with an anonymous SUCI. -/
+inductive AnonymousSuciOutcome where
+  | authorize (supi : String)
+  | abortProcedure
+  deriving DecidableEq, Repr
+
+def udmOnAnonymousSuci (username : String) (realm : Option String) : AnonymousSuciOutcome :=
+  match realm with
+  | some r => .authorize (anonymousSupi username r)
+  | none => .abortProcedure
+
+/-- An anonymous SUCI that does not contain the realm part aborts the procedure. -/
+@[req "REQ-33501-I.2.2.2.2-010"]
+theorem anonymous_suci_without_realm_aborts_procedure (username : String) :
+    udmOnAnonymousSuci username (realm := none) = .abortProcedure := rfl
 
 /-- The UDM first resolves the SUCI to the SUPI, and only then looks up the authentication
 method that applies to that SUPI. -/
@@ -293,10 +319,10 @@ theorem msk_only_after_mutual_authentication (c : ChCase) (m : Octets) (s : Stri
 
 /-- The AMF and UE derive further keys with the SUPI that the AAA server returned, not the
 one of the UDM. -/
+@[req "REQ-33501-I.2.2.2.2-020"]
 def chKamf (c : ChCase) (abba : Octets) : Octets :=
   kamf (kseaf c.kausfKey c.snn) c.aaaSupi.toUTF8.toList abba
 
-@[req "REQ-33501-I.2.2.2.2-020"]
 theorem chKamf_ignores_udm_supi (c : ChCase) (abba : Octets) (s : String) :
     chKamf { c with udmSupi := s } abba = chKamf c abba := rfl
 
@@ -369,15 +395,23 @@ theorem ch_keys_agree (c : ChCase) (h : c.ue.useMskForKausf = true) :
 def amfCagUpdate (nasSecurity : Bool) (cags : List Nat) : Option (List Nat) :=
   if nasSecurity then some cags else none
 
+/-- The AMF sends the CAG list only once NAS security has been established. -/
 @[req "REQ-33501-I.4-001"]
-theorem no_cag_update_without_security (l : List Nat) : amfCagUpdate false l = none := rfl
+theorem cag_list_is_sent_only_under_nas_security (cags : List Nat) :
+    amfCagUpdate (nasSecurity := false) (cags := cags) = none ∧
+      amfCagUpdate (nasSecurity := true) (cags := cags) = some cags :=
+  ⟨rfl, rfl⟩
 
 /-- The UE replaces its list only after the integrity of the message is verified. -/
 def ueApplyCagUpdate (old new : List Nat) (integrityVerified : Bool) : List Nat :=
   if integrityVerified then new else old
 
+/-- The UE keeps its list unless the integrity of the message that modifies it is verified. -/
 @[req "REQ-33501-I.4-002"]
-theorem cag_list_needs_integrity (old new : List Nat) : ueApplyCagUpdate old new false = old := rfl
+theorem cag_list_changes_only_after_integrity_verification (old new : List Nat) :
+    ueApplyCagUpdate old new (integrityVerified := false) = old ∧
+      ueApplyCagUpdate old new (integrityVerified := true) = new :=
+  ⟨rfl, rfl⟩
 
 /-! ## Onboarding (clause I.9) -/
 

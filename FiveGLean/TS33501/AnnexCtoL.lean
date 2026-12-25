@@ -24,11 +24,33 @@ NEA0 and the NIA0 output are in `FiveGLean.Crypto.Zuc`. -/
 
 /-- NIA0 is used on no data radio bearer, and on a signalling radio bearer only
 for unauthenticated emergency sessions. -/
-@[req "REQ-33501-D.1-007" "REQ-33501-D.1-008"]
 def nia0Allowed (dataBearer unauthenticatedEmergency : Bool) : Bool :=
   !dataBearer && unauthenticatedEmergency
 
 theorem nia0_never_on_drb (e : Bool) : nia0Allowed true e = false := rfl
+
+/-- The integrity algorithm that protects a radio bearer: the selected one, except that NIA0
+(identity 0) protects nothing where it is not allowed. -/
+def bearerIntegrityAlgorithm (selected : Nat) (dataBearer unauthenticatedEmergency : Bool) :
+    Option Nat :=
+  if selected == 0 && !nia0Allowed dataBearer unauthenticatedEmergency then none
+  else some selected
+
+/-- NIA0 protects a signalling radio bearer only in an unauthenticated emergency session. -/
+@[req "REQ-33501-D.1-007"]
+theorem nia0_on_signalling_bearer_only_in_unauthenticated_emergency
+    (unauthenticatedEmergency : Bool)
+    (used : bearerIntegrityAlgorithm (selected := 0) (dataBearer := false)
+      unauthenticatedEmergency = some 0) :
+    unauthenticatedEmergency = true := by
+  cases unauthenticatedEmergency <;> simp_all [bearerIntegrityAlgorithm, nia0Allowed]
+
+/-- NIA0 protects no data radio bearer. -/
+@[req "REQ-33501-D.1-008"]
+theorem nia0_protects_no_data_bearer (unauthenticatedEmergency : Bool) :
+    bearerIntegrityAlgorithm (selected := 0) (dataBearer := true) unauthenticatedEmergency =
+      none := by
+  cases unauthenticatedEmergency <;> rfl
 
 @[req "REQ-33501-D.3.1.1-001" "REQ-33501-D.2.1.1-001"]
 def directionBit (downlink : Bool) : Nat := if downlink then 1 else 0
