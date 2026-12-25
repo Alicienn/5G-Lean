@@ -370,10 +370,19 @@ structure NasKeyStores where
 
 /-- Taking a new K_AMF into use, the UE and the AMF each store it with its ngKSI and the
 5G-GUTI, if there is one. -/
-@[req "REQ-33501-6.2.3.2-002" "REQ-33501-6.2.3.2-001"]
+@[req "REQ-33501-6.2.3.2-002"]
 def storeNasKey (_old : NasKeyStores) (ksi : Ksi) (kamf : Octets) (guti : Option Octets) :
     NasKeyStores :=
   { ue := some { ksi, kamf, guti }, amf := some { ksi, kamf, guti } }
+
+/-- The stored K_AMF is identified by its ngKSI, which is of type native or of type mapped. -/
+@[req "REQ-33501-6.2.3.2-001"]
+theorem kamf_identified_by_native_or_mapped_ngksi (old : NasKeyStores) (ksi : Ksi)
+    (kamf : Octets) (guti : Option Octets) :
+    (storeNasKey old ksi kamf guti).ue.map (·.ksi) = some ksi ∧
+      (ksi.tsc = .native ∨ ksi.tsc = .mapped) := by
+  refine ⟨rfl, ?_⟩
+  cases ksi.tsc <;> simp
 
 /-- One primary authentication run: the access it ran over, whether it succeeded, and the
 K_AUSF it derived. -/

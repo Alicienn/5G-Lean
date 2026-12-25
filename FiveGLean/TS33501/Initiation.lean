@@ -154,11 +154,22 @@ structure UdmGetRequest where
 /-- The AUSF sends the request to the UDM only when it admits the request of the SEAF: a
 Disaster Roaming request goes on only if the local configuration, checked by `ausfAdmit`,
 allows it. -/
-@[req "REQ-33501-6.1.2-016"]
 def ausfUdmRequest (p : AusfPolicy) (r : AuthRequest) : Option UdmGetRequest :=
   match ausfAdmit p r with
   | .proceed name => some ⟨r.subscriber, name, r.disasterRoaming⟩
   | _ => none
+
+/-- For an authorized Disaster Roaming request the AUSF checks its local configuration and,
+only if that allows it, sends the Nudm_UEAuthentication_Get Request to the UDM. -/
+@[req "REQ-33501-6.1.2-016"]
+theorem disaster_request_follows_local_configuration (p : AusfPolicy) (r : AuthRequest)
+    (h : ausfAuthorizes p r = true) (hd : r.disasterRoaming = true) :
+    ausfUdmRequest p r =
+      if p.disasterRoamingAllowed then
+        some { subscriber := r.subscriber, servingNetworkName := r.servingNetworkName,
+               disasterRoaming := true }
+      else none := by
+  cases ha : p.disasterRoamingAllowed <;> simp [ausfUdmRequest, ausfAdmit, h, hd, ha]
 
 theorem unauthorized_never_proceeds (p : AusfPolicy) (r : AuthRequest)
     (h : ausfAuthorizes p r = false) : ausfAdmit p r = .servingNetworkNotAuthorized := by
