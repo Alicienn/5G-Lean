@@ -45,11 +45,15 @@ def eapPath : Deployment → List String
 
 /-- The SMFs that an EAP message crosses from the UE side to the EAP authenticator. In home
 routed roaming the V-SMF transports it to the H-SMF, which is the authenticator. -/
-@[req "REQ-33501-11.1.1-005"]
 def eapSmfHops (d : Deployment) : List SmfRole :=
   if d = .homeRouted then [.vSmf, eapAuthenticator d] else [eapAuthenticator d]
 
-#guard eapSmfHops .homeRouted = [.vSmf, .hSmf]
+/-- In home routed roaming the H-SMF is the EAP authenticator, and an EAP message of the UE goes
+through the V-SMF, which transports it to the H-SMF. -/
+@[req "REQ-33501-11.1.1-005"]
+theorem home_routed_h_smf_authenticates_v_smf_transports :
+    eapAuthenticator .homeRouted = .hSmf ∧ eapSmfHops .homeRouted = [.vSmf, .hSmf] :=
+  ⟨rfl, rfl⟩
 
 /-- Previously successful (DN-specific identity, DN) pairs, kept by the SMF or
 UDM. -/
