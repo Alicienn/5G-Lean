@@ -2207,3 +2207,28 @@ link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-004	FiveGLean.TS23003.Slic
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-005	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	56681a7f216b36e3	010e7dac1c116179	b02000756c40acc3	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-006	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	9f038fc5790b31e9	010e7dac1c116179	b02000756c40acc3	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-007	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	790437fe8de62b94	010e7dac1c116179	b02000756c40acc3	nidPart x.nid ++ x.plmn.labels
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-010	FiveGLean.TS23003.Slicing.NfServiceSetId	8f34fe1a0004f1b0	2a60df4faec8457a	f1b8e7f3e945abc7	setId : SetId
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.15.2-001	FiveGLean.TS23003.Nai.Gci.supi	749d7f71b2e0e4ac	60dcdf5c07068727	54d3749b8a282ba3	the realm is any character list, so the result need not be a NAI
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.15.2-002	FiveGLean.TS23003.Nai.Gci.supi	0ff4f8ed4468bd6e	60dcdf5c07068727	54d3749b8a282ba3	the realm is any character list, so the result need not have the form username@realm
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.2-003	FiveGLean.TS23003.Nai.Gci.supi	a66c2da4f7dfabef	60dcdf5c07068727	54d3749b8a282ba3	def Gci.supi (g : Gci) (realm : List Char) : SupiNai := ⟨g.val, realm⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.2-004	FiveGLean.TS23003.Nai.Gci.supiFor	93790f8e574c88d7	9e0ef30c2114410c	25b856f5d024f933	SupiNai := g.supi owner.realm
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.3-001	FiveGLean.TS23003.Nai.CrgLocation	5d5ae4e70c1e80c6	0c7d291b49eb7ae9	54a94cc7d8e830b1	hfcNodeId : HfcNodeId
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.3-002	FiveGLean.TS23003.Nai.Aun3CrgLocation	ea36e3d471f02d7f	e806e25c4db23ade	7d26dea1ab163875	gci : Gci
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.4-001	FiveGLean.TS23003.Nai.Gci	74161c0f5b1c57b4	7871d63efbdf3550	d4587c8cc03a0bef	u.val ≠ [] ∧ isDotString u.val = true
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.15.5-001	FiveGLean.TS23003.Nai.Gci.suci	76c59ad27edfffb4	b0bf7358454bbddc	0b206c4a7a370fd3	the realm is any character list, so the result need not be a NAI
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.15.5-002	FiveGLean.TS23003.Nai.Gci.suci	02cb487f8a0a49cc	b0bf7358454bbddc	0b206c4a7a370fd3	the realm is any character list, so the result need not have the form username@realm
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.5-003	FiveGLean.TS23003.Nai.Gci.suci	3c34eac02fa188b4	b0bf7358454bbddc	0b206c4a7a370fd3	suciOfSupiNull 3 (g.supi realm)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.15.5-004	FiveGLean.TS23003.Nai.Gci.suci	553452510768dad0	b0bf7358454bbddc	0b206c4a7a370fd3	suciOfSupiNull 3 (g.supi realm)
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.16.2-001	FiveGLean.TS23003.Nai.Gli.supi	c01a2e81ad4a774a	82b9d855897ab0c3	85d1c88b7deb28d3	the realm is any character list, so the result need not be a NAI
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.16.2-002	FiveGLean.TS23003.Nai.Gli.supi	0ff4f8ed4468bd6e	82b9d855897ab0c3	85d1c88b7deb28d3	the realm is any character list, so the result need not have the form username@realm
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.16.2-003	FiveGLean.TS23003.Nai.Gli.supi	b353f68be58ed1c0	82b9d855897ab0c3	85d1c88b7deb28d3	⟨g.toUsername, realm⟩
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.16.2-004	FiveGLean.TS23003.Nai.Gli.supiFor	93790f8e574c88d7	818243c226e81767	5810688443d3b223	SupiNai := g.supi owner.realm
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.16.3-001	FiveGLean.TS23003.Nai.BrgLocation	9518e58941345da1	1fc0cc7b8a38b1fa	a7583188d7a0eea2	gli : Gli
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.16.5-001	FiveGLean.TS23003.Nai.Gli.suci	f726e58bbd7b7bfd	f923587109f63834	bb72d544c5a7f4d7	the realm is any character list, so the result need not be a NAI
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.16.5-002	FiveGLean.TS23003.Nai.Gli.suci	19ba873da264a260	f923587109f63834	bb72d544c5a7f4d7	the realm is any character list, so the result need not have the form username@realm
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.16.5-003	FiveGLean.TS23003.Nai.Gli.suci	3c34eac02fa188b4	f923587109f63834	bb72d544c5a7f4d7	suciOfSupiNull 2 (g.supi realm)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.16.5-004	FiveGLean.TS23003.Nai.Gli.suci	350f5aa9a3b92f24	f923587109f63834	bb72d544c5a7f4d7	suciOfSupiNull 2 (g.supi realm)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.17-001	FiveGLean.TS23003.Fqdn5Gc.nodeZone	f9c240505085c48e	730be43a2d5fccf4	642d1d63acff3dc3	homePlmn.print [lit "node"] p
+link	23003-4a2342a6-66c5e9.a.k.f.c	wrong	REQ-23003-28.18.1-001	FiveGLean.TS23003.Fqdn5Gc.RoutableToSnpn	61633294730ec746	7e29b94a4acacbc1	0fe6a936f22e7c07	a pre-configured SNPN Home Network Domain is not taken into account, so a target under it is rejected
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.19-001	FiveGLean.TS23003.Nai.RgTnapLocation	d97d4dc3fdd24de1	ad665f018231b337	619044944226acb7	civicAddress : CivicAddress
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.20.2-001	FiveGLean.TS23003.Misc5g.LcsSessionIdentity	82ab507021c7d53b	945d020f9dbdd7f8	924595ea3dfb02d0	| correlation (c : AlnumString)
