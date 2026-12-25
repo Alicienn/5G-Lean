@@ -61,6 +61,10 @@ private def patchReq : UpdateRequest := patchSubscriptionRequest "/s/1" [("x", n
   { status := 200, body := some "m", expiry := some 500 }
 #guard expiryAfterPut putReq { status := 204 } == some 500
 #guard expiryAfterPut putReq { status := 200, body := some "r", expiry := some 300 } == some 300
+#guard acceptedByNoContent putReq { status := 204 } == some (some (.replacement info), some 500)
+#guard acceptedByNoContent (putSubscriptionRequest "/s/1" { callbackUri := "https://c.example/n" })
+  { status := 204 } == some (some (.replacement { callbackUri := "https://c.example/n" }), none)
+#guard acceptedByNoContent putReq { status := 200, body := some "r" } == none
 #guard expiryAfterPatch (some 90) patchReq { status := 204 } == some 500
 #guard expiryAfterPatch (some 90) (patchSubscriptionRequest "/s/1" [] none) { status := 204 } == some 90
 #guard updateRefusal false true "x" == some { status := 404 }

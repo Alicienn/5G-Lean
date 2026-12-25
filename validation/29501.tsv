@@ -625,3 +625,28 @@ link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.2-003	FiveGLean.TS29501.
 link	29501-4a2342a6-9508a0.a.k.f.c	wrong	REQ-29501-4.6.2.2.2-007	FiveGLean.TS29501.confirmExpiry	50fc65e9689791af	d1d83da709ef89bc	60a27f03f1455e37	with a policy lifetime of zero the confirmed expiry time is the current time, which is not a future timestamp
 link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.2-008	FiveGLean.TS29501.confirmExpiry	258db0ce316c9092	d1d83da709ef89bc	60a27f03f1455e37	some (min s (now + lifetime))
 link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.2-009	FiveGLean.TS29501.confirmExpiry	6715afe5064f7f00	d1d83da709ef89bc	60a27f03f1455e37	some (now + lifetime)
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.2-010	FiveGLean.TS29501.consumerMustResubscribe	36aea5356e1aeec0	68be97fab9b8b76f	e5300695594c9ab7	wantsNotifications && !subscriptionActive now expiry
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.2-011	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.count e ≤ many
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.2-012	FiveGLean.TS29501.subscriptionFailureReply	30087221fdbd5b87	6af63dc18d153353	9a6d83128baabe2f	failureReply errorStatus errorInfo
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-001	FiveGLean.TS29501.putSubscriptionRequest	67a9a46058e1f0f5	b9d4509462f21ccb	dfdcb8ead1b7390f	method := .put
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-002	FiveGLean.TS29501.putSubscriptionRequest	beea9afa84baee3a	b9d4509462f21ccb	dfdcb8ead1b7390f	target := subscriptionUri
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-003	FiveGLean.TS29501.putSubscriptionRequest	1fbd12e15cff6e19	b9d4509462f21ccb	dfdcb8ead1b7390f	content := some (.replacement info)
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-004	FiveGLean.TS29501.putSubscriptionRequest	ecb2e77afbb1c7b6	b9d4509462f21ccb	dfdcb8ead1b7390f	expiry := info.suggestedExpiry
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-009	FiveGLean.TS29501.consumerMustResubscribe	8505184004fbe20f	68be97fab9b8b76f	e5300695594c9ab7	wantsNotifications && !subscriptionActive now expiry
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-010	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.count e ≤ many
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-011	FiveGLean.TS29501.subscriptionActive	c4d5a5e46a9cc35b	69c86cc774dd0cc9	d6ec1367d336a98f	| none => true
+link	29501-4a2342a6-9508a0.a.k.f.c	hollow	REQ-29501-4.6.2.2.3.1-012	FiveGLean.TS29501.expiryAfterPut	b483b95f3f192692	8089107393208cfa	93a1f5f41e800e0f	Only the expiry time is derived from a 204 reply; the sentence says the whole representation of the request is accepted.
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-013	FiveGLean.TS29501.subscriptionFailureReply	859710bcd494e0a4	6af63dc18d153353	9a6d83128baabe2f	failureReply errorStatus errorInfo
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-014	FiveGLean.TS29501.updateRefusal	827d5b5c77d7ebd0	f6ad09d178819bc6	f118e27530a58e1b	else if !allowed then some { status := 403, body := some errorInfo }
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-015	FiveGLean.TS29501.updateRefusal	61e930a00e675317	f6ad09d178819bc6	f118e27530a58e1b	if !exists_ then some { status := 404 }
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-001	FiveGLean.TS29501.patchSubscriptionRequest	0578430ae6aa310c	e7c8b9828b7ec00e	30441aa86a6934c3	method := .patch
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-002	FiveGLean.TS29501.patchSubscriptionRequest	035dfec0ed908a5d	e7c8b9828b7ec00e	30441aa86a6934c3	target := subscriptionUri
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-003	FiveGLean.TS29501.patchSubscriptionRequest	1cca81c4b661f325	e7c8b9828b7ec00e	30441aa86a6934c3	content := some (.modification instructions)
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-004	FiveGLean.TS29501.patchSubscriptionRequest	5f69d81379efd6ee	e7c8b9828b7ec00e	30441aa86a6934c3	expiry := requestedExpiry
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-006	FiveGLean.TS29501.expiryAfterPatch	56e54f6254d53f5a	fda59128e95d0e6d	d8292f2bef5760d7	req.expiry.or current
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-009	FiveGLean.TS29501.consumerMustResubscribe	8505184004fbe20f	68be97fab9b8b76f	e5300695594c9ab7	wantsNotifications && !subscriptionActive now expiry
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-010	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.count e ≤ many
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-011	FiveGLean.TS29501.subscriptionFailureReply	06e856c45ddf34eb	6af63dc18d153353	9a6d83128baabe2f	failureReply errorStatus errorInfo
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.4-001	FiveGLean.TS29501.unsubscribeRequest	536ebe4e6231bdeb	641a4ce8ca1b17cf	f117b78cec6498c3	method := .delete, target := subscriptionUri
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.4-002	FiveGLean.TS29501.unsubscribeRequest	dd0a3337fd0c97e8	641a4ce8ca1b17cf	f117b78cec6498c3	content := none
+link	29501-4a2342a6-9508a0.a.k.f.c	ok	REQ-29501-4.6.2.2.4-003	FiveGLean.TS29501.unsubscribeReply	3c067d6385ed631a	85a021c637e10d98	3c9fb0564c1c01c3	deleteReply

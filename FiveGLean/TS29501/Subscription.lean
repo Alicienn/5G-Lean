@@ -235,11 +235,18 @@ def putSubscriptionReply (now lifetime : Nat) (req : UpdateRequest) (acceptsAsRe
   if acceptsAsRequested then { status := 204 }
   else { status := 200, body := some current, expiry := confirmExpiry now lifetime req.expiry }
 
-/-- The expiry time in force after a PUT: with `204` the requested expiry time is accepted entirely
-(none requested: none set); with `200` the one of the response. -/
-@[req "REQ-29501-4.6.2.2.3.1-012"]
+/-- The expiry time in force after a PUT: with `204` the requested one (none requested: none set);
+with `200` the one of the response. -/
 def expiryAfterPut (req : UpdateRequest) (p : UpdateReply) : Option Nat :=
   if p.status == 204 then req.expiry else p.expiry
+
+/-- How a consumer reads a `204 No Content` answer to a PUT: the producer has accepted the whole
+representation of the request, and its expiry time becomes the one of the subscription (none
+proposed: none set). Any other status carries no such meaning (`none`). -/
+@[req "REQ-29501-4.6.2.2.3.1-012"]
+def acceptedByNoContent (req : UpdateRequest) (p : UpdateReply) :
+    Option (Option UpdateContent × Option Nat) :=
+  if p.status == 204 then some (req.content, req.expiry) else none
 
 /-- The success reply of a PATCH: `204 No Content`, or `200 OK` with the modified subscription and,
 when the request had an expiry time, the one set by the producer. -/
