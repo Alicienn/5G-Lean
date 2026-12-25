@@ -470,19 +470,23 @@ theorem update_disaster (forDisaster supported : Bool) (h1 : forDisaster = true)
         = some (c, none, none) ∧ c.cause = 80 := by
   subst h1 h2; exact ⟨_, rfl, rfl⟩
 
-/-- An incompatible N3IWF or TNGF: the AMF may reject with #81 or #82. -/
+/-- An incompatible N3IWF or TNGF: the AMF may reject with #81 or #82, and the
+message carries the information for a suitable N3IWF, or the TNAN information IE,
+if the AMF chooses to provide it. -/
 @[req "REQ-24501-5.5.1.3.5-023" "REQ-24501-5.5.1.3.5-024"]
-theorem update_accessNode (non3gpp incompatible supports : Bool) (h1 : non3gpp = true)
+theorem update_accessNode (non3gpp incompatible supports provide : Bool) (h1 : non3gpp = true)
     (h2 : incompatible = true) (h3 : supports = true) :
-    (∃ c, (Upd.Reject.decide
+    (∃ p, Upd.Reject.decide
           { base := { n3iwfIncompatible :=
-              accessNodeRejects non3gpp incompatible supports true } }).bind (updContent · v)
-        = some (c, none, none) ∧ c.cause = 81)
-      ∧ ∃ c, (Upd.Reject.decide
+              accessNodeRejects non3gpp incompatible supports true,
+                      provideN3iwfId := provide } } = some (.reject p false none)
+        ∧ (content p v).cause = 81 ∧ p.n3iwfIdIe = provide)
+      ∧ ∃ p, Upd.Reject.decide
           { base := { tngfIncompatible :=
-              accessNodeRejects non3gpp incompatible supports true } }).bind (updContent · v)
-        = some (c, none, none) ∧ c.cause = 82 := by
-  subst h1 h2 h3; exact ⟨⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩⟩
+              accessNodeRejects non3gpp incompatible supports true,
+                      provideTnan := provide } } = some (.reject p false none)
+        ∧ (content p v).cause = 82 ∧ p.tnanIe = provide := by
+  subst h1 h2 h3; exact ⟨⟨_, rfl, rfl, rfl⟩, ⟨_, rfl, rfl, rfl⟩⟩
 
 /-- Access technology utilization control: an integrity protected reject with
 #15, the IE of type "current PLMN" restricting the access technology of the
