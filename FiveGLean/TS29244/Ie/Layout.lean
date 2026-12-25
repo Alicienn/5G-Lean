@@ -288,6 +288,28 @@ theorem wfFrom_isSome (l : Layout) (env vs : Env) (h : wfFrom env l vs = true)
         have := ih (env ++ [v0]) vs h.2 n hs hv
         simpa using this
 
+/-- A present value of a well formed IE fits the field of its slot. -/
+theorem wfFrom_fits (l : Layout) (env vs : Env) (h : wfFrom env l vs = true)
+    (i : Nat) (s : Slot) (x : Val) (hs : l[i]? = some s) (hv : vs[i]? = some (some x)) :
+    s.field.fits x = true := by
+  induction l generalizing env vs i with
+  | nil => simp at hs
+  | cons s0 ss ih =>
+    cases vs with
+    | nil => simp at hv
+    | cons v0 vs =>
+      simp only [wfFrom, Bool.and_eq_true] at h
+      cases i with
+      | zero =>
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at hs hv
+        subst hs hv
+        have := h.1
+        simp only [Bool.and_eq_true] at this
+        exact this.1.2
+      | succ n =>
+        simp only [List.getElem?_cons_succ] at hs hv
+        exact ih (env ++ [v0]) vs h.2 n hs hv
+
 /-! ## Flag accessors -/
 
 /-- Integer value of field `i`, `0` when absent. -/

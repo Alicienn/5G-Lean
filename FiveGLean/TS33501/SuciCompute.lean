@@ -39,6 +39,15 @@ def schemeOutput (s : SchemeId) (hnPub ephPriv input : Octets) : Option Octets :
     | some p => Ecies.conceal p hnPub ephPriv input
     | none => none
 
+/-- The protection schemes are those of Annex C (null scheme, ECIES profiles) and those that
+the HPLMN specifies (identifiers 0xC to 0xF); no other identifier gives a scheme output. -/
+@[req "REQ-33501-6.12.2-002"]
+def annexCOrHplmnSchemeOutput (hplmnScheme : SchemeId → Option (Octets → Octets)) (s : SchemeId)
+    (hnPub ephPriv input : Octets) : Option Octets :=
+  if s.val = 0 ∨ (schemeProfile s).isSome then schemeOutput s hnPub ephPriv input
+  else if 12 ≤ s.val then (hplmnScheme s).map (· input)
+  else none
+
 /-- The SIDF: de-concealment with the home network private key. -/
 @[req "REQ-33501-5.8.2-001"]
 def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
@@ -176,7 +185,6 @@ structure UePolicy where
   supported : List SchemeId
 
 /-- The scheme chosen by the ME. -/
-@[req "REQ-33501-6.12.2-019"]
 def UePolicy.scheme (p : UePolicy) : Option SchemeId :=
   if p.unauthEmergencyNoGuti || p.homeConfiguredNull then some 0
   else meScheme p.supported p.info
@@ -377,8 +385,13 @@ theorem deconcealment_at_udm (h : HomeSidf) (r : Bool) (f : SuciFields) :
       ∀ node, node ≠ .udm → deconcealAt h node r f = none :=
   ⟨rfl, fun node hn => by cases node <;> first | rfl | exact absurd rfl hn⟩
 
+/-- The SIDF serves a request only from a network element of the home network: any other
+requester gets nothing. -/
 @[req "REQ-33501-6.12.5-003"]
-theorem sidf_refuses_outsiders (h : HomeSidf) (f : SuciFields) : udmDeconceal h false f = none :=
+theorem sidf_refuses_requesters_outside_home_network (h : HomeSidf) (f : SuciFields)
+    (requesterInHomeNetwork : Bool) (outside : requesterInHomeNetwork = false) :
+    udmDeconceal h requesterInHomeNetwork f = none := by
+  subst outside
   rfl
 
 /-- A SUCI under a non-null scheme is decrypted with the stored home network private key
