@@ -837,7 +837,7 @@ def assistanceFor (scg sync recent : Bool) (prohibit leaveOrWait : Option Nat) :
       ++ (leaveOrWait.map (.leaveOrWaitTimer scg)).toList
   else []
 
-@[req "REQ-38331-5.3.5.3-185" "REQ-38331-5.3.5.3-186" "REQ-38331-5.3.5.3-187"]
+@[req "REQ-38331-5.3.5.3-185" "REQ-38331-5.3.5.3-186"]
 def resendAssistance (s : SyncSuccess) (r : Recent) : List Resend :=
   assistanceFor false s.mcg r.assistanceMcg r.prohibitValue r.leaveOrWaitValue
   ++ assistanceFor true s.scg r.assistanceScg r.prohibitValue r.leaveOrWaitValue
@@ -861,7 +861,7 @@ def resendReport (s : SyncSuccess) (r : Recent) : List Resend :=
     else .appReport srb]
   else []
 
-@[req "REQ-38331-5.3.5.3-192" "REQ-38331-5.3.5.3-193"]
+@[req "REQ-38331-5.3.5.3-193"]
 def resendSessionAndMbs (c : Ctx) (s : SyncSuccess) (r : Recent) : List Resend :=
   (if s.mcg && r.srb4InTarget && c.appliedCond.isSome then
     (r.sessions.filter fun x => x.2.1 && x.2.2).map fun x => .appSessionStatus x.1

@@ -168,4 +168,35 @@ def mcgSyncAlleviation (mcgSync : Bool) (st : Uac.State) (told : Nat → Bool)
 #guard (mcgSyncAlleviation true { t390 := [(3, 4000)] } (fun _ => true) false).2 =
   [.informUpperLayers 3]
 
+/-- The MUSIM timers of the assistance information sent again: the leave without
+response timer of `musim-LeaveAssistanceConfig` and the wait timer of
+`musim-CapabilityRestrictionConfig`. -/
+inductive MusimTimer where
+  | leaveWithoutResponse (value : Nat)
+  | wait (value : Nat)
+  deriving Repr, DecidableEq
+
+/-- For a cell group with reconfiguration with sync whose assistance information
+is sent again, each configured MUSIM timer is started or restarted with its
+configured value. -/
+@[req "REQ-38331-5.3.5.3-187"]
+def musimTimers (sync recent : Bool) (leave wait : Option Nat) : List MusimTimer :=
+  if sync && recent then
+    (leave.map .leaveWithoutResponse).toList ++ (wait.map .wait).toList
+  else []
+
+/-- The session status reports of a conditional reconfiguration, each paired
+with the SRB that carries it: SRB4. -/
+@[req "REQ-38331-5.3.5.3-192"]
+def sessionStatusOverSrb (c : Completion.Ctx) (s : Completion.SyncSuccess)
+    (r : Completion.Recent) : List (Nat × Completion.Resend) :=
+  (Completion.resendSessionAndMbs c s r).filterMap fun
+    | .appSessionStatus i => some (4, .appSessionStatus i)
+    | _ => none
+
+#guard musimTimers true true (some 10) (some 20) = [.leaveWithoutResponse 10, .wait 20]
+#guard musimTimers false true (some 10) none = []
+#guard sessionStatusOverSrb { path := .srb1, appliedCond := some (false, 1) } { mcg := true }
+  { srb4InTarget := true, sessions := [(7, true, true)] } = [(4, .appSessionStatus 7)]
+
 end FiveGLean.TS38331.ReconfigSteps
