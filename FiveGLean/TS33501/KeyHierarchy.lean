@@ -77,9 +77,16 @@ inductive Entity where
 def validLongTermKey (k : Octets) : Bool := k.length == 16 || k.length == 32
 
 /-- The ARPF takes a subscriber key only if it is 128 or 256 bits long. -/
-@[req "REQ-33501-6.2.2.1-002"]
 def arpfProvisionKey (k : Octets) : Option Octets :=
   if validLongTermKey k then some k else none
+
+/-- The ARPF holds a long-term key K exactly when it is 16 or 32 octets (128 or 256 bits)
+long. -/
+@[req "REQ-33501-6.2.2.1-002"]
+theorem arpf_key_is_128_or_256_bits (k : Octets) :
+    arpfProvisionKey k = some k ↔ k.length = 16 ∨ k.length = 32 := by
+  unfold arpfProvisionKey validLongTermKey
+  by_cases h16 : k.length = 16 <;> by_cases h32 : k.length = 32 <;> simp [h16, h32]
 
 /-- The keys that cross from one entity to another. -/
 structure Transfer where

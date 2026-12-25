@@ -288,21 +288,18 @@ def lcp (hdr rem : Nat) (g : LcpGrant) (l : List Slot) : Nat × List Slot :=
 
 /-- A channel that violates `allowedSCS-List` or `maxPUSCH-Duration` is not selected: it has
 nothing to be served. -/
-@[req "REQ-38321-5.4.3.1.2-002" "REQ-38321-5.4.3.1.2-003"]
 theorem select_radio_excluded (g : LcpGrant) (s : Slot) (h : s.cfg.allowedRadio g = false) :
     (select g s).avail = 0 := by
   simp [select, LcpChannel.allowedOn, h]
 
 /-- A channel that violates `configuredGrantType1Allowed` or `allowedServingCells` (CA
 duplication taken into account) is not selected. -/
-@[req "REQ-38321-5.4.3.1.2-004" "REQ-38321-5.4.3.1.2-005" "REQ-38321-5.4.3.1.2-006"]
 theorem select_cell_excluded (g : LcpGrant) (s : Slot)
     (h : s.cfg.allowedCellAndCgType1 g = false) : (select g s).avail = 0 := by
   simp [select, LcpChannel.allowedOn, h]
 
 /-- A channel that violates `allowedCG-List`, `allowedPHY-PriorityIndex` or `allowedHARQ-mode`
 is not selected. -/
-@[req "REQ-38321-5.4.3.1.2-007" "REQ-38321-5.4.3.1.2-008" "REQ-38321-5.4.3.1.2-009"]
 theorem select_meta_excluded (g : LcpGrant) (s : Slot) (h : s.cfg.allowedGrantMeta g = false) :
     (select g s).avail = 0 := by
   simp [select, LcpChannel.allowedOn, h]
@@ -324,7 +321,6 @@ def selectDapsSource (dapsHandoverOngoing isDapsDrb : Bool) (g : LcpGrant) (s : 
 
 /-- One instance of the LCP procedure: `Bj` of every channel is first incremented for the
 `elapsed` time since its last increment (the previous instance), then resources are allocated. -/
-@[req "REQ-38321-5.4.3.1.1-003"]
 def lcpInstance (hdr rem elapsed : Nat) (g : LcpGrant) (l : List Slot) : Nat × List Slot :=
   lcp hdr rem g (l.map (fun s => { s with bj := refill s.cfg s.bj elapsed }))
 
@@ -566,7 +562,7 @@ theorem sortSlots_sorted (l : List Slot) :
 channel at position `j` is served, every channel at an earlier position (of
 higher or equal priority) was served up to its `Bj` (all its data for an
 infinite PBR), and priorities are non-decreasing along the order. -/
-@[req "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-007"]
+@[req "REQ-38321-5.4.3.1.3-006"]
 theorem round1_priority (hdr rem : Nat) (g : LcpGrant) (l : List Slot)
     (h0 : ∀ s ∈ l, s.served = 0) :
     let sorted := sortSlots (l.map (select g))

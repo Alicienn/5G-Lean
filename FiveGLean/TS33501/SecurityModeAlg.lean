@@ -174,10 +174,20 @@ def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Boo
 
 /-- On a NAS Security Mode Command the UE takes the new K_AUSF as its latest one, that is, it
 considers the primary authentication successful, only if the command passes its checks. -/
-@[req "REQ-33501-6.1.3.2.0-038" "REQ-33501-6.2.2.2-009"]
 def ueOnSecurityModeCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
     (command : NasSmcCommand) (s : UeKausf) : UeKausf :=
   s.onSecurityModeCommand (ueVerifiesCommand stored macOk nullAllowed command)
+
+/-- A verified NAS Security Mode Command ends the pending authentication successfully: the UE
+stores its newly generated K_AUSF as the latest one. -/
+@[req "REQ-33501-6.1.3.2.0-038" "REQ-33501-6.2.2.2-009"]
+theorem valid_command_makes_new_kausf_latest (stored : UeSecurityCapabilities)
+    (macOk nullAllowed : Bool) (command : NasSmcCommand) (s : UeKausf) (newKausf : Octets)
+    (valid : ueVerifiesCommand stored macOk nullAllowed command = true)
+    (hp : s.pending = some newKausf) :
+    ueOnSecurityModeCommand stored macOk nullAllowed command s =
+      { latest := some newKausf, pending := none } := by
+  simp [ueOnSecurityModeCommand, UeKausf.onSecurityModeCommand, valid, hp]
 
 /-- A command whose replayed capabilities differ from the UE's own is not
 verified. -/

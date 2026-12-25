@@ -667,11 +667,22 @@ def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage �
 /-- With a NAS security context the UE sends the whole message, cleartext IEs and ciphered
 container, under the NAS-MAC of that context. `encodePdu` is the NAS encoding of what is
 sent. -/
-@[req "REQ-33501-6.4.6-002"]
 def sendInitialNasWithContext (A : Algorithms) (context : SecCtx) (bearer : Fin 32)
     (cipher : Octets → Octets) (encode : InitialMessage → Octets) (encodePdu : InitialPdu → Octets)
     (m : InitialMessage) : ProtectResult :=
   protect A context bearer .uplink .integrity (encodePdu (initialNasPdu (some cipher) encode m))
+
+/-- With a NAS security context the UE sends the cleartext IEs next to a NAS container holding
+the whole initial message ciphered, and integrity protects all of it. -/
+@[req "REQ-33501-6.4.6-002"]
+theorem initial_message_with_context_has_container (A : Algorithms) (context : SecCtx)
+    (bearer : Fin 32) (cipher : Octets → Octets) (encode : InitialMessage → Octets)
+    (encodePdu : InitialPdu → Octets) (m : InitialMessage) :
+    sendInitialNasWithContext A context bearer cipher encode encodePdu m =
+      protect A context bearer .uplink .integrity
+        (encodePdu
+          { cleartext := m.ies.filter (·.1.isCleartext), container := some (cipher (encode m)),
+            integrityProtected := true }) := rfl
 
 /-- The message sent carries the message authentication code of all of it. -/
 @[req "REQ-33501-6.4.6-007"]
@@ -712,14 +723,28 @@ def contextAfterPlmnSelection (idle : Bool) (registered : List Octets) (selected
   context.filter fun c =>
     !(idle && !registered.contains selected && c.algs.any (·.ciphering == 0))
 
-/-- After the selection the UE keeps that context and builds its initial NAS message as this
-clause says, with what it still holds. -/
-@[req "REQ-33501-6.4.6-003"]
+/-- After the selection the UE builds its initial NAS message as this clause says, with the
+context that the selection left it, if any. -/
 def initialNasAfterPlmnSelection (cipher : SecCtx → Octets → Octets) (idle : Bool)
     (registered : List Octets) (selected : Octets) (context : Option SecCtx)
     (encode : InitialMessage → Octets) (m : InitialMessage) : Option SecCtx × InitialPdu :=
   let kept := contextAfterPlmnSelection idle registered selected context
   (kept, initialNasPdu (kept.map cipher) encode m)
+
+/-- A UE in 5GMM-IDLE that selects a PLMN outside the registered and equivalent ones discards a
+context that uses NEA0, and builds its initial NAS message as one without a context. -/
+@[req "REQ-33501-6.4.6-003"]
+theorem nea0_context_discarded_after_plmn_selection (cipher : SecCtx → Octets → Octets)
+    (registered : List Octets) (selected : Octets) (context : SecCtx) (algs : Algs)
+    (encode : InitialMessage → Octets) (m : InitialMessage)
+    (other : selected ∉ registered) (ha : context.algs = some algs)
+    (nea0 : algs.ciphering = 0) :
+    initialNasAfterPlmnSelection cipher (idle := true) registered selected (some context)
+        encode m = (none, initialNasPdu none encode m) := by
+  have discarded :
+      contextAfterPlmnSelection true registered selected (some context) = none := by
+    simp [contextAfterPlmnSelection, Option.filter, other, ha, nea0]
+  simp [initialNasAfterPlmnSelection, discarded]
 
 /-- Whether the AMF requests the full initial message again in the Security Mode
 Command. -/

@@ -246,7 +246,7 @@ theorem lchBasedGrantOutcome_configured_deprios (gp : Option Nat)
 or for the MSGA payload is prioritized; a C-RNTI or CS-RNTI grant is prioritized when no
 overlapping configured grant of higher priority and no SR blocks it; a configured grant also
 needs that no overlapping dynamic grant has a higher or equal priority. -/
-@[req "REQ-38321-5.4.1-030" "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
+@[req "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
 theorem lchBasedGrantOutcome_prioritized (addr : GrantAddr) (gp : Option Nat)
     (others : List OvGrant) (srs : List OvSr)
     (hcg : ∀ o ∈ others, o.addr = .configured → o.sameBwp = true → o.deprioritized = false →
