@@ -113,6 +113,9 @@ def mapped : SecCtx := { full with ksi := ⟨.mapped, 3⟩ }
 #guard onIntegrityFailure false false true true (.serviceRequest true) == .serviceReject9
 #guard rinmrForContainer false true && rinmrForContainer true false && !rinmrForContainer false false
 #guard releaseAfterService true (fun n : Nat => n == 1) [1, 2, 3] == [1]
+#guard releaseAfterFailedCheck true true (fun n : Nat => n == 1) [1, 2, 3] == [1]
+#guard releaseAfterFailedCheck false true (fun n : Nat => n == 1) [1, 2, 3] == [1, 2, 3]
+#guard releaseAfterFailedCheck true true (fun n : Nat => n == 9) [1, 2, 3] == [1, 2, 3]
 #guard nullAllowed true false false false (.initialRegistration true)
 -- F21: a normal initial registration never gets the null algorithms
 #guard !nullAllowed true false false false (.initialRegistration false)

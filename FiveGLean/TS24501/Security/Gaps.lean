@@ -697,10 +697,21 @@ def afterFailedAuthentication (st : Store) : Store := st
 /-- After a successful service request procedure the network releases all
 non-emergency PDU sessions locally; the emergency PDU session is not released.
 -/
-@[req "REQ-24501-4.4.4.3-031" "REQ-24501-4.4.4.3-032"]
+@[req "REQ-24501-4.4.4.3-032"]
 def releaseAfterService {P : Type} (serviceProcedureCompleted : Bool) (isEmergency : P → Bool)
     (sessions : List P) : List P :=
   if serviceProcedureCompleted then sessions.filter isEmergency else sessions
+
+/-- The local release applies to the service request procedure of a UE with an
+emergency PDU session whose initial message failed the integrity check: once that
+procedure has completed successfully, the network releases all non-emergency PDU
+sessions. -/
+@[req "REQ-24501-4.4.4.3-031"]
+def releaseAfterFailedCheck {P : Type} (integrityFailed serviceProcedureCompleted : Bool)
+    (isEmergency : P → Bool) (sessions : List P) : List P :=
+  if integrityFailed && sessions.any isEmergency then
+    releaseAfterService serviceProcedureCompleted isEmergency sessions
+  else sessions
 
 /-! ## Security mode control (clause 5.4.2) -/
 
