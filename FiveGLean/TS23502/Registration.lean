@@ -1125,7 +1125,7 @@ def amfEmergencyAuthBypass (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Determine whether authentication is required and whether unauthenticated
 emergency continuation applies. -/
-@[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"]
+@[req "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"]
 def amfAuthDecision (cfg : RegAmfConfig) (req : RegRequest) (onlyEmergencySession : Bool) :
     Bool × Bool :=
   if amfEmergencyAuthBypass cfg req onlyEmergencySession then (false, false)
@@ -1143,7 +1143,6 @@ def amfPeiTransferEncrypted (req : RegRequest) (authenticated : Bool) : Bool :=
   !(req.regType == .emergency && !authenticated)
 
 /-- Derive an IMEI/TAC identifier from PEI when RACS is supported. -/
-@[req "REQ-23502-4.2.2.2.2-063"]
 def amfExtractImeiTacForRacs (req : RegRequest) (pei : Option Nat) : Option Nat :=
   if req.ueMmCap.racs then pei else none
 
