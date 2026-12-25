@@ -1625,7 +1625,7 @@ theorem raHandle_lbtFailure_fourStep_recovery (cfg : RaConfig) (ctx : TCtx RaTim
 /-- LBT failure indication for a 4-step preamble transmission without
 `lbt-FailureRecoveryConfig`: `PREAMBLE_TRANSMISSION_COUNTER` is incremented and, when the
 procedure is not completed, the resource selection is performed (`onFailure`, clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-012" "REQ-38321-5.1.3-016"]
+@[req "REQ-38321-5.1.3-016"]
 theorem raHandle_lbtFailure_fourStep (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState)
     (hp : s.phase = .preambleTx) (ht : s.v.raType = .fourStep)
     (hr : cfg.lbtFailureRecovery = false) :
