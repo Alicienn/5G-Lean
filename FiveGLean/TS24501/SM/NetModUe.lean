@@ -136,15 +136,24 @@ def deleteLocally (s : StoredQos) (after : List Reac) : StoredQos :=
   { s with flows := s.flows.filter fun d => !gone.contains d.qfi.val
            rules := s.rules.filter fun r => !(r.qfi?.any fun q => gone.contains q) }
 
+/-- Outside NB-N1 mode, a stored rule that is not the default one is displaced when a received rule
+with another QoS rule identifier takes its precedence value and the command does not otherwise
+address it (case 5 of clause 6.3.2.4). -/
+def displaced (nbN1 : Bool) (received : List FiveGLean.TS24501.IE.Sm.QosRule)
+    (o : FiveGLean.TS24501.IE.Sm.QosRule) : Bool :=
+  !nbN1 && !o.dqr && !received.any (·.qri == o.qri) &&
+    received.any fun r => r.op != .delete && r.precedence?.isSome && r.precedence? == o.precedence?
+
 /-- The UE replaces the stored authorized QoS rules, QoS flow descriptions and session-AMBR with
 the received values, if any (the rules and flow descriptions are the result of the operations
-processed in order; the ones not received are kept). -/
+processed in order; the ones not received are kept, except the rules displaced by a received rule
+with the same precedence value). -/
 @[req "REQ-24501-6.3.2.3-017" "REQ-24501-6.3.2.3-011"]
 def replaceStored (s : StoredQos) (rules : Option (List FiveGLean.TS24501.IE.Sm.QosRule))
     (flows : Option (List FiveGLean.TS24501.IE.Sm.QosFlowDescription))
-    (ambr : Option Nat) : StoredQos where
+    (ambr : Option Nat) (nbN1 : Bool := false) : StoredQos where
   rules := match rules with
-    | some rs => processSequentially stepRules s.rules rs
+    | some rs => (processSequentially stepRules s.rules rs).filter fun o => !displaced nbN1 rs o
     | none => s.rules
   flows := flows.getD s.flows
   sessionAmbr := ambr <|> s.sessionAmbr
