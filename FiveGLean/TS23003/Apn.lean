@@ -559,10 +559,14 @@ def NiAllocatedByOwner (reservedBy : Labels → Option Nat) (plmnOrg : Nat) (ni 
 /-- Access to a service associated with a GGSN/PGW (clause 9.1.1): either the
 APN is the FQDN of a GGSN/PGW that interprets it locally as a service request,
 or it consists of 3 or more labels starting with a Reserved Service Label, or
-of a Reserved Service Label alone. -/
+of a Reserved Service Label alone. The case of the labels is not significant
+(clause 9.1). -/
 @[req "REQ-23003-9.1.1-006" "REQ-23003-9.1.1-008" "REQ-23003-9.1.1-009" "REQ-23003-19.4.1-001"]
 def ServiceAccess (ggsnFqdns : List Labels) (reserved : List Label) (ni : Labels) : Prop :=
-  ni ∈ ggsnFqdns ∨ (3 ≤ ni.length ∧ ∃ r ∈ reserved, ni.head? = some r) ∨ (∃ r ∈ reserved, ni = [r])
+  let fold : Labels → Labels := List.map (List.map Char.toLower)
+  fold ni ∈ ggsnFqdns.map fold ∨
+    (3 ≤ ni.length ∧ ∃ r ∈ reserved, (fold ni).head? = some (r.map Char.toLower)) ∨
+    (∃ r ∈ reserved, fold ni = [r.map Char.toLower])
 
 /-- Reserved Service Labels and the services they stand for are agreed
 between operators with GPRS/EPS roaming agreements: two such operators have the
