@@ -565,10 +565,12 @@ def ServiceAccess (ggsnFqdns : List Labels) (reserved : List Label) (ni : Labels
   ni ∈ ggsnFqdns ∨ (3 ≤ ni.length ∧ ∃ r ∈ reserved, ni.head? = some r) ∨ (∃ r ∈ reserved, ni = [r])
 
 /-- Reserved Service Labels and the services they stand for are agreed
-between operators with GPRS/EPS roaming agreements: both operators hold the
-same table. -/
+between operators with GPRS/EPS roaming agreements: two such operators have the
+same entries in their tables, in whatever order. -/
 @[req "REQ-23003-9.1.1-010"]
-def ReservedLabelsAgreed {S : Type} (a b : List (Label × S)) : Prop := a = b
+def ReservedLabelsAgreed {S : Type} (haveRoamingAgreement : Bool) (a b : List (Label × S)) :
+    Prop :=
+  haveRoamingAgreement = true → ∀ e, e ∈ a ↔ e ∈ b
 
 /-! ### APN Operator Identifier (clause 9.1.2) -/
 
@@ -622,14 +624,22 @@ theorem parseOi?_defaultOi (p : PlmnId) :
     lower_mccLabel, defaultOi_labels, ↓reduceIte]
   exact PlmnId.parseLabels?_labels p
 
-/-- The first and second labels together uniquely identify the PLMN. -/
+/-- The first and second labels together uniquely identify the PLMN, two and three
+digit MNCs included, provided the MNCs of one MCC do not overlap (clause 2.2). -/
 @[req "REQ-23003-9.1.2-002"]
-theorem defaultOi_injective {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem defaultOi_injective {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h : defaultOi p = defaultOi q) : p = q := by
-  have hp := parseOi?_defaultOi p
-  have hq := parseOi?_defaultOi q
-  rw [h, hl] at hp
-  exact Option.some.inj (hp.symm.trans hq)
+  simp only [defaultOi, mncLabel, mccLabel, List.cons.injEq, and_true] at h
+  have hmnc : p.mnc.padded = q.mnc.padded :=
+    digitsToChars_injective (List.append_cancel_left h.1)
+  have hmcc : p.mcc.digits = q.mcc.digits :=
+    digitsToChars_injective (List.append_cancel_left h.2)
+  obtain ⟨⟨a, b, c⟩, pm⟩ := p
+  obtain ⟨⟨a', b', c'⟩, qm⟩ := q
+  simp only [Mcc.digits, List.cons.injEq, and_true] at hmcc
+  obtain ⟨rfl, rfl, rfl⟩ := hmcc
+  have hn := hn rfl
+  cases pm <;> cases qm <;> simp_all [Mnc.padded, Mnc.Overlaps]
 
 /-- Within an allocation without overlapping MNCs (clause 2.2), distinct
 PLMNs of the same MCC have distinct Operator Identifiers, whatever the length
