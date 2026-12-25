@@ -603,7 +603,7 @@ def indirectNotification (knownScp scpReselects : Bool) (t : DefaultTarget) :
       else []) }
 
 /-- Callback name and notification URI (header or request URI), whoever reselects. -/
-@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006" "REQ-29500-6.10.7-001"]
+@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006"]
 theorem indirectNotification_content (known scp : Bool) (t : DefaultTarget) :
     let q := indirectNotification known scp t
     ("3gpp-Sbi-Callback", callbackHeader t.operation t.major) ∈ q.headers ∧
