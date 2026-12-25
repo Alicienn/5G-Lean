@@ -33,6 +33,9 @@ namespace FiveGLean.TS24301.General
 
 #guard isEmergency ⟨[112], [911], []⟩ 911
 #guard setupFor .cs ⟨[112], [], [999]⟩ 999 = .setup
+#guard csCall true ⟨[112], [], []⟩ 112 = ⟨some .emergencyCall, .emergencySetup⟩
+#guard csCall true ⟨[112], [], []⟩ 5 = ⟨some .call, .setup⟩
+#guard csCall false ⟨[112], [], []⟩ 112 = ⟨none, .emergencySetup⟩
 #guard (receive {} ⟨some (List.range 12), none, .country⟩).1.localList.length = 10
 #guard extendedAfterAccept ⟨[1], [2], .plmnOnly⟩ ⟨none, none, .country⟩ true false = some []
 #guard extendedAfterAccept ⟨[1], [2], .country⟩ ⟨none, none, .country⟩ true false = some [2]

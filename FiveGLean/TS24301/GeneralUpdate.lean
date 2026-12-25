@@ -45,13 +45,34 @@ inductive Setup where
 
 /-- PS domain uses TS 24.229; in the CS domain the local list and the USIM and ME numbers choose
 between EMERGENCY SETUP and SETUP. -/
-@[req "REQ-24301-5.3.7-002", req "REQ-24301-5.3.7-003", req "REQ-24301-5.3.7-004"]
+@[req "REQ-24301-5.3.7-002", req "REQ-24301-5.3.7-004"]
 def setupFor (d : Domain) (n : Numbers) (dialled : Nat) : Setup :=
   match d with
   | .ps => .ims
   | .cs =>
     if n.usimAndMe.contains dialled || n.localList.contains dialled then .emergencySetup
     else .setup
+
+/-- The kind of mobile originating CS fallback that an EXTENDED SERVICE REQUEST indicates. -/
+inductive CsFallbackKind where
+  | call
+  | emergencyCall
+  deriving DecidableEq, Repr
+
+/-- What a call in the CS domain makes the UE and its call control entity send. -/
+structure CsCall where
+  extendedServiceRequest : Option CsFallbackKind
+  callControl : Setup
+  deriving DecidableEq, Repr
+
+/-- In the CS domain the stored local list and the USIM and ME numbers decide both the EXTENDED
+SERVICE REQUEST, sent when the call uses CS fallback, and the call control message. -/
+@[req "REQ-24301-5.3.7-003"]
+def csCall (usesCsFallback : Bool) (n : Numbers) (dialled : Nat) : CsCall :=
+  let emergency := n.usimAndMe.contains dialled || n.localList.contains dialled
+  { extendedServiceRequest :=
+      if usesCsFallback then some (if emergency then .emergencyCall else .call) else none
+    callControl := setupFor .cs n dialled }
 
 /-- Validity of the extended list, from the EENLV field. -/
 inductive Validity where
