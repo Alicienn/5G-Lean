@@ -224,9 +224,28 @@ theorem homeDomain_steps (i : Imsi) :
 
 /-- The home network domain name is an Internet domain name with labels of
 letters, digits and hyphens, beginning and ending with a letter or a digit. -/
-@[req "REQ-23003-20.3.2-001" "REQ-23003-20.3.2-002" "REQ-23003-20.3.2-003"]
+@[req "REQ-23003-20.3.2-001"]
 theorem homeDomain_isFqdn (p : PlmnId) : IsFqdn (homeDomain p) :=
   Shape.isFqdn homeDomainShape (by decide) p
+
+/-- The home network domain name is made of labels of letters, digits and hyphens,
+each beginning and ending with a letter or a digit. -/
+@[req "REQ-23003-20.3.2-002" "REQ-23003-20.3.2-003"]
+theorem homeDomain_labels (p : PlmnId) :
+    joinDots (homeDomainShape.labels p) = homeDomain p ∧
+      ∀ l ∈ homeDomainShape.labels p, (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
+        ∃ a z, l.head? = some a ∧ l.getLast? = some z ∧
+          a.isAlphanum = true ∧ z.isAlphanum = true :=
+  by
+  refine ⟨Shape.joinDots_labels homeDomainShape p, fun l hl => ?_⟩
+  have h := Shape.labels_dns homeDomainShape (by decide) p l hl
+  unfold isDnsLabel at h
+  split at h
+  · rename_i a z ha hz
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+      beq_iff_eq] at h
+    exact ⟨h.1.1.2, a, z, ha, hz, h.1.2, h.2⟩
+  · simp at h
 
 /-- Reads the home network domain name. -/
 def parseHomeDomain? (isTwo : Bool) (cs : List Char) : Option PlmnId :=
