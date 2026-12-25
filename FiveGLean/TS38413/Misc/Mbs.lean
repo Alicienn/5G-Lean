@@ -69,8 +69,8 @@ def bcSetupRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
          useIEs cfg true m [idAssociatedSessionID])
 
 /-- Handling of a BROADCAST SESSION MODIFICATION REQUEST by the NG-RAN node. -/
-@[req "REQ-38413-8.17.2.2-001" "REQ-38413-8.17.2.2-002" "REQ-38413-8.17.2.2-003"
-  "REQ-38413-8.17.2.2-004" "REQ-38413-8.17.2.2-005"]
+@[req "REQ-38413-8.17.2.2-001" "REQ-38413-8.17.2.2-002" "REQ-38413-8.17.2.2-004"
+  "REQ-38413-8.17.2.2-005"]
 def bcModifyRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
