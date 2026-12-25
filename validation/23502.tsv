@@ -6445,3 +6445,104 @@ link	23502-03cb0485-bc99ab.a.k.f.c	hollow	REQ-23502-4.2.3.2-042	FiveGLean.TS2350
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-052	FiveGLean.TS23502.QosFlowN2	d63b759e97cc5398	2a62075d75c9f525	f289ac2fc01972fc	redundantTx : Bool := false
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.QosFlowN2.requests	ee41aa1327949f59	86facd8b57caf0ac	892cbf709dc4f40f	def QosFlowN2.requests (f : QosFlowN2) : List RanQosFeature
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.qosFlow_at_most_one	ee41aa1327949f59	c3e7d1545b4e444e	d68725caf4cc2f23	f.requests.length ≤ 1
+batch	23502-03cb0485-315ced.a.k.f.c	aud-03cb0485	2026-12-25
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-059	FiveGLean.TS23502.forbiddenToReport	e695f9b0978cb6e5	c03afef71fe1c835	40e2ac7afe7ebd0f	if 0 < f.length ∧ f.length < m.an.tais.length then f else []
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-060	FiveGLean.TS23502.amfMayAccept	f8876163f3a95642	71d816dd9bb07855	e69af2d9ae89bfd3	outstandingResponses == 0
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-061	FiveGLean.TS23502.n2Valid	98e8d3dc5461439a	58988cfb47057a24	c5126d3b5a3fdc37	!upActivation || !r.n2Sm.isEmpty
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-062	FiveGLean.TS23502.n2Messages	5e31f3b43889f4bc	dba1fd03653ce2de	0ea0066318468c8f	| .separate, i :: r => [i] :: r.map fun x => [x]
+link	23502-03cb0485-315ced.a.k.f.c	wrong	REQ-23502-4.2.3.2-063	FiveGLean.TS23502.n2SingleRequest	bb06966ca6561f85	2770afd36dc4ada6	3e5102287cedb583	the permission is forced: once nothing is outstanding the single request always comes out, with no choice of the AMF as input
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-064	FiveGLean.TS23502.buildN2Request	7e00ca4cf5117178	6e56bb8e58fb4437	4e11b0687fb31c37	recommended := i.recommended
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-066	FiveGLean.TS23502.buildN2Request	369295b3092b5f4d	6e56bb8e58fb4437	4e11b0687fb31c37	radioCap := if !i.ranRacs || !i.hasRadioCapId then i.radioCap else none
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.2-075	FiveGLean.TS23502.forwardN2	7444b545394b688b	f21ca9e98bd38610	221fd30b571e962f	the N2 SM information is not transported: only PDU Session identities are forwarded to the SMF
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-076	FiveGLean.TS23502.timeZoneIe	7a3791bb9f13281e	296e12b49c188559	e71c1ac34da943b7	if last = cur then none else cur
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-077	FiveGLean.TS23502.smfReleases	a121d4cbc8ab4519	d433c3dd7fcbb9b3	722424beaffe5e1b	r.upSecRejected.filter fun i => decide (i ∈ required)
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.2-080	FiveGLean.TS23502.rulesToRemove	859b8347058f2692	a2ad7d150abf0a25	62ff4fa7e9cd0b97	no instruction to the UPF appears: a bare list of session and flow numbers
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.2-080	FiveGLean.TS23502.rejected_flow_removed	859b8347058f2692	c9c8e5abab3d4d19	f715c59c27b51807	restates the list function: no instruction to the UPF appears
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-002	FiveGLean.TS23502.amfHandleN1N2	6abf36c30a521e0d	91e8a6c1313fa6ba	7643264c4df40c5b	(if idleOn c .threeGpp then amfPageOrReject c
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-003	FiveGLean.TS23502.amfHandleN1N2	df60b82d0d70ba15	91e8a6c1313fa6ba	7643264c4df40c5b	⟨.attemptingToReach, .nasNotify .nonThreeGpp, true⟩
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-005	FiveGLean.TS23502.upfDlDisposition	3e896073a425ff71	91e99a0d6a3d0c48	00e2f176f682165b	if s.anTunnel.isNone then some s.handling else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-006	FiveGLean.TS23502.upfDownlink	5b5873a9515e4297	58b6fdc74c5d9de2	2652b086fab1684b	if s.anTunnel.isSome || s.suppressNotification || s.notifiedFlows.contains flow then (s, none)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-007	FiveGLean.TS23502.upfDownlink	37e863fad2c67b4b	58b6fdc74c5d9de2	2652b086fab1684b	some ⟨flow, if ppd && pdu.isIp then some dscp else none⟩
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-008	FiveGLean.TS23502.upfDownlink	512076d3888a1b40	58b6fdc74c5d9de2	2652b086fab1684b	if ppd && pdu.isIp then some dscp else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-006	FiveGLean.TS23502.upf_first_packet_notifies	5b5873a9515e4297	9695a452ca022f49	41f60d20a97a4783	(upfDownlink s flow dscp pdu ppd).2 ≠ none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-007	FiveGLean.TS23502.upf_other_flow_notifies	37e863fad2c67b4b	dabcea0815cdb6d5	c46124a067311307	((upfDownlink (upfDownlink s flow dscp pdu ppd).1 flow' dscp' pdu ppd).2) ≠ none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-009	FiveGLean.TS23502.N1N2Transfer.wf	1560fcdc2a8027e6	1925dfe3fd466fbc	576ecbcbab2ff1cb	!(t.hasN1SmContainer && t.hasN2SmInfo) || t.related
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.3-012	FiveGLean.TS23502.amfPageOrReject	f0b955b8f9b92005	bb959145195fbde8	997036bed21d158f	in the asynchronous branch the AMF also stores the UE context from the received message, and nothing is stored
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.3-012	FiveGLean.TS23502.unreachable_answer	f0b955b8f9b92005	d1bb946fcfb212c6	b98c86eb6953c24b	the theorem gives the answer only: the storing of the received message for asynchronous communication is absent
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-016	FiveGLean.TS23502.smfGuardStep	a269c08f3372e983	004cc528cd9bea8d	ac8af8d720e714c7	| .ready, .tempRejected => (.guardRunning, some .startGuardTimer)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-016	FiveGLean.TS23502.temp_reject_starts_guard	a269c08f3372e983	8dca3ea22b94ddef	281a7fa053349197	smfGuardStep .ready .tempRejected = (.guardRunning, some .startGuardTimer)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-017	FiveGLean.TS23502.smfGuardStep	a57aec1b61ba86ed	004cc528cd9bea8d	ac8af8d720e714c7	| .guardRunning, .amfMessage a => (.ready, some (.reinvoke a))
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.3-017	FiveGLean.TS23502.reinvoke_same_amf	a57aec1b61ba86ed	f98078e24acc4227	29fe7c55ac2442ab	only says that any output is a re-invocation: it stays true if the SMF never re-invokes on a message from an AMF
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-018	FiveGLean.TS23502.smfDlInstruction	1e4d7ea18300416f	0a003ce4ef2dc69f	c541156f41a31807	if controlPlaneBuffering then .forwardToSmf else .buffer
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.3-018	FiveGLean.TS23502.cp_buffering_forwards	1e4d7ea18300416f	1d44fc2bc38e636b	9140bd6fcadbd38f	restates the definition for one input by rfl
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-020	FiveGLean.TS23502.smfUnreachableUpfAction	3b2115cee4e4d0cf	a79e780d1ba4c2c2	add83ca34958dc9b	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-021	FiveGLean.TS23502.smfUnreachableUpfAction	1c24e7b0c816d1e8	a79e780d1ba4c2c2	add83ca34958dc9b	| .stopDataNotifications | .discardBufferedDl | .stopNotificationsAndDiscard =>
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-022	FiveGLean.TS23502.smfUnreachableUpfAction	63732f2642d06835	a79e780d1ba4c2c2	add83ca34958dc9b	| .stopDataNotifications | .discardBufferedDl | .stopNotificationsAndDiscard =>
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-023	FiveGLean.TS23502.smfUnreachableUpfAction	e5e74478642b53be	a79e780d1ba4c2c2	add83ca34958dc9b	| .stopDataNotifications | .discardBufferedDl | .stopNotificationsAndDiscard =>
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-024	FiveGLean.TS23502.smfMayRefrainFromN1N2	54d6682c7ebaa27c	db5001cada64fffe	305c5f473bbdb76f	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-025	FiveGLean.TS23502.smfMayChoose	9316a19ab54e095d	61a9f2d5f18037d9	0a9f9a5d5d7c7bd7	| .temporarilyRejected => true
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-029	FiveGLean.TS23502.planExtendedBuffering	23ae3a8f9e872a2f	39e0aa46fe130dfc	0cef26fdddabb553	suggested.getD defaultCount, false, stopDn
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-030	FiveGLean.TS23502.ext_buffering_time_ge	7a5713ac95acc77a	04ed587f0437faf6	a42b5dd23741ce1b	maxWait ≤ (planExtendedBuffering maxWait chosen s d b).bufferingTime
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-031	FiveGLean.TS23502.amfHandleN1N2	82aad0e42caf6c11	91e8a6c1313fa6ba	7643264c4df40c5b	if simultaneous c && !idleOn c .nonThreeGpp && c.preferNotifyViaOther
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-032	FiveGLean.TS23502.pagingDrx	49bfa459f70c416b	5710713c855b7f99	3c5a3a793eae2e73	| .nr => nrDrx
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-033	FiveGLean.TS23502.strategyFor	0be7f62eadd95206	27c8997ae9e33644	025f06e51f608d53	((table.find? fun e => decide (e.1 = k)).map (·.2)).getD dflt
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-041	FiveGLean.TS23502.nextPagingAttempt	624602d2b6c92bc4	4a35e491232aab53	2b2b5cdadc416bef	if attempts ≤ s.maxRetransmissions then some s.retransmitInterval else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-042	FiveGLean.TS23502.pagingSendAllowed	a2f031646439e70c	d8bd418e11b757fa	1c400d9d542eceab	!(s.skipOnHighLoad && highLoad)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-043	FiveGLean.TS23502.pagingAreas	44677541a050a274	ce32d82c04e1b84a	943caabad9eb890f	if s.subAreaFirst && attempt == 0 then [lastKnown] else registered
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-045	FiveGLean.TS23502.pagingNodes	e67d1edad2b66f2d	78b4c55bd7a263c9	ecf9ee19de61099b	if p.lastServingNodes.isEmpty then p.registeredNodes else p.lastServingNodes
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-046	FiveGLean.TS23502.pagingNodes	a53c51789d8a598c	78b4c55bd7a263c9	ecf9ee19de61099b	| some l => l.map (·.1)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-051	FiveGLean.TS23502.buildPaging	8b6f6ddd96642580	8b6dafbe000a1c53	66b36c5acdf8bc37	some p.attemptCount
+link	23502-03cb0485-315ced.a.k.f.c	wrong	REQ-23502-4.2.3.3-053	FiveGLean.TS23502.buildPaging	ad0c4f083c0ba5ce	8b6dafbe000a1c53	66b36c5acdf8bc37	the permission is forced: whenever the information is available it is put in every message, with no choice of the AMF as input
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-051	FiveGLean.TS23502.attempt_count_uniform	8b6f6ddd96642580	8be89e262afa0c27	6caa58707041d9cb	m.attemptCount = some p.attemptCount
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-052	FiveGLean.TS23502.ce_assistance_included	a070200d3c4a4f19	7b29a85978770393	82ab5edfdd1da09b	m.ceAssistance = p.ceAssistance
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-057	FiveGLean.TS23502.wusCells	f5f13670deeed262	220912876831137d	22ab0ded94d51fcb	if hasRecommendedAssistance then [lastUsedCell] else []
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-058	FiveGLean.TS23502.voiceIndication	2d4b5a4b7bc36d48	e3e31299cf592eb5	5486beabe802aacb	c.voiceFeature && r.voiceRelated
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-060	FiveGLean.TS23502.voice_paged_over_threeGpp	2fd2447ae221783b	daf90ef42e0845cf	c82f45d7afef665b	(amfHandleN1N2 c r).action = .page .threeGpp
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-062	FiveGLean.TS23502.ueOnPaging	e425e1c461d7715a	eecd43a93c1d572d	8101381b92567c33	(if ciotSuspended then .connectionResume else .serviceRequest .threeGpp false)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-065	FiveGLean.TS23502.ueOnPaging	57a3c35d5ddd0350	eecd43a93c1d572d	8101381b92567c33	.stopBackoffThenServiceRequest .nonThreeGpp
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-063	FiveGLean.TS23502.ueAllowedOnPaging	362ee45f6884720e	24c0de40ce3ecfa0	6f20a4a58b3ce0ab	(allowedNssai.contains p.2 || partlyAllowedNssai.contains p.2)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-066	FiveGLean.TS23502.ueOnNasNotification	f42abb03a62019dd	374b3d1d1380908c	e3ae34a5221a598f	if cm.threeGpp == .idle && cm.nonThreeGpp != .idle && threeGppAvailable then
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-068	FiveGLean.TS23502.notificationTimerExpiry	3bf850c11d6ba802	fcbf8880255450d1	c3afe69332112693	if serviceRequestReceived then none else some choice
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-011	FiveGLean.TS23502.ueStep	177995cae182a54c	e707c1c0c37ba979	e29e167db150a5c7	if ind.networkSlicingSubscriptionChange then [] else s.allPlmnSliceConfig
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-024	FiveGLean.TS23502.ueStep	76610a1f7ffdc07a	e707c1c0c37ba979	e29e167db150a5c7	let ackMsgs := if ind.ackRequested then [.ueConfigUpdateComplete access] else []
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-027	FiveGLean.TS23502.ueStep	5bb4b7f7282a235d	e707c1c0c37ba979	e29e167db150a5c7	s.racsCapIds.filter (fun entry => entry.1 != s.servingPlmn)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-018	FiveGLean.TS23502.amfDetermineTargetRfsp	01fa79feaf1b4097	daddbc8521f91269	ed42efb08306db2f	(none, [.npcfAmPolicyControlUpdate targetNssai])
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-026	FiveGLean.TS23502.selectConfigFollowUp	baac44acc8db4a76	6e9307f5dfe95153	5ad7d79cf57aa11b	else if !affectsSliceConnectivity && onlyWithoutIdleParams then .step3aImmediateReg
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-028	FiveGLean.TS23502.amfConfigCompleteReleaseMsgs	436cbbf1514cedfb	fda9c64fae7132e2	db76b1d9ec9b255b	s.pendingCagUpdated && !hasEmergencySession s.sessions
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-033	FiveGLean.TS23502.amfConfigCompleteReleaseMsgs	3e540fa498705e47	fda9c64fae7132e2	db76b1d9ec9b255b	if hasRegulatoryPrioritizedSession s.sessions then
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-028	FiveGLean.TS23502.amf_cag_removal_releases_non_emergency	436cbbf1514cedfb	542cdced737ff4f7	0a5b312caea757ef	[.n2UeContextReleaseCommand .mobilityRestriction]
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-034	FiveGLean.TS23502.amfHandlePduSessionEstReq	a2fdd766b6fe147c	29eaab9485f92842	7366b979ae153b6f	if s.pendingRequiredReg && !isEmergency then
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-034	FiveGLean.TS23502.amf_rejects_non_emergency_pdu_before_reg	a2fdd766b6fe147c	62fbae07ace5e170	f5cd9d35b419684b	[.nasPduSessionEstReject sid cause]
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.2-036	FiveGLean.TS23502.ueCanStartRequiredRegistration	d545759b0af5531c	660f10fc00810ed3	94fb7b5420635e1b	regRequired && !hasEmergency
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.3-003	FiveGLean.TS23502.pcfStep	305d3ed89c3b5081	c9b0afb399d630ab	2dbc106823d17bf3	[.npcfUePolicyAssocModify s.supi .connectivityStateChanges]
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.4.3-003	FiveGLean.TS23502.pcf_transfer_failure_subscribes_trigger	305d3ed89c3b5081	720ecddc4c97faa7	e0a83f3f229e9833	(pcfStep s (.recvTransferFailure true)).2
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.5.2-001	FiveGLean.TS23502.udmSubscribable	d91bc501af4ff14b	1ad49f31799874ec	5bf7ef85e8d6235b	| .ueReachableForDl | .smsDelivery => true
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.5.2-002	FiveGLean.TS23502.udmAuthorizedNfQuery	d9a8815cf4eca907	c4acb7df7cb7e1e3	9c784dfb7a397bab	if retrieve then some ⟨supi⟩ else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.5.2-004	FiveGLean.TS23502.nfSubscribeToAmf	309571dc82408c31	68bbadc98754094e	faf6ae8037308bd7	⟨nf, supi, .ueReachabilityStatusChange⟩
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.5.2-005	FiveGLean.TS23502.directReachabilityNotification	4659d7c4635893ff	74dd03ed46b3e087	ae6408765bad3987	directRequested && event != .smsDelivery
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.5.2-006	FiveGLean.TS23502.directReachabilityNotification	4172798485264a7b	74dd03ed46b3e087	ae6408765bad3987	directRequested && event != .smsDelivery
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-004	FiveGLean.TS23502.shouldStartServiceGapTimer	7cdec4517936ade3	839b9d892d43bc1b	48483be76db633b7	ctx.sgcApplied && !ctx.timerRunning
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-005	FiveGLean.TS23502.ranStep	680da31a2c2d2bd2	62fadec690293df2	51b3001f18e56c13	(s, [.n2UeContextReleaseRequest cause s.activePduSessionIds])
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-006	FiveGLean.TS23502.ranStep	f50e596c1b784718	62fadec690293df2	51b3001f18e56c13	[.n2UeContextReleaseRequest .asRai s.activePduSessionIds]
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-007	FiveGLean.TS23502.ranStep	06026a167bd292a4	62fadec690293df2	51b3001f18e56c13	if s.awaitingSingleDlForRai then
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-012	FiveGLean.TS23502.ranStep	1cd4157c89350a53	62fadec690293df2	51b3001f18e56c13	rrcMsgs ++ [.n2UeContextReleaseComplete s.activePduSessionIds
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-008	FiveGLean.TS23502.canDeregisterBeforeAnRelease	289d1070bc505fbe	d640c80533a66381	a2e9195ce07c8447	.satelliteOutOfPlmnArea => true
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-009	FiveGLean.TS23502.canDeregisterBeforeAnRelease	f2476929ee48d1d1	d640c80533a66381	a2e9195ce07c8447	.mbsrNotAuthorized => true
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-011	FiveGLean.TS23502.ranSecondaryRatReport	826a5eb596fe1cfa	9fc0f7032187ea33	a71b928b13aa5833	if s.secondaryRatReportingConfigured then s.secondaryRatReport else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-013	FiveGLean.TS23502.upfStep	dc424e9b4dafa754	b93419b61d970347	0774f85baf89759b	bufferingEnabled := bufOn
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-014	FiveGLean.TS23502.smfStep	bcf6002e5feb6cf8	12a98e98924c5934	f1b9f48fc679d587	if unreachable && actBuf then
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-015	FiveGLean.TS23502.smfStep	1e64fa13a34747a0	12a98e98924c5934	f1b9f48fc679d587	if preservesGbrCause cause then
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.6-016	FiveGLean.TS23502.smfStep	480f9c813f2e9f89	12a98e98924c5934	f1b9f48fc679d587	.triggerPduSessionModificationForGbr sessionId
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.7.2.4-001	FiveGLean.TS23502.rebind	4ee9247cd6f3d348	7be6b3ac5adf5679	afa31f47041af26b	bindUE bindings request.ue request.newTnla
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.7.2.4-004	FiveGLean.TS23502.rebindWithMechanism	eb56404cbbd0c80f	9e886c5126d8359e	77bf04871c694c13	.releaseAndRebind request.newTnla
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.9.2-007	FiveGLean.TS23502.storeSliceResult	21e0fe99f7d8180d	62fc5482055af73f	ebcc7b99bd424107	(results.filter fun r => r.1 != sn) ++ [(sn, result)]
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.10.1-001	FiveGLean.TS23502.sessionMayUseN3	bff5fe08c8b8070a	786dcb13757a9a63	b31201d3c95111cb	negotiation.n3Supported && negotiation.cpCiotSupported
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.10.1-003	FiveGLean.TS23502.sessionMayUseN3	a2e2d84def2446ed	786dcb13757a9a63	b31201d3c95111cb	!p.controlPlaneOnly
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.10.1-006	FiveGLean.TS23502.sessionMayUseN3	d571000318e0aa96	786dcb13757a9a63	b31201d3c95111cb	!p.controlPlaneOnly
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.10.1-007	FiveGLean.TS23502.amfMayActivate	9dd196edb95e6228	7e48139b470c7d3d	2e209b242f034d1b	validActivationCount rat activeCount
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.10.2-001	FiveGLean.TS23502.sessionMayUseN3	21bed39c877fc5a6	786dcb13757a9a63	b31201d3c95111cb	negotiation.cpCiotSupported && !p.controlPlaneOnly
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.10.2-003	FiveGLean.TS23502.smfN3EstablishDecision	f0eb373e028cb164	6a602adc28edab7a	bd748aa937786f33	if activeCount ≥ 2 then .rejectN1N2Failure else .proceed
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.11.2-007	FiveGLean.TS23502.Nsac.forwardRequest	f919875ce629be46	61c04bb62a785c78	b8e1e844eb54f243	fromAmf.alreadyRegistered && (t == .quota) && include_
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.3.2.1-001	FiveGLean.TS23502.PduEstProcedureKind	7fd995718b58aaf5	8d7e77d0ed4f5ce5	063c53b7ad1ac631	inductive PduEstProcedureKind where
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.3.2.1-002	FiveGLean.TS23502.PduEstProcedureKind	6f008722fb844da7	8d7e77d0ed4f5ce5	063c53b7ad1ac631	ueInitiated
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.3.2.1-003	FiveGLean.TS23502.PduEstProcedureKind	30e820bf1a596b4b	8d7e77d0ed4f5ce5	063c53b7ad1ac631	handoverBetween3gppAndNon3gpp

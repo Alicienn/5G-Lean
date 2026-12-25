@@ -175,13 +175,31 @@ def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeatur
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
 are never paged. -/
-@[req "REQ-23502-4.2.3.3-012"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
   if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
     ⟨if c.asyncComm then .asyncInvoked
      else .ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
+
+/-- The answer to the transfer request for a UE the AMF cannot page, and the received
+message the AMF keeps in the UE context. -/
+structure UnreachableAnswer where
+  /-- The answer to the NF that sent the request. -/
+  response : N1N2Response
+  /-- The message stored for asynchronous type communication. -/
+  storedRequest : Option N1N2Request
+  deriving DecidableEq, Repr
+
+/-- For a CM-IDLE UE that is not reachable for paging, the AMF answers "not reachable", or
+performs asynchronous type communication: it stores the received message and answers that
+asynchronous type communication is invoked. -/
+@[req "REQ-23502-4.2.3.3-012"]
+def amfAnswerUnreachable (c : AmfUeContext) (r : N1N2Request) : Option UnreachableAnswer :=
+  if idleOn c r.pduAccess && (!c.reachable || c.mico) then
+    some (if c.asyncComm then ⟨.asyncInvoked, some r⟩
+      else ⟨.ueNotReachable (!c.smfSubscribedReachability), none⟩)
+  else none
 
 /-- In the rejection for an unreachable UE the AMF may include the indication that the SMF need not
 trigger the transfer request again, if the SMF has not subscribed to the UE reachability event. -/
@@ -273,7 +291,6 @@ theorem page_answers_attempting (c : AmfUeContext) (r : N1N2Request) (x : Access
 
 /-- An unreachable CM-IDLE UE (or a MICO UE) is answered with "not reachable", or with the
 asynchronous communication indication. -/
-@[req "REQ-23502-4.2.3.3-012"]
 theorem unreachable_answer (c : AmfUeContext) (hb : c.pagingBlocked = false)
     (hu : c.reachable = false ∨ c.mico = true) :
     (amfPageOrReject c).response =
@@ -408,7 +425,6 @@ def smfDlInstruction (controlPlaneBuffering : Bool) : DlHandling :=
   if controlPlaneBuffering then .forwardToSmf else .buffer
 
 /-- Control plane buffering makes the UPF forward downlink data to the SMF. -/
-@[req "REQ-23502-4.2.3.3-018"]
 theorem cp_buffering_forwards : smfDlInstruction true = .forwardToSmf := rfl
 
 /-- With Extended Buffering the SMF may not stop buffering for an unreachable UE. -/
@@ -447,13 +463,11 @@ def smfGuardStep : SmfGuard → SmfGuardEvent → SmfGuard × Option SmfGuardOut
   | s, _ => (s, none)
 
 /-- The re-invocation goes to the AMF that sent the message. -/
-@[req "REQ-23502-4.2.3.3-017"]
 theorem reinvoke_same_amf (s : SmfGuard) (a : Nat) (s' : SmfGuard) (o : SmfGuardOut)
     (h : smfGuardStep s (.amfMessage a) = (s', some o)) : o = .reinvoke a := by
   cases s <;> simp_all [smfGuardStep]
 
 /-- A temporary rejection starts the guard timer. -/
-@[req "REQ-23502-4.2.3.3-016"]
 theorem temp_reject_starts_guard :
     smfGuardStep .ready .tempRejected = (.guardRunning, some .startGuardTimer) := rfl
 
@@ -679,13 +693,19 @@ def pagingWithRecommendedCells (conveys : Bool) (p : PagingInputs) : List (Nat �
 
 /-- The N2 Paging messages, one per node selected from the recommended information, each
 with the recommended cells of that node. -/
-@[req "REQ-23502-4.2.3.3-047" "REQ-23502-4.2.3.3-051"
-  "REQ-23502-4.2.3.3-053"]
+@[req "REQ-23502-4.2.3.3-047" "REQ-23502-4.2.3.3-051"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
     ⟨n, cellsFor p n, some p.attemptCount,
       if p.ecRestricted then none else p.ceAssistance,
       p.peips, p.lpwusps, p.wus, p.cag, p.drx, p.voice, p.priority⟩
+
+/-- The N2 Paging messages when the AMF may include (`includes`) the WUS Assistance
+Information it has available. -/
+@[req "REQ-23502-4.2.3.3-053"]
+def amfPagingWithWus (includes : Bool) (available : Option Nat) (p : PagingInputs) :
+    List NgapPaging :=
+  buildPaging { p with wus := if includes then available else none }
 
 /-- The AMF may include the paging attempt count in the N2 Paging messages. -/
 @[req "REQ-23502-4.2.3.3-050"]

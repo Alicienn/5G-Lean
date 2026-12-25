@@ -761,12 +761,12 @@ def n2Messages : N2Packaging → List PduSessionId → List (List PduSessionId)
   | .single, l => [l]
   | .separate, i :: r => [i] :: r.map fun x => [x]
 
-/-- A single N2 Request with all the N2 SM information, which the AMF may send once the
+/-- The AMF may send (`sends`) a single N2 Request with all the N2 SM information, once the
 responses of all SMFs have been received (`outstanding` is the number still awaited). -/
 @[req "REQ-23502-4.2.3.2-063"]
-def n2SingleRequest (outstanding : Nat) (infos : List PduSessionId) :
+def n2SingleRequest (sends : Bool) (outstanding : Nat) (infos : List PduSessionId) :
     Option (List PduSessionId) :=
-  if outstanding = 0 then some infos else none
+  if sends && outstanding == 0 then some infos else none
 
 /-- Packaging never loses or reorders N2 SM information. -/
 theorem n2Messages_flatten (p : N2Packaging) (l : List PduSessionId) :
@@ -778,20 +778,29 @@ theorem n2Messages_flatten (p : N2Packaging) (l : List PduSessionId) :
     | cons x r ih => simp [ih]
   cases p <;> cases l <;> simp [n2Messages, key]
 
-/-- Forward the N2 SM information received from the NG-RAN to the SMF of each PDU session. -/
+/-- N2 SM information the AMF forwards to an SMF. -/
+structure ForwardedN2SmInfo where
+  /-- The SMF of the PDU Session. -/
+  toSmf : Nat
+  /-- The PDU Session ID. -/
+  session : PduSessionId
+  /-- The N2 SM information, as received from the NG-RAN. -/
+  n2SmInformation : Nat
+  deriving DecidableEq, Repr
+
+/-- Forward each N2 SM information received from the NG-RAN to the SMF of its PDU Session
+ID; `assoc` associates PDU Session IDs with SMFs. -/
 @[req "REQ-23502-4.2.3.2-075"]
-def forwardN2 (assoc : List (PduSessionId × Nat)) (infos : List PduSessionId) :
-    List (Nat × PduSessionId) :=
-  infos.filterMap fun i => (assoc.lookup i).map fun smf => (smf, i)
+def forwardN2 (assoc : List (PduSessionId × Nat)) (infos : List (PduSessionId × Nat)) :
+    List ForwardedN2SmInfo :=
+  infos.filterMap fun i => (assoc.lookup i.1).map fun smf => ⟨smf, i.1, i.2⟩
 
 /-- Each forwarded item goes to the SMF associated with its PDU Session ID. -/
-theorem forwardN2_sound (assoc : List (PduSessionId × Nat)) (infos : List PduSessionId)
-    (smf : Nat) (i : PduSessionId) (h : (smf, i) ∈ forwardN2 assoc infos) :
-    assoc.lookup i = some smf := by
+theorem forwardN2_sound (assoc : List (PduSessionId × Nat))
+    (infos : List (PduSessionId × Nat)) (f : ForwardedN2SmInfo)
+    (h : f ∈ forwardN2 assoc infos) : assoc.lookup f.session = some f.toSmf := by
   simp only [forwardN2, List.mem_filterMap, Option.map_eq_some_iff] at h
-  obtain ⟨j, _, s, hs, he⟩ := h
-  simp only [Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
+  obtain ⟨j, _, s, hs, rfl⟩ := h
   exact hs
 
 /-- The UE Time Zone is included when it changed compared to the last reported one. -/
@@ -879,16 +888,26 @@ def smfReleases (required : List PduSessionId) (r : RanResponse) : List PduSessi
 def smfModifications (r : RanResponse) : List PduSessionId :=
   (r.rejectedFlows.filter fun p => !p.2.isEmpty).map (·.1)
 
-/-- Flows whose rules the SMF instructs the UPF to remove. -/
-@[req "REQ-23502-4.2.3.2-080"]
-def rulesToRemove (r : RanResponse) : List (PduSessionId × Nat) :=
-  r.rejectedFlows.flatMap fun p => p.2.map fun q => (p.1, q)
+/-- An instruction of the SMF to the UPF to remove the rules (e.g. Packet Detection Rules)
+associated with one QoS Flow. -/
+structure UpfRemoveFlowRules where
+  /-- The PDU Session. -/
+  session : PduSessionId
+  /-- The QoS Flow whose rules are removed. -/
+  qfi : Nat
+  deriving DecidableEq, Repr
 
-/-- Every rejected flow has its rules removed. -/
+/-- The instructions the SMF sends to the UPF for the List of rejected QoS Flows. -/
+@[req "REQ-23502-4.2.3.2-080"]
+def smfInstructsUpfRuleRemoval (r : RanResponse) : List UpfRemoveFlowRules :=
+  r.rejectedFlows.flatMap fun p => p.2.map fun q => ⟨p.1, q⟩
+
+/-- For every rejected flow the SMF instructs the UPF to remove its rules. -/
 @[req "REQ-23502-4.2.3.2-080"]
 theorem rejected_flow_removed (r : RanResponse) (i : PduSessionId) (q : Nat) (qs : List Nat)
-    (hp : (i, qs) ∈ r.rejectedFlows) (hq : q ∈ qs) : (i, q) ∈ rulesToRemove r := by
-  simp only [rulesToRemove, List.mem_flatMap, List.mem_map]
+    (hp : (i, qs) ∈ r.rejectedFlows) (hq : q ∈ qs) :
+    (⟨i, q⟩ : UpfRemoveFlowRules) ∈ smfInstructsUpfRuleRemoval r := by
+  simp only [smfInstructsUpfRuleRemoval, List.mem_flatMap, List.mem_map]
   exact ⟨(i, qs), hp, q, hq, rfl⟩
 
 /-- A session with rejected flows triggers a modification. -/
