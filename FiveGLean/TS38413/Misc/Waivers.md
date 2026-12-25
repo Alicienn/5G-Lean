@@ -1,6 +1,6 @@
 # Waivers for TS 38.413 clauses 8.9 to 8.20 (Misc group)
 
-All 128 requirements of the group are linked with `@[req]`; none is waived outright.
+All requirements of the group but one (8.12.1.2-004, below) are linked with `@[req]`.
 The sentences below are linked to the field or check that carries them, but their
 behavioural content lies outside the NG interface and is abstracted as follows.
 
@@ -15,6 +15,12 @@ behavioural content lies outside the NG interface and is abstracted as follows.
 | 8.19, 8.20 A-IoT device inventory and command content | Device identification and command results are environment inputs; radio-side behaviour is not modelled. |
 | Open type contents (transfer IEs) | Decoded by `Cfg.decodeOpen`, whose default passes the structured value through. |
 | Clause 10 (general error handling) | Assumed applied before the machine, except the UE-associated connection table (REQ 8.11.1.1-001, 8.14.2.2-001), which is modelled in `Engine.gate`. |
+
+## Not modelled
+
+- 8.12.1.2-004 (report also on every PSCell change, and when Dual Connectivity is activated): the
+  model does not tell these triggers apart from any other new location, and Dual Connectivity is
+  not represented. A change-of-serving-cell request is reported on every new location.
 
 ## Review triage
 

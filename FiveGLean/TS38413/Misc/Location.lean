@@ -118,7 +118,7 @@ def reportsOn (l : LocRec) (presence : Option Val) (pscell : Bool) : Bool :=
 
 /-- A new location of a UE: the Location Report of the active request. A direct
 report is sent once. -/
-@[req "REQ-38413-8.12.1.2-004" "REQ-38413-8.12.3.2-001"]
+@[req "REQ-38413-8.12.3.2-001"]
 def locationEnv (st : NodeState) (ranUe : Nat) (uli : Val) (presence : Option Val)
     (pscell : Bool) : R :=
   match st.locs.find? (·.ranUe == ranUe), amfOfRan st ranUe with
