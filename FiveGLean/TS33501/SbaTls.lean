@@ -412,10 +412,15 @@ def n32cSecurity (_ : Intermediaries) : N32Security := .tls
 
 /-- An N32-c connection is accepted only with TLS, whatever sits between the
 SEPPs. -/
-@[req "REQ-33501-13.1.2-001"]
 def n32cAccepts (i : Intermediaries) (s : N32Security) : Bool := s == n32cSecurity i
 
 theorem n32c_uses_tls (i : Intermediaries) : n32cSecurity i = .tls := rfl
+
+/-- An N32-c connection between the SEPPs is accepted exactly when it uses TLS. -/
+@[req "REQ-33501-13.1.2-001"]
+theorem n32c_connection_requires_tls (i : Intermediaries) (s : N32Security) :
+    n32cAccepts i s = true ↔ s = .tls := by
+  simp [n32cAccepts, n32cSecurity]
 
 /-- N32-f uses TLS without intermediaries, either with routing-only ones, and
 PRINS with modifying ones. -/
@@ -547,7 +552,6 @@ def mustEncrypt (p : EncryptionPolicy) (m : PlacementMapping) : List String :=
   (m.ies.filter fun x => p.encrypt.contains x.2).map (·.1)
 
 /-- The encryption policies of the two partner SEPPs name the same data types. -/
-@[req "REQ-33501-13.2.3.2-004"]
 def policiesConsistent (mine theirs : EncryptionPolicy) : Bool :=
   mine.encrypt.all theirs.encrypt.contains && theirs.encrypt.all mine.encrypt.contains
 
@@ -762,6 +766,17 @@ def onReceivedPolicies (s : SeppPolicies) (partner : String) (encryption : Encry
       incomingModification s partner modification.provider == some modification then .none
   else if operatorSendsError then .sendError else .warn
 
+/-- The data-type encryption policies of the partner SEPPs have to be equal: a received policy that
+differs from the one held for the partner is reported, by an error message or a warning. -/
+@[req "REQ-33501-13.2.3.2-004"]
+theorem unequal_encryption_policy_reported (s : SeppPolicies) (partner : String)
+    (encryption : EncryptionPolicy) (modification : ModificationPolicy) (operatorSendsError : Bool)
+    (differs : incomingEncryption s partner ≠ some encryption) :
+    onReceivedPolicies s partner encryption modification operatorSendsError ≠ .none := by
+  have unequal : (incomingEncryption s partner == some encryption) = false := by
+    simpa using differs
+  cases operatorSendsError <;> simp [onReceivedPolicies, unequal]
+
 /-! ## N32-c negotiation (clause 13.2.2) -/
 
 structure RiSecurityInfo where
@@ -895,6 +910,24 @@ theorem n32c_ri_info (i r : SeppConfig) (a b : N32cState)
   obtain ⟨s, _, rfl, rfl⟩ := negotiateN32c_some i r a b h
   exact ⟨rfl, rfl, fun _ h => h, fun _ h => h⟩
 
+/-- To cover the whole N32 connection, the negotiation gives each partner SEPP the modification
+policies of the other, sent with its data-type encryption policy. -/
+@[req "REQ-33501-13.2.3.4-003"]
+theorem n32c_partners_exchange_modification_policies (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32c i r = some (a, b))
+    (initiatorEncryption responderEncryption : EncryptionPolicy)
+    (initiatorModification responderModification : List ModificationPolicy)
+    (initiatorOffers : i.policy = some (.complete
+      { encryption := initiatorEncryption, modification := initiatorModification }))
+    (responderOffers : r.policy = some (.complete
+      { encryption := responderEncryption, modification := responderModification })) :
+    a.peerPolicy = some (.complete
+        { encryption := responderEncryption, modification := responderModification }) ∧
+      b.peerPolicy = some (.complete
+        { encryption := initiatorEncryption, modification := initiatorModification }) := by
+  obtain ⟨s, _, rfl, rfl⟩ := negotiateN32c_some i r a b h
+  exact ⟨responderOffers, initiatorOffers⟩
+
 inductive TlsExporter where
   | rfc5705
   | rfc8446
@@ -938,7 +971,6 @@ theorem responder_opens_second :
 
 /-- The whole N32 connection is covered only when each SEPP holds the
 modification policy, or security profile, of the other. -/
-@[req "REQ-33501-13.2.3.4-003"]
 def modificationPoliciesExchanged (a b : N32cState) : Bool :=
   a.peerPolicy.isSome && b.peerPolicy.isSome
 
@@ -1008,7 +1040,7 @@ structure ContextInfo where
 suite, the IVs, the encryption policy IDs, the modification policies and their
 IDs, the RI provider identifiers, the counters and the RI security information
 list. -/
-@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-010"]
+@[req "REQ-33501-13.2.2.4.3-010"]
 structure N32fContext where
   peer : PeerInfo
   security : SessionSecurity
@@ -1016,6 +1048,24 @@ structure N32fContext where
   riList : List RiEntry
   info : ContextInfo
   deriving DecidableEq, Repr
+
+/-- An N32-f context built from the parameters of its security context: the session keys, the
+negotiated cipher suite, the data-type encryption policy IDs, the modification policies with their
+IDs (each policy names its RI provider), the counters, the IVs and the RI security information
+list. -/
+@[req "REQ-33501-13.2.2.4.3-001"]
+def n32fContextWith (peer : PeerInfo) (sessionKeys : List (List UInt8)) (cipherSuite : Nat)
+    (encryptionPolicyIds : List Nat) (modificationPolicies : List (Nat × ModificationPolicy))
+    (counters : List Nat) (ivs : List (List UInt8)) (riSecurityInformation : List RiEntry)
+    (info : ContextInfo) : N32fContext :=
+  { peer := peer
+    security := { sessionKeys := sessionKeys, cipherSuite := cipherSuite, ivs := ivs }
+    policies :=
+      { encryptionPolicyIds := encryptionPolicyIds
+        modificationPolicies := modificationPolicies
+        counters := counters }
+    riList := riSecurityInformation
+    info := info }
 
 /-- The context ID carried over N32-f identifies the set of security related configuration
 parameters that applies to a protected message received from the other SEPP. -/

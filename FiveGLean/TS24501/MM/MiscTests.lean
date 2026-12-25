@@ -130,11 +130,15 @@ def fsTwo : ForbStore := fs1.add .threeGpp ([1], [2]) .roaming (ta 9) |>.add .th
 #guard eqOf (eqRegister {} .nonThreeGpp n1 (some [n2])) .nonThreeGpp == [n1, n2]
 #guard eqOf (eqRegister {} .nonThreeGpp n1 (some [n2])) .threeGpp == []
 -- 5.3.14A
-def sn : EqSnpns := eqSnpnStore { supported := true } .threeGpp [9] [[1], [2]]
+def sn : EqSnpns := eqSnpnStore { supported := true } .threeGpp false [9] [[1], [2]]
 #guard eqSnpnOf sn .threeGpp [9] == [[1], [2]]
-#guard eqSnpnOf sn .nonThreeGpp [9] == []
+#guard eqSnpnOf sn .nonThreeGpp [9] == [[1], [2]]
+#guard eqSnpnOf (eqSnpnStore sn .nonThreeGpp true [9] [[3]]) .nonThreeGpp [9] == [[3]]
+#guard eqSnpnOf (eqSnpnStore sn .nonThreeGpp true [9] [[3]]) .threeGpp [9] == [[1], [2]]
+#guard eqSnpnOf (eqSnpnStore sn .nonThreeGpp false [9] [[3]]) .threeGpp [9] == [[3]]
+#guard eqSnpnOf (eqSnpnStore sn .threeGpp true [9] [[4]]) .nonThreeGpp [9] == [[1], [2]]
 #guard equivalentSnpn sn .threeGpp [9] [1] [2] && !equivalentSnpn sn .threeGpp [8] [1] [2]
-#guard eqSnpnStore {} .threeGpp [9] [[1]] == {}
+#guard eqSnpnStore {} .threeGpp false [9] [[1]] == {}
 #guard eqSnpnOf (eqSnpnDelete sn (.entryUpdated [9])) .threeGpp [9] == []
 #guard eqSnpnOf (eqSnpnDelete sn (.entryUpdated [8])) .threeGpp [9] == [[1], [2]]
 #guard eqSnpnOnSwitchOff sn == sn

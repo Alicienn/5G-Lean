@@ -191,12 +191,16 @@ def isIpHost (h : String) : Bool :=
   let l := h.toList
   l.contains ':' || l.contains '[' || (!l.isEmpty && l.all (fun c => c.isDigit || c == '.'))
 
+/-- The host name without the final dot of a fully written FQDN. -/
+def dropRootDot (l : List Char) : List Char :=
+  if l.getLast? == some '.' then l.dropLast else l
+
 /-- With an `https` `Location`, the authority shall be an FQDN, not an IP address. -/
 @[req "REQ-29501-4.6.1.1.1.2-005" "REQ-29501-4.6.1.1.1.3-005"]
 def locationAuthorityOk (scheme : Scheme) (host : String) : Bool :=
   scheme == .http ||
-  (!isIpHost host && (splitChar '.' host.toList).length ≥ 2 &&
-    (splitChar '.' host.toList).all (fun label => !label.isEmpty))
+  (!isIpHost host && (splitChar '.' (dropRootDot host.toList)).length ≥ 2 &&
+    (splitChar '.' (dropRootDot host.toList)).all (fun label => !label.isEmpty))
 
 /-- Query of a Collection or Store: the matching sub-resources, `200 OK` with an empty array when
 none matches, `404 Not Found` when the resource does not exist. -/

@@ -485,21 +485,33 @@ structure EqSnpns where
   ntg : List (Bytes × List Bytes) := []
   deriving DecidableEq, Repr
 
-/-- The UE may support equivalent SNPNs; only a UE that does stores lists. -/
+/-- The UE may support equivalent SNPNs; only a UE that does stores lists. The
+list is common to both accesses (`tg`) unless the UE is registered to different
+SNPNs over them (`differentSnpns`): then an additional list is stored for non-3GPP
+access. When the 3GPP access moves to another SNPN, the non-3GPP registration
+keeps the list that was common until then. -/
 @[req "REQ-24501-5.3.14A-001" "REQ-24501-5.3.14A-002" "REQ-24501-5.3.14A-003"
   "REQ-24501-5.3.14A-008"]
-def eqSnpnStore (e : EqSnpns) (a : Access) (entry : Bytes) (l : List Bytes) : EqSnpns :=
+def eqSnpnStore (e : EqSnpns) (a : Access) (differentSnpns : Bool) (entry : Bytes)
+    (l : List Bytes) : EqSnpns :=
   if !e.supported then e else
-  let upd := fun (m : List (Bytes × List Bytes)) => m.filter (·.1 != entry) ++ [(entry, l)]
-  match a with
-  | .threeGpp => { e with tg := upd e.tg }
-  | .nonThreeGpp => { e with ntg := upd e.ntg }
+  let drop := fun (m : List (Bytes × List Bytes)) => m.filter (·.1 != entry)
+  let upd := fun (m : List (Bytes × List Bytes)) => drop m ++ [(entry, l)]
+  match a, differentSnpns with
+  | _, false => { e with tg := upd e.tg, ntg := drop e.ntg }
+  | .nonThreeGpp, true => { e with ntg := upd e.ntg }
+  | .threeGpp, true =>
+    { e with tg := upd e.tg,
+             ntg := if e.ntg.any (·.1 == entry) then e.ntg else e.ntg ++ e.tg.filter (·.1 == entry) }
 
 /-- The list associated with an entry (per entry of the "list of subscriber
-data", or per PLMN subscription), and for non-3GPP access the additional list. -/
+data", or per PLMN subscription), and for non-3GPP access the additional list when
+there is one. -/
 def eqSnpnOf (e : EqSnpns) (a : Access) (entry : Bytes) : List Bytes :=
-  let m := match a with | .threeGpp => e.tg | .nonThreeGpp => e.ntg
-  match m.find? (·.1 == entry) with
+  let additional : Option (Bytes × List Bytes) := match a with
+    | .threeGpp => none
+    | .nonThreeGpp => e.ntg.find? (·.1 == entry)
+  match additional.or (e.tg.find? (·.1 == entry)) with
   | some (_, l) => l
   | none => []
 

@@ -75,7 +75,7 @@ theorem goIdle_indicates_cause (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fi
 
 /-- In `RRC_IDLE` a barred access attempt only informs upper layers; an allowed
 one starts T300 and sends `RRCSetupRequest`. -/
-@[req "REQ-38331-5.3.3.2-003" "REQ-38331-5.3.3.3-004"]
+@[req "REQ-38331-5.3.3.3-004"]
 theorem establish_result (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (cause : Fin 16)
     (u : Bool) (hc : s.rrc = .idle) (hp : s.proc = .none) :
     onInput cfg ctx s (.upper (.establish cat cause u)) =
@@ -101,8 +101,7 @@ theorem abort_establishment (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- The stored UE Inactive AS context, the AS security context and the radio
 bearers other than those of `radioBearerConfig` are released. -/
-@[req "REQ-38331-5.3.3.4-008" "REQ-38331-5.3.3.4-009" "REQ-38331-5.3.3.4-010"
-  "REQ-38331-5.3.3.4-019"]
+@[req "REQ-38331-5.3.3.4-008" "REQ-38331-5.3.3.4-009" "REQ-38331-5.3.3.4-010"]
 theorem rrcSetup_discards (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) :
     (onRrcSetup ctx s rb).1.inactive = none ∧ (onRrcSetup ctx s rb).1.security = false ∧
       (onRrcSetup ctx s rb).1.bearers = ({ srb1 := true } : Bearers).apply rb :=

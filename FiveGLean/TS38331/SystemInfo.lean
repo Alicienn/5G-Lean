@@ -454,9 +454,14 @@ inductive UnableAction where
   | reselectOnSameFrequency
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.5-002" "REQ-38331-5.2.2.5-003"]
 def unableActions (mode : Mode) : List UnableAction :=
   if mode.camping then [.considerBarred, .reselectOnSameFrequency] else []
+
+/-- A UE camping or running T311 that could not acquire the MIB or SIB1
+considers the cell barred and reselects on the same frequency. -/
+@[req "REQ-38331-5.2.2.5-002" "REQ-38331-5.2.2.5-003"]
+def essentialInfoMissing (mode : Mode) (mibAcquired sib1Acquired : Bool) : List UnableAction :=
+  if !mibAcquired || !sib1Acquired then unableActions mode else []
 
 /-! ## SI windows (5.2.2.3.2) -/
 

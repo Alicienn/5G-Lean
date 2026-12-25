@@ -28,7 +28,6 @@ structure Ue where
   deriving Repr, DecidableEq
 
 /-- The cause set by the access identities. -/
-@[req "REQ-38331-5.3.2.3-004" "REQ-38331-5.3.2.3-005" "REQ-38331-5.3.2.3-006"]
 def priorityCause (ids : List Nat) : Option String :=
   if ids.contains 1 then some "mps-PriorityAccess"
   else if ids.contains 2 then some "mcs-PriorityAccess"
@@ -45,7 +44,6 @@ structure GroupList where
 
 /-- Paged with its I-RNTI, an inactive UE resumes; `mt-SDT` needs the SDT
 conditions and no joined session that requires connected mode. -/
-@[req "REQ-38331-5.3.2.3-007" "REQ-38331-5.3.2.3-008" "REQ-38331-5.3.2.3-009"]
 def resumeCause (u : Ue) (mtSdtIndicated : Bool) (g : GroupList) : String :=
   match priorityCause u.accessIdentities with
   | some c => c
@@ -67,7 +65,7 @@ inductive Outcome where
 
 /-- One paging record. A UE in inactive paged with its upper layer identity
 goes to idle. -/
-@[req "REQ-38331-5.3.2.3-010" "REQ-38331-5.3.2.3-011" "REQ-38331-5.3.2.3-012"]
+@[req "REQ-38331-5.3.2.3-010" "REQ-38331-5.3.2.3-011"]
 def record (u : Ue) (causeSupported accessType mtSdt : Bool) (g : GroupList) (id : Identity) :
     List Outcome :=
   match id with
@@ -114,17 +112,14 @@ inductive GroupAct where
 
 /-- Told to stop for every joined session: the PTM configuration of
 `RRCRelease` applies again, and the multicast MCCH is read when present. -/
-@[req "REQ-38331-5.3.2.3-021" "REQ-38331-5.3.2.3-022" "REQ-38331-5.3.2.3-023"]
 def allStoppedActs (mcch : Bool) : List GroupAct :=
   .applyReleasePtm :: (if mcch then [.monitorMcch, .acquireConfiguration] else [])
 
 /-- Told to stop for a session whose PTM configuration `RRCRelease` did not
 have: that configuration applies and the multicast MCCH is read. -/
-@[req "REQ-38331-5.3.2.3-024" "REQ-38331-5.3.2.3-025"]
 def someStoppedActs : List GroupAct := [.applyReleasePtm, .acquireConfiguration]
 
 /-- Sessions that can be monitored without leaving inactive. -/
-@[req "REQ-38331-5.3.2.3-020"]
 def stayInactive (c : GroupCtx) (ss : List Session) : List GroupAct :=
   (ss.filter (·.gRntiConfigured)).map (.monitorGRnti ·.tmgi) ++
     if ss.all (·.stoppedMonitoring) then allStoppedActs c.mcch
@@ -143,8 +138,6 @@ theorem stopped_session_reconfigures (c : GroupCtx) (ss : List Session) (s : Ses
 def joinedSessions (listed : List Session) : List Session := listed.filter (·.joined)
 
 /-- The resume cause of group paging. -/
-@[req "REQ-38331-5.3.2.3-015" "REQ-38331-5.3.2.3-016" "REQ-38331-5.3.2.3-017"
-  "REQ-38331-5.3.2.3-018"]
 def groupResumeCause (ids : List Nat) : String := (priorityCause ids).getD "mt-Access"
 
 /-- Group paging of a UE: in idle the TMGIs go up; in inactive the UE resumes
@@ -174,7 +167,6 @@ theorem unjoined_sessions_ignored (c : GroupCtx) (l : List Session)
 /-! ## Relaying paging -/
 
 /-- A relay sends on the records naming one of its remote UEs. -/
-@[req "REQ-38331-5.3.2.3-027"]
 def relayTargets (remotes : List (Nat × Nat)) (paged : List Nat) : List Nat :=
   (remotes.filter fun r => paged.contains r.2).map (·.1)
 

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38331.SystemInfo
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.Reception
 
@@ -28,12 +29,13 @@ inductive Redirect where
   | eutra (frequency : Nat)
   deriving Repr, DecidableEq
 
-/-- The release may send the UE to an NR frequency or an E-UTRA carrier. -/
+/-- The release may send the UE to an NR frequency or an E-UTRA carrier; without
+redirection it stays where it camps. -/
 @[req "REQ-38331-5.3.1.1-004"]
-def redirectTarget (r : Option Redirect) (camped : Nat) : Nat :=
+def redirectTarget (r : Option Redirect) (camped : Redirect) : Redirect :=
   match r with
-  | some (.nr f) => f
-  | some (.eutra f) => f
+  | some (.nr f) => .nr f
+  | some (.eutra f) => .eutra f
   | none => camped
 
 /-- An `sk-Counter` may be given in NR-DC to a UE with an SCG, whether or not a
@@ -75,13 +77,19 @@ structure ToUpper where
   cause : Option Nat
   deriving Repr, DecidableEq
 
-/-- An idle UE forwards the records matching its identity to the upper layers,
-with the paging cause where they support it. -/
-@[req "REQ-38331-5.3.2.3-002" "REQ-38331-5.3.2.3-003"]
+/-- The records matching the identity of the UE, as forwarded to the upper
+layers, with the paging cause where they support it. -/
 def onPagingIdle (own : Nat) (causeSupported : Bool) (cause : Option Nat) (p : Paging) :
     List ToUpper :=
   (p.records.filter (·.ueIdentity == own)).map fun r =>
     ⟨r.ueIdentity, r.accessType, if causeSupported then cause else none⟩
+
+/-- On a Paging message, or a `PagingRecord` from its parent relay, only a UE in
+RRC_IDLE forwards the records matching its identity. -/
+@[req "REQ-38331-5.3.2.3-002" "REQ-38331-5.3.2.3-003"]
+def onPaging (mode : Si.Mode) (own : Nat) (causeSupported : Bool) (cause : Option Nat)
+    (p : Paging) : List ToUpper :=
+  if mode = .idle then onPagingIdle own causeSupported cause p else []
 
 theorem only_own_records_forwarded (own : Nat) (c : Bool) (k : Option Nat) (p : Paging) :
     ∀ u ∈ onPagingIdle own c k p, u.ueIdentity = own := by

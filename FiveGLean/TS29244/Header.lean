@@ -876,16 +876,8 @@ def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet 
 
 /-- A sending entity that complies with the version of the specification includes a
 conditional-optional IE whose conditions are met. -/
-@[req "REQ-29244-7.2.3.2-009"]
 def conditionalOptionalIncluded (compliesWithVersion conditionMet included : Bool) : Bool :=
   !(compliesWithVersion && conditionMet) || included
-
-/-- Only a receiver with sufficient information aborts for a missing conditional IE, and it
-does so when the IE is necessary to complete the procedure. -/
-@[req "REQ-29244-7.2.3.2-007"]
-def checkNecessaryConditional (ieType : Nat) (hasSufficientInfo necessary included : Bool) :
-    PresenceOutcome :=
-  if hasSufficientInfo && necessary && !included then .abortMissingConditional ieType else .ok
 
 theorem checkPresence_mandatory_missing (t : Nat) (s c : Bool) :
     checkPresence t .mandatory s c false = .abortMissingMandatory t := rfl

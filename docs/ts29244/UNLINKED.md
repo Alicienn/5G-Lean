@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2455 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2457 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -74,7 +74,9 @@ write next; a data type alone does not cover them.
   row is linked only when the row is unconditional or its condition is computed. Several
   request and response flags (DROBU, SNDEM, QAURR, RESTI, EPRI, PARPS) have no modelled effect.
 - 7.2.2.4.2 and 7.2.3.2: no modelled rejection chooses the response SEID after a protocol error,
-  and no sender procedure builds a message from the presence requirements of its IEs.
+  and no sender procedure builds a message from the presence requirements of its IEs. Nothing
+  restricts the IEs of a rejecting response: a rejected Association Setup Response of the
+  procedure model carries the Recovery Time Stamp and the UP features.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
@@ -316,7 +318,7 @@ write next; a data type alone does not cover them.
 | 7.2.2.3 | 2 | 001-002 |
 | 7.2.2.4.1 | 8 | 001-002 008-009 012 014 016-017 |
 | 7.2.2.4.2 | 6 | 001-002 004-007 |
-| 7.2.3.2 | 13 | 001-002 005-006 010 013-014 016-017 019 021-023 |
+| 7.2.3.2 | 15 | 001-002 005-006 009-010 013-014 016-017 019-023 |
 | 7.2.3.3 | 3 | 003-005 |
 | 7.4.2.1 | 2 | 001-002 |
 | 7.4.2.2 | 1 | 001 |
