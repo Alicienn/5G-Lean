@@ -2444,3 +2444,29 @@ link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-001	FiveGLean.TS23003.Loca
 link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-002	FiveGLean.TS23003.Location.SharedCellNccPolicy	7477bba65a843994	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
 link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-003	FiveGLean.TS23003.Location.SharedCellNccPolicy	ffe5f287c3d12c1e	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
 link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-004	FiveGLean.TS23003.Location.SharedCellNccPolicy	4d1e6d3a16bc1ae1	2e20c7637bb8fe11	a6f84c7b952cd8ab	p ≠ q → nccNeighbour p ≠ nccNeighbour q
+batch	23003-ce611a55-9e3640.a.k.f.c	aud-ce611a55	2026-12-25
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.3.2-005	FiveGLean.TS23003.Location.BsicSupportOk	c71efc13bbc8e040	b38cb1d8add7b26f	73b54d25f015912f	b9.Consistent b6
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.4-001	FiveGLean.TS23003.Location.ZoneCodeDecidesAll	933ca9146fdf5b7c	c14785235367c695	24413c9ecbc85607	∀ l ∈ lais, (decision l).isSome = true
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.5-001	FiveGLean.TS23003.Location.LocationNumber.LspIncludesFixedNdc	6985f541dbb91c11	ee725b2119e0375a	3c8450b9f71cf613	fixedNdc n <:+: n.lsp
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.5-002	FiveGLean.TS23003.Location.LocationNumber.DistinguishableFromMsisdn	efb1b51017efdcb4	395983b36ecd499a	fe227be4d39f7d17	n.digits ≠ m
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.7-001	FiveGLean.TS23003.Location.CsgId	aa2fbc078b1b80a8	2544307cc6e20ff9	e8e8e2584f7d910f	abbrev CsgId := Fin (2 ^ 27)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.8-001	FiveGLean.TS23003.Location.HnbName	392ca93c5c461f8c	c74efefd874d098e	395ec05ff4c0b033	s : String // utf8Bytes s
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.8-003	FiveGLean.TS23003.Location.HnbName	1390f37d7289d10d	c74efefd874d098e	395ec05ff4c0b033	utf8Bytes s ≤ 48
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.9-002	FiveGLean.TS23003.Location.ResidesInUeOnly	285fb8b89ca9b7bf	48dae04c635a35d0	c9e8608e8f823def	∀ n, holds n → n = Node.ue
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.9-003	FiveGLean.TS23003.Location.CsgType.textOctets	7e45bef6b24d35c4	f65f8178d9f0d4c1	c0bcda3fac9190af	t.val.map String.toUTF8
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.9-004	FiveGLean.TS23003.Location.CsgType	864937219ccb2063	94439e86a521e489	ff1f28cd47c51fa3	s.length ≤ 12
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.10-001	FiveGLean.TS23003.Location.HnbUniqueId	e2607ce4208ab629	541a8752f0c60e9f	b074d193f5320ff3	| eui64 (v : Fin (2 ^ 64))
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.10-002	FiveGLean.TS23003.Location.HnbUniqueId.fqdn	03a77a38080ba168	0bea3681bf3a145f	7d25bd6a2b2c23af	i.label ++ '.' :: realm
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.10-003	FiveGLean.TS23003.Location.HnbUniqueId.fqdn	1bfa7dc01f78dd2d	0bea3681bf3a145f	7d25bd6a2b2c23af	i.label ++ '.' :: realm
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.10-004	FiveGLean.TS23003.Location.HnbUniqueId.fqdn	d15d3b31dc1cdb1a	0bea3681bf3a145f	7d25bd6a2b2c23af	i.label ++ '.' :: realm
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.11-001	FiveGLean.TS23003.Location.Hrnn	5b7bd6da7482cdac	3c2c7650961de569	2c4f18171044fd8f	s : String // utf8Bytes s
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-4.11-003	FiveGLean.TS23003.Location.Hrnn	ab8c33e73e9d6fb2	3c2c7650961de569	2c4f18171044fd8f	utf8Bytes s ≤ 48
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-5.1-001	FiveGLean.TS23003.Apn.GsnAddress	00e0fc10652c15df	ec69a88820dfd452	855363dc4901ec82	hlen : addr.length = len.val
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-5.2-001	FiveGLean.TS23003.Apn.IsHlrId	85d023764ffc46b8	7a208ce09d91b941	500d02518956de8f	hlr <+: imsi ∧ 3 + mncLen < hlr.length
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-5.3-002	FiveGLean.TS23003.Apn.HssId.Valid	26e31590ae59c09f	839ddca6192c6f35	794e03d162a79a07	h.index ≠ []
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-5.3-003	FiveGLean.TS23003.Apn.HssId.Valid	fc2255f0e2fb6fcc	839ddca6192c6f35	794e03d162a79a07	h.digits.length ≤ 15
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-5.3-004	FiveGLean.TS23003.Apn.HssId.NotAnImsi	c50b1aec9fb655ab	306f0c891f243115	fa87d91f011bc5f3	h.digits ∉ imsis
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-6.2.1-001	FiveGLean.TS23003.Equipment.Imei	f1bdefbc97dfa2a0	ced53b48089abd78	a35fc3ef5f72b3bb	cdsd : Digit
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-6.2.1-002	FiveGLean.TS23003.Equipment.Imei	09edae89cfdf22ea	ced53b48089abd78	a35fc3ef5f72b3bb	tac : Fin (10 ^ 8)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-6.2.1-003	FiveGLean.TS23003.Equipment.Imei	35a8a33d72a2bf06	ced53b48089abd78	a35fc3ef5f72b3bb	tac : Fin (10 ^ 8)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-6.2.1-004	FiveGLean.TS23003.Equipment.SnrUniqueWithinTac	bff75b16e0a5a353	5f94aec1ad66c68a	0383b68c782f028f	(imei a).snr = (imei b).snr → a = b
