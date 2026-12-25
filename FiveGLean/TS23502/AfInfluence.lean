@@ -220,13 +220,16 @@ def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies hSmfChooses : Bool)
     | .vSmf => some (.vSmf, "L-PSA UPF", info)
     | .hSmf => if hSmfChooses then some (.hSmf, "UPF", info) else none
 
-/-- For a private UE IP address, the NEF determines whether the request relates to HR-SBO from
-local configuration, or from the UPF, which holds what the V-SMF provided to it. -/
+/-- If the UE IP address of the AF request is a private one (`isPrivate`), the NEF determines
+whether the request relates to HR-SBO from local configuration, or from the UPF, which holds what
+the V-SMF provided to it. A public address is not decided here. -/
 @[req "REQ-23502-4.3.6.1-005"]
-def afNefIsHrSboPrivate (localHrSboAddresses : List Nat) (interactsWithUpf : Bool)
-    (upfRecords : List AfHrSboInfo) (ueIp : Nat) : Bool :=
-  localHrSboAddresses.contains ueIp ||
-    (interactsWithUpf && upfRecords.any fun i => i.hrSboIndication && i.ueIp == ueIp)
+def afNefIsHrSboPrivate (isPrivate : Bool) (localHrSboAddresses : List Nat)
+    (interactsWithUpf : Bool) (upfRecords : List AfHrSboInfo) (ueIp : Nat) : Option Bool :=
+  if isPrivate then
+    some (localHrSboAddresses.contains ueIp ||
+      (interactsWithUpf && upfRecords.any fun i => i.hrSboIndication && i.ueIp == ueIp))
+  else none
 
 /-- The PCF that an AF or a NEF sends a request to: the one from local configuration, or else
 the one of the binding that the BSF holds for the UE address. -/
@@ -431,21 +434,23 @@ structure AfDnsRule where
 
 /-- What the SMF does to assist EAS discovery and rediscovery. -/
 structure AfEasAssistance where
-  /-- EAS deployment information that the SMF retrieved. -/
-  easDeploymentInfo : Nat
-  /-- DNS message handling rule provided to the UPF. -/
-  dnsRule : AfDnsRule
+  /-- EAS deployment information, when the SMF retrieved it. -/
+  easDeploymentInfo : Option Nat
+  /-- DNS message handling rule, when the SMF provides one to the UPF. -/
+  dnsRule : Option AfDnsRule
   deriving DecidableEq, Repr
 
-/-- On updated policy information for a PDU Session with Session Breakout, the SMF retrieves the
-EAS deployment information and provides a DNS message handling rule. -/
+/-- When updated policy information about a PDU Session with Session Breakout is received from the
+PCF, the SMF may take actions that assist EAS discovery and rediscovery: retrieve the EAS
+deployment information (`retrieves`) and provide a DNS message handling rule (`dnsRule`). Each
+action is the SMF's choice. -/
 @[req "REQ-23502-4.3.6.2-008" "REQ-23502-4.3.6.2-009"
   "REQ-23502-4.3.6.2-010"]
-def afSmfEasAssistance (sessionBreakout : Bool) (retrieveEasDeployment : Unit → Nat)
-    (forwardDns reportDns : Bool) : Option AfEasAssistance :=
-  if sessionBreakout then
-    some { easDeploymentInfo := retrieveEasDeployment ()
-           dnsRule := { forward := forwardDns, report := reportDns } }
+def afSmfEasAssistance (updatedPolicy : Option AfUpPolicy) (sessionBreakout retrieves : Bool)
+    (retrieveEasDeployment : Unit → Nat) (dnsRule : Option AfDnsRule) : Option AfEasAssistance :=
+  if updatedPolicy.isSome && sessionBreakout then
+    some { easDeploymentInfo := if retrieves then some (retrieveEasDeployment ()) else none
+           dnsRule := dnsRule }
   else none
 
 /-- A rule that the SMF provisions in the UPF for AF influence. -/
@@ -456,18 +461,18 @@ inductive AfN4Rule where
   | headerHandling (controlInfo : Nat)
   deriving DecidableEq, Repr
 
-/-- With AF influence on service function chaining, the SMF provides the N6-LAN traffic steering
-control parameters to the UPF. -/
+/-- With AF influence on service function chaining, the SMF may take actions that enforce the N6-LAN
+traffic steering control (`enforces`): it then provides the control parameters to the UPF. -/
 @[req "REQ-23502-4.3.6.2-011" "REQ-23502-4.3.6.2-012"
   "REQ-23502-4.3.6.4-007" "REQ-23502-4.3.6.4-008"]
-def afSmfSteeringRule (p : AfUpPolicy) (parameters : Nat) : Option AfN4Rule :=
-  if p.sfcIds.isEmpty then none else some (.n6LanSteering p.sfcIds parameters)
+def afSmfSteeringRule (p : AfUpPolicy) (enforces : Bool) (parameters : Nat) : Option AfN4Rule :=
+  if enforces && !p.sfcIds.isEmpty then some (.n6LanSteering p.sfcIds parameters) else none
 
-/-- With AF influence on the handling of payload headers, the SMF provisions the UPF with the
-Header Handling Control information. -/
+/-- With AF influence on the handling of payload headers, the SMF may provision the UPF with the
+Header Handling Control information (`provisions`). -/
 @[req "REQ-23502-4.3.6.2-013" "REQ-23502-4.3.6.4-009"]
-def afSmfHeaderRule (p : AfUpPolicy) : Option AfN4Rule :=
-  p.headerControl.map AfN4Rule.headerHandling
+def afSmfHeaderRule (p : AfUpPolicy) (provisions : Bool) : Option AfN4Rule :=
+  if provisions then p.headerControl.map AfN4Rule.headerHandling else none
 
 /-- `Nsmf_PDUSession_SMContextStatusNotify` about a target DNAI. -/
 structure AfSmContextStatusNotify where
@@ -622,12 +627,24 @@ def afLateNotification (s : AfEventSubscription) (info : AfLateInfo) (offloadAll
             | _ => none })
   else none
 
-/-- The candidate DNAIs that the SMF reports: the closest to the UE among the DNAIs that the AF
-listed, in order of priority. -/
+/-- The candidate DNAIs that the SMF reports among the DNAIs that the AF listed, at most `limit`.
+The SMF may consider the UE location (`location`, the distance from the UE to a DNAI) to select the
+closest ones, and may provide them in a prioritized order (`priority`, which says whether a DNAI
+goes before another). Without the location nothing is selected by distance, and without a priority
+the order of the AF is kept. -/
 @[req "REQ-23502-4.3.6.3-004" "REQ-23502-4.3.6.3-005"]
-def afCandidateDnais (availableFromAf : List Nat) (distanceFromUe : Nat → Nat) (limit : Nat) :
-    List Nat :=
-  (availableFromAf.mergeSort fun a b => decide (distanceFromUe a ≤ distanceFromUe b)).take limit
+def afCandidateDnais (availableFromAf : List Nat) (location : Option (Nat → Nat))
+    (priority : Option (Nat → Nat → Bool)) (limit : Nat) : List Nat :=
+  let selected := match location with
+    | none => availableFromAf
+    | some distance =>
+      let closest :=
+        (availableFromAf.mergeSort fun a b => decide (distance a ≤ distance b)).take limit
+      availableFromAf.filter closest.contains
+  let ordered := match priority with
+    | none => selected
+    | some before => selected.mergeSort before
+  ordered.take limit
 
 /-- Application relocation information that may be returned by an AF. -/
 structure AfRelocationReply where
@@ -671,13 +688,12 @@ def afIncludeEasReplacement (reply : AfRelocationReply)
     (information : Option EasIpReplacementInfo) : AfReplyWithEasReplacement :=
   ⟨{ reply with easIpReplacement := information.isSome }, information⟩
 
-/-- The answer of the AF to an early notification: negative when the application relocation
-cannot be completed successfully or on time. -/
+/-- The answer of the AF to an early notification. The AF may reply in negative (`negative`), for
+example when it determines that the application relocation cannot be completed successfully or on
+time; the reason is its own. -/
 @[req "REQ-23502-4.3.6.3-010" "REQ-23502-4.3.6.3-014"]
-def afEarlyReply (completesSuccessfully onTime : Bool) (details : AfRelocationReply) :
-    AfRelocationReply :=
-  if completesSuccessfully && onTime then { details with accepted := true }
-  else { accepted := false }
+def afEarlyReply (negative : Bool) (details : AfRelocationReply) : AfRelocationReply :=
+  if negative then { accepted := false } else { details with accepted := true }
 
 /-- The answer of the AF to a late notification. -/
 structure AfLateReply where
@@ -689,11 +705,12 @@ structure AfLateReply where
   bufferingNoLongerNeeded : Bool := false
   deriving DecidableEq, Repr
 
-/-- The AF answers negatively when the application relocation cannot be completed successfully
-on time. -/
+/-- The answer of the AF to a late notification. The AF may reply in negative (`negative`), for
+example when it determines that the application relocation cannot be completed successfully on
+time; the reason is its own. -/
 @[req "REQ-23502-4.3.6.3-024" "REQ-23502-4.3.6.3-028"]
-def afLateReply (completesOnTime : Bool) (details : AfLateReply) : AfLateReply :=
-  if completesOnTime then { details with accepted := true } else { accepted := false }
+def afLateReply (negative : Bool) (details : AfLateReply) : AfLateReply :=
+  if negative then { accepted := false } else { details with accepted := true }
 
 /-- A positive answer may say that uplink buffering towards the target DNAI is over. -/
 @[req "REQ-23502-4.3.6.3-025" "REQ-23502-4.3.6.3-029"]
