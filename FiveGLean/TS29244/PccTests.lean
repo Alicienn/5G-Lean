@@ -218,6 +218,26 @@ private def appStop :=
 #guard appStop.reports.any (fun r =>
   r.trigger == .stopOfTraffic && r.appDetectionInfo == some { appId := "video" })
 
+private def instanceUrr : UrrConfig := { appUrr with reducedAppDetInfo := false }
+private def instancePkt (i : String) : PccPacket :=
+  { samplePkt with flowInfo := some "flow", appInstanceId := some i }
+private def videoStart (i : String) : TrafficEvent :=
+  { appId := some "video", packet := some (instancePkt i) }
+private def firstInstance := measureTraffic instanceUrr {} (videoStart "a")
+private def secondInstance := measureTraffic instanceUrr firstInstance.state (videoStart "b")
+
+-- the start of a second instance of the same application is reported too
+#guard (reportApplicationDetection instanceUrr firstInstance.state (videoStart "b")).isSome
+
+-- the stop of one instance is reported with its own identifier
+#guard (measureTraffic instanceUrr secondInstance.state
+    { videoStart "a" with isAppStop := true }).reports.map
+  (fun r => r.appDetectionInfo.bind (·.appInstanceId)) == [some "a"]
+
+-- a stop that names no instance ends and reports every instance
+#guard (measureTraffic instanceUrr secondInstance.state
+    { appId := some "video", isAppStop := true }).reports.length == 2
+
 private def tariffUrr : UrrConfig :=
   withTariffMonitoringTimes (createUrrForMonitoringKey 90 "mk-t") 100
 private def tariffStep1 := measureTraffic tariffUrr {} { now := 50, volume := 300 }

@@ -656,32 +656,11 @@ def evalPairThresholdQuota (p : ThresholdQuotaPair) (measured : Nat)
       thresholdFired := false
       quotaFired := false }
 
-/-- Check whether the volume threshold has been reached (using post-QoS traffic). -/
-@[req "REQ-29244-7.5.2.4-008" "REQ-29244-7.5.4.4-010"]
-def volumeThresholdReached (st : UrrState) : Bool :=
-  match st.activeVolumeThreshold with
-  | some th => st.rule.triggers.volth && st.counts.volumeAfterQos.total >= th
-  | none => false
-
 /-- Check whether the dropped DL traffic threshold has been reached. -/
 @[req "REQ-29244-7.5.2.4-022" "REQ-29244-7.5.4.4-024"]
 def droppedDlThresholdReached (st : UrrState) : Bool :=
   match st.rule.volume.droppedDlThreshold with
   | some th => st.rule.triggers.droth && st.counts.droppedDl >= th
-  | none => false
-
-/-- Check whether the time threshold has been reached. -/
-@[req "REQ-29244-7.5.2.4-016" "REQ-29244-7.5.4.4-014"]
-def timeThresholdReached (st : UrrState) : Bool :=
-  match st.activeTimeThreshold with
-  | some th => st.rule.triggers.timth && st.counts.duration >= th
-  | none => false
-
-/-- Check whether the event threshold has been reached. -/
-@[req "REQ-29244-7.5.2.4-012" "REQ-29244-7.5.4.4-018"]
-def eventThresholdReached (st : UrrState) : Bool :=
-  match st.activeEventThreshold with
-  | some th => st.rule.triggers.eveth && st.counts.events >= th
   | none => false
 
 /-- Evaluate the volume quota action when volume reaches the provisioned quota. -/
@@ -753,6 +732,24 @@ def packetActionAtZeroQuota (features : UrrFeatures) (rule : UrrRule)
   else
     .stopForwarding
 
+/-- The operator policy of the UP function on limited traffic: whether a packet, identified by
+its Application ID and SDF filter, is still forwarded where forwarding would otherwise stop. -/
+abbrev LimitedTrafficPolicy := Option String → Option String → Bool
+
+/-- What happens to a packet of a URR once the operator policy is applied. -/
+inductive QuotaHandling where
+  /-- The decision of the URR. -/
+  | urrDecision (decision : PacketDecision)
+  /-- Forwarded as limited user plane traffic allowed by the operator policy. -/
+  | limitedForwarding
+  deriving DecidableEq, Repr
+
+/-- Where the URR stops forwarding, the operator policy may still let limited traffic through. -/
+def applyLimitedTrafficPolicy (policy : LimitedTrafficPolicy) (appId sdfFilter : Option String)
+    (decision : PacketDecision) : QuotaHandling :=
+  if decision == .stopForwarding && policy appId sdfFilter then .limitedForwarding
+  else .urrDecision decision
+
 /-- Whether the measurements have reached one of the remaining quotas of the URR. -/
 def quotaReached (st : UrrState) : Bool :=
   (volumeQuotaAction st).stopForwarding || (timeQuotaAction st).stopForwarding ||
@@ -768,6 +765,11 @@ def userPlaneAction (features : UrrFeatures) (st : UrrState)
   if st.quotaExhausted || quotaReached st then
     packetActionAtZeroQuota features st.rule appId sdfFilter
   else .normalFar
+
+/-- What the UP function does with a packet of a URR under its operator policy. -/
+def userPlaneHandling (policy : LimitedTrafficPolicy) (features : UrrFeatures) (st : UrrState)
+    (appId sdfFilter : Option String) : QuotaHandling :=
+  applyLimitedTrafficPolicy policy appId sdfFilter (userPlaneAction features st appId sdfFilter)
 
 /-- With the `QUASF` feature, traffic that matches an exempted Application ID or SDF Filter
 follows the FAR of the PDR, even once the quota is exhausted. -/
@@ -967,13 +969,14 @@ def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed :
     | none =>
       ({ st with validityElapsed := totalElapsed }, false)
 
-/-- The action on a packet arriving `elapsed` time units later: once the Quota validity timer
-has expired, forwarding stops or is limited, according to the operator policy of the UP
-function (exempted traffic and quota action). -/
+/-- The handling of a packet arriving `elapsed` time units later: once the Quota validity timer
+has expired, forwarding stops, or only limited traffic is forwarded as the operator policy of
+the UP function allows (exempted traffic and quota action apply first). -/
 @[req "REQ-29244-5.2.2.2.1-029"]
-def validityExpiredAction (features : UrrFeatures) (st : UrrState) (elapsed : Nat)
-    (appId sdfFilter : Option String) : PacketDecision :=
-  userPlaneAction features (checkQuotaValidityExpiry features st elapsed).1 appId sdfFilter
+def validityExpiredHandling (policy : LimitedTrafficPolicy) (features : UrrFeatures)
+    (st : UrrState) (elapsed : Nat) (appId sdfFilter : Option String) : QuotaHandling :=
+  userPlaneHandling policy features (checkQuotaValidityExpiry features st elapsed).1
+    appId sdfFilter
 
 /-- Check Measurement Period expiry for periodic usage reports. -/
 @[req "REQ-29244-7.5.2.4-006" "REQ-29244-7.5.4.4-008"]
@@ -1228,6 +1231,15 @@ def handleZeroQuota (features : UrrFeatures) (st : UrrState)
     (decision, some rep, { st1 with quotaExhausted := true, bufferingTraffic := buffering })
   else
     (decision, none, st0)
+
+/-- A zero quota applies the FAR of the FAR ID for Quota Action when the CP function has
+provisioned it, and otherwise stops forwarding, or lets only limited traffic through as the
+operator policy of the UP function allows. -/
+@[req "REQ-29244-5.2.2.3.1-014"]
+def zeroQuotaHandling (policy : LimitedTrafficPolicy) (features : UrrFeatures) (st : UrrState)
+    (appId sdfFilter : Option String) : QuotaHandling :=
+  applyLimitedTrafficPolicy policy appId sdfFilter
+    (handleZeroQuota features st appId sdfFilter).1
 
 /-- Handle receiving a subsequent non-zero quota: the FAR associated with the PDR applies
 again. The second component says that traffic buffered by the FAR ID for Quota Action, at a

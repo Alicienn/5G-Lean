@@ -505,11 +505,38 @@ def report (s : Srr) (event : Nat) (direct toTraceCollector : Bool) :
        else .cpFunction)
    else none, s)
 
-/-- Once instructed to stop an event, the UP function no longer reports it. -/
+/-- The SRRs of a PFCP session, by SRR ID. -/
+abbrev SrrTable := List (Nat × Srr)
+
+/-- How the CP function instructs the UP function to stop events: it removes the SRR, or updates
+it with a null length control information IE for one event. -/
+inductive StopInstruction where
+  | removeSrr (srrId : Nat)
+  | nullControl (srrId event : Nat)
+
+/-- The SRRs after the UP function has followed a stop instruction. -/
+def SrrTable.stop (t : SrrTable) : StopInstruction → SrrTable
+  | .removeSrr srrId => t.filter (·.1 != srrId)
+  | .nullControl srrId event =>
+      t.map fun e => if e.1 == srrId then (e.1, Srr.update e.2 event []) else e
+
+/-- Once instructed to stop an event, by the removal of the SRR or by a null length control
+information IE, no SRR with that SRR ID detects and reports it any longer. -/
 @[req "REQ-29244-5.2.8.2.1-006"]
-theorem stopped_event_not_reported (s : Srr) (event : Nat) (direct toTraceCollector : Bool) :
-    (report (Srr.update s event []) event direct toTraceCollector).1 = none := by
-  simp [report, Srr.update]
+theorem stop_instruction_followed (t : SrrTable) (srrId event : Nat)
+    (direct toTraceCollector : Bool) (i : StopInstruction)
+    (hi : i = .removeSrr srrId ∨ i = .nullControl srrId event) :
+    ∀ e ∈ t.stop i, e.1 = srrId → (report e.2 event direct toTraceCollector).1 = none := by
+  intro e he hid
+  rcases hi with rfl | rfl
+  · simp [SrrTable.stop, List.mem_filter, hid] at he
+  · simp only [SrrTable.stop, List.mem_map] at he
+    obtain ⟨x, _, rfl⟩ := he
+    by_cases h : (x.1 == srrId) = true
+    · rw [ite_eq_left h]
+      simp [report, Srr.update]
+    · rw [ite_eq_right h] at hid
+      exact absurd (beq_iff_eq.2 hid) h
 
 /-! ## Partial success (5.2.9) -/
 
