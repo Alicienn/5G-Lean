@@ -3126,3 +3126,28 @@ link	23003-ce611a55-f12f7d.a.k.f.c	hollow	REQ-23003-28.16.5-004	FiveGLean.TS2300
 link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-28.19-001	FiveGLean.TS23003.Nai.RgTnapLocation	d97d4dc3fdd24de1	ad665f018231b337	619044944226acb7	civicAddress : CivicAddress
 link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-28.20.2-001	FiveGLean.TS23003.Misc5g.LcsSessionIdentity	82ab507021c7d53b	945d020f9dbdd7f8	924595ea3dfb02d0	| deferred (d : IdEncoding)
 link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-28.20.2.3-001	FiveGLean.TS23003.Misc5g.IdEncoding.toChars	754301cc8ea6b0e4	d603bb599e1deadc	b592422a2c814e1b	| .uri s => s
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-28.20.2.4-001	FiveGLean.TS23003.Misc5g.epsDeferredRoutingId	99cd63107632d0dd	d075d37f41704757	db536e0486671987	"lmf.eps.deferred.location".toList
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-001	FiveGLean.TS23003.Misc5g.UeRadioCapId.toChars	2acac25c5249cfed	4cfeb4c221cc6d0e	62eecd65953cc60f	hexFixed 1 0 ++ hexFixed 8 v.val ++ hexFixed 11 r.val
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-008	FiveGLean.TS23003.Misc5g.UeRadioCapId.toChars	8dbba296b6cbe5cb	4cfeb4c221cc6d0e	62eecd65953cc60f	hexFixed 8 v.val
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-012	FiveGLean.TS23003.Misc5g.UeRadioCapId.toChars	4e616daad1a67f09	4cfeb4c221cc6d0e	62eecd65953cc60f	hexFixed 2 v.val
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-014	FiveGLean.TS23003.Misc5g.UeRadioCapId.toChars	3096bdcb9b9b54c2	4cfeb4c221cc6d0e	62eecd65953cc60f	hexFixed 11 r.val
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-002	FiveGLean.TS23003.Misc5g.UeRadioCapId.typeField	299ac128433f9acc	2adf44a5333efa80	da7a695fc561e537	| manufacturer _ _ => .manufacturer
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-003	FiveGLean.TS23003.Misc5g.TfKind.code	91b1fe468ff538fb	b6df788ef0cb21c8	b2ac6f3e0bf52a13	| manufacturer => 0
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-004	FiveGLean.TS23003.Misc5g.TfKind.code	ba0757aa424f0dac	b6df788ef0cb21c8	b2ac6f3e0bf52a13	| network => 1
+link	23003-ce611a55-f12f7d.a.k.f.c	hollow	REQ-23003-29.2-005	FiveGLean.TS23003.Misc5g.TfKind.code	1ddaaa1a4c4b08fa	b6df788ef0cb21c8	b2ac6f3e0bf52a13	The range 2 to F of the spare values is in the constructor of TfKind and not stated.
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-009	FiveGLean.TS23003.Misc5g.UeRadioCapId.vendorId?	5e3ac597c5df1638	d864a43146d91a14	038b0a39372c8553	| network _ _ => none
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-29.2-011	FiveGLean.TS23003.Misc5g.versionId_element	bdc0ff9b66aea12c	99545bfd95c050b2	a8aa9e16c23a8087	x.versionId?.isSome = true → x.typeField = .network
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-30.3-001	FiveGLean.TS23003.Misc5g.AreaSessionsUnique	6f1cb3c9542dd2a9	6689be65c629fa3e	c634f0e44916df97	key a = key b → a = b
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-30.3-002	FiveGLean.TS23003.Misc5g.AreaSessionId	508d5f6b6a183434	08abaa9f1e822fc8	16bb758d3157ad33	abbrev AreaSessionId := Fin 65536
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-30.4-001	FiveGLean.TS23003.Misc5g.MbsFsaId.toChars	6fa879e0e07f424f	905f9260cd769632	d246c3d108d91fef	hexFixed 6 c.val.val
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-30.5-001	FiveGLean.TS23003.Misc5g.AssociatedSessionId	fd5f9ea1639fb17b	4d7e7e4a4a9644b4	107a6d0a669ba779	| ssm (a : SsmAddress)
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-001	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId	ef61903adde5defb	6346995213e3ed67	9df60fc7385270c9	info : List Bool
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-002	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.encode	cacdbef3294cef3f	b240302866026917	7d6b27010be2fe0f	x.idTypeBits ++ encodeOpt x.plmn encodePlmn ++ encodeOpt x.nid encodeNid ++
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-003	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	357ecb77b6c6b5c4	6329e47385ba278c	a745bd9ed296024b	[x.plmn.isSome, x.nid.isSome, x.thirdParty.isSome, x.infoType.bits.1, x.infoType.bits.2,
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-004	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	c238fe145cb504fc	6329e47385ba278c	a745bd9ed296024b	x.plmn.isSome
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-005	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	8949ca53ebed2c6c	6329e47385ba278c	a745bd9ed296024b	x.plmn.isSome
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-006	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	715442d204dc2e8d	6329e47385ba278c	a745bd9ed296024b	x.nid.isSome
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-007	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	e407069ea11f2ff6	6329e47385ba278c	a745bd9ed296024b	x.nid.isSome
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-008	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	2cc0df767e6aeb3c	6329e47385ba278c	a745bd9ed296024b	x.thirdParty.isSome
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-009	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	dda85ef4e54d1bbe	6329e47385ba278c	a745bd9ed296024b	x.thirdParty.isSome
+link	23003-ce611a55-f12f7d.a.k.f.c	ok	REQ-23003-31.2-010	FiveGLean.TS23003.Misc5g.Aiot.IdInfoType.bits	45fc02667d2630c3	dd96a0aa78368ad7	8f82b46396b4ab23	| .epc => (false, false)
