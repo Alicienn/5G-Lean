@@ -119,10 +119,40 @@ theorem non_sba_ipsec_used_unless_otherwise_protected (i : Interface)
 
 /-- Without other means of security, a mechanism that gives integrity, confidentiality and
 replay protection is in use on every interface. -/
-@[req "REQ-33501-9.3-001" "REQ-33501-9.4-001" "REQ-33501-9.9-001"]
 theorem transport_protected (i : Interface) :
     useMechanism i false ≠ [] ∧ ∀ m ∈ useMechanism i false, m.gives = required i := by
   refine ⟨by cases i <;> decide, fun m _ => by cases m <;> rfl⟩
+
+/-- On N3 a mechanism is in use, whatever other protection there is, and every mechanism in
+use gives integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-9.3-001"]
+theorem n3_user_plane_protected (otherwiseProtected : Bool) :
+    useMechanism .n3 otherwiseProtected ≠ [] ∧
+      ∀ m ∈ useMechanism .n3 otherwiseProtected,
+        m.gives.integrity = true ∧ m.gives.confidentiality = true ∧ m.gives.antiReplay = true := by
+  refine ⟨?_, fun m _ => by cases m <;> exact ⟨rfl, rfl, rfl⟩⟩
+  cases otherwiseProtected <;> decide
+
+/-- On Xn-C and Xn-U a mechanism is in use, whatever other protection there is, and every
+mechanism in use gives integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-9.4-001"]
+theorem xn_transport_protected (i : Interface) (xn : i = .xnC ∨ i = .xnU)
+    (otherwiseProtected : Bool) :
+    useMechanism i otherwiseProtected ≠ [] ∧
+      ∀ m ∈ useMechanism i otherwiseProtected,
+        m.gives.integrity = true ∧ m.gives.confidentiality = true ∧ m.gives.antiReplay = true := by
+  refine ⟨?_, fun m _ => by cases m <;> exact ⟨rfl, rfl, rfl⟩⟩
+  rcases xn with rfl | rfl <;> cases otherwiseProtected <;> decide
+
+/-- On the non-SBA interfaces internal to the 5GC, such as N4 and N9, a mechanism is in use
+when nothing else protects them, and it gives confidentiality, integrity and replay
+protection. -/
+@[req "REQ-33501-9.9-001"]
+theorem internal_non_sba_interfaces_protected :
+    useMechanism .internal5gc (otherwiseProtected := false) ≠ [] ∧
+      ∀ m ∈ useMechanism .internal5gc (otherwiseProtected := false),
+        m.gives.integrity = true ∧ m.gives.confidentiality = true ∧ m.gives.antiReplay = true := by
+  refine ⟨by decide, fun m _ => by cases m <;> exact ⟨rfl, rfl, rfl⟩⟩
 
 /-- On N2 a mechanism is in use, whatever other protection there is, and every mechanism in
 use gives integrity, confidentiality and replay protection. -/
@@ -138,13 +168,15 @@ theorem n2_control_plane_protected (otherwiseProtected : Bool) :
 theorem used_unless_otherwise_protected (i : Interface) : useMechanism i false = mandatory i := by
   cases i <;> decide
 
-/-- The internal and the inter-PLMN interfaces other than N32 support IPsec ESP with IKEv2
-certificate-based authentication, which protects them. -/
+/-- On the roaming and interconnect interfaces between PLMNs, other than N32, a mechanism is
+in use when nothing else protects them, and it gives confidentiality, integrity and replay
+protection. -/
 @[req "REQ-33501-9.9-002"]
-theorem interconnect_uses_ipsec :
-    mandatory .internal5gc = [.ipsecEspIkev2] ∧ mandatory .interPlmnNotN32 = [.ipsecEspIkev2] ∧
-      Mechanism.ipsecEspIkev2.gives = .full :=
-  ⟨rfl, rfl, rfl⟩
+theorem interconnect_interfaces_protected :
+    useMechanism .interPlmnNotN32 (otherwiseProtected := false) ≠ [] ∧
+      ∀ m ∈ useMechanism .interPlmnNotN32 (otherwiseProtected := false),
+        m.gives.integrity = true ∧ m.gives.confidentiality = true ∧ m.gives.antiReplay = true := by
+  refine ⟨by decide, fun m _ => by cases m <;> exact ⟨rfl, rfl, rfl⟩⟩
 
 @[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002"]
 theorem nef_af_uses_tls : mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full :=
@@ -154,7 +186,6 @@ theorem air_side_never_skipped (p : Bool) : useMechanism .n2 p = mandatory .n2 :
   cases p <;> decide
 
 /-- A security gateway may end the tunnel on the core network or CU side. -/
-@[req "REQ-33501-9.3-002" "REQ-33501-9.5-004" "REQ-33501-9.9-005"]
 def segAllowed : Interface → Bool
   | .xnC | .xnU | .nefAf => false
   | _ => true
@@ -163,7 +194,27 @@ def segAllowed : Interface → Bool
 @[req "REQ-33501-9.2-002"]
 theorem n2_tunnel_may_end_on_seg : segAllowed .n2 = true := rfl
 
-@[req "REQ-33501-9.10-001" "REQ-33501-9.8.2-003" "REQ-33501-9.8.3-006"]
+/-- A security gateway may terminate the IPsec tunnel of N3 on the core network side. -/
+@[req "REQ-33501-9.3-002"]
+theorem n3_tunnel_may_end_on_seg : segAllowed .n3 = true := rfl
+
+/-- A security gateway may terminate the NDS/IP tunnels of the DIAMETER and GTP interfaces. -/
+@[req "REQ-33501-9.5-004"]
+theorem diameter_gtp_tunnel_may_end_on_seg : segAllowed .diameterGtp = true := rfl
+
+/-- On the gNB-CU side a security gateway may terminate the IPsec tunnel of F1-C and F1-U. -/
+@[req "REQ-33501-9.8.2-003"]
+theorem f1_tunnel_may_end_on_seg : segAllowed .f1C = true ∧ segAllowed .f1U = true :=
+  ⟨rfl, rfl⟩
+
+/-- A security gateway may terminate the tunnels of the non-SBA interfaces internal to the
+5GC and between PLMNs. -/
+@[req "REQ-33501-9.9-005"]
+theorem non_sba_tunnels_may_end_on_seg :
+    segAllowed .internal5gc = true ∧ segAllowed .interPlmnNotN32 = true :=
+  ⟨rfl, rfl⟩
+
+@[req "REQ-33501-9.10-001" "REQ-33501-9.8.3-006"]
 theorem seg_on_these : segAllowed .w5gan ∧ segAllowed .f1C ∧ segAllowed .e1 := by decide
 
 /-- End entity certificate identities drive authentication and policy checks, and
@@ -184,10 +235,10 @@ def mutualAuthentication (allowedA allowedB : List String) (a b : PeerCheck) : B
 /-- The mechanisms with which the two ends of N2, Xn, F1-C and E1 authenticate each other. -/
 def mutualAuthMechanisms : Interface → List Mechanism
   | .n2 | .xnC | .f1C | .e1 => [.dtls, .ipsecEspIkev2]
+  | .xnU => [.ipsecEspIkev2]
   | _ => []
 
 /-- Mutual authentication over one of these interfaces, with DTLS or IKEv2. -/
-@[req "REQ-33501-9.2-006" "REQ-33501-9.4-006" "REQ-33501-9.8.2-007" "REQ-33501-9.8.3-005"]
 def mutualAuthOn (i : Interface) (m : Mechanism) (allowedA allowedB : List String)
     (a b : PeerCheck) : Bool :=
   (mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
@@ -197,9 +248,37 @@ theorem mutual_needs_both (x y : List String) (a b : PeerCheck)
   simp [mutualAuthentication, acceptPeer] at h
   exact ⟨h.1.1, h.2.1⟩
 
-/-- Cipher suites of the DIAMETER base protocol are not to be supported. -/
+/-- Two peers with acceptable certificates authenticate each other on N2, F1-C and E1 with
+DTLS as well as with IKEv2. -/
+@[req "REQ-33501-9.2-006" "REQ-33501-9.8.2-007" "REQ-33501-9.8.3-005"]
+theorem mutual_auth_on_n2_f1c_e1 (i : Interface) (signalling : i = .n2 ∨ i = .f1C ∨ i = .e1)
+    (allowedA allowedB : List String) (a b : PeerCheck)
+    (accepted : mutualAuthentication allowedA allowedB a b = true) :
+    mutualAuthOn i .dtls allowedA allowedB a b = true ∧
+      mutualAuthOn i .ipsecEspIkev2 allowedA allowedB a b = true := by
+  rcases signalling with rfl | rfl | rfl <;>
+    simp [mutualAuthOn, mutualAuthMechanisms, accepted]
+
+/-- Two NG-RAN nodes with acceptable certificates authenticate each other over Xn: with DTLS
+or IKEv2 on Xn-C, and with IKEv2 on Xn-U. -/
+@[req "REQ-33501-9.4-006"]
+theorem mutual_auth_over_xn (allowedA allowedB : List String) (a b : PeerCheck)
+    (accepted : mutualAuthentication allowedA allowedB a b = true) :
+    mutualAuthOn .xnC .dtls allowedA allowedB a b = true ∧
+      mutualAuthOn .xnC .ipsecEspIkev2 allowedA allowedB a b = true ∧
+      mutualAuthOn .xnU .ipsecEspIkev2 allowedA allowedB a b = true := by
+  simp [mutualAuthOn, mutualAuthMechanisms, accepted]
+
+/-- A cipher suite of a DIAMETER implementation. -/
+structure DiameterSuite where
+  name : String
+  fromRfc6733 : Bool
+  deriving DecidableEq, Repr
+
+/-- The cipher suites a node offers on a DIAMETER interface: none of those of RFC 6733. -/
 @[req "REQ-33501-9.5-003"]
-def diameterSuiteAllowed (fromRfc6733 : Bool) : Bool := !fromRfc6733
+def diameterSupportedSuites (implemented : List DiameterSuite) : List DiameterSuite :=
+  implemented.filter fun suite => !suite.fromRfc6733
 
 /-- Traffic classes with different outer DSCPs use distinct Child SAs, so that
 reordering between classes does not trip the anti-replay window. -/

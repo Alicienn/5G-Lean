@@ -190,11 +190,15 @@ def emergencyRedirectPdu (cfg : FiveGLean.TS38323.PdcpConfig)
       some (FiveGLean.TS38323.protect cfg sec .downlink count 0 0 command)
     else none
 
+/-- When the AS security context is not yet set up, the AMF sends the NGAP Initial Context
+Setup first, so that the redirect command that follows is protected by AS security. -/
 @[req "REQ-33501-10.2.1.1-003"]
-theorem redirect_protected (a : Bool) :
-    .redirect false ∉ redirectToEutran a ∧
-      (redirectToEutran false).head? = some .initialContextSetup := by
-  cases a <;> decide
+theorem context_setup_precedes_redirect_without_as_context (asContextActive : Bool)
+    (h : asContextActive = false) :
+    redirectToEutran asContextActive =
+      [.initialContextSetup, .redirect (protectedByAs := true)] := by
+  subst h
+  rfl
 
 /-! ## Executable registration decision and its security properties
 
@@ -435,7 +439,11 @@ def ueRegistrationForEmergency (canRegisterNormally : Bool) : RegistrationKind :
   if canRegisterNormally then .normal else .emergency
 
 @[req "REQ-33501-10.2.1.2-001"]
-theorem ue_registers_normally_first : ueRegistrationForEmergency true = .normal := rfl
+theorem ue_able_to_register_starts_normal_registration (canRegisterNormally : Bool)
+    (h : canRegisterNormally = true) :
+    ueRegistrationForEmergency canRegisterNormally = .normal := by
+  subst h
+  rfl
 
 @[req "REQ-33501-10.2.2.2-001"]
 theorem ue_unauthenticated_uses_emergency_registration :
