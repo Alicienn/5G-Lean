@@ -7273,3 +7273,28 @@ link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-032	FiveGLean.TS38321.mayS
 link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-033	FiveGLean.TS38321.mayStopRaForSlReport	e9faf86d997a644c	d03f458468459b72	97c829aeb2b4086b	| .slCsi => f.slGrantFitsCsiCe
 link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-034	FiveGLean.TS38321.mayStopRaForSlReport	1f48ec264fd8378c	d03f458468459b72	97c829aeb2b4086b	| .slCsi => f.slGrantFitsCsiCe
 link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-035	FiveGLean.TS38321.mayStopRaForSlReport	8d486e44dd54d4e8	d03f458468459b72	97c829aeb2b4086b	| .slDrxCommand => f.slGrantFitsDrxCommand
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-036	FiveGLean.TS38321.mayStopRaForSlReport	fb56e0898182f139	d03f458468459b72	97c829aeb2b4086b	| .slDrxCommand => f.slGrantFitsDrxCommand
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-037	FiveGLean.TS38321.mayStopRaForBfrScell	8d54aaeb7d99295f	f27c68268481d385	d6f1777133cb540f	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-038	FiveGLean.TS38321.mayStopRaForBfrScell	8f837f4d8980487c	f27c68268481d385	d6f1777133cb540f	(f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-039	FiveGLean.TS38321.mayStopRaForBfrScell	4b577ba313738869	f27c68268481d385	d6f1777133cb540f	|| (f.scellDeactivated && f.allScellBfrsCancelled)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-040	FiveGLean.TS38321.mayStopRaForBfrBfdSet	06f4a7fc25901c42	c5ea1292ce766b09	8a4185ede7d7850f	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-041	FiveGLean.TS38321.mayStopRaForBfrBfdSet	4f7a7372fab63013	c5ea1292ce766b09	8a4185ede7d7850f	f.nonRarNonMsgaUlGrant && f.hasEnhancedBfrCeForSet
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-042	FiveGLean.TS38321.mayStopRaForLbtFailure	aa49c8d2a782f347	4187b9d8b2afdd3e	d967871ddd1c85eb	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-043	FiveGLean.TS38321.mayStopRaForLbtFailure	6d4a975f3bf7b4cb	4187b9d8b2afdd3e	d967871ddd1c85eb	(f.nonRarNonMsgaUlGrant && f.hasLbtCeForAllScells)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-044	FiveGLean.TS38321.mayStopRaForLbtFailure	4d7fad359929a9d9	4187b9d8b2afdd3e	d967871ddd1c85eb	|| f.allLbtScellsDeactivated
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-045	FiveGLean.TS38321.mayStopRaForSlLbtFailure	73f2e24de1bf3bd6	c56221dcf8a9799b	c559dc25816f09cb	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-046	FiveGLean.TS38321.mayStopRaForSlLbtFailure	e80043158c751673	c56221dcf8a9799b	c559dc25816f09cb	(f.nonRarNonMsgaUlGrant && f.hasSlLbtCe)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-047	FiveGLean.TS38321.mayStopRaForSlLbtFailure	be8cea7d30395d6f	c56221dcf8a9799b	c559dc25816f09cb	|| f.allSlLbtCancelled
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-048	FiveGLean.TS38321.mayStopRandomAccessFor	4cd65b1e0d5301ef	e97c7678bc394b1a	28a5b47c42a37a0f	| .posGapRequest => f.raOngoing && f.srWithoutValidPucch && f.posGapCeCancelled
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-049	FiveGLean.TS38321.mayStopRandomAccessFor	42beab81bca3cbf9	e97c7678bc394b1a	28a5b47c42a37a0f	| .posGapRequest => f.raOngoing && f.srWithoutValidPucch && f.posGapCeCancelled
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-050	FiveGLean.TS38321.mayStopRaForTaReport	feefe1649a0dd3dc	9882f998504c26d6	6161a47ab0232e6b	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-051	FiveGLean.TS38321.mayStopRaForTaReport	02b4ed6de6ea3cd6	9882f998504c26d6	6161a47ab0232e6b	f.nonRarNonMsgaUlGrant && f.hasTaReportCe
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-052	FiveGLean.TS38321.mayStopRaForDsr	b8e9f61fdbca3b71	1f9bfba45bd32d85	8dbb3075011c9823	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-053	FiveGLean.TS38321.mayStopRaForDsr	a99b022d22449e33	1f9bfba45bd32d85	8dbb3075011c9823	(f.nonRarNonMsgaUlGrant && f.hasDsrCeOrAllSdus)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-054	FiveGLean.TS38321.mayStopRaForDsr	49a9825f0742480b	1f9bfba45bd32d85	8dbb3075011c9823	|| f.allDsrSdusDiscarded
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-055	FiveGLean.TS38321.mayStopRaForSlPrsReq	9b7570b2c2003a1d	14671b582b4c7560	82b816f3c299796b	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-056	FiveGLean.TS38321.mayStopRaForSlPrsReq	385b2f855649d249	14671b582b4c7560	82b816f3c299796b	f.nonRarNonMsgaUlGrant && f.hasSlPrsRequestCe
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-057	FiveGLean.TS38321.mayStopRaForL1Report	a2f43be464d03ac4	1edd728b912a5e5f	b5f906f5822d6107	f.raOngoing && f.srWithoutValidPucch
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.4-058	FiveGLean.TS38321.mayStopRaForL1Report	35ecfdcd874e12df	1edd728b912a5e5f	b5f906f5822d6107	f.nonRarNonMsgaUlGrant && f.hasL1ReportCe
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.5-003	FiveGLean.TS38321.setData_triggers_regular	be8e51af3735d129	12f1bc8746a568a1	8f7cecc7b15cec87	(hl : c.lcg.isSome = true)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.5-004	FiveGLean.TS38321.setData_triggers_regular	da1156f86c8e0e6a	12f1bc8746a568a1	8f7cecc7b15cec87	(hp : (∀ x ∈ s.chs, x.buffered = true → c.priority < x.priority) ∨
