@@ -34,12 +34,19 @@ inductive AttachPurpose where
   deriving DecidableEq, Repr
 
 /-- The UE indicates the attach type that fits the purpose. -/
-@[req "REQ-24301-5.5.1.2.1-001" "REQ-24301-5.5.1.2.1-002" "REQ-24301-5.5.1.2.1-003" "REQ-24301-5.5.1.2.1-004"]
+@[req "REQ-24301-5.5.1.2.1-001" "REQ-24301-5.5.1.2.1-002" "REQ-24301-5.5.1.2.1-003"]
 def attachTypeFor : AttachPurpose → AttachType
   | .normal => .epsAttach
   | .emergencyBearerServices => .epsEmergencyAttach
   | .rlos => .epsRlosAttach
   | .disasterRoaming => .disasterRoamingAttach
+
+/-- A UE that supports MINT-EPS and initiates disaster roaming attach indicates "disaster roaming
+attach". -/
+@[req "REQ-24301-5.5.1.2.1-004"]
+def disasterRoamingAttachType (supportsMintEps initiatesDisasterRoaming : Bool) :
+    Option AttachType :=
+  if supportsMintEps && initiatesDisasterRoaming then some .disasterRoamingAttach else none
 
 theorem attachTypeFor_injective : Function.Injective attachTypeFor := by
   intro a b h
@@ -267,17 +274,25 @@ def resetsImplCounterAbnormal (abnormalCase : String)
   ["b", "c", "d"].contains abnormalCase || (abnormalCase == "l" && extendedWaitIgnored)
     || (abnormalCase == "la" && cpWaitIgnored)
 
-/-- Successful initial registration in N1 mode resets the counter in single-registration mode. -/
+/-- Successful initial registration over 3GPP access in N1 mode resets the counter of a UE in
+single-registration mode. -/
 @[req "REQ-24301-5.5.1.1-036"]
-def resetsImplCounterOnN1Registration (completed singleRegistration : Bool) : Bool :=
-  completed && singleRegistration
+def resetsImplCounterOnN1Registration (completed over3gppAccess singleRegistration : Bool) :
+    Bool :=
+  completed && over3gppAccess && singleRegistration
 
 /-- The remaining reset events of the implementation specific counter; the abnormal cases and the
 N1 registration have their own conditions above. -/
-@[req "REQ-24301-5.5.1.1-035" "REQ-24301-5.5.1.1-037"]
+@[req "REQ-24301-5.5.1.1-035"]
 def resetsImplCounterOther : ImplResetEvent → Bool
   | .gprsAttachCompleted | .newSuitableCellOrPlmn => true
   | _ => false
+
+/-- The selection of a new suitable cell of the selected PLMN, or of a new PLMN, resets the counter
+in S1 mode. -/
+@[req "REQ-24301-5.5.1.1-037"]
+def resetsImplCounterOnSelectionInS1 (inS1Mode newSuitableCellOrPlmnSelected : Bool) : Bool :=
+  newSuitableCellOrPlmnSelected && inS1Mode
 
 /-- Type of an old GUTI. -/
 inductive GutiType where
