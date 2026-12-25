@@ -300,7 +300,10 @@ import FiveGLean.TS38331.Ltm
 import FiveGLean.TS38331.FullConfig
 import FiveGLean.TS38331.SystemInfo
 import FiveGLean.TS38331.SiRequest
+import FiveGLean.TS38331.SibOtherSteps
 import FiveGLean.TS38331.SibReception
+import FiveGLean.TS38331.SibUplinkSteps
+import FiveGLean.TS38331.SibWarningSteps
 import FiveGLean.TS38331.MeasConfig
 import FiveGLean.TS38331.MeasEventsMore
 import FiveGLean.TS38331.MeasReporting
@@ -1410,6 +1413,7 @@ import FiveGLean.TS38321.SlCommon
 import FiveGLean.TS38321.SlLcp
 import FiveGLean.TS38321.SlGrant
 import FiveGLean.TS38321.SlHarq
+import FiveGLean.TS38321.SlDtxReinit
 import FiveGLean.TS38321.SlReports
 import FiveGLean.TS38321.SlDrx
 import FiveGLean.TS38321.SlLbt

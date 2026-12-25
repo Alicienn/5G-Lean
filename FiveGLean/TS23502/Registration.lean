@@ -476,6 +476,13 @@ def ueUnavailabilityInfo (satelliteDiscontinuous unavailabilityEvent : Bool)
 def ueEmergencyPei (regType : RegType) (pei : Option Nat) : Option Nat :=
   if regType == .emergency then pei else none
 
+/-- In an Emergency Registration the UE may include the PEI it holds in the request; whether
+it does is its choice. -/
+@[req "REQ-23502-4.2.2.2.2-062"]
+def ueEmergencyPeiChoice (regType : RegType) (pei : Option Nat) (includes : Bool) :
+    Option Nat :=
+  if includes then ueEmergencyPei regType pei else none
+
 /-- Build the Security Mode Complete NAS message container in step 9b: when the
 UE had no valid 5G NAS security context in step 1, it encapsulates the entire
 Registration Request message. -/

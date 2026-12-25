@@ -439,7 +439,6 @@ inductive SlRlfOut where
 
 /-- `numConsecutiveDTX` per carrier of a PC5-RRC connection, (re-)initialised to zero when the
 connection is established or `sl-maxNumConsecutiveDTX` is (re)configured. -/
-@[req "REQ-38321-5.22.1.3.3-001"]
 def slDtxInit (carriers : List Nat) : List (Nat × Nat) := carriers.map fun c => (c, 0)
 
 /-- A PSFCH reception occasion of the PSSCH transmission on `carrier`: if the reception is
