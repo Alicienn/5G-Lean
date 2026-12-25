@@ -278,13 +278,13 @@ theorem onboardingPre_valid : ∀ l ∈ onboardingPre, isDnsLabel l = true := by
 
 /-- `n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with the MNC and MCC of the
 PLMN where the N3IWF is located. -/
-@[req "REQ-23003-28.3.2.2.2-005" "REQ-23003-28.3.2.2.2-001" "REQ-23003-28.3.2.2.2-007"
+@[req "REQ-23003-28.3.2.2.2-005" "REQ-23003-28.3.2.2.2-007"
   "REQ-23003-28.3.2.2.2-008" "REQ-23003-28.3.2.2.2-009" "REQ-23003-28.3.2.2.2-010"]
 def operatorIdFqdn (p : PlmnId) : List Char := operatorId.print [] p
 
 /-- The N3IWF FQDN is composed of seven labels: the first two are `n3iwf.5gc`, the third
 and fourth identify the PLMN, the last three are `pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.2-002" "REQ-23003-28.3.2.2.2-003" "REQ-23003-28.3.2.2.2-004"]
+@[req "REQ-23003-28.3.2.2.2-002" "REQ-23003-28.3.2.2.2-004"]
 theorem operatorIdFqdn_labels (p : PlmnId) :
     (operatorIdFqdn p).splitOn '.' =
       [lit "n3iwf", lit "5gc", mncLabel p.mnc, mccLabel p.mcc, lit "pub", lit "3gppnetwork",
@@ -313,6 +313,44 @@ theorem parseOperatorIdFqdn (p : PlmnId) :
 theorem operatorIdFqdn_injective {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
     (h : operatorIdFqdn p = operatorIdFqdn q) : p = q :=
   (operatorId.print_injective (by simp) (by simp) (by simp [operatorId, hl]) h).2
+
+/-- A two digit MNC gives the same name as its three digit padded form. -/
+theorem operatorIdFqdn_widen (p : PlmnId) : operatorIdFqdn p = operatorIdFqdn p.widen := by
+  obtain ⟨c, m⟩ := p
+  cases m <;> rfl
+
+/-- The Operator Identifier uniquely identifies the PLMN, when the MNCs of one MCC do not
+overlap (clause 2.2). -/
+@[req "REQ-23003-28.3.2.2.2-001"]
+theorem operatorIdFqdn_identifies {p q : PlmnId}
+    (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
+    (h : operatorIdFqdn p = operatorIdFqdn q) : p = q := by
+  have hlen : p.widen.mnc.length = q.widen.mnc.length := by
+    obtain ⟨_, m⟩ := p
+    obtain ⟨_, n⟩ := q
+    cases m <;> cases n <;> rfl
+  rw [operatorIdFqdn_widen p, operatorIdFqdn_widen q] at h
+  exact PlmnId.eq_of_widen_eq hn (operatorIdFqdn_injective hlen h)
+
+/-- The third and fourth labels of the N3IWF FQDN together uniquely identify the PLMN,
+when the MNCs of one MCC do not overlap (clause 2.2). -/
+@[req "REQ-23003-28.3.2.2.2-003"]
+theorem operatorIdFqdn_thirdFourth_identify {p q : PlmnId}
+    (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
+    (third : ((operatorIdFqdn p).splitOn '.')[2]? = ((operatorIdFqdn q).splitOn '.')[2]?)
+    (fourth : ((operatorIdFqdn p).splitOn '.')[3]? = ((operatorIdFqdn q).splitOn '.')[3]?) :
+    p = q := by
+  rw [operatorIdFqdn_labels, operatorIdFqdn_labels] at third fourth
+  have hm : p.mnc.toChars3 = q.mnc.toChars3 := by
+    simpa [Fqdn5Gc.mncLabel] using third
+  have hc : p.mcc.toChars = q.mcc.toChars := by
+    simpa [Fqdn5Gc.mccLabel] using fourth
+  have hmcc : p.mcc = q.mcc := by
+    have := congrArg Mcc.parse? hc
+    simpa [Mcc.parse?_toChars] using this
+  apply PlmnId.eq_of_widen_eq hn
+  simp only [PlmnId.widen, PlmnId.mk.injEq]
+  exact ⟨hmcc, Mnc.widen_eq_of_toChars3_eq hm⟩
 
 theorem operatorIdFqdn_isDomainName (p : PlmnId) : isDomainName (operatorIdFqdn p) = true :=
   operatorId.tail_isDomainName p (by decide)
