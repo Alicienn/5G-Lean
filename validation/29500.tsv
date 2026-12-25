@@ -4000,3 +4000,28 @@ link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-002	FiveGLean.TS29
 link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-004	FiveGLean.TS29500.dnnLoadAllowed	4dec9ee061f0856c	ee554e1270acef1b	4459af1303f0a907	!r.snssais.isEmpty && !r.dnns.isEmpty &&
 link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-005	FiveGLean.TS29500.dnnLoadAllowed	43271bb050db1f00	ee554e1270acef1b	4459af1303f0a907	!r.snssais.isEmpty && !r.dnns.isEmpty
 link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.4.4.3-001	FiveGLean.TS29500.lciScopeAllowed	2fb168da5a34713d	3d097d5a66197a91	f931786e77740833	| .scp, .scpFqdn _ => true
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.4.4.4-001	FiveGLean.TS29500.lciScopeAllowed	239fadf4a9bb6ae3	3d097d5a66197a91	f931786e77740833	| .sepp, .seppFqdn _ => true
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.4.5-001	FiveGLean.TS29500.dnnLoadHasCapacity	36739785f2f78d4e	29e4c10c17f657bb	6bd9dd8d502915ab	r.dnns.isEmpty || (r.relativeCapacity.any
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.5.1-002	FiveGLean.TS29500.discover_registered	2dd759161b9a3cc3	ee09886df1f186fd	2c6db5d224470283	discoverFeatures (registerFeatures nrf f) f.nfId = some (f.lcH, f.olcH)
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.3.3.5.2-001	FiveGLean.TS29500.subscribeNrfLoad	6ea77d829fec1c31	ad0b4b9c68fcf9c9	4fc72a50489f8933	wanted && !f.lcH
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.1-003	FiveGLean.TS29500.shed_consumer_oci_only	f09b3499fb6051b1	cb33e0567a16c96f	6aa4819e098fc043	∀ m : OutgoingMessage, m.isNotification = false → m ∉ shed metric .consumer sc l
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.1-004	FiveGLean.TS29500.abated	79135266a658c98b	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-002	FiveGLean.TS29500.mitigationStatuses	e353ed697b438241	f2ce5eb9a618acfb	0b4e2e9089dd09c7	if overloaded || closeToOverload then [503, 429, 307] else []
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-003	FiveGLean.TS29500.isOverloadStatus	967f7d91917423fc	378a29b5fa497dbb	f216bc59f2110b8f	status == 503 || status == 429 || status == 307
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-004	FiveGLean.TS29500.isOverloadStatus	435f07119dd63b49	378a29b5fa497dbb	f216bc59f2110b8f	status == 503 || status == 429 || status == 307
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-005	FiveGLean.TS29500.isOverloadStatus	19eeac6795a59a89	378a29b5fa497dbb	f216bc59f2110b8f	status == 503 || status == 429 || status == 307
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-006	FiveGLean.TS29500.onOverloadStatus_abates	2a68966baf3330d1	5354fb6a1eb1a36d	9ef17a825a205137	onOverloadStatus st l o ≠ .send
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-007	FiveGLean.TS29500.abateOne	9f83240d2d1838b9	2fe09e43acbc3a34	d9d6997153b77087	if alternativeAvailable then .redirect else .reject
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-008	FiveGLean.TS29500.abated	b6cf49a9112d893d	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-009	FiveGLean.TS29500.abated	21ecf13f9c400272	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-010	FiveGLean.TS29500.relayedOverload	7024539786d58a66	8a39c51704130453	d02f7c8e39ba145b	else (502, some "INBOUND_SERVER_ERROR", false))
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.1-011	FiveGLean.TS29500.relayedOverload	9f9dd96ef4620bc0	8a39c51704130453	d02f7c8e39ba145b	some (if isVsmfOrIsmf && consumerIsAmf && blockedByHsmfOrSmf then (downstream, none, true)
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.2-001	FiveGLean.TS29500.mem_overloadStatuses_503	1349c1e93501975d	311f5af2d06a9bfe	b5354c01050a5833	503 ∈ overloadStatuses o n s e ↔ o = true ∧ n = true
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.2-002	FiveGLean.TS29500.reject503	b4f2e926e244dfd7	9741b727752df8c9	13880b32573cbfef	{ status := 503, retryAfter, problemDetail := detail }
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.2-003	FiveGLean.TS29500.reject503	f86c031f15edcc36	9741b727752df8c9	13880b32573cbfef	{ status := 503, retryAfter, problemDetail := detail }
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.2-004	FiveGLean.TS29500.abatement_on_failures	7222a9ddcd1e9d25	30f3cb6fac56937b	4b8f11f915b1df83	stillRejected offered capacity p' < stillRejected offered capacity p
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.3-001	FiveGLean.TS29500.mem_overloadStatuses_429	83cb9de07bbf2f65	07338b8f64dbd610	b20a04574dd87247	429 ∈ overloadStatuses o n s e ↔ s = true ∧ e = true
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.3-002	FiveGLean.TS29500.reject429	b36a125a011cb451	58754c56dafa8621	a7235618a87cac87	if supported then some { status := 429, retryAfter } else none
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-001	FiveGLean.TS29500.redirect307	b95a01b7722ee5dc	0b3984d3e6538bf0	522f08ec175f6e5b	if load < ownLoad then some { status := 307, location := some uri }
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-002	FiveGLean.TS29500.redirect307	75eb3e03fe1e834c	0b3984d3e6538bf0	522f08ec175f6e5b	| some (uri, some load) => if load < ownLoad
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-003	FiveGLean.TS29500.redirect307	bade16ad54988954	0b3984d3e6538bf0	522f08ec175f6e5b	{ status := 307, location := some uri }
