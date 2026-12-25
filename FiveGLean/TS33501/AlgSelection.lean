@@ -139,11 +139,32 @@ def applicationSecurityInfo (s : UeSecurityState) (pduSession : Nat) :
 
 /-- The AMF chooses one NAS ciphering and one NAS integrity algorithm by
 priority among those the UE supports. -/
-@[req "REQ-33501-6.7.1.1-003" "REQ-33501-6.7.1.1-004" "REQ-33501-6.7.1.1-006" "REQ-33501-6.7.1.2-002"]
+@[req "REQ-33501-6.7.1.1-004"]
 def chooseAlgs (l : AlgorithmLists) (c : UeSecurityCapabilities) : Option ChosenAlgs := do
   let e ← selectAlg l.ciphering c.ciphering
   let i ← selectAlg l.integrity c.integrity
   pure { ciphering := e, integrity := i }
+
+/-- The order of the operator's lists is the priority: each chosen algorithm is one the UE
+announced, and no algorithm listed before it was announced. -/
+@[req "REQ-33501-6.7.1.1-003" "REQ-33501-6.7.1.1-006" "REQ-33501-6.7.1.2-002"]
+theorem chooseAlgs_highest_priority {l : AlgorithmLists} {c : UeSecurityCapabilities}
+    {r : ChosenAlgs} (h : chooseAlgs l c = some r) :
+    (r.ciphering ∈ c.ciphering ∧ ∃ before after,
+        l.ciphering = before ++ r.ciphering :: after ∧ ∀ b ∈ before, b ∉ c.ciphering) ∧
+      (r.integrity ∈ c.integrity ∧ ∃ before after,
+        l.integrity = before ++ r.integrity :: after ∧ ∀ b ∈ before, b ∉ c.integrity) := by
+  unfold chooseAlgs at h
+  cases he : selectAlg l.ciphering c.ciphering with
+  | none => simp [he] at h
+  | some e =>
+    cases hi : selectAlg l.integrity c.integrity with
+    | none => simp [he, hi] at h
+    | some i =>
+      simp [he, hi] at h
+      subst h
+      exact ⟨⟨(selectAlg_mem he).2, selectAlg_first he⟩,
+        ⟨(selectAlg_mem hi).2, selectAlg_first hi⟩⟩
 
 /-- Network management configures one list per protection kind, at the AMF and at
 each gNB/ng-eNB. -/
