@@ -5480,3 +5480,14 @@ link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.11.3-001	FiveGLean.TS33501.lmf
 link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.12.2.1-001	FiveGLean.TS33501.vflScope_af	0f88856153304d0d	97411e51a56a574a	3f14843c9ed3511b	Only the AF ID is stated, not the interoperability indicator or the Analytics ID.
 link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.12.2.1-002	FiveGLean.TS33501.vflScope_af	7542811ca0c5472c	97411e51a56a574a	3f14843c9ed3511b	The claim of an NWDAF or internal AF client is only said to lack an AF ID.
 link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.12.2.1-003	FiveGLean.TS33501.vflServerRequest	28d9ad61971c1749	4e38c300caf7a887	c8d7ab94395fbfa3	| .externalAf _ => .nef
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.12.2.1-004	FiveGLean.TS33501.vflServerRequest	843431709ffeaad4	4e38c300caf7a887	c8d7ab94395fbfa3	| .internalAf i => .client i | .nwdaf i => .client i,
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.12.2.2-004	FiveGLean.TS33501.analytics_claims	f7f7a046adb65996	9c75d9c140fee9af	abc6259cbdeba05b	The VFL indicator and the AF ID of the claim are hidden in the scope.
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.12.3-001	FiveGLean.TS33501.nefToExternal	99ac8d48fd1a4ea5	988f6765131dd3da	985d022ee4bda8c3	{ m with nfInstanceId := none }
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-Y.3-003	FiveGLean.TS33501.msgin5gAsProtection	f646f9eede579077	157a9066e0f587d8	e0e7bd1b67eb7ba3	if asInsideDomain then [.tls]
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-Y.3-004	FiveGLean.TS33501.msgin5gAsProtection	49b51857fa7e656e	157a9066e0f587d8	e0e7bd1b67eb7ba3	else mandatory .nefAf
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-Y.4-001	FiveGLean.TS33501.msgin5gAsProtection	767a5c5b92df4d61	157a9066e0f587d8	e0e7bd1b67eb7ba3	if asInsideDomain then [.tls] else mandatory .nefAf
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-Y.5-001	FiveGLean.TS33501.msgin5gGatewayDeployment	f5c22d19853d95e4	065c3814bc068625	df72175372eba573	The methods are hidden behind the helpers directAuth and validDeployment.
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-Y.5-002	FiveGLean.TS33501.msgin5gGatewayDeployment	ae5e387d740ff44f	065c3814bc068625	df72175372eba573	The transport layer authentication is hidden behind the helper directAuth.
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-Y.5-003	FiveGLean.TS33501.msgin5gGatewayDeployment	0082ad0f4a8d1da1	065c3814bc068625	df72175372eba573	The implicit authentication is hidden behind the helper directAuth.
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-Y.5-004	FiveGLean.TS33501.msgin5gGatewayDeployment	f13a68de34fc3434	065c3814bc068625	df72175372eba573	The need for transport protection is hidden behind the helper validDeployment.
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-Z.2-002	FiveGLean.TS33501.aun3Select	aeed6c50273d5979	f7ed0ddc384e6ba2	e0fdee872a985bab	| none => byRealm supi.realm aun3Indicator
