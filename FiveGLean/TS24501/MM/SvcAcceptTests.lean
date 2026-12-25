@@ -165,6 +165,11 @@ def acceptedStatus := run cfg0 ue0 [trig idleData, .input (.inl (.accept acceptI
 #guard attempts (run cfg0 ue0 [.input (.inl (.accept []))]) == 3
 -- the change to S1 mode completes the procedure (case h; the core function of `SvcCore`)
 def reqH : Req := { kind := .h }
+-- case h: SERVICE ACCEPT does not complete the procedure and T3517 keeps running
+def acceptedH : R := run cfg0 ue0 [trig reqH, .input (.inl (.accept []))]
+#guard acceptedH.1.st.2.ongoing.isSome
+#guard t3517Running acceptedH
+#guard !acceptedH.2.contains (.inr .accepted)
 def s1 : R := run cfg0 ue0 [trig reqH]
 def s1Step := onChangedToS1Success cfg0 s1.1.st.1 s1.1.st.2
 #guard s1Step.1.2.ongoing.isNone

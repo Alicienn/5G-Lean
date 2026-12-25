@@ -362,7 +362,12 @@ theorem coh_onAccept (cfg : Config) (hw : cfg.hooks.Wf) (u : UeMm) (s : SvcUe) (
     Coh s (onAccept cfg u s ies).2.1 (onAccept cfg u s ies).1.2 := by
   unfold onAccept
   split
-  · exact coh_stop_cons _ _ rfl _ (hw.accept_timer _ _ _)
+  · dsimp only
+    split
+    · intro ts hts
+      rw [applyAll_untouched _ _ (hw.accept_timer _ _ _)]
+      exact hts
+    · exact coh_stop_cons _ _ rfl _ (hw.accept_timer _ _ _)
   · exact coh_nil rfl
 
 theorem coh_onReject (cfg : Config) (hw : cfg.hooks.Wf) (u : UeMm) (s : SvcUe) (n : Nat) (ies : Bytes) :
@@ -686,8 +691,10 @@ theorem ok_onAccept (cfg : Config) (u : UeMm) (s : SvcUe) (ies : Bytes) (h : Ok 
   unfold onAccept
   split
   · dsimp only
-    refine ⟨?_, by simp⟩
-    split <;> simp [CounterReset.apply, setState_att]
+    split
+    · exact h
+    · refine ⟨?_, by simp⟩
+      split <;> simp [CounterReset.apply, setState_att]
   · exact h
 
 theorem ok_onReject (cfg : Config) (_hw : cfg.hooks.Wf) (u : UeMm) (s : SvcUe) (n : Nat) (ies : Bytes)
