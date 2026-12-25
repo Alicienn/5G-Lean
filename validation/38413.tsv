@@ -4295,3 +4295,28 @@ link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-072	FiveGLean.TS38413.Ue
 link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-058	FiveGLean.TS38413.UeContext.deactivateQmc	43e2a3a729bf70fb	54b87ab56f18a0c9	36c36b95d8608c13	| some v => s.put (.top idQMCConfigInfo) v
 link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-073	FiveGLean.TS38413.UeContext.rrcStateStep	4d03464bdf44daa0	7122d2c43f176396	8908e13d9d102723	| some .single => c.rrc == .inactive && st == .connected
 link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.2-074	FiveGLean.TS38413.UeContext.rrcStateStep	b1f24f18d41772cc	7122d2c43f176396	8908e13d9d102723	| some .subsequent => entersOrLeaves
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.3-001	FiveGLean.TS38413.UeContext.modResultStep	6b91324e1bcf3efb	e3d298fbf3ecff27	139d8d138a42a333	modFailure id rn r.cause
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.3-002	FiveGLean.TS38413.UeContext.modResultStep	9cb466075698488a	e3d298fbf3ecff27	139d8d138a42a333	then (s.oldAmfIds.head?.getD a) else a
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.4.4-001	FiveGLean.TS38413.UeContext.recvMod	39b279609eb986d0	aa89b987862a6b68	58c65412dc552083	amfId := some n.toNat
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.5.2-001	FiveGLean.TS38413.UeContext.recvRrcReport	6e69b12fcc0af9b8	71373efdc7b40f8b	507f50d2c5fa868f	({ s with rrc := some st }, [.inr (.rrcStateReport st)])
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-001	FiveGLean.TS38413.Iface.Amf.onEstablishConnection	c8bdb3ba3d4959fe	9c7447bc92a3b9b5	3b985bfbafb62f4b	send (mkMsg ep .initiating ([amfIdIE st.nextAmf, ranIdIE ran] ++ ies))
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-002	FiveGLean.TS38413.UeContext.connEstRules	0bcd1376df5656b1	8a06d67ed3979000	13a4d9818bef2b23	storeUse (T idUERadioCapability)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-004	FiveGLean.TS38413.UeContext.connEstRules	a83183576e3792dc	8a06d67ed3979000	13a4d9818bef2b23	storeUse (T idSNSSAI)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-005	FiveGLean.TS38413.UeContext.connEstRules	c2da5187a4ab9ad7	8a06d67ed3979000	13a4d9818bef2b23	storeUse (T idAllowedNSSAI)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-006	FiveGLean.TS38413.UeContext.connEstRules	086acc715d4d5e01	8a06d67ed3979000	13a4d9818bef2b23	supStore (T idPartiallyAllowedNSSAI) |> fun r => { r with use := true }
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-008	FiveGLean.TS38413.UeContext.connEstRules	60b9873c4ece27b3	8a06d67ed3979000	13a4d9818bef2b23	supStore (T idUEDifferentiationInfo)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-010	FiveGLean.TS38413.UeContext.connEstRules	25bd5055fde936b2	8a06d67ed3979000	13a4d9818bef2b23	supStoreUse (T idNBIoTUEPriority)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-011	FiveGLean.TS38413.UeContext.connEstRules	c8c3f68e71ea4fd5	8a06d67ed3979000	13a4d9818bef2b23	supStoreUse (T idEnhancedCoverageRestriction)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-013	FiveGLean.TS38413.UeContext.connEstRules	fd20b454bacfd31d	8a06d67ed3979000	13a4d9818bef2b23	supUse (T idUERadioCapabilityID)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-014	FiveGLean.TS38413.UeContext.connEstRules	a733efd188844cdc	8a06d67ed3979000	13a4d9818bef2b23	supUse (T idMaskedIMEISV)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-015	FiveGLean.TS38413.UeContext.connEstRules	919dd8caf254c0fc	8a06d67ed3979000	13a4d9818bef2b23	{ key := T idOldAMF, store := true }
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-016	FiveGLean.TS38413.UeContext.connEstRules	80d1327ee9136a14	8a06d67ed3979000	13a4d9818bef2b23	supStore (T idExtendedOldAMF)
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-003	FiveGLean.TS38413.UeContext.recvCei	36212b045c1efeb1	1db2fddeef5b4481	7283a1cb49297b8f	match m.find? idEndIndication with | some (.enum 0) => true | _ => c0.noFurtherNas
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-009	FiveGLean.TS38413.UeContext.recvCei	aced1ab1a0e5f7f5	1db2fddeef5b4481	7283a1cb49297b8f	| some v => [.inr (.forwardDlCpSecurity v)]
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.2-012	FiveGLean.TS38413.UeContext.recvCei	fa77d86d6221d119	1db2fddeef5b4481	7283a1cb49297b8f	let (st2, ceEffs) := applyCeModeB cfg m st
+link	38413-422c44c7-53078d.a.k.f.c	hollow	REQ-38413-8.3.6.2-017	FiveGLean.TS38413.UeContext.recvCei	3f626e853912da9a	1db2fddeef5b4481	7283a1cb49297b8f	requests the UE radio capability but never sends the UE RADIO CAPABILITY INFO INDICATION; ueRadioCapStep does that
+link	38413-422c44c7-53078d.a.k.f.c	hollow	REQ-38413-8.3.6.2-007	FiveGLean.TS38413.General.rangingServiceInfo	abae721472bf00d5	7c4440bba166ec76	b3422dabf441d873	a function that returns the IE value and that nothing calls: the information is not taken into account
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.3-001	FiveGLean.TS38413.UeContext.recvCei	3bd028ebc08824ff	1db2fddeef5b4481	7283a1cb49297b8f	else if nssaiBad m then
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.6.3-002	FiveGLean.TS38413.UeContext.recvCei	3d08ba219c6f05fb	1db2fddeef5b4481	7283a1cb49297b8f	else if nssaiBad m then
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.7.2-001	FiveGLean.TS38413.UeContext.recvAmfCpReloc	58a356197fad7029	010667b238114542	a1a977d799ee3dc7	[.inr .terminateNasDelivery]
+link	38413-422c44c7-53078d.a.k.f.c	ok	REQ-38413-8.3.7.2-002	FiveGLean.TS38413.UeContext.recvAmfCpReloc	2576de90014a8e52	010667b238114542	a1a977d799ee3dc7	(if cfg.reportNonDelivery then [.inr .initiateNasNonDelivery] else [])
