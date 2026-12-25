@@ -8839,3 +8839,28 @@ link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-056	FiveGLean.TS38321.mcDl_p
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-057	FiveGLean.TS38321.mcDl_pdcch_stops_retx	2f4be87907ba430c	0d5edf5ee548127b	6e94bdf1bf0d605b	TimerCmd.stop (MbsTimer.retxUni h) ∈ (mbsHandle c ctx s
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-002	FiveGLean.TS38321.no_autonomous_retx_after_cgRetx_transmission	e38430812ffd0eec	7858ada61dbfda5e	a2169e15d1a72447	autonomousRetxAllowed c ts h .normal = false
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-003	FiveGLean.TS38321.no_autonomous_retx_after_sdtRetx_transmission	00e04d4504a2d0b8	2d92fc83e6c29488	20c9f533a9093d6b	autonomousRetxAllowed c ts h .sdtInitial = false
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-004	FiveGLean.TS38321.no_autonomous_retx_after_rrcRetx_transmission	eaccb80fd7e142de	3059e657d5ee5ad7	d5f12f8ad8f5de9b	autonomousRetxAllowed c ts h .rachless = false
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-009	FiveGLean.TS38321.storeType1Grant	ca28394ed76f439d	92cc09e6f80ca461	169044c78d36888f	⟨servingCell, indicatedBwp, providedByUpperLayers⟩ :: stored
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-012	FiveGLean.TS38321.type1OccasionSymbol	c1f8513841bdb998	babbcb4a088feda7	f754008e7d4fdb53	| none => type1Symbol p c.timeReferenceSfn
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-013	FiveGLean.TS38321.type1OccasionSymbol	69320035fd71b8df	babbcb4a088feda7	f754008e7d4fdb53	type1SymbolSdt p c.sfnPerHsfn c.timeReferenceHsfn
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-015	FiveGLean.TS38321.sdtGrantSsb_retx	7cf03ec43ec99221	c2f8ebf7268f3572	102ca8c9db65dc5b	sdtGrantSsb true true thr cands (.retx sel) = some sel
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-016	FiveGLean.TS38321.sdtGrantSsb_retx	9760a109a67ef2d1	c2f8ebf7268f3572	102ca8c9db65dc5b	(.retx sel) = some sel
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-017	FiveGLean.TS38321.sdtGrantSsb_retx	e5c18f564ab10ba4	c2f8ebf7268f3572	102ca8c9db65dc5b	(h : cands.any (·.idx = sel) = true)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-018	FiveGLean.TS38321.sdtGrantSsb_initial	8d2b6cd4c21635f4	1b2f7b6595281dd7	ef74545d4984de07	.initial = firstAbove thr cands
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-019	FiveGLean.TS38321.sdtGrantSsb_subsequent	a6f767a6379db6aa	34542f950bc4d326	286459667ad0f2ab	(if cands.any (·.idx = prev) then some prev else none)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-020	FiveGLean.TS38321.sdtGrantSsb_subsequent	8d2b6cd4c21635f4	34542f950bc4d326	286459667ad0f2ab	else firstAbove thr cands
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-021	FiveGLean.TS38321.sdtGrantSsb_some	086d22894df74358	797d3c5ae54b8890	135e9ffead30ac13	ongoing = true ∧ valid = true ∧ sdtSelect thr cands phase = some i
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-022	FiveGLean.TS38321.sdtGrantSsb_some	e5c18f564ab10ba4	797d3c5ae54b8890	135e9ffead30ac13	sdtGrantSsb ongoing valid thr cands phase = some i ↔
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-024	FiveGLean.TS38321.sdtFallbackRa	25416c660a8a1079	3cc47882eeca8817	e6a97c33c8f76b8f	(firstAbove thr cands).isNone && pdcchCRntiAfterInitial && dataForSdt
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-026	FiveGLean.TS38321.ltmGrantSsb_tci	ffe12ea54038ec78	9d69df0a5d07d35e	943c4424ae8250c7	ltmGrantSsb true true tciSsb tciSsb selectedSsb = some tciSsb
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-027	FiveGLean.TS38321.ltmGrantSsb_tci	086d22894df74358	9d69df0a5d07d35e	943c4424ae8250c7	= some tciSsb
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-028	FiveGLean.TS38321.ltmGrantSsb_tci	e5c18f564ab10ba4	9d69df0a5d07d35e	943c4424ae8250c7	ltmGrantSsb true true tciSsb tciSsb selectedSsb
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-029	FiveGLean.TS38321.ltmGrantSsb_other	086d22894df74358	b6466f3d5865b029	3971e760679127a3	if grantSsb = selectedSsb then some selectedSsb else none
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-030	FiveGLean.TS38321.ltmGrantSsb_other	e5c18f564ab10ba4	b6466f3d5865b029	3971e760679127a3	then some selectedSsb
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-031	FiveGLean.TS38321.ltmGrantSsb_other	aa2c2214a21b7d26	b6466f3d5865b029	3971e760679127a3	else none
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-033	FiveGLean.TS38321.rachlessHoGrantSsb_retx	7cf03ec43ec99221	11d1e3326e95ff75	542e3769f6059aaf	rachlessHoGrantSsb false true thr cands (some sel) = some sel
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-034	FiveGLean.TS38321.rachlessHoGrantSsb_retx	9760a109a67ef2d1	11d1e3326e95ff75	542e3769f6059aaf	(some sel) = some sel
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-035	FiveGLean.TS38321.rachlessHoGrantSsb_retx	e5c18f564ab10ba4	11d1e3326e95ff75	542e3769f6059aaf	(h : cands.any (·.idx = sel) = true)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-036	FiveGLean.TS38321.rachlessHoGrantSsb_first	3bcd7a04b07e6be8	a884c45273a2ba65	8948492084089b5b	cands none = firstAbove thr cands
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-037	FiveGLean.TS38321.rachlessHoGrantSsb_first	0f8569aae4e13f35	a884c45273a2ba65	8948492084089b5b	= firstAbove thr cands
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-038	FiveGLean.TS38321.rachlessHoGrantSsb_first	e5c18f564ab10ba4	a884c45273a2ba65	8948492084089b5b	rachlessHoGrantSsb false true thr cands none
