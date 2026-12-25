@@ -4378,3 +4378,29 @@ link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.11.2.1-017	FiveGLean.TS2950
 link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.11.2.1-019	FiveGLean.TS29500.tokenForRequest_stored	eeb220cb17256f69	3bf66de5b4071125	aeecea24cd7b1e43	tokenForRequest (storeToken cache (some t)) a r = some t
 link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.11.2.3-004	FiveGLean.TS29500.widenScopes	13854b5f3d3494fd	d0e5d8df33393ec5	7113337107e93e17	requested ++ fromError.filter (fun s => !requested.contains s)
 link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-001	FiveGLean.TS29500.afterGrant	6f9b25e609bcc27b	06cfbe3d31cfb23f	61ebfd0e2a1a6937	else .reject 403 "ACCESS_TOKEN_DENIED" []
+batch	29500-4a2342a6-60a24d.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.11.2.2A-007	FiveGLean.TS29500.tokenForRequest_stored	eeb220cb17256f69	3bf66de5b4071125	aeecea24cd7b1e43	tokenForRequest (storeToken cache (some t)) a r = some t
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.2.1-002	FiveGLean.TS29500.interPlmnFactors	cf6308f0da0bce39	c04b7b699b9b826d	13162e46d9e074d3	targetPlmns := [target], requesterPlmns := [source]
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.2.1-003	FiveGLean.TS29500.interPlmnFactors	222d95e226f1651f	c04b7b699b9b826d	13162e46d9e074d3	requesterPlmns := [source]
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.2-002	FiveGLean.TS29500.sourceScpToSepp	cfc184e989140e17	b3f19c6952e65a44	0052c9fd983d8f9b	root := sepp, targetApiRoot := selected
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.2-003	FiveGLean.TS29500.sourceScpToSepp	e9b3c91c4d59d11e	b3f19c6952e65a44	0052c9fd983d8f9b	targetApiRoot := selected, scpApiRoot := targetScp
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.2-004	FiveGLean.TS29500.sourceScpToSepp	79423b9b995489d8	b3f19c6952e65a44	0052c9fd983d8f9b	scpApiRoot := targetScp
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.2-006	FiveGLean.TS29500.sourceScpToSepp	ac3e94024956ce54	b3f19c6952e65a44	0052c9fd983d8f9b	root := sepp, targetApiRoot := selected
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.2-005	FiveGLean.TS29500.seppFor	922cdbff338e9494	cace8ec85ae5b1cb	0539ca1c801393eb	f.targetPlmns.head?.bind
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-001	FiveGLean.TS29500.cseppHop	06419c4fa49ac5f7	3347a1a23f19a1bd	9127bc6c2183d3ab	seppForward sec psepp (.header t)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-002	FiveGLean.TS29500.cseppHop_without_target	fa4be809f83069ce	6b9c9ce31d32719f	0f2930247369db97	(cseppHop sec psepp none r).targetHeader = none
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-003	FiveGLean.TS29500.cseppHop_without_target	e89c2926482cd3b5	6b9c9ce31d32719f	0f2930247369db97	seppForward .prins psepp (.cleartext r.root)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-004	FiveGLean.TS29500.cseppToPsepp	25c3a7e0345030c2	fd807977ea296659	21ef932e7a84d65b	else { r with root := psepp }
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-006	FiveGLean.TS29500.cseppToPsepp	720efa29a1fc5f17	fd807977ea296659	21ef932e7a84d65b	{ r with root := psepp }
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-007	FiveGLean.TS29500.cseppToPsepp	3cf0971d7bdb8c41	fd807977ea296659	21ef932e7a84d65b	if r.targetApiRoot.isSome then r
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.3-008	FiveGLean.TS29500.cseppToPsepp_keeps_scp	48e6a1cfc0553e0d	9b0d84858b8f7ad9	6e667c27ee70be2f	(cseppToPsepp p r).scpApiRoot = r.scpApiRoot
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-001	FiveGLean.TS29500.psppRoute	3551d9a68390b9bc	8f53a54bbeb7f559	a86d4b772b882a5b	root := if reachable s then s else localScp
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-002	FiveGLean.TS29500.psppRoute	16487b3bba8932b6	8f53a54bbeb7f559	a86d4b772b882a5b	if reachable s then s else localScp
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-003	FiveGLean.TS29500.psppRoute	5ff03fe48217c337	8f53a54bbeb7f559	a86d4b772b882a5b	scpApiRoot := none
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-004	FiveGLean.TS29500.psppRoute	cd38ca798ab50de5	8f53a54bbeb7f559	a86d4b772b882a5b	if r.targetApiRoot.isNone then .viaScp
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-005	FiveGLean.TS29500.psppRoute_no_target_request	1cb21b1269544609	56ad6688cb5a65d9	69ae781d18fe22c7	q.root = l
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-006	FiveGLean.TS29500.psppRoute_no_target_request	66c2326ea9047ebc	56ad6688cb5a65d9	69ae781d18fe22c7	q.targetApiRoot = none
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.3.4-008	FiveGLean.TS29500.psppRoute_may_use_scp	c4d361111d1f3376	e87da412ff07e1d4	aee06438a7ce3e0f	psppRoute reach l false r = .direct r
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.4.1-002	FiveGLean.TS29500.scpRelayHeaders_forwards	186434251856a3b8	33d07a427c98a27b	a2e330a6dc49520f	h ∈ scpRelayHeaders ownVia incoming
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.4.1-003	FiveGLean.TS29500.scpRelayHeaders_forwards	8926448c098e84ef	33d07a427c98a27b	a2e330a6dc49520f	h ∈ scpRelayHeaders ownVia incoming
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.10.12.4.1-004	FiveGLean.TS29500.targetScpRequestsToken	9295249748cb67c9	65bc5b5cee1fc094	3479c0dbec6c1793	forwarded.token.isNone
