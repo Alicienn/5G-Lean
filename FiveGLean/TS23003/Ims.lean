@@ -809,9 +809,16 @@ def tempPublicId (i : Imsi) : SipUri :=
 
 /-- For an SNPN subscriber with an IMSI-based SUPI: the NID is inserted between
 `ims.` and `mnc<MNC>`. -/
-@[req "REQ-23003-13.4B-003"]
 def tempPublicIdSnpn (nid : Nid) (i : Imsi) : SipUri :=
   ⟨(privateIdOfImsiSnpn nid i).username, (privateIdOfImsiSnpn nid i).realm⟩
+
+/-- The SNPN temporary identity is the IMSI-based one with `nid<NID>` inserted
+between the `ims.` and `mnc<MNC>` labels. -/
+@[req "REQ-23003-13.4B-003"]
+theorem tempPublicIdSnpn_labels (nid : Nid) (i : Imsi) :
+    tempPublicIdSnpn nid i =
+      ⟨i.toChars, text ("ims".toList :: ("nid".toList ++ nid.toChars) ::
+        mncMccDomain i.plmn)⟩ := rfl
 
 /-- For an SNPN subscriber with an NAI-type SUPI: `sip:` followed by the
 private user identity derived from the NAI. -/

@@ -515,12 +515,18 @@ and MNC; a two digit MNC gets a zero at the beginning. -/
 def derivStep1 (i : Imsi) : List Digit × List Digit := (i.plmn.mcc.digits, i.plmn.mnc.padded)
 
 /-- Clause 14.2, step 2: `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-14.2-004" "REQ-23003-14.2-005"]
 def derivStep2 (p : PlmnId) : List Char := mncMccDomain false p
 
 /-- Clause 14.2, step 3: the label `wlan.` is added at the beginning. -/
 @[req "REQ-23003-14.2-006"]
 def derivStep3 (d : List Char) : List Char := addLabel "wlan".toList d
+
+/-- Step 2 gives the domain name `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, with the
+MCC and the three-digit MNC of step 1. -/
+@[req "REQ-23003-14.2-004" "REQ-23003-14.2-005"]
+theorem derivStep2_form (p : PlmnId) :
+    derivStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".3gppnetwork.org".toList := rfl
 
 /-- The home network realm of the WLAN UE, derived from the IMSI. -/
 @[req "REQ-23003-14.2-002"]
@@ -634,7 +640,6 @@ theorem parseFullAuthNai?_fullAuthNai (pfx : List Char) (n : FullAuth) :
 
 /-- The Root NAI `0<IMSI>@wlan.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (EAP-AKA) or
 `1<IMSI>@wlan...` (EAP-SIM). -/
-@[req "REQ-23003-14.3-001" "REQ-23003-14.3-003" "REQ-23003-14.3-005"]
 def rootNai (n : FullAuth) : List Char := fullAuthNai "wlan".toList n
 
 /-- Reads a Root NAI. -/
@@ -647,6 +652,7 @@ theorem parseRootNai?_rootNai (n : FullAuth) :
 
 /-- The Root NAI has the form `username@realm` (RFC 4282 clause 2.1): it splits
 at its single `@` into the username and the home network realm of 14.2. -/
+@[req "REQ-23003-14.3-001" "REQ-23003-14.3-003" "REQ-23003-14.3-005"]
 theorem rootNai_form (n : FullAuth) :
     splitAt? '@' (rootNai n) = some (imsiUser n.method n.imsi, homeRealm n.imsi) :=
   splitAt?_append (imsiUser_ne_at n.method n.imsi)
@@ -703,7 +709,6 @@ theorem parseDecoratedNaiWith?_decoratedNaiWith (otherPfx : List Char) (hp : Nam
   simp
 
 /-- The Decorated NAI of clause 14.4. -/
-@[req "REQ-23003-14.4-001" "REQ-23003-14.4-003"]
 def decoratedNai (n : Decorated) : List Char := decoratedNaiWith "wlan".toList n
 
 /-- Reads a Decorated NAI. -/
@@ -717,9 +722,17 @@ theorem parseDecoratedNai?_decoratedNai (n : Decorated) :
 
 /-- The username part of the decorated NAI is the one of the Root NAI
 (clause 14.4: same steps as clause 14.3). -/
+@[req "REQ-23003-14.4-003"]
 theorem decoratedNai_user (n : Decorated) :
     ∃ rest, decoratedNai n = homeRealm n.imsi ++ '!' :: (imsiUser n.method n.imsi ++ '@' :: rest) :=
   ⟨_, rfl⟩
+
+/-- The Decorated NAI has the form `homerealm!username@otherrealm`: `homerealm`
+is the realm of 14.2, `otherrealm` the WLAN realm of the selected PLMN. -/
+@[req "REQ-23003-14.4-001"]
+theorem decoratedNai_form (n : Decorated) :
+    decoratedNai n = homeRealm n.imsi ++ '!' ::
+      (imsiUser n.method n.imsi ++ '@' :: realmChars "wlan".toList false n.visited) := rfl
 
 /-- Example of clause 14.4. -/
 example : String.ofList (decoratedNai ⟨.aka, exampleImsi, ⟨⟨6, 1, 0⟩, .two 7 1⟩⟩) =
