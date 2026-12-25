@@ -1126,8 +1126,7 @@ theorem pSeppReceive_context (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An accepted message has a verified chain of patches, applied in order to the
 cleartext block, with no encrypted IE moved. -/
-@[req "REQ-33501-13.2.4.8-024"
-  "REQ-33501-13.2.4.8-025"]
+@[req "REQ-33501-13.2.4.8-024"]
 theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     (h : pSeppReceive s m = some o) :
     chainOkFull (s.envFor m) m.mods = true ∧
@@ -1180,7 +1179,7 @@ theorem patchOkFull_conforms (known : List Intermediary) (verify : String → Si
 
 /-- In an accepted message every patch of the chain writes only where the modification policy of
 a known or configured RI allows it, and the patched cleartext is what is restored. -/
-@[req "REQ-33501-13.2.4.1-012"]
+@[req "REQ-33501-13.2.4.1-012" "REQ-33501-13.2.4.8-025"]
 theorem accepted_chain_conforms_to_modification_policy (s : ReceivingSepp) (m : N32fMessage)
     (o : ToNf) (h : pSeppReceive s m = some o) :
     (∀ a ∈ m.mods, ∃ ri, (ri ∈ s.env.known ∨ ri ∈ s.env.secondRi.toList) ∧
