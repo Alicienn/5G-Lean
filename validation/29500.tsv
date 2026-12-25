@@ -3798,3 +3798,28 @@ link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.5-001	FiveGLean.TS29500.
 link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.6-001	FiveGLean.TS29500.AcceptEncodingItem.isValid	c5e3727cd95c4837	80ee88ae85fe4026	2e37f874a76f9443	isValidToken item.coding &&
 link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.6-001	FiveGLean.TS29500.printAcceptEncoding	c5e3727cd95c4837	28416c0db52d516b	d81e9461d5d654c3	String.intercalate ", " (items.map AcceptEncodingItem.print)
 link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.10-005	FiveGLean.TS29500.requiresReselection	9e4f889d765baf22	f02f32cd12534573	ba41a9a89426f84b	si.any (·.reselection == some true)
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.10-005	FiveGLean.TS29500.scpApplySelectionInfo	9e4f889d765baf22	16aebd5a27ed7b2f	f1931a8572da7b0f	(!doResel || c.nfInst != originalTargetNfInst) &&
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.10-006	FiveGLean.TS29500.checkSelectionReselection	c547a0511d1d7bcd	971034995ff4bdaa	ac18cc056b3acb83	if rest.all (· == first) then [] else [.inconsistentReselectionValues]
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.10-009	FiveGLean.TS29500.checkSelectionExclusions	8cbf40e7cbd07762	888ba6bdf0218761	a42e4f19367e51cb	hasServInst && !hasScope
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.3.3.13-002	FiveGLean.TS29500.scpMayRetry	11d711349c22fce7	6e1868177299b20b	01dc4d2c48bb6bab	retryInfo.isNone
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.5-001	FiveGLean.TS29500.canServerPush	139932d06eeab1da	ee8ff4dbb18f732e	f99e8ff51c3c225b	s.producerSupportsPush && s.settingsEnablePush
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.5-002	FiveGLean.TS29500.canServerPush	72a6fe49de18fd89	ee8ff4dbb18f732e	f99e8ff51c3c225b	s.producerSupportsPush && s.settingsEnablePush
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.5-002	FiveGLean.TS29500.disableServerPush	72a6fe49de18fd89	46605e53e2de4686	36bde108c9fa378f	{ s with settingsEnablePush := false }
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-002	FiveGLean.TS29500.checkConnPoolConnections	946ac85eabd92736	10c5115047fed140	7267dabec526d29b	pool.maxConnsSupported ≥ 2
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-003	FiveGLean.TS29500.checkConnPoolConnections	62cd1cb977aab2b4	10c5115047fed140	7267dabec526d29b	[.allConnectionsStreamExhausted]
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-004	FiveGLean.TS29500.checkConnPoolConnections	ab1577d9246e17ae	10c5115047fed140	7267dabec526d29b	!openConns.isEmpty && !anyFresh
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-005	FiveGLean.TS29500.initiateGracefulShutdown	dd8cc98706a78439	192d3b5d69c6ec0a	1b0a609ede52626b	{ c with state := .draining lastStreamId goawayNoErrorCode }
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-006	FiveGLean.TS29500.mustRemainOpenWhileDraining	7ca58832fa8253ba	59f1d32f9df534d7	d7d4a94ca4679f33	| .draining lastId _ => c.activeStreams.any
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-007	FiveGLean.TS29500.canSendPing	10d721f2deb4adb0	077159f00d8cc550	2d61a2874ef54a2f	isClient || serverPingEnabled
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-012	FiveGLean.TS29500.canSendPing	027f418b909c111a	077159f00d8cc550	2d61a2874ef54a2f	nowSec ≥ last + minPingIntervalSec
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-009	FiveGLean.TS29500.respondToPing	84cf137730c0ed9d	9f79a582245516b3	c82e399e331ade43	!isAck
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.6-012	FiveGLean.TS29500.canSendPing_respects_60s	027f418b909c111a	c3b2becc18de3a60	d2ac5b96404ab9b7	canSendPing isClient serverPingEnabled (some last) now = false
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-001	FiveGLean.TS29500.isStatusMandatoryForMethod	dae332e126875235	fa66ef45882805b0	8c64ed0204714907	statusSupportFor code method == some .mandatory
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-003	FiveGLean.TS29500.isStatusMandatoryForMethod	9f2ab9304f97ce20	fa66ef45882805b0	8c64ed0204714907	statusSupportFor code method == some .mandatory
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-004	FiveGLean.TS29500.isStatusMandatoryForMethod	dab6e5e08e3fbc53	fa66ef45882805b0	8c64ed0204714907	statusSupportFor code method == some .mandatory
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-005	FiveGLean.TS29500.errorBodyToHandle	cecf939cb9255c84	7e61832755a7e1e7	4d21834bf17d055b	isStatusMandatoryForMethod code method && decide (400 ≤ code ∧ code < 600)
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-007	FiveGLean.TS29500.isStatusForbiddenForMethod	5a9fc83f90eb79d4	69bc90514f9ac098	531fa5bbe421629b	statusSupportFor code method == some .notApplicable
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.isStatusForbiddenForMethod	532c4ca985d59329	69bc90514f9ac098	531fa5bbe421629b	statusSupportFor code method == some .notApplicable
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-007	FiveGLean.TS29500.checkServerResponse	5a9fc83f90eb79d4	6bc3b2752fdee53f	c06e576bbf9e4283	if isStatusForbiddenForMethod resp.status method then
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.checkServerResponse	532c4ca985d59329	6bc3b2752fdee53f	c06e576bbf9e4283	[.statusNotAllowedForMethod resp.status method]
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-002	FiveGLean.TS29500.decideServerMethodOrResource	36a6ad0a5e3fee5d	da314dcc4ebf0086	88c2469e5800374b	if !ev.methodSupportedByApi then some (.reject 501 none)
