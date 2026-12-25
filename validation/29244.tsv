@@ -6737,3 +6737,28 @@ link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-004	FiveGLean.TS29244.P
 link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-005	FiveGLean.TS29244.Pcc.attachSmallDataRateQer	ca18c887e0bd2947	302c98607f2214fc	30efe2a82a09b083	(·.isS5S8Tunnel)
 link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-006	FiveGLean.TS29244.Pcc.attachApnRateQer	5d6fffa68a2be43d	8d006c4d8a5f793c	3d6c4cf6a5831573	provisionPacketRateControl c.pdrs qerId rate status true
 link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-007	FiveGLean.TS29244.Pcc.attachApnRateQer	9d3c83a2458007c5	8d006c4d8a5f793c	3d6c4cf6a5831573	if c.apn == apn then
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-008	FiveGLean.TS29244.Pcc.provisionCombinedRateControl	97b0c6bfbbf500da	4b8520c880673b19	dd2596e0f60b498f	| .singleQer => (main.1, [main.2])
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-009	FiveGLean.TS29244.Pcc.provisionCombinedRateControl	35ed3c9f6c8614e6	4b8520c880673b19	dd2596e0f60b498f	attachSmallDataRateQer pdrs mainQerId mainRate
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-010	FiveGLean.TS29244.Pcc.provisionCombinedRateControl	cf20341dad03505e	4b8520c880673b19	dd2596e0f60b498f	{ p with qerIds := insertUniqueId p.qerIds plmnQerId }
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-013	FiveGLean.TS29244.Pcc.releaseAllRequestedRateStatuses	6be21cef6800cb83	a7f3936447e85900	32c43b34862dc88f	entries.filterMap
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-014	FiveGLean.TS29244.Pcc.attachSmallDataRateQer	e4fabdc87403b58d	302c98607f2214fc	30efe2a82a09b083	(·.isS5S8Tunnel)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-015	FiveGLean.TS29244.Pcc.attachApnAndSmallDataQers	103f39b8af65732b	3a96dbe0f5d8c032	059326dc77099e17	some (if ueInEpc then apn.1 else sdrc.1, apn.2, sdrc.2)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.16.2-006	FiveGLean.TS29244.Pcc.buildSnpnRemarkingFar	d9e02b132ce1d32b	9644723bdced8608	d29a3eeff8b4c637	transportLevelMarking := m.targetDscp
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.16.3-006	FiveGLean.TS29244.Pcc.buildPlmnRemarkingFar	4768a89bde1622d2	80819236f05e926d	1927f41530998ab7	buildSnpnRemarkingFar pdr farId m
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.17-001	FiveGLean.TS29244.Pcc.rgUeQosDiff	8b6f4aff1ac5818e	ae6fd596ad60d06e	ff0e1e55a6e01a83	buildSnpnRemarkingFar pdr1 farId m
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.5.1-001	FiveGLean.TS29244.Functions.allocateFteidsForRequest	ae2d4dc890bb4041	8843e23a58a13833	89110f891b4f93ef	if !isFteidReqAllowed r then
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.5.3-005	FiveGLean.TS29244.Functions.fteidResponse	f1477e693725703f	2091467026e032ba	465890bc35fe28d3	createdPdrs := res.assigned.filter fun a =>
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.6.3-011	FiveGLean.TS29244.Functions.applySessionModDelta	9b1f73393a3dfafb	8e04bdc15a222836	bc5893dec7623937	d.updatePdrs.foldl applyPdrDelta p
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.7.2-002	FiveGLean.TS29244.IeGeneral.provisionLi	bfbc96755fddc450	bf6336cf2aeaf530	24952543c91e768f	duplicateToLi f (assigned f.farId)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.7.2-003	FiveGLean.TS29244.IeGeneral.provisionLi	dd727205981a8be0	bf6336cf2aeaf530	24952543c91e768f	if validLiProvisioning pdrs fars' then some fars' else none
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.8.1-004	FiveGLean.TS29244.cpInitiatedAssocSetup	73880e3bf46b8767	dc086182f2708954	90432f3f5d85d42f	handleUpAssocSetupReq up cp.localIp req
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.10-004	FiveGLean.TS29244.Functions.applyEpcErrorIndAction	95a169c7c86c7564	35f21fa9519853e4	d3dc3a1800cb60d7	newApplyAction := some { buff := true }
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.10-005	FiveGLean.TS29244.Functions.applyEpcErrorIndAction	29a37516b0ad0b00	35f21fa9519853e4	d3dc3a1800cb60d7	removePdrIds := [pdrId], removeFarIds := [farId]
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.10-006	FiveGLean.TS29244.Functions.applyEpcErrorIndAction	b1f9544427760992	35f21fa9519853e4	d3dc3a1800cb60d7	(deleteSession st seid, {})
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-001	FiveGLean.TS29244.Functions.suspendSessionRules	387dad2fcaa5fc07	ed54fc898a4d3f20	c05ee7de03611e43	fars := rules.fars.map suspendFar
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-002	FiveGLean.TS29244.Functions.suspendSessionRules	176e8f0ee013583a	ed54fc898a4d3f20	c05ee7de03611e43	rules.fars.map suspendFar
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-003	FiveGLean.TS29244.Functions.suspendSessionRules	7f40b2588762ee1c	ed54fc898a4d3f20	c05ee7de03611e43	qers := rules.qers.map suspendQer
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-004	FiveGLean.TS29244.Functions.resumeSessionRules	ac961a731fe46eae	7d4adb81421c1d31	c1742dc0b6d33f4b	resumeFar f blockedByOtherReason
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-005	FiveGLean.TS29244.Functions.resumeSessionRules	bd05c630738b83a3	7d4adb81421c1d31	c1742dc0b6d33f4b	fars := rules.fars.map (fun f => resumeFar f blockedByOtherReason)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-006	FiveGLean.TS29244.Functions.resumeSessionRules	5e37e31e334bfcd1	7d4adb81421c1d31	c1742dc0b6d33f4b	qers := rules.qers.map (fun q => resumeQer q blockedByOtherReason)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.1-019	FiveGLean.TS29244.Ethernet.forwardToSmf	b759f68cd5d7bd2c	7cadce5c3dce4ea9	feeeb1d3a78d798f	redirectedToSmf arpPdr ndPdr p nextHeader icmpType
