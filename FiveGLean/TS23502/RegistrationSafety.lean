@@ -221,7 +221,7 @@ theorem amfEvaluateNssai_allowed_not_pending (cfg : RegAmfConfig) (req : RegRequ
 /-- An Emergency Registration of a UE that the network accepts unauthenticated is not
 rejected, whatever its subscription, its location restrictions and the result of
 authentication, unless the network behaviour is incompatible or it is steered to EPS. -/
-@[req "REQ-23502-4.2.2.2.2-052" "REQ-23502-4.2.2.2.2-081"]
+@[req "REQ-23502-4.2.2.2.2-052"]
 theorem emergency_registration_accepted (cfg : RegAmfConfig) (s : RegAmfState)
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
     (hem : req.regType = .emergency) (hsup : cfg.supportEmergencyUnauth = true)
