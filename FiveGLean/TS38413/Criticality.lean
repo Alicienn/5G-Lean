@@ -469,23 +469,36 @@ theorem response_structural_unsuccessful (hk : m.kind ≠ .initiating)
   unfold iesVerdict RanAp.Crit.iesVerdict
   cases h : m.kind <;> simp_all
 
-/-- When an error terminates the procedure, the returned cause is the one of that error, never
-the "ignore and notify" one of an error that only had to be reported. -/
+/-- When an error terminates the procedure, the returned cause is the one of that error, even if
+"ignore and notify" abstract syntax errors were also found: a rejected or falsely constructed
+initiating message returns that cause, and a logical error found in the message returns its own
+cause, whatever the message held. -/
 @[req "REQ-38413-10.5-004"]
-theorem terminating_cause (hk : m.kind = .initiating)
-    (h : hasReject (diagsOf (r.spec ep m.kind) m.ies) = true ∨
-      structuralError (r.spec ep m.kind) m.ies = true) :
-    ∃ c d, ((iesVerdict r pol ep m).report = .failureMsg c d ∨
-        (iesVerdict r pol ep m).report = .errorIndication c d) ∧
-      (c = .protocol .abstractSyntaxErrorReject ∨
-        c = .protocol .abstractSyntaxErrorFalselyConstructedMessage) ∧
-      (structuralError (r.spec ep m.kind) m.ies = false →
-        c = .protocol .abstractSyntaxErrorReject) := by
-  rw [hk] at h ⊢
-  unfold iesVerdict RanAp.Crit.iesVerdict RanAp.Crit.terminate
-  simp only [hk]
-  repeat' split
-  all_goals simp_all
+theorem terminating_cause (cause : Cause) :
+    (m.kind = .initiating →
+      hasReject (diagsOf (r.spec ep m.kind) m.ies) = true ∨
+        structuralError (r.spec ep m.kind) m.ies = true →
+      ∃ c d, ((iesVerdict r pol ep m).report = .failureMsg c d ∨
+          (iesVerdict r pol ep m).report = .errorIndication c d) ∧
+        (c = .protocol .abstractSyntaxErrorReject ∨
+          c = .protocol .abstractSyntaxErrorFalselyConstructedMessage) ∧
+        (structuralError (r.spec ep m.kind) m.ies = false →
+          c = .protocol .abstractSyntaxErrorReject)) ∧
+    (∀ c d, (logicalErrorVerdict r ep m cause).report = .failureMsg c d ∨
+        (logicalErrorVerdict r ep m cause).report = .errorIndication c d → c = cause) := by
+  constructor
+  · intro hk h
+    rw [hk] at h ⊢
+    unfold iesVerdict RanAp.Crit.iesVerdict RanAp.Crit.terminate
+    simp only [hk]
+    repeat' split
+    all_goals simp_all
+  · intro c d
+    unfold logicalErrorVerdict RanAp.Crit.logicalErrorVerdict RanAp.Crit.applyPrecedence
+    cases RanAp.Crit.ProcInfo.cls ep <;> cases m.kind <;>
+      cases RanAp.Crit.ProcInfo.hasFailure ep <;>
+      cases RanAp.Crit.ProcInfo.isErrorIndication ep <;> cases r.peerKnown <;>
+      simp [RanAp.Crit.Report.isSent] <;> intro h _ <;> exact h.symm
 
 /-! ### Logical errors (clause 10.4) -/
 

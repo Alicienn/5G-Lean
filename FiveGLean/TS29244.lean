@@ -25,6 +25,7 @@ import FiveGLean.TS29244.QerUsage
 import FiveGLean.TS29244.PccTests
 import FiveGLean.TS29244.Functions
 import FiveGLean.TS29244.FunctionsTests
+import FiveGLean.TS29244.AssocDiscard
 import FiveGLean.TS29244.AssocMsg
 import FiveGLean.TS29244.AssocMsgTests
 import FiveGLean.TS29244.Ie.Tests

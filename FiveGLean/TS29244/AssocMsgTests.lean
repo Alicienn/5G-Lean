@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29244.AssocDiscard
 import FiveGLean.TS29244.AssocMsg
 
 /-! # TS 29.244 PFCP Association messages (clause 7.4.4) tests -/
@@ -142,6 +143,22 @@ private def setupRes := recvAssocSetupRequest sampleUpState {} cpCtx upCtx valid
   { validSetupReqUp with upfInstanceId := none }).2.2.cause == some .conditionalIeMissing
 #guard (recvAssocSetupRequest sampleCpState {} upCtx cpCtx
   { validSetupReqUp with n6DelayProtocols := none }).2.2.cause == some .conditionalIeMissing
+
+-- Unexpected IEs are discarded and the rest of the message is processed
+#guard (recvAssocSetupRequest sampleUpState {} cpCtx upCtx
+  { validSetupReqCp with
+    clockDrift := [{ validClockDrift with configuredTimeDomain := some true }] }).2.2.cause ==
+  some .requestAccepted
+#guard (recvAssocUpdateRequest setupRes.1 setupRes.2.1 upCtx
+  { nodeId := some "smf1.example", cpFeatures := some validCpFeats,
+    altSmfAddrs := [{ ipv4 := some "10.0.0.2" }] }).2.2.cause == some .requestAccepted
+#guard (recvAssocSetupResponse cpCtx
+  { nodeId := some "smf1.example", cause := some .requestAccepted,
+    recoveryTimestamp := some 1000, cpFeatures := some validCpFeats,
+    smfSetId := some "smf-set.example", packetInspection := some 3 }).2 == .ok
+#guard (recvAssocUpdateResponse cpCtx
+  { nodeId := some "smf1.example", cause := some .requestAccepted,
+    upFeatures := some validUpFeats }).2 == .ok
 
 -- Session retention resolution
 #guard resolveSessionRetention { cpEntityIpAddrs := [] } == .allSessions

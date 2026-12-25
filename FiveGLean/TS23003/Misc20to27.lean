@@ -1800,9 +1800,11 @@ theorem snpnId_labels (s : SnpnId) :
         "nid".toList ++ nidUpper s.nid] ∧ (nidUpper s.nid).length = 11 :=
   ⟨rfl, nidUpper_length _⟩
 
-/-- The SNPN ID identifies the SNPN uniquely (among MNCs of the same length, clause 2.2). -/
+/-- The SNPN ID identifies the SNPN uniquely, when the MNCs of one MCC do not overlap
+(clause 2.2). -/
 @[req "REQ-23003-24.2.6-001"]
-theorem snpnId_unique {a b : SnpnId} (hl : a.plmn.mnc.length = b.plmn.mnc.length)
+theorem snpnId_unique {a b : SnpnId}
+    (hov : a.plmn.mcc = b.plmn.mcc → ¬ Mnc.Overlaps a.plmn.mnc b.plmn.mnc)
     (h : Operator.ofSnpn a = Operator.ofSnpn b) : a = b := by
   obtain ⟨⟨m1, n1⟩, i1⟩ := a
   obtain ⟨⟨m2, n2⟩, i2⟩ := b
@@ -1810,7 +1812,8 @@ theorem snpnId_unique {a b : SnpnId} (hl : a.plmn.mnc.length = b.plmn.mnc.length
   obtain ⟨rfl, h2, rfl⟩ := h
   have := (Mnc3.ofMnc_eq_iff n1 n2).mp h2
   have hn : n1 = n2 := by
-    cases n1 <;> cases n2 <;> simp_all [Mnc.padded, Mnc.length, Mnc.digits]
+    have ho := hov rfl
+    cases n1 <;> cases n2 <;> simp_all [Mnc.padded, Mnc.Overlaps]
   rw [hn]
 
 /-- Clause 24.2.4: country-specific and global scope. -/
@@ -1863,8 +1866,14 @@ namespace Prose
 `prose-function.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org` (clause 24.5). -/
 def functionShape : Shape := ⟨["prose-function"], ["pub", "3gppnetwork", "org"]⟩
 
-/-- The address is a valid domain name of six labels of letters, digits and hyphens. -/
+/-- A Home PLMN ProSe Function address, whether pre-configured, provisioned or derived, is a
+domain name of six labels of letters, digits and hyphens. -/
 @[req "REQ-23003-24.5-001" "REQ-23003-24.5-002"]
+def IsFunctionAddress (a : List Char) : Prop :=
+  ∃ ls : List (List Char), ls.length = 6 ∧ joinDots ls = a ∧ (∀ l ∈ ls, isDnsLabel l = true) ∧
+    a.length ≤ 255
+
+/-- The derived address is a valid domain name. -/
 theorem functionAddress_isFqdn (p : PlmnId) : IsFqdn (functionShape.text p) :=
   Shape.isFqdn functionShape (by decide) p
 

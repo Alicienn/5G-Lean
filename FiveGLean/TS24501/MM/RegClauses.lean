@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import Batteries.Data.List.Lemmas
 import FiveGLean.TS24501.MM.RegAccept
 import FiveGLean.TS24501.MM.UpdRequest
 
@@ -58,7 +59,6 @@ structure EpsBearerContext where
 mode of a UE in single-registration mode: included if the UE has locally deactivated,
 without notifying the network, a context for which interworking to 5GS is supported.
 It indicates the EPS bearer identities of the contexts that are active. -/
-@[req "REQ-24501-5.5.1.3.2-080"]
 def epsBearerStatusIe (s : Upd.Request.Situation) (contexts : List EpsBearerContext) :
     Option (List Nat) :=
   if s.singleRegistration && s.s1ToN1
@@ -74,12 +74,105 @@ the S-NSSAI is in the rejected NSSAI with the cause "S-NSSAI not available in th
 current registration area" (`rejectedInArea`), or in the partially rejected NSSAI with
 the current TAI in the list of TAs for which it is rejected
 (`partiallyRejectedHere`). -/
-@[req "REQ-24501-5.5.1.2.2-049" "REQ-24501-5.5.1.2.2-050" "REQ-24501-5.5.1.3.2-106"
-  "REQ-24501-5.5.1.3.2-107"]
 def withRetriedSlices (n : Reg.Request.NssaiInput) (rejectedInArea : List Bytes)
     (insideNsAos : Bytes → Bool) (choice : List Bytes) : Reg.Request.NssaiInput :=
   { n with retryRejected := choice.filter fun s =>
       insideNsAos s && (rejectedInArea.contains s || n.partiallyRejectedHere.contains s) }
+
+/-- A UE may include again in the requested NSSAI an S-NSSAI that it chooses, if it is
+inside the NS-AoS of the S-NSSAI and the S-NSSAI is rejected with the cause "S-NSSAI
+not available in the current registration area" (`rejectedInArea`), or partially
+rejected with the current TAI in the list of TAs for which it is rejected. The other
+hypotheses say that nothing else keeps a requested NSSAI from being built, and that at
+most eight S-NSSAIs are candidates. -/
+@[req "REQ-24501-5.5.1.2.2-049" "REQ-24501-5.5.1.2.2-050" "REQ-24501-5.5.1.3.2-106"
+  "REQ-24501-5.5.1.3.2-107"]
+theorem retried_slice_requested (cfg : Reg.Request.Config) (k : Reg.Kind)
+    (rejectedInArea choice : List Bytes) (insideNsAos : Bytes → Bool) (s : Bytes)
+    (hchoice : s ∈ choice) (haos : insideNsAos s = true)
+    (hrej : (s ∈ cfg.nssai.rejected ∧ s ∈ rejectedInArea)
+      ∨ s ∈ cfg.nssai.partiallyRejectedHere)
+    (hk : (k == .snpnOnboarding) = false)
+    (hpend : (!cfg.nssai.intended.isEmpty
+      && cfg.nssai.intended.all cfg.nssai.pending.contains) = false)
+    (hsets : (cfg.nssai.allowed ++ cfg.nssai.partiallyAllowed
+      ++ cfg.nssai.configured).isEmpty = false)
+    (htime : cfg.nssai.timeUnavailable s = false) (hnssrg : cfg.nssai.nssrgAvailable = false)
+    (hroom : cfg.nssai.allowed.length + cfg.nssai.partiallyAllowed.length
+      + cfg.nssai.configured.length + cfg.nssai.toReplace.length + choice.length
+      + cfg.nssai.s1ModeAdded.length ≤ Reg.Request.maxRequestedNssai) :
+    s ∈ ((Reg.Request.requestedNssai
+      { cfg with nssai := withRetriedSlices cfg.nssai rejectedInArea insideNsAos choice }
+      k).1.getD []).map (·.1) := by
+  have gen : ∀ (a b c d : List Bytes) (p : Bytes → Bool), s ∈ c → p s = true →
+      a.length + b.length + c.length + d.length ≤ Reg.Request.maxRequestedNssai →
+      s ∈ (((a ++ b ++ c) ++ d).filter p).eraseDups.take Reg.Request.maxRequestedNssai := by
+    intro a b c d p hc hp hl
+    have hlen : (((a ++ b ++ c) ++ d).filter p).eraseDups.length
+        ≤ Reg.Request.maxRequestedNssai := by
+      refine Nat.le_trans (List.eraseDups_sublist).length_le ?_
+      refine Nat.le_trans (List.length_filter_le _ _) ?_
+      simp only [List.length_append]
+      omega
+    rw [List.take_of_length_le hlen, List.mem_eraseDups, List.mem_filter]
+    exact ⟨by simp [hc], hp⟩
+  have hret : s ∈ (choice.filter fun x => insideNsAos x
+      && (rejectedInArea.contains x || cfg.nssai.partiallyRejectedHere.contains x)).filter
+      fun x => cfg.nssai.rejected.contains x || cfg.nssai.partiallyRejectedHere.contains x := by
+    refine List.mem_filter.2 ⟨List.mem_filter.2 ⟨hchoice, ?_⟩, ?_⟩
+    · rcases hrej with ⟨_, h⟩ | h <;> simp [haos, h]
+    · rcases hrej with ⟨h, _⟩ | h <;> simp [h]
+  have main : ∀ base : List Bytes, base.length ≤ cfg.nssai.allowed.length
+      + cfg.nssai.partiallyAllowed.length + cfg.nssai.configured.length →
+      s ∈ (((((base.filter cfg.nssai.intended.contains).filter fun x =>
+          !cfg.nssai.rejected.contains x && !cfg.nssai.partiallyRejectedHere.contains x)
+        ++ (cfg.nssai.toReplace.filterMap fun p => if cfg.nssai.configured.contains p.1
+          && cfg.nssai.configured.contains p.2 then some p.1 else none)
+        ++ ((choice.filter fun x => insideNsAos x
+          && (rejectedInArea.contains x || cfg.nssai.partiallyRejectedHere.contains x)).filter
+          fun x => cfg.nssai.rejected.contains x || cfg.nssai.partiallyRejectedHere.contains x))
+        ++ cfg.nssai.s1ModeAdded).filter fun x => !cfg.nssai.timeUnavailable x).eraseDups.take
+          Reg.Request.maxRequestedNssai := by
+    intro base hb
+    refine gen _ _ _ _ _ hret (by simp [htime]) ?_
+    have h1 := Nat.le_trans (List.length_filter_le (fun x =>
+        !cfg.nssai.rejected.contains x && !cfg.nssai.partiallyRejectedHere.contains x) _)
+      (List.length_filter_le cfg.nssai.intended.contains base)
+    have h2 := List.length_filterMap_le (fun p => if cfg.nssai.configured.contains p.1
+      && cfg.nssai.configured.contains p.2 then some p.1 else none) cfg.nssai.toReplace
+    have h3 := Nat.le_trans (List.length_filter_le (fun x =>
+        cfg.nssai.rejected.contains x || cfg.nssai.partiallyRejectedHere.contains x) _)
+      (List.length_filter_le (fun x => insideNsAos x
+        && (rejectedInArea.contains x || cfg.nssai.partiallyRejectedHere.contains x)) choice)
+    omega
+  obtain ⟨base, hbase⟩ : ∃ base, base = (match cfg.nssai.choice with
+      | .configured => cfg.nssai.configured
+      | .allowed => cfg.nssai.allowed ++ cfg.nssai.partiallyAllowed
+      | .allowedAndConfigured =>
+        cfg.nssai.allowed ++ cfg.nssai.partiallyAllowed ++ cfg.nssai.configured) := ⟨_, rfl⟩
+  have hmain := main base (by
+    rw [hbase]
+    split <;> (try simp only [List.length_append]) <;> omega)
+  have hres : (Reg.Request.requestedNssai
+      { cfg with nssai := withRetriedSlices cfg.nssai rejectedInArea insideNsAos choice } k).1
+      = some (((((((base.filter cfg.nssai.intended.contains).filter fun x =>
+          !cfg.nssai.rejected.contains x && !cfg.nssai.partiallyRejectedHere.contains x)
+        ++ (cfg.nssai.toReplace.filterMap fun p => if cfg.nssai.configured.contains p.1
+          && cfg.nssai.configured.contains p.2 then some p.1 else none)
+        ++ ((choice.filter fun x => insideNsAos x
+          && (rejectedInArea.contains x || cfg.nssai.partiallyRejectedHere.contains x)).filter
+          fun x => cfg.nssai.rejected.contains x || cfg.nssai.partiallyRejectedHere.contains x))
+        ++ cfg.nssai.s1ModeAdded).filter fun x => !cfg.nssai.timeUnavailable x).eraseDups.take
+          Reg.Request.maxRequestedNssai).map fun x => (x, cfg.nssai.mapped x)) := by
+    subst hbase
+    unfold Reg.Request.requestedNssai
+    simp only [withRetriedSlices, hk, hpend, hsets, Reg.Request.nssrgFilter, hnssrg,
+      Bool.false_eq_true, ite_false]
+    refine ite_eq_right ?_
+    rw [List.isEmpty_iff]
+    exact List.ne_nil_of_mem hmain
+  rw [hres]
+  simpa [List.map_map, Function.comp_def] using hmain
 
 /-- The NSSAI information with the time validity predicate derived from the facts:
 whether the UE supports the S-NSSAI time validity information, what that information
