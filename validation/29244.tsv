@@ -6055,3 +6055,28 @@ link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.11-004	FiveGLean.TS29244.Pcc
 link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.13-002	FiveGLean.TS29244.Pcc.applyTransportMarking	0050dc21a960ecac	4d20873cafcf0ceb	2e78b1102e0d5197	psiDscp <|> far.transportLevelMarking
 link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.13-003	FiveGLean.TS29244.Pcc.updateFarTransportMarking	af8da09f6e95e74b	ac10aeb190aa47ea	96ee523f2719c7eb	{ far with transportLevelMarking := some newDscp }
 link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.13-007	FiveGLean.TS29244.Pcc.deriveIntermTlm	8daf8c36dc7f289d	d3d50b0446b66708	bbc9a5631dd136ab	| none => preconfLogic incomingDscp
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-002	FiveGLean.TS29244.Pcc.provisionDeferredPdr	d5b97e26a5b8d232	140ff7e88e01fdbe	ef3f55cf7e7f978f	activationTime := ruleActTime
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-005	FiveGLean.TS29244.Pcc.provisionDeferredPdr	9b9b7722e2b5ff1f	140ff7e88e01fdbe	ef3f55cf7e7f978f	deactivationTime := ruleDeactTime
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-003	FiveGLean.TS29244.Pcc.evalDeferredActiveSingle	db04a147da0d53ee	c29f45b4fae168fc	5eb6cddc62ecfe13	| none, none => true
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-006	FiveGLean.TS29244.Pcc.evalDeferredActiveSingle	55a7c2b74eb82a78	c29f45b4fae168fc	5eb6cddc62ecfe13	| some a, none => decide (a ≤ now)
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-007	FiveGLean.TS29244.Pcc.evalDeferredActiveSingle	a53a553518b8b3c0	c29f45b4fae168fc	5eb6cddc62ecfe13	| some a, none => decide (a ≤ now)
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-008	FiveGLean.TS29244.Pcc.evalDeferredActive	01a0dbd0ae961ac9	a4e51bf7a1011610	6599beec33bfc123	evalDeferredActiveSingle pdr.activationTime pdr.deactivationTime now
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-009	FiveGLean.TS29244.Pcc.evalDeferredActive	6f760dbf5b9f960a	a4e51bf7a1011610	6599beec33bfc123	evalDeferredActiveSingle pdr.activationTime pdr.deactivationTime now
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-010	FiveGLean.TS29244.Pcc.evalDeferredActive	5a56a0589334e059	a4e51bf7a1011610	6599beec33bfc123	evalDeferredActiveSingle pdr.activationTime pdr.deactivationTime now
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-011	FiveGLean.TS29244.Pcc.evalDeferredActive	fb5e1d61b2736a2e	a4e51bf7a1011610	6599beec33bfc123	evalDeferredActiveSingle pdr.activationTime pdr.deactivationTime now
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-012	FiveGLean.TS29244.Pcc.deferred_activation_first_inactive	bc4deb5770a280e4	20d9ad3ee22ff34d	a95a0bbaf84e6bef	evalDeferredBothPassed a d now = false
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.14-013	FiveGLean.TS29244.Pcc.deferred_deactivation_first_active	d38145968a86e1e2	da4dc15a3af01d81	8e7391c15595655b	evalDeferredBothPassed a d now = true
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.15.2-010	FiveGLean.TS29244.Pcc.effectiveMaxPackets	0d8664b160c4f485	667dbc91f8ba881d	c2cf77b8f6023087	some (base.maxPackets + add.maxPackets)
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.15.2-011	FiveGLean.TS29244.Pcc.effectiveMaxPackets	4de1d3aa9b9dafac	667dbc91f8ba881d	c2cf77b8f6023087	some base.maxPackets
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.15.3-002	FiveGLean.TS29244.Pcc.makeServingPlmnRateQer	1eb35e289296c2bb	d2cff43609e5e221	90d68e25f727bff3	packetRate := some { maxDl := some maxDl }
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.15.3-003	FiveGLean.TS29244.Pcc.makeServingPlmnRateQer	0a18998df4361e3d	d2cff43609e5e221	90d68e25f727bff3	controlIndications := { rcsr := false }
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.15.3-012	FiveGLean.TS29244.Pcc.handleMobilityRateControl	0164b0ae40eb95e1	fd9e806d6451ca96	27a7cb9626dfcdef	queryPacketRateStatus := true
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.2-001	FiveGLean.TS29244.Pcc.buildSnpnAccessPdr	b2813f4afc4d9a73	78e13e476fe99590	381435a3661e110f	dscpFilter := some m.nwuDscp
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.2-002	FiveGLean.TS29244.Pcc.buildSnpnAccessPdr	4e1dc71d87980e57	78e13e476fe99590	381435a3661e110f	appId := m.appId
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.2-003	FiveGLean.TS29244.Pcc.attachSnpnQerOrUrr	abf2d3e01ff6b90d	146130d8ee6b8727	aef476c461208e1b	some qer, none
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.2-004	FiveGLean.TS29244.Pcc.attachSnpnQerOrUrr	e9f9018fa715f4c1	146130d8ee6b8727	aef476c461208e1b	let urr := createAppReportingUrr urrId true false
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.2-005	FiveGLean.TS29244.Pcc.attachSnpnQerOrUrr	70ffc078782faf32	146130d8ee6b8727	aef476c461208e1b	createAppReportingUrr urrId true false
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.2-007	FiveGLean.TS29244.Pcc.applySnpnDscpRemark	1fea2bd938072420	7ba884dc63e4a349	d61a652d950dbf97	applyTransportMarking far false false pkt
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.3-001	FiveGLean.TS29244.Pcc.buildPlmnAccessPdr	de9a54e65a46488b	8b1fba398ede80fb	5120af73351dc75b	buildSnpnAccessPdr pdrId m
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.3-002	FiveGLean.TS29244.Pcc.buildPlmnAccessPdr	4e1dc71d87980e57	8b1fba398ede80fb	5120af73351dc75b	buildSnpnAccessPdr pdrId m
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.16.3-003	FiveGLean.TS29244.Pcc.attachPlmnQerOrUrr	bd60ce0861c757a2	ca6e661137d2ad4b	44c443c4176441ef	attachSnpnQerOrUrr pdr qosFlowEstablished qerId urrId
