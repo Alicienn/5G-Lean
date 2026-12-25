@@ -4143,3 +4143,28 @@ link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.4.2-011	FiveGLean.TS38413.Pd
 link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.4.2-012	FiveGLean.TS38413.PduSession.fwd	c10d779242be7213	8452a2a7439c6bab	068f01dc0d5e5837	AmfOut.toSmf ep i.id i.transfer ok
 link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.4.2-014	FiveGLean.TS38413.PduSession.uliOut	568d174ffc7c7835	a149cc428626a3f8	ee04b50e235ab1cb	(u.map AmfOut.uli).toList
 link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-001	FiveGLean.TS38413.PduSession.fwd	70d0ff7b12af2287	8452a2a7439c6bab	068f01dc0d5e5837	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-011	FiveGLean.TS38413.PduSession.amfStep	02b0725bfb33ba97	acf0a3b4e743c9a2	01a760aafc9d2607	modCfmMsg ⟨s.ids, ok, bad, none⟩
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-012	FiveGLean.TS38413.PduSession.amfStep	f6c1a722cb307d85	acf0a3b4e743c9a2	01a760aafc9d2607	match ans i with | .ok t => some (Item.plain i t)
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-015	FiveGLean.TS38413.PduSession.amfStep	8a837e0623a00d59	acf0a3b4e743c9a2	01a760aafc9d2607	match ans i with | .fail t => some (Item.plain i t)
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-021	FiveGLean.TS38413.PduSession.amfStep	a240963786209d2b	acf0a3b4e743c9a2	01a760aafc9d2607	fwd .pduSessionResourceModifyIndication true n.items
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-016	FiveGLean.TS38413.PduSession.applyConfirm	e6296a98c43220df	0678d044d3d7b7cf	a8960406ca649793	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-017	FiveGLean.TS38413.PduSession.applyConfirm	1525e0733e7e966d	0678d044d3d7b7cf	a8960406ca649793	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-018	FiveGLean.TS38413.PduSession.applyConfirm	91bf055d810655d5	0678d044d3d7b7cf	a8960406ca649793	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-019	FiveGLean.TS38413.PduSession.applyConfirm	e49d65b858b90b4c	0678d044d3d7b7cf	a8960406ca649793	ps.foldl (confirmStep cfg c) (s, [])
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.2.5.2-020	FiveGLean.TS38413.PduSession.onModInd	b66e0d3a3a2967bc	263731e7cb0e482d	4c8538ebe50a3e8f	Sum.inl (ModInd.toMsg ⟨s.ids, its.map
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.1-001	FiveGLean.TS38413.UeContext.sendIcsStep	3d96f6eec5370bff	6f744f339570e8a0	5d5385cd98e0dbaf	| none => (s, [.inr (.cannotSend "no RAN UE NGAP ID: no UE-associated logical NG-connection")])
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-001	FiveGLean.TS38413.UeContext.sendIcsStep	204596f1d287caec	6f744f339570e8a0	5d5385cd98e0dbaf	[.inr (.prepareUserData req)]
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-003	FiveGLean.TS38413.UeContext.sendIcsStep	506cadf3d7e08fa8	6f744f339570e8a0	5d5385cd98e0dbaf	else if rfsp && !hasIe ies idIndexToRFSP then
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-020	FiveGLean.TS38413.UeContext.sendIcsStep	e2b53d5a5eb8cffe	6f744f339570e8a0	5d5385cd98e0dbaf	else if !traceWellFormed isGnb tv then
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-002	FiveGLean.TS38413.UeContext.recvIcs	74e34a6955d868a7	b465bf208d6397f5	cee393e470d3b96b	let s1 := { s with amfId := some a, ranId := some r }
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-005	FiveGLean.TS38413.UeContext.icsRules	408258716bc1dedd	a960833ecadbd201	cbe0ffbe7e772587	supUse (T idMaskedIMEISV)
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-022	FiveGLean.TS38413.UeContext.icsRules	18364f146d1993b1	a960833ecadbd201	cbe0ffbe7e772587	supUse (T idQMCConfigInfo)
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-024	FiveGLean.TS38413.UeContext.icsRules	69a5d02429046cb2	a960833ecadbd201	cbe0ffbe7e772587	supStoreUse (T idCoreNetworkAssistanceInformationForInactive)
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-008	FiveGLean.TS38413.UeContext.icsResultStep	3eca882e089f3936	fcfdfe8c9885c4a0	2ed4d7a5918a574b	[.inl (icsResponse a rn ok ko)]
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-009	FiveGLean.TS38413.UeContext.recvIcsResp	82f7db96d2d70255	ef91f19236c075d2	8e9b84ee4f449787	[.inr (.smfTransfer ok true), .inr (.smfTransfer ko false)]
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-010	FiveGLean.TS38413.General.smfAdditionalTnlKept	315d932c97935123	384c15a06b354199	8aa94fef8ba9248f	"additionalDLQosFlowPerTNLInformation").isSome then proposed else []
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-015	FiveGLean.TS38413.General.requestAllowsCag	7fea2951b47fa665	fd2818c1bc1e56c5	34aba179166ae123	(requestPniNpnList m).isSome
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-025	FiveGLean.TS38413.UeContext.cnaiRules	15be42a735c967be	63a61f665a962b6b	d48e36bbbd4d37d7	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 1))
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-026	FiveGLean.TS38413.UeContext.cnaiRules	37fcdbc48a77914e	63a61f665a962b6b	d48e36bbbd4d37d7	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 3))
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-027	FiveGLean.TS38413.UeContext.cnaiRules	1c2f0231c26120ed	63a61f665a962b6b	d48e36bbbd4d37d7	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.root 5))
+link	38413-422c44c7-ac99a8.a.k.f.c	ok	REQ-38413-8.3.1.2-028	FiveGLean.TS38413.UeContext.cnaiRules	e481e163c59ec019	63a61f665a962b6b	d48e36bbbd4d37d7	supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idEUTRAPagingeDRXInformation))
