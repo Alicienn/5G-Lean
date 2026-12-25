@@ -17750,3 +17750,15 @@ link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-085	FiveGLean.TS24501.MM
 link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-086	FiveGLean.TS24501.MM.Svc.Reject.cause12	6b5f35128ff9d997	36c647dab4f63237	67b79cd6640f778f	Upd.Reject.emmU cfg.upd (.tauRejected 12)
 link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-087	FiveGLean.TS24501.MM.Svc.Reject.cause13	e968fcb56eb75a3e	83ff91176adc6530	933a65bfe55f1787	Upd.Reject.removeTai b.currentTai (Reg.Reject.set5U3 d)
 link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-088	FiveGLean.TS24501.MM.Svc.Reject.cause13	61da5b3c463b84d9	83ff91176adc6530	933a65bfe55f1787	if c.access == .threeGpp then .registered .plmnSearch else .registered .limitedService
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-089	FiveGLean.TS24501.MM.Svc.Reject.cause13	1ad383d364945c10	83ff91176adc6530	933a65bfe55f1787	Upd.Reject.removeTai b.currentTai (Reg.Reject.set5U3 d)
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-090	FiveGLean.TS24501.MM.Svc.Reject.cause13	55fb7c340dea5463	83ff91176adc6530	933a65bfe55f1787	Reg.Reject.storeTai c b u .tai5gsRoaming
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-091	FiveGLean.TS24501.MM.Svc.Reject.cause13	75fba66579eeaa62	83ff91176adc6530	933a65bfe55f1787	Reg.Reject.storeTai c b u .tai5gsRoaming
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-092	FiveGLean.TS24501.MM.Svc.Reject.cause13	5f9394357d89d586	83ff91176adc6530	933a65bfe55f1787	Reg.Reject.storeTai c b u .tai5gsRoaming
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-093	FiveGLean.TS24501.MM.Svc.Reject.cause13	362574c6c4c8c49f	83ff91176adc6530	933a65bfe55f1787	else if Reg.Reject.snpnMode u then [.snpnSelection] else [.plmnSelection]
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-094	FiveGLean.TS24501.MM.Svc.Reject.cause13	f03496738ce3eb9f	83ff91176adc6530	933a65bfe55f1787	Upd.Reject.emmU cfg.upd (.tauRejected 13)
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-095	FiveGLean.TS24501.MM.Svc.Reject.cause13	81a25d3da845f216	83ff91176adc6530	933a65bfe55f1787	Upd.Reject.disasterStore cfg.upd f.upd
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-096	FiveGLean.TS24501.MM.Svc.Reject.cause15	b3166b701d48abec	f2eaf63e335ac4da	77ca4bc2aa58dab7	(.registered .limitedService)
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-097	FiveGLean.TS24501.MM.Svc.Reject.cause15	ce1d00a7d0d51b8b	f2eaf63e335ac4da	77ca4bc2aa58dab7	let cond := b.forbiddenRoaming.isNone && (b.accessTechControl.isNone || !b.integrityChecked)
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-098	FiveGLean.TS24501.MM.Svc.Reject.cause15	a143be44ccf716f5	f2eaf63e335ac4da	77ca4bc2aa58dab7	Reg.Reject.storeTai c b u .tai5gsRoaming else []
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-099	FiveGLean.TS24501.MM.Svc.Reject.cause15	75fba66579eeaa62	f2eaf63e335ac4da	77ca4bc2aa58dab7	let stored := Reg.Reject.snpnMode u || cond
+link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-100	FiveGLean.TS24501.MM.Svc.Reject.cause15	5f9394357d89d586	f2eaf63e335ac4da	77ca4bc2aa58dab7	Reg.Reject.storeTai c b u .tai5gsRoaming else []
