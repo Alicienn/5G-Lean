@@ -1727,3 +1727,28 @@ link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-002	FiveGLean.TS23003.E
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-004	FiveGLean.TS23003.Epc.mmeNodeFqdn	06176b24eb3f6101	9a1b6a8de5416e02	08dc84caf4c5a573	plmnCodec mmeNodePre mmeNodeParsePre
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-005	FiveGLean.TS23003.Epc.mmeNodeFqdn	f375cd1ffde32a8c	9a1b6a8de5416e02	08dc84caf4c5a573	plmnCodec mmeNodePre mmeNodeParsePre
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-003	FiveGLean.TS23003.Epc.mmePoolFqdn	c8af7d6fdd8b21de	9a3d12bcc21ea3c7	ca302533ef9cbecb	plmnCodec mmePoolPre mmePoolParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.5-001	FiveGLean.TS23003.Epc.raiFqdn	47c9aa9f040d7e57	cc43a6c7340e4467	f191a9169d72a923	plmnCodec raiPre raiParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.5-002	FiveGLean.TS23003.Epc.raiFqdn	219620a3301fc1b2	cc43a6c7340e4467	f191a9169d72a923	plmnCodec raiPre raiParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.5-003	FiveGLean.TS23003.Epc.raiFqdn	9c78b1aed21361b9	cc43a6c7340e4467	f191a9169d72a923	plmnCodec raiPre raiParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.6-001	FiveGLean.TS23003.Epc.sgsnFqdn	188613d2c18581de	4707434f800e3728	ba448179ba0627a3	plmnCodec sgsnPre sgsnParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.6-002	FiveGLean.TS23003.Epc.sgsnFqdn	3cd43b29a3fa48d1	4707434f800e3728	ba448179ba0627a3	plmnCodec sgsnPre sgsnParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.6-003	FiveGLean.TS23003.Epc.nriOfMmec	d5556c09b5f0629b	846266822b2893bb	3f63909e8b2704c3	⟨mmec.val / 2 ^ (8 - x)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.6-004	FiveGLean.TS23003.Epc.nriOfMmec	f8e12b678dab7710	846266822b2893bb	3f63909e8b2704c3	⟨mmec.val / 2 ^ (8 - x)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.7-001	FiveGLean.TS23003.Epc.rncFqdn	3664695f2d6c57d5	786b4810568413fb	22cb624592e1786f	plmnCodec rncPre rncParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.7-002	FiveGLean.TS23003.Epc.rncFqdn	db13196ca9fc3ecb	786b4810568413fb	22cb624592e1786f	plmnCodec rncPre rncParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.7-003	FiveGLean.TS23003.Epc.rncFqdn	1ee7c4a456c6381b	786b4810568413fb	22cb624592e1786f	plmnCodec rncPre rncParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.8-001	FiveGLean.TS23003.Epc.nodeZone	e8e9fcc458b18a60	f674417bdbb38482	3c97023dabf0b3cb	litCodec "node" "epc"
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.1-001	FiveGLean.TS23003.Epc.EpdgFqdn.ForService	8900e45c1ed4d76b	6dcf521265da1c15	61d9b6ef830415d3	| .operatorId x => x.data = emergency
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.1-002	FiveGLean.TS23003.Epc.EpdgFqdn	65188e4e30e4997a	4d413f725b707feb	6dc34dee65eb39e9	| operatorId (x : At Bool)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.1-003	FiveGLean.TS23003.Epc.EpdgFqdn	05c3f00c9c4f9c9f	4d413f725b707feb	6dc34dee65eb39e9	| tai (x : At (Bool × Tac))
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.1-004	FiveGLean.TS23003.Epc.EpdgFqdn	df8866922cb67598	4d413f725b707feb	6dc34dee65eb39e9	| configured (labels : List Label)
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.1-005	FiveGLean.TS23003.Epc.visitedCountryFqdn	ba4f95d22db764e4	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.1-006	FiveGLean.TS23003.Epc.NaptrReplacementsOk	88690389554b34d2	5c18bdb0d1ef0a3a	000d9ede1165de23	∀ r ∈ replacements, ∃ p ∈ plmns, r = epdgOiFqdn.labels ⟨p, sos⟩
+link	23003-4a2342a6-f23505.a.k.f.c	hollow	REQ-23003-19.4.2.9.2-001	FiveGLean.TS23003.Epc.epdgOiFqdn	359e06f713ce9c0a	be93a1f16ee644c9	d469bf0cbdbd428f	only the codec, whose round trip needs the MNC length; nothing states that the labels identify the PLMN
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-002	FiveGLean.TS23003.Epc.epdgOiFqdn	6e1c81c1b3d51699	be93a1f16ee644c9	d469bf0cbdbd428f	DF_epdgTail spub DF_spub
+link	23003-4a2342a6-f23505.a.k.f.c	hollow	REQ-23003-19.4.2.9.2-003	FiveGLean.TS23003.Epc.epdgOiFqdn	1031f799fce22b57	be93a1f16ee644c9	d469bf0cbdbd428f	only the codec, whose round trip needs the MNC length; no statement that the third and fourth labels identify the PLMN
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-004	FiveGLean.TS23003.Epc.epdgOiFqdn	2aef2a88606e6fd8	be93a1f16ee644c9	d469bf0cbdbd428f	sosLabels b ++ [L "epdg", L "epc"]
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-005	FiveGLean.TS23003.Epc.epdgOiFqdn	88bf3de78c6fdb71	be93a1f16ee644c9	d469bf0cbdbd428f	sosLabels b ++ [L "epdg", L "epc"]
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-007	FiveGLean.TS23003.Epc.epdgOiFqdn	f99dcb53f03732da	be93a1f16ee644c9	d469bf0cbdbd428f	plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"])
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-008	FiveGLean.TS23003.Epc.epdgOiFqdn	56681a7f216b36e3	be93a1f16ee644c9	d469bf0cbdbd428f	plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"])
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-006	FiveGLean.TS23003.Epc.epdgOiFqdnRoaming	6fcafa0a260cd975	39185bee661b1523	2f185e8669c2d647	epdgOiFqdn.labels ⟨if visited then vplmn else hplmn, sos⟩
