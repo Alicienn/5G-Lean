@@ -44,6 +44,45 @@ def amfMayProvidePeipsAssistance (subgroupId : Option Nat) (cfg : RegAmfConfig)
     (req : RegRequest) : Option Nat :=
   if req.pagingCaps.peipsSubgrouping && cfg.peipsSupported then subgroupId else none
 
+/-- A supporting AMF may provide the LP-WUSPS Assistance Information to a UE that sent the
+LP-WUS Subgrouping Support Indication. `some id`: the AMF chooses to, with the LP-WUS
+Subgroup ID. -/
+@[req "REQ-23502-4.2.2.2.2-134"]
+def amfMayProvideLpWuspsAssistance (subgroupId : Option Nat) (cfg : RegAmfConfig)
+    (req : RegRequest) : Option Nat :=
+  if req.pagingCaps.lpWusSubgrouping && cfg.lpWuspsSupported then subgroupId else none
+
+/-- The AMF may give the LP-WUS Disabled indication to a UE that supports LP-WUS disabling. -/
+@[req "REQ-23502-4.2.2.2.2-135"]
+def amfMayIndicateLpWusDisabled (provides : Bool) (cfg : RegAmfConfig) (req : RegRequest) :
+    Bool :=
+  provides && req.pagingCaps.lpWusDisabling && cfg.lpWusDisablingSupported
+
+/-- A UE uses a Multi-USIM feature in its Registration Request, Release Request or Paging
+Restriction, only when the AMF has indicated the feature as supported. -/
+@[req "REQ-23502-4.2.2.2.2-145"]
+theorem ueBuildRegRequest_multiUsim (s : RegUeState) (inp : RegUeBuildInput) :
+    ((ueBuildRegRequest s inp).2.releaseRequest = true →
+      s.multiUsimAllowed.connectionRelease = true) ∧
+    ((ueBuildRegRequest s inp).2.pagingRestrictionInfo.isSome = true →
+      s.multiUsimAllowed.pagingRestriction = true) := by
+  constructor
+  · simp [ueBuildRegRequest]
+  · cases h : s.multiUsimAllowed.pagingRestriction <;> simp [ueBuildRegRequest, h]
+
+/-- Once NSSAA has completed for every pending S-NSSAI, the AMF action of step 25: the Allowed
+NSSAI gains the S-NSSAIs that succeeded and the failed ones are rejected with their cause.
+`none` while a pending S-NSSAI has no result. -/
+@[req "REQ-23502-4.2.2.2.2-162"]
+def amfNssaaCompletion (allowed pending remainingDefaults : List RegSnssai)
+    (rejected : List RegRejectedSnssai) (result : RegSnssai → Option Bool)
+    (failureCause : Nat) : Option RegPostNssaaAction :=
+  if pending.all (fun s => (result s).isSome) then
+    some (amfPostNssaaAction (allowed ++ pending.filter (fun s => result s == some true))
+      remainingDefaults
+      (rejected ++ (pending.filter fun s => result s == some false).map (⟨·, failureCause⟩)))
+  else none
+
 /-- When some but not all of the TAIs received from the NG-RAN are forbidden, by subscription
 or by operator policy, the AMF includes the forbidden ones in the Registration Accept. -/
 @[req "REQ-23502-4.2.2.2.2-148"]
