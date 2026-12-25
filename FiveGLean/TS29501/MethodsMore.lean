@@ -172,6 +172,19 @@ theorem merge_ignores_unknown (known : List String) (resource : List (String × 
   intro e
   exact hk (e ▸ hm)
 
+/-- The attribute of the resource a JSON Pointer goes into, none for the whole document. -/
+def pointerAttribute (path : String) : Option String :=
+  match splitChar '/' path.toList with
+  | _ :: a :: _ => some (String.ofList a)
+  | _ => none
+
+/-- JSON Patch: the instructions the producer keeps, given their paths. Those that go into an
+unknown attribute are ignored, unless the application specifies otherwise. -/
+@[req "REQ-29501-4.6.1.1.3.2-011"]
+def keptPatchPaths (appAcceptsUnknown : Bool) (known : List String) (paths : List String) :
+    List String :=
+  paths.filter fun p => appAcceptsUnknown || (pointerAttribute p).all known.contains
+
 /-! ## Queries (4.6.1.1.2, 4.6.1.1.5) -/
 
 /-- Resource archetypes relevant for queries. -/
