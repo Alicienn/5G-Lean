@@ -144,7 +144,7 @@ def satelliteForbiddenIes (roaming regional : Bool) : Bool × Bool := (roaming, 
 /-- The REGISTRATION REJECT of the AMF. The causes are tried in the order
 #22, #31, #62, #72, #76, #78, #79, #80, #81, #82, #15, other; the specification
 gives no priority between them. `none` when no reject is needed. -/
-@[req "REQ-24501-5.5.1.2.5-001" "REQ-24501-5.5.1.2.5-003" "REQ-24501-5.5.1.2.5-006"]
+@[req "REQ-24501-5.5.1.2.5-003" "REQ-24501-5.5.1.2.5-006"]
 def plan (i : NetInput) : Option NetPlan :=
   let sat : Bool × Bool := satelliteForbiddenIes i.allTaisForbiddenRoaming i.allTaisForbiddenRegional
   let mu : Bool := i.ueSupportsExtendedRejectedNssai && i.maxUesReached
