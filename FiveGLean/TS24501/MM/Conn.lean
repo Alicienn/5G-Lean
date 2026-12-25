@@ -1186,7 +1186,7 @@ def releaseLocal (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) (stopT3540 : Bool) 
 
 /-- Handler for an indication of the lower layers over 3GPP access. -/
 @[req "REQ-24501-5.3.1.4-040" "REQ-24501-5.3.1.4-041" "REQ-24501-5.3.1.4-042"
-  "REQ-24501-5.3.1.4-044" "REQ-24501-5.3.1.4-045" "REQ-24501-5.3.1.4-046" "REQ-24501-5.3.1.5-003"
+  "REQ-24501-5.3.1.4-046" "REQ-24501-5.3.1.5-003"
   "REQ-24501-5.3.1.5-005" "REQ-24501-5.3.1.5-006" "REQ-24501-5.3.1.5-007" "REQ-24501-5.3.1.5-008"]
 def lowerThreeGpp (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) (i : Lower) :
     St × List (TimerCmd ConnTimer) × List Out :=
