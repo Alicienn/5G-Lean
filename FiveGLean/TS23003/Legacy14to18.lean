@@ -259,9 +259,22 @@ theorem serviceAnnouncementFqdn_labels (p : PlmnId) :
 
 /-- The second and third labels together identify the PLMN. -/
 @[req "REQ-23003-15.5-002"]
-theorem serviceAnnouncementFqdn_identifies {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
-    (h : serviceAnnouncementFqdn p = serviceAnnouncementFqdn q) : p = q :=
-  realmChars_injective hl h
+theorem serviceAnnouncementFqdn_identifies {p q : PlmnId}
+    (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
+    (h : ((splitDots (serviceAnnouncementFqdn p)).drop 1).take 2 =
+      ((splitDots (serviceAnnouncementFqdn q)).drop 1).take 2) : p = q := by
+  rw [serviceAnnouncementFqdn_labels, serviceAnnouncementFqdn_labels] at h
+  simp only [List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
+    List.cons.injEq, and_true, mncLabel, mccLabel] at h
+  have hmnc := Mnc.widen_eq_of_toChars3_eq (List.append_cancel_left h.1)
+  have hmcc : p.mcc.digits = q.mcc.digits :=
+    digitsToChars_injective (List.append_cancel_left h.2)
+  refine PlmnId.eq_of_widen_eq hn ?_
+  obtain ⟨⟨a, b, c⟩, m⟩ := p
+  obtain ⟨⟨a', b', c'⟩, n⟩ := q
+  simp only [Mcc.digits, List.cons.injEq, and_true] at hmcc
+  obtain ⟨rfl, rfl, rfl⟩ := hmcc
+  simp [PlmnId.widen, hmnc]
 
 /-- Reads the Service Announcement FQDN. -/
 def parseServiceAnnouncementFqdn? (isTwo : Bool) (cs : List Char) : Option PlmnId :=
@@ -306,14 +319,17 @@ theorem bsfAddressUsim_isDomain (i : Imsi) : IsDomain (bsfAddressUsim i) :=
   realmChars_isDomain (by decide) (by decide) true i.plmn
 
 /-- Each label of the BSF address uses letters, digits and hyphens only. -/
-@[req "REQ-23003-16.2-001"]
 theorem bsfAddressUsim_alphabet (i : Imsi) :
     ∀ l ∈ splitDots (bsfAddressUsim i), LabelAlphabet l := (bsfAddressUsim_isDomain i).alphabet
 
 /-- Each label of the BSF address begins and ends with a letter or a digit. -/
-@[req "REQ-23003-16.2-002"]
 theorem bsfAddressUsim_bounds (i : Imsi) :
     ∀ l ∈ splitDots (bsfAddressUsim i), LabelBounds l := (bsfAddressUsim_isDomain i).bounds
+
+/-- A BSF address, however it was obtained, consists of several labels, each made of letters,
+digits and hyphens and beginning and ending with a letter or a digit. -/
+@[req "REQ-23003-16.2-001" "REQ-23003-16.2-002"]
+def BsfAddressValid (addr : List Char) : Prop := IsDomain addr ∧ 2 ≤ (splitDots addr).length
 
 /-- Case insensitive equality of labels (the case of alphabetic characters is
 not significant). -/

@@ -362,14 +362,20 @@ theorem threeDigitCoding (p : PlmnId) : ThreeDigitCoding p := by
   · intro a b h; rw [h]; rfl
   · intro a b c h; rw [h]; rfl
 
-/-- The pair of labels `mnc<MNC>`, `mcc<MCC>` identifies the PLMN, among PLMNs whose MNCs have
-the same length (clause 2.2 forbids the overlaps). -/
-theorem plmn_eq_of_labels {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+/-- The pair of labels `mnc<MNC>`, `mcc<MCC>` identifies the PLMN, two and three digit MNCs
+included, provided the MNCs of one MCC do not overlap (clause 2.2). -/
+theorem plmn_eq_of_labels {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h1 : mncLabel p = mncLabel q) (h2 : mccLabel p = mccLabel q) : p = q := by
-  have h : p.labels = q.labels := by rw [labels_eq, labels_eq, h1, h2]
-  have hp := PlmnId.parseLabels?_labels p
-  rw [h, hl] at hp
-  exact Option.some.inj (hp.symm.trans (PlmnId.parseLabels?_labels q))
+  simp only [mncLabel, mccLabel] at h1 h2
+  have hmnc := Mnc.widen_eq_of_toChars3_eq (List.append_cancel_left h1)
+  have hmcc : p.mcc.digits = q.mcc.digits :=
+    digitsToChars_injective (List.append_cancel_left h2)
+  refine PlmnId.eq_of_widen_eq hn ?_
+  obtain ⟨⟨a, b, c⟩, m⟩ := p
+  obtain ⟨⟨a', b', c'⟩, n⟩ := q
+  simp only [Mcc.digits, List.cons.injEq, and_true] at hmcc
+  obtain ⟨rfl, rfl, rfl⟩ := hmcc
+  simp [PlmnId.widen, hmnc]
 
 namespace Shape
 
@@ -382,12 +388,13 @@ theorem labels_mcc (s : Shape) (p : PlmnId) :
   simp [labels, plmnLabels]
 
 /-- The two labels after the fixed prefix together identify the PLMN. -/
-theorem identifies_plmn (s : Shape) {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem identifies_plmn (s : Shape) {p q : PlmnId}
+    (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h1 : (s.labels p)[s.pre.length]? = (s.labels q)[s.pre.length]?)
     (h2 : (s.labels p)[s.pre.length + 1]? = (s.labels q)[s.pre.length + 1]?) : p = q := by
   rw [labels_mnc, labels_mnc] at h1
   rw [labels_mcc, labels_mcc] at h2
-  exact plmn_eq_of_labels hl (Option.some.inj h1) (Option.some.inj h2)
+  exact plmn_eq_of_labels hn (Option.some.inj h1) (Option.some.inj h2)
 
 /-- No label of a shape contains a dot when its fixed labels do not. -/
 theorem labels_dotfree (s : Shape) (hs : ∀ l ∈ s.pre ++ s.post, ∀ c ∈ l.toList, c ≠ '.')
@@ -477,10 +484,10 @@ theorem oi_lastThreeLabels (p : PlmnId) :
 
 /-- The second and third labels identify the PLMN. -/
 @[req "REQ-23003-21.2.3-002"]
-theorem oi_identifiesPlmn {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem oi_identifiesPlmn {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h1 : (oiShape.labels p)[1]? = (oiShape.labels q)[1]?)
     (h2 : (oiShape.labels p)[2]? = (oiShape.labels q)[2]?) : p = q :=
-  Shape.identifies_plmn oiShape hl h1 h2
+  Shape.identifies_plmn oiShape hn h1 h2
 
 /-- The first label is `ha-apn`, which distinguishes the name as a HA-APN. -/
 theorem oi_firstLabel (p : PlmnId) : (oiShape.labels p)[0]? = some "ha-apn".toList := rfl
@@ -680,10 +687,10 @@ theorem last3 (p : PlmnId) :
     (shape.labels p).drop 3 = ["pub".toList, "3gppnetwork".toList, "org".toList] := rfl
 
 @[req "REQ-23003-22.2.2-002"]
-theorem identifiesPlmn {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem identifiesPlmn {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h1 : (shape.labels p)[1]? = (shape.labels q)[1]?)
     (h2 : (shape.labels p)[2]? = (shape.labels q)[2]?) : p = q :=
-  Shape.identifies_plmn shape hl h1 h2
+  Shape.identifies_plmn shape hn h1 h2
 
 @[req "REQ-23003-22.2.2-003"]
 theorem firstLabel (p : PlmnId) : (shape.labels p)[0]? = some "andsf".toList := rfl
@@ -1769,18 +1776,18 @@ theorem parse?_text (a : AppId) (h : a.name.WellFormed) : parse? a.text = some a
 end AppId
 
 /-- Clause 24.2.3: the PLMN ID `mcc<MCC>.mnc<MNC>` has three digits for each of MCC and MNC;
-it identifies the PLMN uniquely (among MNCs of the same length, clause 2.2). -/
+it identifies the PLMN uniquely, two and three digit MNCs included, provided the MNCs of one MCC
+do not overlap (clause 2.2). -/
 @[req "REQ-23003-24.2.3-001"]
-theorem plmnId_unique {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem plmnId_unique {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h : Operator.ofPlmn p = Operator.ofPlmn q) : p = q := by
+  refine PlmnId.eq_of_widen_eq hn ?_
   obtain ⟨m1, n1⟩ := p
   obtain ⟨m2, n2⟩ := q
   simp only [Operator.ofPlmn, Operator.plmn.injEq] at h
   obtain ⟨rfl, h2⟩ := h
   have := (Mnc3.ofMnc_eq_iff n1 n2).mp h2
-  have hn : n1 = n2 := by
-    cases n1 <;> cases n2 <;> simp_all [Mnc.padded, Mnc.length, Mnc.digits]
-  rw [hn]
+  cases n1 <;> cases n2 <;> simp_all [PlmnId.widen, Mnc.widen, Mnc.padded]
 
 /-- Clause 24.2.3 and 24.2.6: the labels of a PLMN ID part and of an SNPN ID part. -/
 @[req "REQ-23003-24.2.6-002" "REQ-23003-24.2.6-003" "REQ-23003-24.2.6-004"]
@@ -1941,10 +1948,10 @@ theorem lastTwo (p : PlmnId) :
 /-- The third and fourth labels together identify the PLMN, which is where the V2X Control
 Function is located. -/
 @[req "REQ-23003-27.2.2-001" "REQ-23003-27.2.2-003"]
-theorem identifiesPlmn {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem identifiesPlmn {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h1 : (shape.labels p)[2]? = (shape.labels q)[2]?)
     (h2 : (shape.labels p)[3]? = (shape.labels q)[3]?) : p = q :=
-  Shape.identifies_plmn shape hl h1 h2
+  Shape.identifies_plmn shape hn h1 h2
 
 /-- Coding of MNC and MCC in the FQDN. -/
 theorem coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
