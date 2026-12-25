@@ -15968,3 +15968,28 @@ link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.2-093	FiveGLean.TS24501.MM
 link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.2-094	FiveGLean.TS24501.MM.ServiceArea.permitTransport	5f59fa0fe86c5468	237148d305a73fd0	f73c0ada44abc8c3	| _ => true
 link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.2-095	FiveGLean.TS24501.MM.ServiceArea.permitTransport	af959fee6b0ad496	237148d305a73fd0	f73c0ada44abc8c3	| _ => true
 link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.2-096	FiveGLean.TS24501.MM.ServiceArea.permitTransport	568d5829f75a1fdf	237148d305a73fd0	f73c0ada44abc8c3	| _ => true
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.2-098	FiveGLean.TS24501.MM.ServiceArea.allowedStatus	49b0bb8fceed97da	13d14a87be908b5e	906ef9300ac50033	| .registered .nonAllowedService => hasEmergencyPdu && ueAllows p.id
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-003	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	111b5936d3f08c9e	e6ef1eb552450b74	0ea40a96cd2409a3	| .idle => r == .emergency || r == .highPriority
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-004	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	0bbc3ab6386775e2	e6ef1eb552450b74	0ea40a96cd2409a3	| .idle => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-005	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	51cfd6db9dc0b788	e6ef1eb552450b74	0ea40a96cd2409a3	| .idle => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-006	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	7d73a7f6de3cbc16	e6ef1eb552450b74	0ea40a96cd2409a3	| .idle => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-007	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	6087456703381187	e6ef1eb552450b74	0ea40a96cd2409a3	| .idle => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-008	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	a8428800d8d4fcb7	e6ef1eb552450b74	0ea40a96cd2409a3	| .connected => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-009	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	564cdb7e9edbf1b0	e6ef1eb552450b74	0ea40a96cd2409a3	| .connected => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-010	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	7d73a7f6de3cbc16	e6ef1eb552450b74	0ea40a96cd2409a3	| .connected => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-011	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	4fc34d9570d4d703	e6ef1eb552450b74	0ea40a96cd2409a3	| .connected => wirelineReason r
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-012	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	1ff6416a142365e8	e6ef1eb552450b74	0ea40a96cd2409a3	| .connected => r == .emergency || r == .highPriority
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.5.3-013	FiveGLean.TS24501.MM.ServiceArea.permittedWireline	705e6f1c7923270e	e6ef1eb552450b74	0ea40a96cd2409a3	| .connected => r == .emergency || r == .highPriority
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-017	FiveGLean.TS24501.MM.General.ueHandle	31aac2996d7bf2a5	d460d025f96c7dcc	bd9e4e716ebd79ef	if mayActivateMicoNoT3324 cfg s then
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-021	FiveGLean.TS24501.MM.General.ueHandle	840d9b44851356da	d460d025f96c7dcc	bd9e4e716ebd79ef	| some v => if leaving && s.mico.accepted then [.start .t3324 v] else []
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-022	FiveGLean.TS24501.MM.General.ueHandle	0affd498d2d7d7ef	d460d025f96c7dcc	bd9e4e716ebd79ef	if mayActivateMicoAtT3324 cfg s then
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-023	FiveGLean.TS24501.MM.General.ueHandle	74943cf6d7287ab7	d460d025f96c7dcc	bd9e4e716ebd79ef	(if new == .connected then [.stop .t3324] else [])
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-025	FiveGLean.TS24501.MM.General.ueHandle	2cac5352b04ad444	d460d025f96c7dcc	bd9e4e716ebd79ef	({ s with mico := { s.mico with active := false } }, [], [.micoDeactivated, .mayInitiate])
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-026	FiveGLean.TS24501.MM.General.ueHandle	288c415ea4a6e0c0	d460d025f96c7dcc	bd9e4e716ebd79ef	[.micoDeactivated, .mayInitiate]
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-035	FiveGLean.TS24501.MM.General.ueHandle	f85fa7401297319c	d460d025f96c7dcc	bd9e4e716ebd79ef	({ s with mico := {} }, [], if s.mico.accepted then [.micoDeactivated] else [])
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-037	FiveGLean.TS24501.MM.General.mbsActivates	153c7ac32ae5fb04	4aeb1a11c14481c8	f49a2cbbf7a76e93	| .multicast joined => joined && option && micoActive && timeReached
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.6-038	FiveGLean.TS24501.MM.General.mbsActivates	97537179eecb5fc5	4aeb1a11c14481c8	f49a2cbbf7a76e93	| .broadcast => option && micoActive && timeReached
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.7-002	FiveGLean.TS24501.MM.General.ueHandle	4bd35d77d366c59a	d460d025f96c7dcc	bd9e4e716ebd79ef	if new == .idle && s.mN != .idle && registeredN then [.start .nonThreeGppDereg cfg.nonDeregTicks]
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.7-006	FiveGLean.TS24501.MM.General.ueHandle	a70880a359b3552b	d460d025f96c7dcc	bd9e4e716ebd79ef	(if new == .connected && !s.mico.strict then [.stop .t3512] else [])
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.7-007	FiveGLean.TS24501.MM.General.ueHandle	5ba3f3e89a32174a	d460d025f96c7dcc	bd9e4e716ebd79ef	else if s.mico.strict && s.m3 != .idle then
+link	24501-a2d4644a-5210d8.a.k.f.c	ok	REQ-24501-5.3.7-008	FiveGLean.TS24501.MM.General.ueHandle	05368f716211e1a5	d460d025f96c7dcc	bd9e4e716ebd79ef	if servesPeriodic ((s.u.acc .threeGpp).state) then (s, [], [.periodicRegistration])
