@@ -5192,3 +5192,18 @@ link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.5.3.1-001	FiveGLean.TS29500.st
 link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.5.3.1-002	FiveGLean.TS29500.storeAllowed	9b4b6058d8b3fd64	53bf4728557ca819	1a0733ae9154768f	| .udr => structured && (nfType == "UDM" || nfType == "PCF" || nfType == "NEF")
 link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.5.3.1-004	FiveGLean.TS29500.canFormServiceSet_iff	3f883a8586266180	5a9a7344cdc71c99	89dc7a69a642de23	a.serviceName = b.serviceName ∧ a.contextStore = b.contextStore
 link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.5.3.2-002	FiveGLean.TS29500.nrfForConsumerReselection	eb6fbaf451d2371a	275b00a4db73e417	de893728cef86c13	callbackHeader.head?.getD configured
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.5.3.2-011	FiveGLean.TS29500.notification_uses_new_consumer	bbe26c4e62bfd70a	68d1f95ee7d79855	1b9bf7f07f2ff907	uriFor (rewriteUri s k (notificationUriAfterChange kind · new)) k =
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-007	FiveGLean.TS29500.negotiate	3839054d28e8d25e	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-010	FiveGLean.TS29500.negotiate	1c612273707053e7	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-025	FiveGLean.TS29500.negotiate	91776badac71808e	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-008	FiveGLean.TS29500.createResource	a30f9f03ac9e7170	5a0f959764686a59	1e1a844c65bc632f	⟨api, uri, negotiate client server⟩
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-012	FiveGLean.TS29500.getFeatures	0c3df6b4a82760ca	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-015	FiveGLean.TS29500.defaultNotificationFeatures	8e63ec71a20d6209	dcaff89dea7e6a0c	cdc2cca96baf8c83	negotiate (registered.getD []) producer
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-018	FiveGLean.TS29500.indirectFeatures	b5c375bac2e11006	38358a533336b9d6	f255fd831932c083	if apiRequiresEcho then consumerInfo.map (negotiate · producer) else none
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-020	FiveGLean.TS29500.mayUse	c41a66e28208bc1e	6b59b6a08313e052	aea8fc26e967bbd7	required.all negotiated.contains
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-022	FiveGLean.TS29500.handleUnsupportedQueryParams	d43c6f24ae0ebda7	5bff18f478fae503	b31d44954ae3344b	else if method.isSafe && !rejectSafe then .ignoreAndProcess
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-026	FiveGLean.TS29500.customOperationFeatures	9eaddc7fc772134e	46ef13a5d493b80d	daa64d046762ebf3	if success then some (negotiate request server) else none
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-027	FiveGLean.TS29500.customOperationFeatures	f0792fbd0efd23d1	46ef13a5d493b80d	daa64d046762ebf3	if success then some (negotiate request server) else none
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-028	FiveGLean.TS29500.updateNegotiated	3f919f364a21968a	311867fd2198cd12	b5550f9dcf36caab	new.getD current
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.4-004	FiveGLean.TS29500.sendableParams	4501723dce0f193d	0588edb286c65674	aee7af9150448e73	| some f => params.filter (fun p => p.feature.all f.contains)
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.4-005	FiveGLean.TS29500.getFeatures	1aabdf858a9a49fa	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none
