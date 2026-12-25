@@ -7,7 +7,7 @@ import FiveGLean.Core.Spec
 # TS 29.244 clause 5.2: provisioning of rules
 
 Traffic endpoints, bidirectional and application detection filters, Multi-Access
-Rules, Session Reporting Rules and partial success.
+Rules and partial success.
 -/
 
 namespace FiveGLean.TS29244.Provisioning
@@ -456,87 +456,6 @@ def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Option Nat)
   if !available3gpp then 0
   else if !availableN3gpp then 100
   else if m.autonomousBalance then upfChoice.getD weight else weight
-
-/-! ## Session Reporting Rules (5.2.8) -/
-
-/-- An SRR: the events it monitors, each with its control information, or
-stopped by a null length one. -/
-abbrev Srr := List (Nat × List UInt8)
-
-/-- The optional information IEs of an SRR, each as an opaque value. -/
-structure SrrInfo where
-  directReportingInfo : Option Nat := none
-  reportingControlInfo : Option Nat := none
-  deriving DecidableEq, Repr
-
-/-- The CP function adds the Direct Reporting Information when direct reporting to a consumer
-is supported and required, and the Reporting Control Information for UE level measurements,
-which are sent to the trace collection entity. -/
-@[req "REQ-29244-5.2.8.2.1-002" "REQ-29244-5.2.8.2.1-003"]
-def provisionSrrInfo (directSupported directRequired ueLevel : Bool)
-    (directInfo controlInfo : Nat) : SrrInfo :=
-  { directReportingInfo :=
-      if directSupported && directRequired then some directInfo else none
-    reportingControlInfo := if ueLevel then some controlInfo else none }
-
-/-- A control IE of null length stops its event. -/
-def Srr.update (s : Srr) (event : Nat) (control : List UInt8) : Srr :=
-  if control.isEmpty then s.filter (·.1 != event)
-  else (event, control) :: s.filter (·.1 != event)
-
-/-- After a stop the event is no longer monitored. -/
-theorem Srr.update_stop (s : Srr) (event : Nat) :
-    ∀ x ∈ Srr.update s event [], x.1 ≠ event := by
-  intro x hx
-  simp [Srr.update, List.mem_filter] at hx
-  exact hx.2
-
-/-- Destination of a report of an SRR event. -/
-inductive ReportTarget where
-  | cpFunction | consumer | traceCollector
-  deriving DecidableEq, Repr
-
-/-- A detected event that the SRR monitors is reported; the SRR stays provisioned. -/
-@[req "REQ-29244-5.2.8.3.1-001" "REQ-29244-5.2.8.3.1-002"]
-def report (s : Srr) (event : Nat) (direct toTraceCollector : Bool) :
-    Option ReportTarget × Srr :=
-  (if s.any (·.1 == event) then
-     some (if direct then .consumer else if toTraceCollector then .traceCollector
-       else .cpFunction)
-   else none, s)
-
-/-- The SRRs of a PFCP session, by SRR ID. -/
-abbrev SrrTable := List (Nat × Srr)
-
-/-- How the CP function instructs the UP function to stop events: it removes the SRR, or updates
-it with a null length control information IE for one event. -/
-inductive StopInstruction where
-  | removeSrr (srrId : Nat)
-  | nullControl (srrId event : Nat)
-
-/-- The SRRs after the UP function has followed a stop instruction. -/
-def SrrTable.stop (t : SrrTable) : StopInstruction → SrrTable
-  | .removeSrr srrId => t.filter (·.1 != srrId)
-  | .nullControl srrId event =>
-      t.map fun e => if e.1 == srrId then (e.1, Srr.update e.2 event []) else e
-
-/-- Once instructed to stop an event, by the removal of the SRR or by a null length control
-information IE, no SRR with that SRR ID detects and reports it any longer. -/
-@[req "REQ-29244-5.2.8.2.1-006"]
-theorem stop_instruction_followed (t : SrrTable) (srrId event : Nat)
-    (direct toTraceCollector : Bool) (i : StopInstruction)
-    (hi : i = .removeSrr srrId ∨ i = .nullControl srrId event) :
-    ∀ e ∈ t.stop i, e.1 = srrId → (report e.2 event direct toTraceCollector).1 = none := by
-  intro e he hid
-  rcases hi with rfl | rfl
-  · simp [SrrTable.stop, List.mem_filter, hid] at he
-  · simp only [SrrTable.stop, List.mem_map] at he
-    obtain ⟨x, _, rfl⟩ := he
-    by_cases h : (x.1 == srrId) = true
-    · rw [ite_eq_left h]
-      simp [report, Srr.update]
-    · rw [ite_eq_right h] at hid
-      exact absurd (beq_iff_eq.2 hid) h
 
 /-! ## Partial success (5.2.9) -/
 

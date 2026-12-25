@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29244.Ie.Part9
 import FiveGLean.TS29244.Provisioning
 import FiveGLean.TS29244.SessionProc
 import FiveGLean.TS29244.Ie.Part2
@@ -341,13 +342,21 @@ inductive ProxyType where
 
 /-- The proxy types of the MPQUIC IP Address Information IEs: when both MPQUIC-IP and MPQUIC-UDP
 are used, one common IE or one per type, as the UP function chooses. -/
-@[req "REQ-29244-5.20.2A.2-005" "REQ-29244-5.20.2A.2-006" "REQ-29244-5.20.2A.2-007"]
 def proxyInfos (used : List Steering) (common : Bool) : List ProxyType :=
   match used.contains .mpquicIp, used.contains .mpquicUdp with
   | true, true => if common then [.both] else [.ip, .udp]
   | true, false => [.ip]
   | false, true => [.udp]
   | false, false => []
+
+/-- The MPQUIC Address Information IEs that the UP function returns to the SMF: one for both
+proxy types, or one for each, every IE indicating its type by the MPQUIC Proxy Type. `code` is
+the value of that field, which TS 24.193 clause 6.1.4 gives. -/
+@[req "REQ-29244-5.20.2A.2-005" "REQ-29244-5.20.2A.2-006" "REQ-29244-5.20.2A.2-007"]
+def proxyAddressIes (used : List Steering) (common hasV4 hasV6 : Bool) (code port : ProxyType → Nat)
+    (v4 v6 : ProxyType → List UInt8) : List Ie.Env :=
+  (proxyInfos used common).map fun t =>
+    Ie.upfMpquicAddressInfo hasV4 hasV6 (code t) (port t) (v4 t) (v6 t)
 
 /-- The link specific addresses are shared by MPQUIC-IP and MPQUIC-UDP. -/
 def linkAddressesFor (pair : Endpoint × Endpoint) (_t : ProxyType) : Endpoint × Endpoint := pair

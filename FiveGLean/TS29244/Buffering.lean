@@ -181,15 +181,6 @@ are buffered. -/
 def bufferAtQuota (quoac farBuffers : Bool) (quota : Nat) : Bool :=
   quoac && farBuffers && quota == 0
 
-/-- With UDBC the number of buffered packets, both directions, is bounded by the Suggested
-Buffering Packet Count of the BAR. New instructions from the CP function, such as a new quota,
-end the buffering. -/
-@[req "REQ-29244-5.32.2-002"]
-def bufferBounded {α : Type} (udbc newInstructions : Bool) (bar : Bar) (buffer : List α)
-    (p : α) : List α :=
-  if newInstructions || (udbc && bar.suggestedCount.any fun n => decide (n ≤ buffer.length))
-  then buffer else buffer ++ [p]
-
 /-- Uplink buffering at EAS relocation: UPBER, BUFF set, then FORW when done. -/
 @[req "REQ-29244-5.32.3-002" "REQ-29244-5.32.3-003"]
 def relocationAction (upber relocated : Bool) : Option ApplyAction :=

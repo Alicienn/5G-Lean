@@ -560,6 +560,8 @@ structure AppDetectionInfo where
   appId : AppId
   /-- Deduced flow information (omitted when Reduced ADI flag is set). -/
   flowInfo : Option String := none
+  /-- Flow Direction of that flow information, given by the interfaces of the packet. -/
+  flowDirection : Option FlowDir := none
   /-- Deduced application instance identifier (omitted when Reduced ADI flag is set). -/
   appInstanceId : Option String := none
   /-- UE IP address (included if no UE IP was provisioned in the PDI). -/
@@ -1420,6 +1422,10 @@ def buildAppDetectionInfo (cfg : UrrConfig) (appId : AppId) (ev : TrafficEvent)
   else
     { appId := appId
       flowInfo := if isStop then none else ev.packet.bind (·.flowInfo)
+      flowDirection :=
+        if isStop then none
+        else ev.packet.bind fun p =>
+          p.flowInfo.bind fun _ => flowDirection (some p.srcIf) p.dstIf
       appInstanceId :=
         if isStop then startedInstance
         else (ev.packet.bind (·.flowInfo)).bind fun _ => ev.packet.bind (·.appInstanceId)

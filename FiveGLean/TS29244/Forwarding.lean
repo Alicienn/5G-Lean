@@ -1013,7 +1013,10 @@ structure BufferState where
   notifiedDiscardedPdrs : List RuleId := []
   deriving DecidableEq, Repr
 
-/-- Buffer a packet while buffering is active, respecting an optional suggested packet count. -/
+/-- Buffer a packet while buffering is active, up to the Suggested Buffering Packet Count of the
+BAR if it has one, whatever the direction of the packet. A new instruction of the CP function
+ends the buffering (`active`). -/
+@[req "REQ-29244-5.32.2-002"]
 def enqueueBufferedPacket (st : BufferState) (bar : Option Bar) (farId : RuleId)
     (pkt : UserPacket) : BufferState × Bool :=
   if !st.active then (st, false)

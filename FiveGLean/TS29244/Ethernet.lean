@@ -248,11 +248,20 @@ theorem observe_once (known : Macs) (src : Nat) : (observe (observe known src).1
   · simp_all
   · simp
 
-/-- Relocation: a UPF supporting it takes over the addresses sent in the Ethernet context
-information. It may also announce them to the Ethernet switches of the DN, so that they update
-their forwarding tables (`assist`). The result is the known addresses and the announced ones. -/
+/-- A MAC address with the VLAN tags possibly associated with it. -/
+structure TaggedMac where
+  mac : Nat
+  cTag : Option Nat := none
+  sTag : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- Relocation: a UPF supporting it takes over the MAC addresses, with their VLAN tags, sent in
+the Ethernet context information. It may also announce them to the Ethernet switches of the DN,
+so that they update their forwarding tables (`assist`). The result is the addresses associated
+with the session and the announced ones. -/
 @[req "REQ-29244-5.13.6-004"]
-def relocate (ethar assist : Bool) (known context : Macs) : Macs × Macs :=
+def relocate (ethar assist : Bool) (known context : List TaggedMac) :
+    List TaggedMac × List TaggedMac :=
   if ethar then (known ++ context.filter (!known.contains ·), if assist then context else [])
   else (known, [])
 

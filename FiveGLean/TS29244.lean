@@ -55,6 +55,7 @@ import FiveGLean.TS29244.Mbs
 import FiveGLean.TS29244.Slicing
 import FiveGLean.TS29244.MediaHandling
 import FiveGLean.TS29244.QosMonitoring
+import FiveGLean.TS29244.SrrReporting
 import FiveGLean.TS29244.Misc
 import FiveGLean.TS29244.AnnexB
 import FiveGLean.TS29244.AnnexD
