@@ -6307,3 +6307,29 @@ link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-001	FiveGLean.TS2924
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-002	FiveGLean.TS29244.publishLci	f23c5b047a7bdfb0	c73919313425750f	a0d517e6e3a5ed9b	{ seqNum := genTime.getD 1, metric := clamped, extParams := newExt }
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-003	FiveGLean.TS29244.publishLci_inc_seq_iff_changed	7396d294410b8a1b	aefc976311008652	9d46ab80ed02868f	next.seqNum > prev.seqNum
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-004	FiveGLean.TS29244.publishLci_inc_seq_iff_changed	7c5203b842ac6771	aefc976311008652	9d46ab80ed02868f	next.seqNum > prev.seqNum
+batch	29244-16c1aef1-89d180.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-005	FiveGLean.TS29244.nextLciSeq	572aa7ce399a1e04	871d60c74f6bd432	727c3dee5512a79b	| some t => if t > prevSeq then t else prevSeq + 1
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-006	FiveGLean.TS29244.recvLci_ignores_stale	e4c2a4724c864d6e	6101823f2d7a9709	51619cf443f4515b	recvLci table peer inc false = table
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-008	FiveGLean.TS29244.recvLci_ignores_stale	2c5b475c16af4598	6101823f2d7a9709	51619cf443f4515b	(hle : inc.seqNum ≤ prev.seqNum)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.3.3.3-004	FiveGLean.TS29244.shouldIncludeInfo	35b067cbf1270c9a	b53bba741326bb28	27768f07e92b5faf	| .everyMessage => true
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.3.3.3-005	FiveGLean.TS29244.shouldIncludeInfo	a684456fcb7b7d5e	b53bba741326bb28	27768f07e92b5faf	(tick % period) < onTicks
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.3.3.3-006	FiveGLean.TS29244.shouldIncludeInfo	0d6268e1d70b2c7b	b53bba741326bb28	27768f07e92b5faf	| .combined p1 p2 =>
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.2-004	FiveGLean.TS29244.throttleBatch	dbd9beaad2997c07	e7bf208c50bdeef6	c7557a58ba990e5b	sortByDropOrder cfg (reqs.filter (·.isPriorityTraffic))
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.1-003	FiveGLean.TS29244.publishOci	4075f5e0b34bc22a	049da8934cd0dc9e	52e31cc869a7fb13	seqNum := nextOciSeq prev.seqNum genTime
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.1-003	FiveGLean.TS29244.publishOci_inc_seq_iff_changed	4075f5e0b34bc22a	40388fe72d876efa	761635233d8784c3	next.seqNum > prev.seqNum
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.1-007	FiveGLean.TS29244.canSendExtParam	4b1fa5f42c2e1391	d48ae2c3c4cffebc	406592564fa2c44b	!p.critical || support.supportedCriticalParams.contains p.paramId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.1-007	FiveGLean.TS29244.canSendExtParams	4b1fa5f42c2e1391	0b458adf2818dabb	fbdb71dd44ad1c33	ps.all (canSendExtParam support)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.1-010	FiveGLean.TS29244.ociTargetKey	3cc40259ee46efec	4552f6421e334fcd	1c90989e087eea2f	| none => .byEntity sessionUpEntityIp
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.1-011	FiveGLean.TS29244.ociTargetKey	857d44b87bec8d70	4552f6421e334fcd	1c90989e087eea2f	| some nid => .byNode nid
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.1-003	FiveGLean.TS29244.publishOci	ec6b03ac5227551e	049da8934cd0dc9e	52e31cc869a7fb13	{ seqNum := genTime.getD 1, validityPeriod
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.1-004	FiveGLean.TS29244.publishOci_inc_seq_iff_changed	1b154b1535b47fbc	40388fe72d876efa	761635233d8784c3	next.seqNum > prev.seqNum
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.1-005	FiveGLean.TS29244.publishOci_inc_seq_iff_changed	8d679d4095814500	40388fe72d876efa	761635233d8784c3	next.seqNum > prev.seqNum
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.1-006	FiveGLean.TS29244.nextOciSeq	90876c54a6ec45bc	c35b551080d94a3d	e3abd37a8ffa226f	| some t => if t > prevSeq then t else prevSeq + 1
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.1-009	FiveGLean.TS29244.recvOci_same_or_stale_keeps_timer	61525aa2f1871e2c	27cabf9ca2e9e414	ec95d3d5b8549da3	recvOci table key inc now false = table
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.1-010	FiveGLean.TS29244.recvOci_same_or_stale_keeps_timer	6e9cdd7d2cf56650	27cabf9ca2e9e414	ec95d3d5b8549da3	(hle : inc.seqNum ≤ prev.info.seqNum)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.2-001	FiveGLean.TS29244.activeOci	f8468afe27898208	a8850c60f99edc37	b4563ac90cba89ab	if now < s.expiresAt then some s.info else none
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.2-003	FiveGLean.TS29244.activeOci	7d71aba42cf55375	a8850c60f99edc37	b4563ac90cba89ab	if now < s.expiresAt then some s.info else none
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.2-003	FiveGLean.TS29244.expireOci	7d71aba42cf55375	6762dfc2e585195d	b5a76d040a677e13	table.filter (fun entry => now < entry.2.expiresAt)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.2-003	FiveGLean.TS29244.activeOci_expired_is_none	7d71aba42cf55375	03ccfe1b3cbc0510	84cbf2fc19785deb	activeOci table key now = none
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.2.3-001	FiveGLean.TS29244.publishOci_metric_le_100	72a2e7a75fffa417	55c3060a9eb0b143	f1e3cc1e99bfcdaf	(publishOci cur vp rm sc ext gt).reductionMetric ≤ 100
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.4.3.3-007	FiveGLean.TS29244.includeOverloadInfoIn	e61377a25b761797	abe5ddb8fdce9116	7669322cb6ddc5f3	shouldIncludeInfo (.messageSubset msgTypes) false 0 msgType
