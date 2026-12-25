@@ -1247,3 +1247,14 @@ probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-017	FiveGLean.TS23003.Fq
 probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.2.6.1-011	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnFqdn_labels	6e1c81c1b3d51699	c93706e9470b9eee	96a4b9e6e0bfb90f	lit "pub", lit "3gppnetwork", lit "org"
 probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnSnpn	a9f88fa439bfab56	6ce763ab279a1ecc	9c4bbc88f1bde9c7	def amfSetFqdnSnpn (k : AmfSetKey SnpnId) : List Char := amfSetSnpn.print [] k
 probe	23003-d1c83466-7c91ed.c	ok	REQ-23003-28.3.2.7-007	FiveGLean.TS23003.Fqdn5Gc.amfSetFqdnDomain	a9f88fa439bfab56	e246252b529cfa2f	34e15b44615d6787	joinDots ([hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels)
+batch	23003-4a2342a6-0b9c6b.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.8.2.1.2-002	FiveGLean.TS23003.Guti.ueUtranSignature	d27cbc976ee0a8ae	d2604231bb074192	9885caf86849cf23	utranSignature u (Fin.ofNat (2 ^ 16) ((TS33401.pTmsiSignatureLow16 truncatedToken).foldl
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-3.7-001	FiveGLean.TS23003.Numbering.IpDomainPlan.allocate	7245ebccfe460ff9	83ffe9951ebe3422	bef70ac9f1e660ab	{ plan q with ipv4 := d :: (plan q).ipv4 }
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-14.4A-001	FiveGLean.TS23003.Wlan.FastReauthNaiConforms	4b17168a0f1e2779	4d74f84eee505d23	512ee0385a48f2c7	IsNaiForm (fastReauthNai id imsi selected)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.2-001	FiveGLean.TS23003.Legacy.GancIdentifierIsFqdn	7832146c251cfa91	b499a6597ebd2b7b	ac2ebc73bc75d61b	def GancIdentifierIsFqdn (s : List Char) : Prop := IsDomain s
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.2-002	FiveGLean.TS23003.Legacy.GancIdentifierAlphabet	cdd4a909d905966d	92a141880835e053	ef61a085e215920f	∀ l ∈ splitDots s, LabelAlphabet l
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.2-003	FiveGLean.TS23003.Legacy.GancIdentifierBounds	7b84641640bfda83	95a9edc3df0c8484	68561ee4aeb5c047	∀ l ∈ splitDots s, LabelBounds l
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.3-001	FiveGLean.TS23003.Legacy.GancIdentifierIsFqdn	db66518b706f8573	b499a6597ebd2b7b	ac2ebc73bc75d61b	def GancIdentifierIsFqdn (s : List Char) : Prop := IsDomain s
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.3-002	FiveGLean.TS23003.Legacy.GancIdentifierAlphabet	cdd4a909d905966d	92a141880835e053	ef61a085e215920f	∀ l ∈ splitDots s, LabelAlphabet l
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-17.3.3-003	FiveGLean.TS23003.Legacy.GancIdentifierBounds	7b84641640bfda83	95a9edc3df0c8484	68561ee4aeb5c047	∀ l ∈ splitDots s, LabelBounds l
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-28.14-001	FiveGLean.TS23003.Slicing.DnaiAssociation.dn_with_several_dnais	84074d0d0ec25ebc	83e88546027d8db3	cb2f9916eb9f6137	m.rel ⟨"internet".toList⟩ ⟨"edge-2".toList⟩

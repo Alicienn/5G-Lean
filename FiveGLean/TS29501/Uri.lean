@@ -97,10 +97,11 @@ theorem customOp_prefix (u : ApiUri) (r : List String) (op : String) :
 
 /-! ## Callback URI (clause 4.4.3) -/
 
-/-- The scheme prefix `http://` or `https://` of a string, when present. -/
+/-- The scheme prefix `http://` or `https://` of a string, when present. Schemes are compared
+without case (RFC 3986 clause 3.1). -/
 def splitScheme (l : List Char) : Option (Scheme × List Char) :=
-  if l.take 8 = "https://".toList then some (.https, l.drop 8)
-  else if l.take 7 = "http://".toList then some (.http, l.drop 7)
+  if (l.take 8).map Char.toLower = "https://".toList then some (.https, l.drop 8)
+  else if (l.take 7).map Char.toLower = "http://".toList then some (.http, l.drop 7)
   else none
 
 /-- A callback URI is an absolute URI of the form `scheme "://" host [":" port] [prefix] "/" part`,
