@@ -5429,3 +5429,28 @@ link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-T.5-006	FiveGLean.TS33501.usable
 link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-T.5-007	FiveGLean.TS33501.usable_measurement_protected	bb055c7a72692636	51430bb8b81d980e	f3a3faccf1605323	(p.disclosedVulnerability = false ∧ p.blockedByOperator = false)
 link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.2-006	FiveGLean.TS33501.effective	f4bcd5c4c802268b	cbd505aa10a74520	5e110acd4b30785b	c.granted && c.since ≤ now && (c.revokedAt.map fun r => decide (now < r)).getD true
 link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.3-001	FiveGLean.TS33501.udmRetrieveConsent	6201d284ccab32ab	3ac4a21810b45e50	44b3e0a3cceb5dc7	udm.consents.filter fun c => c.subscriber == subscriber
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.3-002	FiveGLean.TS33501.processing_needs_grant	ac209914bec3f518	694b57bd51f1fa4a	0fac448894363517	∃ c ∈ l, c.subscriber = s ∧ c.purpose = p ∧ c.granted = true
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.3-003	FiveGLean.TS33501.enforceConsent	459147c23e620974	a7759d478ff346b1	89b235f10703ae43	match implicitPurpose.or (askPurpose ()) with
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.3-004	FiveGLean.TS33501.enforceConsent	7a1f68aea864a13c	a7759d478ff346b1	89b235f10703ae43	match implicitPurpose.or (askPurpose ()) with
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.3-005	FiveGLean.TS33501.granted_effective_until_revoked	254a30686c491775	d8e2552a7149b168	3d3d2a3ea924a55b	(hs : c.since ≤ now) (hr : c.revokedAt = none) : effective now c = true
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.4-001	FiveGLean.TS33501.udmChangeSubscribers	a0f245b38482bbd4	83d98123e5b4c3bc	a6c3cd3194622c0f	enforcementPoint :: consumers.filter fun c => !tracked.contains c
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.4-002	FiveGLean.TS33501.udmChangeSubscribers	0101bd37938085d4	83d98123e5b4c3bc	a6c3cd3194622c0f	enforcementPoint :: consumers.filter fun c => !tracked.contains c
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.4-003	FiveGLean.TS33501.revocation_stops_processing	f4cd52806396f22d	033daebcd02a8ee8	76777b5061216ecb	mayProcess now (revokeConsent t s p l) s p = false
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.4-004	FiveGLean.TS33501.informedByEnforcement	08e66b18348f3d4c	4b751d3d37ee0045	c4630dd9cef5efab	consumers.filter tracked.contains
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-V.4-005	FiveGLean.TS33501.haltOnRevocation	526949e45dc36a53	4485476128023f80	5971deb6cf016d53	collecting := x.collecting.filter (· != k)
+link	33501-734ede52-705c80.a.k.f.c	hollow	REQ-33501-V.4-006	FiveGLean.TS33501.haltOnRevocation	416d2a7c848864dc	4485476128023f80	5971deb6cf016d53	Quarantine and temporary retention are only covered by the catch-all d.
+link	33501-734ede52-705c80.a.k.f.c	hollow	REQ-33501-W.4.1.1-001	FiveGLean.TS33501.mbsUuSecurity	c4360797a3c85915	88998097613bad29	e64a0137ed3ef9c3	The deactivated security is two unnamed positional false in an anonymous constructor.
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-001	FiveGLean.TS33501.mbsfCreate	4d4a5554df6d9c62	cbf03d6884584a3a	3e5c71ba4484eb8f	some (⟨session, mskId, msk, 1, mtkOfMbstf⟩,
+link	33501-734ede52-705c80.a.k.f.c	hollow	REQ-33501-W.4.1.2-002	FiveGLean.TS33501.mbsfCreate	a12f31c5a814e9c1	cbf03d6884584a3a	3e5c71ba4484eb8f	Only the distribution at session creation is there, not the pull on a request of the MB-SMF.
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-003	FiveGLean.TS33501.mbsfCreate	b180c1607255ae46	cbf03d6884584a3a	3e5c71ba4484eb8f	.mskToMbstf session mskId msk lifetime
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-007	FiveGLean.TS33501.mbsfCreate	145ab1283066988b	cbf03d6884584a3a	3e5c71ba4484eb8f	some (⟨session, mskId, msk, 1, mtkOfMbstf⟩,
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-005	FiveGLean.TS33501.mbstfNewMtk	5571d183f035565a	95b1178473421394	fe3638222a530a0f	.mtkMulticast (c.mtkId + 1) (protect c.msk mtk)
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-006	FiveGLean.TS33501.mbstfNewMtk	9baa0c74b73aa066	95b1178473421394	fe3638222a530a0f	.mtkToMbsf c.sessionId (c.mtkId + 1) mtk
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-017	FiveGLean.TS33501.mbstfNewMtk	6514628aacf314db	95b1178473421394	fe3638222a530a0f	.mtkToMbsf c.sessionId (c.mtkId + 1) mtk
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-010	FiveGLean.TS33501.mskUpdateDue	f397823f6e67cbfc	9329710da6360145	12356affba82edc7	asRequest || (expiry.map fun e => decide (e ≤ now)).getD false
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-011	FiveGLean.TS33501.mbsfUpdateMsk	4a7063d5f3df51c4	39584512ae197bcc	40a7e242203f1b53	[.mskToMbSmf c.sessionId (c.mskId + 1) msk, .sessionUpdate c.sessionId,
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-012	FiveGLean.TS33501.mbsfUpdateMsk	f46054ac28aaa3a3	39584512ae197bcc	40a7e242203f1b53	.mskToMbstf c.sessionId (c.mskId + 1) msk lifetime
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-013	FiveGLean.TS33501.mbstfKeyRequest	2459e5f55fddaefe	ba2546a1cc9a8cb9	2d057264d99b9c0f	| none => some (.keyUpdateRequest session)
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-014	FiveGLean.TS33501.mtkUpdateDue	2d00215964cdee94	1208ab8c48560463	3706d44598c8edaf	authorizationChanged || (expiry.map fun e => decide (e ≤ now)).getD false
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-018	FiveGLean.TS33501.ueOnMtk	370e22c1212de793	015715d4df79563a	a4820ce9dbcdf823	| none => (c, none)
+link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.3-001	FiveGLean.TS33501.mbssfAuthorize	a865dfec48d2ae8d	0bdcfa88244ec37c	a57d9ea232f80353	services.all (allowed userFromAanf)
