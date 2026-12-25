@@ -585,7 +585,6 @@ def applyOutgoingPriority (cfg : NodeConfig) (derivedPriority : Nat) (h : Header
   { h with priority := signalledPriority cfg (some (min 15 derivedPriority)) }
 
 /-- Mirror the Request's header priority onto the matching Response message. -/
-@[req "REQ-29244-6.2.4.5.2-006"]
 def responsePriority (reqHeader : Header) (respHeader : Header) : Header :=
   { respHeader with priority := reqHeader.priority }
 
@@ -905,7 +904,6 @@ def handlePfdRequest (table : List (AppId × List PfdEntry))
           [])
 
 /-- CP function tracking of requested vs confirmed provisioned PFDs. -/
-@[req "REQ-29244-6.2.5.2-002"]
 def handlePfdResponse (provisioned : List (AppId × List PfdEntry))
     (req : PfdMgmtRequest) (resp : PfdMgmtResponse) : List (AppId × List PfdEntry) :=
   match resp.cause with
@@ -1585,6 +1583,23 @@ theorem publishOci_metric_le_100 (cur : Option OverloadControlInfo) (vp rm : Nat
     split
     · exact hcur p rfl
     · exact Nat.min_le_right _ _
+
+/-- On "Request accepted" the CP function holds as provisioned the PFDs that the UP function
+installed, also after the empty request that deletes them all. -/
+@[req "REQ-29244-6.2.5.2-002"]
+theorem handlePfdResponse_accepted_matches_up (table : List (AppId × List PfdEntry))
+    (apps : List AppId) (upP cpP : Bool) (validate : AppPfds → Bool) (req : PfdMgmtRequest)
+    (h : (handlePfdRequest table apps upP cpP validate req).2.1.cause = .requestAccepted) :
+    handlePfdResponse table req (handlePfdRequest table apps upP cpP validate req).2.1 =
+      (handlePfdRequest table apps upP cpP validate req).1 := by
+  cases he : req.appPfds with
+  | nil => simp [handlePfdRequest, handlePfdResponse, he]
+  | cons x xs =>
+    cases hinv : (partitionAppPfds validate (x :: xs)).2 with
+    | nil => simp [handlePfdRequest, handlePfdResponse, he, hinv]
+    | cons b bs =>
+      simp only [handlePfdRequest, he, hinv] at h
+      split at h <;> cases h
 
 /-- When the UP rejects a PFD Management Request without PAPFD, the CP keeps
 its previously recorded PFD table unchanged. -/

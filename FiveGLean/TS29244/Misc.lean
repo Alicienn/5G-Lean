@@ -485,31 +485,6 @@ def releaseHeaderHandling (rules : List Rule) (unreported : List Nat) (localConf
     (rules.flatMap (·.reporting)).map fun x => (x.uri, unreported)
   else [])
 
-/-! ## Partial acceptance of PFDs (5.42) -/
-
-/-- The result of a PFD management request. -/
-inductive PfdResult where
-  | accepted
-  | partiallyAccepted (failed : List (Nat × Nat))
-  | rejected
-  deriving DecidableEq, Repr
-
-/-- PAPFD on both sides allows installing the good applications; else any failure
-rejects. -/
-@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005"]
-def pfdManagement (cpPapfd upPapfd : Bool) (failed : List (Nat × Nat)) : PfdResult :=
-  if failed.isEmpty then .accepted
-  else if cpPapfd && upPapfd then .partiallyAccepted failed
-  else .rejected
-
-theorem pfd_no_support (u : Bool) (f : List (Nat × Nat)) (h : f ≠ []) :
-    pfdManagement false u f = .rejected := by simp [pfdManagement, h]
-
-/-- The CP function records the failed applications. -/
-def notInstalled : PfdResult → List Nat
-  | .partiallyAccepted f => f.map (·.1)
-  | _ => []
-
 /-! ## Energy consumption (5.43) -/
 
 /-- The URR used for energy consumption information. -/

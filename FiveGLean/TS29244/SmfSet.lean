@@ -21,9 +21,18 @@ inductive Model where
 
 /-- A UPF that supports SMF sets supports MPAS and may support SSET; it
 allocates UE addresses with either of them. -/
-@[req "REQ-29244-5.22.1-002" "REQ-29244-5.22.3-037"]
 def upfValid (smfSetSupport mpas ueip : Bool) : Bool :=
   (!smfSetSupport || mpas) && (!mpas || ueip)
+
+/-- The SSET and MPAS support that a UPF advertises: one that can be controlled by an SMF set
+supports MPAS, and supports SSET only if it chooses to. -/
+@[req "REQ-29244-5.22.1-002"]
+def upfSetFeatures (controlledBySet sset mpas : Bool) : Bool × Bool :=
+  (sset, mpas || controlledBySet)
+
+theorem upfSetFeatures_mpas (sset mpas : Bool) :
+    upfSetFeatures true sset mpas = (sset, true) := by
+  cases mpas <;> rfl
 
 /-- The nodes the requirements also apply to. -/
 inductive NodeKind where
@@ -59,7 +68,6 @@ def mpasAssociation (nodeId setId : Nat) (alternatives : List Entity) : Associat
   ⟨nodeId, setId, .mpas, alternatives⟩
 
 /-- All SMFs of one set indicate the same SMF Set ID. -/
-@[req "REQ-29244-5.22.3-002"]
 def sameSetId (l : List Association) (setId : Nat) : Bool := l.all (·.smfSet == setId)
 
 /-- A PFCP session as the SMF set and the UPF see it. -/
@@ -74,13 +82,41 @@ structure Session where
   deriving DecidableEq, Repr
 
 /-- The CP F-SEID is unique within the SMF set. -/
-@[req "REQ-29244-5.22.2-006" "REQ-29244-5.22.2-007" "REQ-29244-5.22.3-015"
-  "REQ-29244-5.22.3-016"]
+@[req "REQ-29244-5.22.2-006" "REQ-29244-5.22.3-015"]
 def fSeidUnique (sessions : List Session) : Bool :=
   decide (sessions.map fun s => (s.smfSet, s.cpAddress, s.cpSeid)).Nodup
 
+/-- A CP SEID that no session of the list uses. -/
+def freshCpSeid (sessions : List Session) : Nat :=
+  (sessions.map (·.cpSeid)).foldr max 0 + 1
+
+theorem cpSeid_lt_freshCpSeid (sessions : List Session) (s : Session) (h : s ∈ sessions) :
+    s.cpSeid < freshCpSeid sessions := by
+  induction sessions with
+  | nil => cases h
+  | cons x xs ih =>
+    simp only [freshCpSeid, List.map_cons, List.foldr_cons] at ih ⊢
+    rcases List.mem_cons.1 h with rfl | h
+    · omega
+    · have := ih h
+      omega
+
+/-- A session that the SMF set adds with a fresh CP SEID keeps the CP F-SEID unique within the
+set. -/
+@[req "REQ-29244-5.22.2-007" "REQ-29244-5.22.3-016"]
+theorem fSeidUnique_cons_fresh (sessions : List Session) (s : Session)
+    (h : fSeidUnique sessions = true) :
+    fSeidUnique ({ s with cpSeid := freshCpSeid sessions } :: sessions) = true := by
+  simp only [fSeidUnique, decide_eq_true_eq] at h ⊢
+  rw [List.map_cons, List.nodup_cons]
+  refine ⟨fun hmem => ?_, h⟩
+  obtain ⟨y, hy, he⟩ := List.mem_map.1 hmem
+  have hlt := cpSeid_lt_freshCpSeid sessions y hy
+  simp only [Prod.mk.injEq] at he
+  omega
+
 /-- Which SMFs may send requests for a session: any SMF of the same set. -/
-@[req "REQ-29244-5.22.3-017" "REQ-29244-5.22.3-019"]
+@[req "REQ-29244-5.22.3-017"]
 def mayRequest (requesterSet : Nat) (s : Session) : Bool := requesterSet == s.smfSet
 
 /-- Session level alternative addresses replace those of the association, if the UP function

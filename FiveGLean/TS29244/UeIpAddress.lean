@@ -82,8 +82,15 @@ structure Features where
 
 /-- SSET or MPAS require allocation in the UP function, which sets the UEIP
 feature flag. -/
-@[req "REQ-29244-5.21.1-011"]
 def featuresValid (f : Features) : Bool := !(f.sset || f.mpas) || f.ueip
+
+/-- The features that a UPF advertises: with SSET or MPAS it also allocates UE IP addresses and
+prefixes, and says so with UEIP. -/
+@[req "REQ-29244-5.21.1-011" "REQ-29244-5.22.3-037"]
+def advertisedFeatures (f : Features) : Features := { f with ueip := f.ueip || f.sset || f.mpas }
+
+theorem advertisedFeatures_valid (f : Features) : featuresValid (advertisedFeatures f) = true := by
+  cases hs : f.sset <;> cases hm : f.mpas <;> simp [featuresValid, advertisedFeatures, hs, hm]
 
 /-- The CP function decides where to allocate from its configuration; with SSET
 or MPAS the SMF set may decide the CP function allocates. -/

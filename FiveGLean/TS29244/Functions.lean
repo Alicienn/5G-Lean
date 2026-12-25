@@ -1592,7 +1592,6 @@ def cpPostAssocSetup (st : SystemState) (cp up : NodeIdVal)
 /-- UP updates its advertised features, load/overload control information (only
 if mutually supported), heartbeat check, graceful shutdown/out-of-service status,
 and optional UE IP usage reporting (clause 5.8.2). -/
-@[req "REQ-29244-5.8.2-006" "REQ-29244-5.8.2-007" "REQ-29244-5.8.2-010"]
 def upUpdateAssocState (st : SystemState) (cp up : NodeIdVal)
     (upFeats : FuncUpFeatures) (loadMetric overloadMetric : Option Nat)
     (gracefulShutdown outOfService : Bool) : SystemState :=
@@ -1622,14 +1621,12 @@ def upReportUeIpUsage (st : SystemState) (cp up : NodeIdVal) : SystemState :=
 
 /-- Check incoming PFCP session-related message at the CP function when no
 established PFCP association exists with the UP peer (clause 5.8.3). -/
-@[req "REQ-29244-5.8.3-001"]
 def cpReceiveSessionMsg (st : SystemState) (cp up : NodeIdVal) : FuncCause :=
   if hasEstablishedAssociation st cp up then .requestAccepted
   else .noEstablishedPfcpAssociation
 
 /-- Check incoming PFCP session-related message at the UP function when no
 established PFCP association exists with the CP peer (clauses 5.8.2 and 5.8.3). -/
-@[req "REQ-29244-5.8.2-008" "REQ-29244-5.8.3-002"]
 def upReceiveSessionMsg (st : SystemState) (cp up : NodeIdVal)
     (preventedByOtherReason : Bool := false) : FuncCause :=
   if !hasEstablishedAssociation st cp up then .noEstablishedPfcpAssociation
