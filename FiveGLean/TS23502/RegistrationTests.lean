@@ -288,4 +288,7 @@ private def testUnavailableReq : RegRequest :=
 #guard amfPeriodicTimerChoice testUnavailableReq (some 10) true == some 100
 #guard amfPeriodicTimerChoice testUnavailableReq (some 10) false == some 10
 
+#guard amfSatelliteReturnProvision true false (some 5) none == (false, some 5, none)
+#guard amfSatelliteReturnProvision false true (some 5) (some 9) == (false, none, none)
+
 end FiveGLean.TS23502
