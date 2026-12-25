@@ -10,6 +10,7 @@ import FiveGLean.TS38331.MeasLogging
 import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.RlfReport
+import FiveGLean.TS38331.SubsequentCpac
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -261,5 +262,43 @@ def scgSyncFailureReport (e : ReconfigFailure.Expiry) (c : ReconfigFailure.SyncC
 
 #guard scgSyncFailureReport .scgT304 {} = some (.synchReconfigFailureScg, none)
 #guard scgSyncFailureReport .scgT304 { mcgSuspended := true } = none
+
+/-- What the UE holds when a subsequent CPAC candidate is executed. -/
+structure CpacUe where
+  items : List SubsequentCpac.Item := []
+  bearers : List SubsequentCpac.Bearer := []
+  sk : SubsequentCpac.SkState := {}
+  deriving Repr, DecidableEq
+
+/-- Execution of a selected entry that has a `subsequentCondReconfig`
+(5.3.5.13.5): the configuration is reduced, the default values are taken and the
+keys, bearers and stored reconfiguration are handled as in 5.3.5.13.8. -/
+@[req "REQ-38331-5.3.5.13.5-006"]
+def subsequentCpacExecution (c : SubsequentCpac.Candidate) (e : Conditional.Entry) (u : CpacUe) :
+    CpacUe × List SubsequentCpac.Defaults × List SubsequentCpac.Action :=
+  match Conditional.execute e with
+  | .applyStored _ => (u, [], [])
+  | .subsequentCpac _ =>
+    let r := SubsequentCpac.execute { c with securitySet := e.securityCellSetId } u.sk
+    ({ items := u.items.filter (SubsequentCpac.survives c.stored),
+       bearers := u.bearers.map (SubsequentCpac.strip c.stored),
+       sk := r.1 },
+      [SubsequentCpac.mcgDefaults c.stored, SubsequentCpac.scgDefaults c.stored], r.2)
+
+/-- Execution of a selected entry without `subsequentCondReconfig`: the stored
+`condRRCReconfig` is applied by the reconfiguration procedure. -/
+@[req "REQ-38331-5.3.5.13.5-007"]
+def applyStoredCondReconfiguration (stored : List (Nat × Reception.Message)) (c : Reception.Ctx)
+    (e : Conditional.Entry) : Reception.Stage := fun d =>
+  match Conditional.execute e with
+  | .applyStored id =>
+    match stored.lookup id with
+    | some m => Reception.receive c m d
+    | none => (d, [])
+  | .subsequentCpac _ => (d, [])
+
+#guard (subsequentCpacExecution { stored := .scg }
+  { id := 1, measIds := [], target := .pscell 3, subsequent := true, securityCellSetId := some 2 }
+  { sk := { lists := [(2, [7])] } }).1.sk.serving = some 2
 
 end FiveGLean.TS38331.ReconfigSteps
