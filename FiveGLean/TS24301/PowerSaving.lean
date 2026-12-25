@@ -173,8 +173,22 @@ ask for it in this procedure, includes it. -/
 def extendedDrxIe (r : Request) (wantsEdrx : Bool) (parameters : Nat) : Option Nat :=
   if wantsEdrx && mayIncludeExtendedDrxParameters r then some parameters else none
 
-/-- An update of a UE with an emergency PDN connection may still negotiate eDRX. -/
+/-- The eDRX parameters that the negotiation yields: those the network grants to a UE that asked
+for them, if it accepts. -/
+def negotiatedEdrx (r : Request) (wantsEdrx : Bool) (requested : Nat) (networkAccepts : Bool)
+    (granted : Nat) : Option Nat :=
+  if (extendedDrxIe r wantsEdrx requested).isSome && networkAccepts then some granted else none
+
+/-- An update of a UE with an emergency PDN connection may still negotiate eDRX: the UE asks and
+the network may grant. -/
 @[req "REQ-24301-5.3.12-006"]
+theorem negotiates_with_emergency_pdn (r : Request) (requested granted : Nat)
+    (ht : r.procedure = .tau) (_hp : r.hasEmergencyPdn = true)
+    (ha : r.attachedForEmergency = false) :
+    negotiatedEdrx r true requested true granted = some granted := by
+  simp [negotiatedEdrx, extendedDrxIe, mayIncludeExtendedDrxParameters, mayRequestEdrx, ht, ha]
+
+/-- An update of a UE with an emergency PDN connection may still include the request. -/
 theorem edrx_with_emergency_pdn (r : Request) (ht : r.procedure = .tau)
     (_hp : r.hasEmergencyPdn = true) (ha : r.attachedForEmergency = false) :
     mayIncludeExtendedDrxParameters r = true := by
@@ -254,11 +268,13 @@ def acceptableEdrxCycle (psmAccepted edrxAccepted : Bool) (activeSeconds cycleSe
 def mayRejectForDcn (dedicatedCoreNetwork : Bool) (r : Periodic.MmRequest) : Bool :=
   dedicatedCoreNetwork && !Periodic.shouldNotReject r
 
-/-- Such a reject follows the general congestion control: the exempt requests are spared and the
-back-off values are spread. -/
+/-- Such a reject follows the general congestion control: the exempt requests are spared, the
+network may include a back-off value (`includes`), and the values are spread. -/
 @[req "REQ-24301-5.3.14-002"]
-def dcnRejectBackoff (r : Periodic.MmRequest) (base spread ueIndex : Nat) : Option Nat :=
-  if mayRejectForDcn true r then some (Periodic.spreadValue base spread ueIndex) else none
+def dcnRejectBackoff (r : Periodic.MmRequest) (includes : Bool) (base spread ueIndex : Nat) :
+    Option Nat :=
+  if mayRejectForDcn true r && includes then some (Periodic.spreadValue base spread ueIndex)
+  else none
 
 /-! ## WUS assistance -/
 

@@ -48,6 +48,8 @@ namespace FiveGLean.TS24301
 #guard Saving.extendedDrxIe { procedure := .tau } true 5 = some 5
 #guard Saving.extendedDrxIe { procedure := .tau, attachedForEmergency := true } true 5 = none
 #guard Saving.extendedDrxIe { procedure := .attach } false 5 = none
+#guard Saving.negotiatedEdrx { procedure := .tau, hasEmergencyPdn := true } true 5 true 7 = some 7
+#guard Saving.negotiatedEdrx { procedure := .tau } true 5 false 7 = none
 #guard !Saving.usesEdrx (Saving.onDrxEvent ⟨true, true, false⟩ .emergencyPdnLocallyReleased)
 #guard !Saving.usesWus (Saving.onWusEvent { negotiated := true } .emergencyPdnEstablished)
 #guard Ciot.netStarts true true 600 true true ⟨false, false, false⟩ = some 360
