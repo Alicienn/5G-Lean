@@ -427,7 +427,7 @@ indicate the suspension to upper layers and enter `RRC_INACTIVE`. The radio link
 monitoring timers T304, T310 and T312 are stopped too: the text does not say so,
 but there is no SpCell in `RRC_INACTIVE` (AMB-3833101). Without
 `suspendConfig`: go to `RRC_IDLE` with release cause 'other'. -/
-@[req "REQ-38331-5.3.13.9-002"]
+@[req "REQ-38331-5.3.13.9-002" "REQ-38331-5.3.8.3-102"]
 def onRrcRelease (ctx : TCtx T) (s : UE) (suspend : Option SuspendConfig)
     (waitTime : Option (Fin 16)) : Reaction :=
   -- While resuming, SRB1 is protected with the keys restored from the UE

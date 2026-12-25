@@ -8,7 +8,13 @@ import FiveGLean.TS24301.EutraDisabling
 
 namespace FiveGLean.TS24301.Eutra
 
-#guard planAfter false .detachEpsOnly = .plmnSelection false
+#guard planAfter false false true .detachEpsOnly = some (.plmnSelection false)
+#guard planAfter false true false .other = some (.plmnSelection true)
+#guard planAfter true false true .other = none
+#guard (onNoSuitableCell 31 false true false true).map (·.choicesAtExpiry) = some []
+#guard onNoSuitableCell 15 false true true true = none
+#guard capabilityBitsSent true true .attachRequest ⟨true, true, true, true⟩ =
+  ⟨false, false, false, false⟩
 #guard planWithoutAlternative .imsVoiceUnavailable true true = .reenableBothModes
 #guard planWithoutAlternative .imsVoiceUnavailable false false = .reenableEutra
 #guard reenablesAtSelection .detachEpsOnly false = false
