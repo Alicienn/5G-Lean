@@ -7935,3 +7935,29 @@ link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-004	FiveGLean.TS23502.ss
 link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-006	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	sscAfStops resp && stops
 link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-005	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	if indicates then false else buffering
 link	23502-4594dc00-4cbbd7.a.k.f.c	ok	REQ-23502-4.3.5.6-007	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	if indicates then false else buffering
+batch	23502-4594dc00-d1ad34.a.k.f.c	aud-4594dc00	2026-12-25
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.5.7-001	FiveGLean.TS23502.sscSimSendEarlyNotif	9a5e51565fd7fe3b	0ede01b4846d1c53	284ebca86a92b613	if send && selectedPsa3.isSome then { s with earlyNotifSent := true } else s
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.5.7-003	FiveGLean.TS23502.sscSimInstallTargetFilters	5d3c5787c19be939	71de96a22a677e8f	9f166ecd363b9537	⟨3, s.sourceBp, some ulClTrafficSource⟩
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.5.7-004	FiveGLean.TS23502.sscSimInstallTargetFilters	cf9c138b56daf68c	71de96a22a677e8f	9f166ecd363b9537	[⟨1, tPsa3.upfId, s.psa3Prefix⟩, ⟨2, s.psa1, s.psa1Prefix⟩]
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.5.7-009	FiveGLean.TS23502.sscSimPsa3FlushIndication	41aae8e8ba618d35	9533056a744c01da	ba2adb94c0382d53	if indicates then sscSimPsa3FlushOnPositive s resp else s
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.5.8-007	FiveGLean.TS23502.sscEthSourceStillDelivers	bd8c51f8a159925d	e8357e297e5512ca	095815064e1d3aab	decide (elapsed < waitPeriod)
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.1-002	FiveGLean.TS23502.afInfluenceUserPlane	339191c963e08ef5	aa50fe8b3594eb77	07c440d5cd8e4def	candidates.filter fun u => r.dnais.any (servesDnai u)
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.1-003	FiveGLean.TS23502.afSubscribeInRequest	493dfcba355896a7	6c7b9d9f5d8ae700	45abdaa608bf8c73	⟨r, smfEvents, upfEvents⟩
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.1-004	FiveGLean.TS23502.afRequestN6Delay	5151e03403a8de18	da4544b5ac7e17af	a4f4d0789c88a397	considerN6Delay := delaySensitive && requests
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.1-006	FiveGLean.TS23502.afSmfInformUpfHrSbo	75acc5464a9221a9	9bcaf37f2d2a3f78	b22b6722a1f43c33	| .vSmf => some (.vSmf, "L-PSA UPF", info)
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.2-005	FiveGLean.TS23502.smfActOnUpdatedPolicy	c2aea632f990d667	0b2a22e53462dfe5	2d08be3b99963a0f	| some p, true => actionsFor p
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.2-006	FiveGLean.TS23502.smfReconfigureForAfInfluence	8ce36c679fc00db5	59873820ce50e6bf	0316693904e1dc83	if afTrafficRouting && reconfigures then reconfigure userPlane else userPlane
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-008	FiveGLean.TS23502.afReplyWithRouting	7bb248b9b6b62dd9	9320a24811963fc8	2c191bbae8864d97	routingData := routing
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-012	FiveGLean.TS23502.afReplyWithRouting	7bb248b9b6b62dd9	9320a24811963fc8	2c191bbae8864d97	uplinkBuffering := bufferingNeeded
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-009	FiveGLean.TS23502.afIncludeEasReplacement	e3a30680bb8fd706	d1c7c77695215812	a604b2cdd02d2a83	easIpReplacement := information.isSome
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-013	FiveGLean.TS23502.afIncludeEasReplacement	e3a30680bb8fd706	d1c7c77695215812	a604b2cdd02d2a83	easIpReplacement := information.isSome
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-015	FiveGLean.TS23502.pcscfUlclRouting	24965b08a3439d54	fd8c054f0379c9e1	2dd42d2fb48d878f	flowDescription := some flowDescription
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-018	FiveGLean.TS23502.smfMayWaitForEarlyResponse	11ebbfc0b32ee30a	b407ba66a21c9905	5b52d935b6f393ef	runtimeCoordination && ackExpected && waits
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.3-021	FiveGLean.TS23502.smfLatePathStep	0b570b6e006f1af0	8db8b176f3172f51	e7d6b845ae43184b	| none => .sendLateNotificationAndWait
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.4-005	FiveGLean.TS23502.smfReconfigureOnPccRule	53adc7742c3bf5c6	0a58b6627f3037f7	7e33d4806eeaf033	if applicable && reconfigures then reconfigure rule userPlane else userPlane
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.5.4-001	FiveGLean.TS23502.afSmfInformUpfHrSbo	7e7387913e27da20	9bcaf37f2d2a3f78	b22b6722a1f43c33	| .hSmf => if hSmfChooses then some (.hSmf, "UPF", info) else none
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.3.6.5.5-001	FiveGLean.TS23502.afVsmfSubscriptionKey	45eae87491b7d8f3	cffdf8e765ed93c5	a9e5799e070c9b0f	if targetsAnyUe && vsmfAddsIt then { key with hplmnId := some hplmnId } else key
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.5.1-002	FiveGLean.TS23502.SubscriberData.serviceGapProvide	f8a1d5d2039adf17	476a3178944e6ae7	42e3a3b70a338087	some (if delivery == .byConfigurationUpdate && !initiates then .pending else delivery,
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.5.3-003	FiveGLean.TS23502.SubscriberData.udrUnsubscribe	766472075589f68d	439166e796903955	c25f020476a97123	if chooses then subscribed else []
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.8.1.1-003	FiveGLean.TS23502.RrcState.initiateInactive	e19d2970cf2ca9ce	2207b10cebc1c072	a71e4b867aa9d00f	if u.rrcConnected && chooses then some ⟨edrx⟩ else none
+link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.8.1.1-004	FiveGLean.TS23502.RrcState.requestToCoreNetwork	66c9044489761e56	98b7facc26949724	295bdedb44e2ad83	⟨configuredAt + delayed.getD 0⟩
