@@ -10944,3 +10944,10 @@ link	38331-3c61655a-be75f3.a.k.f.c	ok	REQ-38331-6.3.2-232	FiveGLean.TS38331.Fiel
 link	38331-3c61655a-be75f3.a.k.f.c	ok	REQ-38331-6.3.2-233	FiveGLean.TS38331.FieldPhy.ta_changes_not_notified	787c843a2a85f344	c1b163d5f0690fb4	e254a68e8fb24d8f	countsForSiChange .taCommonDriftVariant = false
 link	38331-3c61655a-be75f3.a.k.f.c	ok	REQ-38331-6.3.2-234	FiveGLean.TS38331.FieldPhy.mayIncludeTaReport	f3d10dc9db56d07e	165640ece7f154b2	485367de3beaf433	if cgSdt then some configured else none
 link	38331-3c61655a-be75f3.a.k.f.c	ok	REQ-38331-6.3.2-458	FiveGLean.TS38331.Field.tciUse	25439c3c07b4eb2a	1796862a2efa2c35	b12f6072650ab3eb	if role = .sCell ∨ scgActivating then some (.activated states)
+batch	38331-3c61655a-cb73be.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-cb73be.a.k.f.c	ok	REQ-38331-6.3.2-460	FiveGLean.TS38331.Field.monitoringRs	b167a77058286542	93e399a924cc213c	774ac9fe7d24da8f	if scgDeactivated && bfdAndRlm && configured.isEmpty then
+link	38331-3c61655a-cb73be.a.k.f.c	ok	REQ-38331-6.3.2-462	FiveGLean.TS38331.Field.monitoringRs	58499a06422227f6	93e399a924cc213c	774ac9fe7d24da8f	some (providedPdcch.getD previousPdcch)
+link	38331-3c61655a-cb73be.a.k.f.c	ok	REQ-38331-6.3.3-042	FiveGLean.TS38331.FieldCaps.reportableForNrDc	8ba7a8b779c64f4a	6d31704bf11069c0	2636d6698933190f	!inMcg.isEmpty && !inScg.isEmpty && supports inMcg inScg
+link	38331-3c61655a-cb73be.a.k.f.c	ok	REQ-38331-6.3.3-043	FiveGLean.TS38331.FieldCaps.reportableForNrDc	060ff562e465ae66	6d31704bf11069c0	2636d6698933190f	!inMcg.isEmpty && !inScg.isEmpty && supports inMcg inScg
+link	38331-3c61655a-cb73be.a.k.f.c	ok	REQ-38331-6.3.5-022	FiveGLean.TS38331.FieldSlMbs.mayAvoid	47abfe0390ef9107	9d1a2db38ca20d70	957eeb0edd5defeb	decide (reservedPriority < ownPriority) &&
+link	38331-3c61655a-cb73be.a.k.f.c	ok	REQ-38331-11.2.3-004	FiveGLean.TS38331.InterNode.listedFieldContent	284adb37e3379ae0	ffb0ee94803f2f32	535b953dd725186f	if current = previous ∧ sendUnchanged = false then none else some (stated.getD current)
