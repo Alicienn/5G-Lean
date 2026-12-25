@@ -5293,3 +5293,18 @@ link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.3.3-009	FiveGLean.TS29500.s
 link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.3.4-003	FiveGLean.TS29500.producerIdValue	110697787b79d151	09af4da8cbe308d6	3a7a4fe4d4556b8f	"nfinst=" ++ p.instanceId ++
 link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.3.4-004	FiveGLean.TS29500.addProducerHeaders	c8168826f60cacfd	9f4c7593fba93d59	7e581ef4476f6e6f	if delegated then p.nfGroup else none
 link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.3.4-005	FiveGLean.TS29500.noRetryFailure	a24f7f90d8cb985e	85881e4cf930c870	3c01af8d7c6b8f9b	if noRetries ∧ 400 ≤ r.status then
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.3.4-006	FiveGLean.TS29500.addProducerHeaders	a855e201a1d1c19c	9f4c7593fba93d59	7e581ef4476f6e6f	producerId := r.producerId.orElse fun _ => some (producerIdValue p),
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.3.5-001	FiveGLean.TS29500.addAlternateChf_names	88aa7bd3068974c3	334c6e3ac37d5fbb	471ecfa83433e353	(addAlternateChf (some id) r).alternateChfId = some id
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.4-004	FiveGLean.TS29500.announceTarget	b1e55cfc25cda3c8	36d2cebf19b3a951	89b779f501361207	if changed && r.location.isNone &&
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.1-001	FiveGLean.TS29500.withoutDelegationRequest	7786a97348e65a64	47a9e2ee944f1393	c55be04ea50d7ecb	| .instance r set => (some r, { targetNfSet := set })
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.1-007	FiveGLean.TS29500.nrfIndication_optional	5d9e6494bffc9697	9e705ce14aef429a	67d7ba3820c9205b	(uris ≠ [] → ("3gpp-Sbi-Nrf-Uri", printNrfUriHeader uris) ∈ nrfIndication uris)
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.1-008	FiveGLean.TS29500.consumerFactorsOk	0d728232ec6dccf3	32b836fa3314c194	acf3c9a6f605b00f	r.factors.serviceNames.head? == some r.requestedService
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.1-014	FiveGLean.TS29500.nrfToUse	45a5565279f5b39d	51fb51ae737545fc	4681e8caff8b9037	header.head?.getD configured
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.1-015	FiveGLean.TS29500.reportReselection	94cb71870c04ff28	d308fd56254a15e4	9505a3cef5377023	if reselected then addProducerHeaders false p r else r
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.1-016	FiveGLean.TS29500.routeWithoutDelegation	ee310d45f249ec5c	bec665f91b02c509	fcb665e10a1d528f	| some r => if mustReselect then fromSet else some r
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.2-003	FiveGLean.TS29500.discoveredEndpoints	55dec13bc4fb2a10	271a3f6f0cf6e6d6	916df5c1545061ab	(subs.filter (·.notificationType == notificationType)).map (·.callbackUri)
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.2-014	FiveGLean.TS29500.fetchAlternativeEndpoint	12de0b3ab2ea15e6	911d242bdcf561ee	095ea1f25819e6cb	(subs.find? (fun s => s.nfInstanceId == alternative &&
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.5.2-015	FiveGLean.TS29500.alternativeEndpoint	6f75b8ce4c1e0380	c9ac20dc36972b25	a6604ab59b1e40d3	selectEndpoint n (subs.filter (·.nfInstanceId != failed))
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.6-002	FiveGLean.TS29500.requiredFeatureHeaders_creation	2ce3db6220c44b09	74d327b97c5bdd30	c798e6a7e980152f	("3gpp-Sbi-Discovery-required-features", features) ∈
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.6-003	FiveGLean.TS29500.selectWithFeatures	f4e33c649149fa57	bc143ea8b961af6b	382031b0caa52137	if (profiles.filter (matchesFactors r.factors)).isEmpty then
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.10.6-004	FiveGLean.TS29500.discoveryFailure	61558f1878023b4e	40b86418afa6a6ff	2534b8a700a1fec7	⟨400, "NF_DISCOVERY_FAILURE", matchInfo⟩
