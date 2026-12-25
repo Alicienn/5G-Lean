@@ -4889,3 +4889,18 @@ link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-014	FiveGLean.TS29500.chal
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-018	FiveGLean.TS29500.insufficientScopeChallenge	dad9b6f2678479be	5189c47937521bce	4e1d8038423c01c3	(403, challenge apiUri true (some "insufficient_scope") needed)
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-019	FiveGLean.TS29500.insufficientScopeChallenge	c47720bd3610785d	5189c47937521bce	4e1d8038423c01c3	challenge apiUri true (some "insufficient_scope") needed
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-020	FiveGLean.TS29500.insufficientScopeChallenge	99e41033d2fac695	5189c47937521bce	4e1d8038423c01c3	challenge apiUri true (some "insufficient_scope") needed
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-021	FiveGLean.TS29500.insufficientScopeChallenge	e5e45d0475313a0e	5189c47937521bce	4e1d8038423c01c3	challenge apiUri true (some "insufficient_scope") needed
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-022	FiveGLean.TS29500.insufficientScopeChallenge_scope	cfe1408efe6ef18b	698a00dbd6e4e803	6fa2bddbda8d630f	(insufficientScopeChallenge u n).2.scope = n
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.5.2-001	FiveGLean.TS29500.onBehalfHeaders	08a14f0c4747d533	a6422d803b83275a	7be5ff7f57c8655b	| some d, s => some ⟨d, s⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.5.2-002	FiveGLean.TS29500.onBehalfHeaders	d48cb00b67f94f36	a6422d803b83275a	7be5ff7f57c8655b	| none, some s => some ⟨s, none⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.5.2-003	FiveGLean.TS29500.onBehalfHeaders	7e016c0aa1ce196a	a6422d803b83275a	7be5ff7f57c8655b	| some d, s => some ⟨d, s⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.5.2-004	FiveGLean.TS29500.onBehalfHeaders	9c35de80edae7ef2	a6422d803b83275a	7be5ff7f57c8655b	| some d, s => some ⟨d, s⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.5.3-001	FiveGLean.TS29500.onBehalfHeaders_intermediary	fc70d6804bfb9183	b43b912b6889e12a	2ea47bb08650f42f	onBehalfHeaders (some d) s = some ⟨d, s⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.5.3-002	FiveGLean.TS29500.onBehalfHeaders_intermediary	6cd1fe11d7a9017a	b43b912b6889e12a	2ea47bb08650f42f	onBehalfHeaders (some d) s = some ⟨d, s⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-003	FiveGLean.TS29500.consistentAcrossInterfaces	492d50bdcefa1450	e061d7d8e4b831aa	b2e4dfbb57a7f973	assignments.all (fun a => assignments.all (fun b => a.2 == b.2))
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-005	FiveGLean.TS29500.recommendedPriority	3018b7e36eee0df3	aee0d17d864234b6	80b4eff2d7ba0ba3	if c.priorityService then 2
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-006	FiveGLean.TS29500.recommendedPriority	eae36bfa79362361	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.emergency then 4
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-008	FiveGLean.TS29500.recommendedPriority	9153a9c75b82df69	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.establishesSession then 26
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-010	FiveGLean.TS29500.recommendedPriority	5408fca781f72a05	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.optionalOrDelayTolerant then 28
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-007	FiveGLean.TS29500.requestPriority	652b0ca18b4032f0	230b37c90e7189ad	2caeb1507b0d4e1b	header.getD defaultPriority
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.8.4-009	FiveGLean.TS29500.deregistering_above_unregistered	a5239e33a5b5480b	3ae1640e4978be43	645a76dbb6455283	(recommendedPriority c).val < (recommendedPriority d).val
