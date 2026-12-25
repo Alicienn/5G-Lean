@@ -772,10 +772,14 @@ command with the null algorithms when the AMF supports N26, the UE indicated
 services, a mobility registration or a service request of a UE with an
 emergency PDU session (not after a failed authentication). -/
 @[req "REQ-24501-5.4.2.2-010" "REQ-24501-5.4.2.2-011"]
-def nullCommandEps (n26 s1Supported : Bool) (case : EmergencyCase) (c : Smc.Command) :
-    Smc.Command :=
-  if n26 && s1Supported && (case matches .initialRegistration true | .mobilityUpdate | .serviceRequest) &&
-      Smc.isNullLocal c then
+def nullCommandEps (n26 s1Supported hasEmergencyPdu : Bool) (case : EmergencyCase)
+    (c : Smc.Command) : Smc.Command :=
+  let inCase := match case with
+    | .initialRegistration emergency => emergency
+    | .mobilityUpdate => hasEmergencyPdu
+    | .serviceRequest => hasEmergencyPdu
+    | .afterFailedAuth => false
+  if n26 && s1Supported && inCase && Smc.isNullLocal c then
     { c with epsAlgs := some Algs.null }
   else c
 
