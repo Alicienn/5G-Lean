@@ -1399,3 +1399,28 @@ link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.1-003	FiveGLean.TS23003.Equi
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.1-005	FiveGLean.TS23003.Equipment.Imei	661b88d34d500332	ced53b48089abd78	a35fc3ef5f72b3bb	snr : Fin (10 ^ 6)
 link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.1-004	FiveGLean.TS23003.Equipment.SnrUniqueWithinTac	bff75b16e0a5a353	5f94aec1ad66c68a	0383b68c782f028f	(imei a).snr = (imei b).snr → a = b
 link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-6.2.1-006	FiveGLean.TS23003.Equipment.Imei.WellFormed	e3240614846b48e4	2372238b714868c7	f1e10ab5dfdc0187	The condition "when transmitted by the MS" appears in no input or type: the predicate requires a zero spare digit of any IMEI, wherever it is.
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-6.2.1-006	FiveGLean.TS23003.Equipment.Imei.withSpare	e3240614846b48e4	ed9ec2720921fb11	646ad817fd223f2f	A constructor with a constant zero digit: it shows that such an IMEI can be built, not that what the MS transmits has its spare digit set to zero.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-001	FiveGLean.TS23003.Equipment.Imeisv	b7ed79291df94a37	898997fee4ffd8b9	144acca22f96ae23	svn : Fin (10 ^ 2)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-002	FiveGLean.TS23003.Equipment.Imeisv	09edae89cfdf22ea	898997fee4ffd8b9	144acca22f96ae23	tac : Fin (10 ^ 8)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-003	FiveGLean.TS23003.Equipment.Imeisv	35a8a33d72a2bf06	898997fee4ffd8b9	144acca22f96ae23	tac : Fin (10 ^ 8)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-005	FiveGLean.TS23003.Equipment.Imeisv	661b88d34d500332	898997fee4ffd8b9	144acca22f96ae23	snr : Fin (10 ^ 6)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-006	FiveGLean.TS23003.Equipment.Imeisv	a7d544ac52f44cf3	898997fee4ffd8b9	144acca22f96ae23	svn : Fin (10 ^ 2)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-007	FiveGLean.TS23003.Equipment.Imeisv	a07f859c244580c8	898997fee4ffd8b9	144acca22f96ae23	svn : Fin (10 ^ 2)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.2.2-004	FiveGLean.TS23003.Equipment.SvSnrUniqueWithinTac	44ce3f64e87fda7b	04e6ae7bb412fbfd	8937f252bdaeb223	(imeisv a).snr = (imeisv b).snr → a = b
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.3-001	FiveGLean.TS23003.Equipment.SequentialAllocation	aba9ecc402a6f150	69bd303aa3a0bab2	95b20f66cc2e2117	b = a + 1 ∧ SequentialAllocation (b :: t)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.3-002	FiveGLean.TS23003.Equipment.Imeisv.SameEquipment	80bee5a12a796912	8fba863334f12526	b0b1125532b3ec9b	i.tac = v.tac ∧ i.snr = v.snr
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.3-002	FiveGLean.TS23003.Equipment.Imei.withSvn	80bee5a12a796912	1931b890b7503ea3	22e8680a207c140f	⟨i.tac, i.snr, n⟩
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.4-001	FiveGLean.TS23003.Equipment.PeiType	ccdd763c9c72fbbe	053bd5baa6bbd859	6b580fdaa3600141	| macAddress
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-6.4-001	FiveGLean.TS23003.Equipment.Pei	ccdd763c9c72fbbe	bf1e267222926a3e	05049ff6ab245c96	| eui64 (e : Fin (2 ^ 64))
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-7.1-001	FiveGLean.TS23003.Apn.GroupIdAllocation.identical_allowed	1fd83fbdfa01e01b	9753c1d8ba4ec08c	87a757510965454b	The conclusion does not mention the given list: an allocation with two empty sets proves it, even if the model forbade any intersection.
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-7.1-002	FiveGLean.TS23003.Apn.RoamingGroupConfig.Provided	f2c5b10abfc5a674	dd1bf356cc526071	f289d24d362af0d7	Nothing states that the service is offered to roaming subscribers: the predicate only describes the supra-PLMN Group IDs of the next sentence.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-7.1-003	FiveGLean.TS23003.Apn.RoamingGroupConfig.Provided	982d21de6a6259b2	dd1bf356cc526071	f289d24d362af0d7	(∀ n ∈ r.networks, ∀ g ∈ r.supra, g ∈ n) ∧ (∀ g ∈ r.supra, g ∈ r.sim)
+link	23003-4a2342a6-9ff397.a.k.f.c	hollow	REQ-23003-7.2-001	FiveGLean.TS23003.Apn.groupCallArea_unrestricted	3387f80f0759ef6e	74d934ebb24dfa8f	ce2bfa3fdc3867ef	True of any two types: it builds a function for the chosen set and refers to no rule of the model that could restrict the grouping of cells.
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-8-001	FiveGLean.TS23003.Apn.Ssn.AllowedUse	80a18f220a76b2ce	bee271787baa78a9	512a7369371c6c6f	if betweenPlmns then n.betweenPlmns else n.withinPlmn
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9-002	FiveGLean.TS23003.Apn.DnnValid	cf986b139bfa150f	f2026002efe5ccaa	100fd4160b73d38f	(∃ a : Apn, a.Valid ∧ a.labels = d) ∨
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9-003	FiveGLean.TS23003.Apn.snpnDnnOi	51b6070f9f8ffbd3	615b24acf85c9ba2	7dc1fa309edc086f	("nid".toList ++ nid.toChars) :: defaultOi p
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-001	FiveGLean.TS23003.Apn.Apn.Valid	0cb7e4201b33f20f	4a4314c0c8ab4bf9	6fbf1b974d336acb	NiValid a.ni ∧ (a.oi.isSome → (encode a.labels).length ≤ 100)
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-002	FiveGLean.TS23003.Apn.wellFormed	5a16176c8cafc263	095a98be25774c90	8fbc84c9322f6feb	!ls.isEmpty && ls.all isDnsLabel
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-003	FiveGLean.TS23003.Apn.wellFormed	1f6ff93447fdb908	095a98be25774c90	8fbc84c9322f6feb	ls.all isDnsLabel
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1-004	FiveGLean.TS23003.Apn.effectiveEncoding	c5f195d8490531e4	98204514fc12d127	713e1b305d769aaf	stage3Override.getD encode
+link	23003-4a2342a6-9ff397.a.k.f.c	ok	REQ-23003-9.1.1-001	FiveGLean.TS23003.Apn.NiLength	b141893d9cfb9b5f	eb8140b2d1fd477a	2b4225b39ac58107	ni ≠ [] ∧ (encode ni).length ≤ 63
