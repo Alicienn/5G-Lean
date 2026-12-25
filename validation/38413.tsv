@@ -5724,3 +5724,29 @@ link	38413-59f192df-23622d.a.k.f.c	ok	REQ-38413-10.3.2-002	FiveGLean.TS38413.rea
 link	38413-59f192df-23622d.a.k.f.c	ok	REQ-38413-10.3.2-003	FiveGLean.TS38413.reactionOf	bd955f9d0a7e6aa9	90c71e113ab82444	9b949c47ffffb35b	RanAp.Crit.reactionOf
 link	38413-59f192df-23622d.a.k.f.c	ok	REQ-38413-10.3.2-004	FiveGLean.TS38413.Receiver.receive	355c44bad1e9e8d7	815531667b03b36b	8e4f14ef586f9537	RanAp.Crit.Receiver.receive r pol rx
 link	38413-59f192df-23622d.a.k.f.c	ok	REQ-38413-10.3.4.1-001	FiveGLean.TS38413.procCodeVerdict	e6c7547452e14131	3f52b853a8b2cea0	d8a08e7e56b3ce4b	RanAp.Crit.procCodeVerdict
+batch	38413-59f192df-4a2788.a.k.f.c	aud-59f192df	2026-12-25
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.1-002	FiveGLean.TS38413.procCodeVerdict	5b68c01f37a32f55	3f52b853a8b2cea0	d8a08e7e56b3ce4b	RanAp.Crit.procCodeVerdict
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.1-003	FiveGLean.TS38413.procCodeVerdict	c8580bfacf6a8feb	3f52b853a8b2cea0	d8a08e7e56b3ce4b	RanAp.Crit.procCodeVerdict
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.1-004	FiveGLean.TS38413.procCodeVerdict	53378cf475a1110e	3f52b853a8b2cea0	d8a08e7e56b3ce4b	RanAp.Crit.procCodeVerdict
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.1-005	FiveGLean.TS38413.procCode_diagnostics	d41480d0333c75e4	56245690163ec17b	b3f7b0e43b0e0033	d.procedureCriticality = some m.procCrit
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-001	FiveGLean.TS38413.iesVerdict	25b1045e5153b1e2	bdb33fa39de47581	60c47bd6a1e9ba0f	RanAp.Crit.iesVerdict r pol ep m
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-002	FiveGLean.TS38413.reject_ie_not_executed	0ea7ccd219703160	805242dcafc6cc63	00b708ec98c59c0f	(iesVerdict r pol ep m).execute = false
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-003	FiveGLean.TS38413.reject_ie_failure_message	453c301b808ee747	c3cdb20f3e2c6c08	182df3939ad92133	⟨false, .failureMsg (.protocol .abstractSyntaxErrorReject)
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-004	FiveGLean.TS38413.reject_ie_error_indication	6a19d96aed51d12c	63a0bdb45479c1ec	7c895c8e564d336f	(hf : ep.hasFailure = false ∨ r.sufficient m = false)
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-005	FiveGLean.TS38413.reject_ie_error_indication	54ca316e396e3cc1	63a0bdb45479c1ec	7c895c8e564d336f	⟨false, .errorIndication (.protocol .abstractSyntaxErrorReject)
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-006	FiveGLean.TS38413.response_reject_unsuccessful	0dbd6fd4cba1e7b4	67d57329a0477a89	6df5e178fb0c1c2f	iesVerdict r pol ep m = ⟨false, .localError⟩
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-007	FiveGLean.TS38413.notify_reported_in_response	0c1a8bc324717f95	04cf7cf3070b3e54	1c2d0d7300a21f4b	⟨true, .inResponse (respDiag (diagsOf (r.spec ep m.kind) m.ies))⟩
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-008	FiveGLean.TS38413.notify_insufficient_error_indication	bf34c990b42f37f2	4089db66d71cdd2b	b784ca691aa50f33	iesVerdict r pol ep m = ⟨false, .errorIndication
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-009	FiveGLean.TS38413.notify_class2_error_indication	2d7aa4b03eee5c42	7258f3946f34e580	1e9ed7542f9bcc0f	iesVerdict r pol ep m = ⟨true, .errorIndication
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-010	FiveGLean.TS38413.response_notify_error_indication	5436ee40c654a758	f03e856ebd3a59bc	0567e9caa76c8ecb	iesVerdict r pol ep m = ⟨true, .errorIndication
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-011	FiveGLean.TS38413.ignore_only_continues	60fc4e22ae6dcec6	49807c61d227fcc4	9dbd687f4b936e1b	iesVerdict r pol ep m = ⟨true, .none⟩
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-012	FiveGLean.TS38413.ignore_only_continues	7bd7114465f7978f	49807c61d227fcc4	9dbd687f4b936e1b	iesVerdict r pol ep m = ⟨true, .none⟩
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-013	FiveGLean.TS38413.response_message_diagnostics	9a079580b9b1ff5b	8454567e7debf51d	2e9ab507e5efb833	⟨ie.crit, ie.id, .notUnderstood⟩ ∈ d.ies
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.2-014	FiveGLean.TS38413.error_indication_diagnostics	2a307fd6b116239d	5831887a59ffa7c5	bbfa0a87c09bab07	d.procedureCriticality = some m.procCrit ∧ d.ies = diagsOf (r.spec ep m.kind) m.ies
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.4.1A-001	FiveGLean.TS38413.unknown_type_error_indication	bd9d89facf9f4321	8f39e351cfa6e39b	9c977bbbcbaf8ba3	⟨false, .errorIndication pol.undecodableCause ⟨none, none, none, []⟩⟩
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.5-001	FiveGLean.TS38413.missingIEs	ec26b0b2ec299d53	cc77ecb1b3ef1b48	93856ec851c1009b	RanAp.Crit.missingIEs
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.5-002	FiveGLean.TS38413.reject_ie_not_executed	239067e4bf5d8aa1	805242dcafc6cc63	00b708ec98c59c0f	MissingIE (r.spec ep m.kind) m.ies .reject
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.5-003	FiveGLean.TS38413.reject_ie_failure_message	8b2e8e1d523007df	c3cdb20f3e2c6c08	182df3939ad92133	⟨false, .failureMsg (.protocol .abstractSyntaxErrorReject)
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.5-004	FiveGLean.TS38413.reject_ie_error_indication	6a19d96aed51d12c	63a0bdb45479c1ec	7c895c8e564d336f	(hf : ep.hasFailure = false ∨ r.sufficient m = false)
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.5-005	FiveGLean.TS38413.reject_ie_error_indication	9073cd8fbf35c4a1	63a0bdb45479c1ec	7c895c8e564d336f	⟨false, .errorIndication (.protocol .abstractSyntaxErrorReject)
+link	38413-59f192df-4a2788.a.k.f.c	ok	REQ-38413-10.3.5-006	FiveGLean.TS38413.response_reject_unsuccessful	8928c583b1d77dd1	67d57329a0477a89	6df5e178fb0c1c2f	iesVerdict r pol ep m = ⟨false, .localError⟩
