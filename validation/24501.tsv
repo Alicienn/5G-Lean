@@ -15635,3 +15635,29 @@ link	24501-a2d4644a-8a8d2b.a.k.f.c	ok	REQ-24501-4.4.3.1-015	FiveGLean.TS24501.Se
 link	24501-a2d4644a-8a8d2b.a.k.f.c	ok	REQ-24501-4.4.3.1-016	FiveGLean.TS24501.Security.SecCtx.amfIntraN1Container	9ba613cbbf0acf23	8533f9ed8118e462	b48f341a1de1c247	(sqn, c'.bumpTx)
 link	24501-a2d4644a-8a8d2b.a.k.f.c	ok	REQ-24501-4.4.3.1-017	FiveGLean.TS24501.Security.SecCtx.amfIntraN1Container	dcfc796c8478f4e2	8533f9ed8118e462	b48f341a1de1c247	| some k => { c with kamf := k }.resetCounts
 link	24501-a2d4644a-8a8d2b.a.k.f.c	ok	REQ-24501-4.4.3.1-018	FiveGLean.TS24501.Security.SecCtx.amfIntraN1Container	c6a35927319577ed	8533f9ed8118e462	b48f341a1de1c247	(sqn, c'.bumpTx)
+batch	24501-a2d4644a-2ee600.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.1-019	FiveGLean.TS24501.Security.SecCtx.ueIntraN1	88349a0468e9cf21	10b730a69332be78	1affa36cb49f8d97	| some k => { c with kamf := k }.resetCounts
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.2-001	FiveGLean.TS24501.Security.Rx.accept	3d826860a6763075	3a5f9d24a7eaa71f	6794610642b4de17	if e ∈ rx.accepted then none
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.2-002	FiveGLean.TS24501.Security.check	00680a897aafcf99	d1c1480b2ef8d786	5eb8fc7433789a47	else ctx.rx.accept e
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.3-001	FiveGLean.TS24501.Security.protect	5d9b93e2012adc06	2aa626782c514032	f50dc9263600dad7	let mac := computeMac A algs ctx.kamf c bearer dir c.sqn body
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.3-002	FiveGLean.TS24501.Security.check	77e54a6d90119ece	d1c1480b2ef8d786	5eb8fc7433789a47	else if computeMac A algs ctx.kamf e bearer dir s.sqn s.body ≠ s.mac then none
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.3-005	FiveGLean.TS24501.Security.check	91fa8beb6b3d0407	d1c1480b2ef8d786	5eb8fc7433789a47	else ctx.rx.accept e
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.3-003	FiveGLean.TS24501.Security.macInput	d42ed82f16759421	9d6add36849c2a16	4a92a81c116301c3	UInt8.ofNat sqn.val :: body
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.3-004	FiveGLean.TS24501.Security.Gaps.containerIntegrityInput	e1811c61c25a71b6	f2d0c139ceaff13d	3b0ccfec78ce47ef	value.drop 4
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.4-001	FiveGLean.TS24501.Security.protect	0c631b07edb91e07	2aa626782c514032	f50dc9263600dad7	let body := if sht.ciphered then applyCipher A algs ctx.kamf c bearer dir plainMsg else plainMsg
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.4-002	FiveGLean.TS24501.Security.check	9d7e5b7968153d56	d1c1480b2ef8d786	5eb8fc7433789a47	.ok (if s.sht.ciphered then applyCipher A algs ctx.kamf e bearer dir s.body else s.body) e
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-001	FiveGLean.TS24501.Security.Gaps.amfWrapAction	7dc34276f5ea3431	9e44a9e995f24531	a086f3725632fc87	if !(closeToWrap margin dl || closeToWrap margin ul) then .continueCurrent
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-002	FiveGLean.TS24501.Security.Gaps.amfWrapAction	eb1e4f8a46080219	9e44a9e995f24531	a086f3725632fc87	| none => .authenticate
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-007	FiveGLean.TS24501.Security.Gaps.amfWrapAction	eb3677182c19e6fd	9e44a9e995f24531	a086f3725632fc87	else if nullIntegrity then .continueCurrent
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-008	FiveGLean.TS24501.Security.Gaps.amfWrapAction	1349afc40ca981f0	9e44a9e995f24531	a086f3725632fc87	else if nullIntegrity then .continueCurrent
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-003	FiveGLean.TS24501.Security.send	fcf35c6c405a7e3f	6f3981d4767da4fb	48676366f590290f	| .release => .release (if dir = .uplink then st.deleteKsi else st)
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-004	FiveGLean.TS24501.Security.send	1333f7b3880f38c3	6f3981d4767da4fb	48676366f590290f	| .release => .release (if dir = .uplink then st.deleteKsi else st)
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-003	FiveGLean.TS24501.Security.Tx.send	fcf35c6c405a7e3f	beac67bef55afcbc	fb0d9c72754f2447	| none => if nullIntegrity then .send tx.next ⟨tx.next.succWrap⟩ else .release
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-005	FiveGLean.TS24501.Security.Tx.send	f41b946d02386d02	beac67bef55afcbc	fb0d9c72754f2447	| none => if nullIntegrity then .send tx.next ⟨tx.next.succWrap⟩ else .release
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-003	FiveGLean.TS24501.Security.Gaps.ueReleaseOnWrap	fcf35c6c405a7e3f	fdac45318357478d	c04b0cebe6a1fa47	wrapsAround && !nullIntegrity && !newKamfEstablished
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-009	FiveGLean.TS24501.Security.Gaps.ueReleaseOnWrap	a00e36e8b58e399e	fdac45318357478d	c04b0cebe6a1fa47	wrapsAround && !nullIntegrity && !newKamfEstablished
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-003	FiveGLean.TS24501.Security.Gaps.amfReleaseOnWrap	fcf35c6c405a7e3f	f9c55b301a4c4c3c	847494f9ac590083	wrapsAround && !nullIntegrity && !newKamfEstablished
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-008	FiveGLean.TS24501.Security.Gaps.amfReleaseOnWrap	1349afc40ca981f0	f9c55b301a4c4c3c	847494f9ac590083	wrapsAround && !nullIntegrity && !newKamfEstablished
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.3.5-005	FiveGLean.TS24501.Security.check	f41b946d02386d02	d1c1480b2ef8d786	5eb8fc7433789a47	(fun _ => if algs.integrity = 0 then some ⟨0, s.sqn⟩ else none) with
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.4.1-001	FiveGLean.TS24501.Security.outboundSht	36d9d1a4e0fdeb4f	fc433cc3ac12ba1a	c06bfdf8cf012087	if established && !exempt then .integrityCiphered else requested
+link	24501-a2d4644a-2ee600.a.k.f.c	ok	REQ-24501-4.4.4.1-002	FiveGLean.TS24501.Security.check	893fe61d6a8fbe2a	d1c1480b2ef8d786	5eb8fc7433789a47	if algs.integrity = 0 then
