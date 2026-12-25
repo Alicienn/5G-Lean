@@ -451,12 +451,23 @@ def ueResumeOutcome (verified : Bool) (r : Resuming) : CiotAsContext :=
 
 /-- On the RRC Resume the UE deciphers with the K_RRCenc of the new K_NG-RAN, verifies the
 PDCP MAC-I with the new K_RRCint and saves the new keys only when it verifies. -/
-@[req "REQ-33501-6.16.2.3-019" "REQ-33501-6.16.2.3-020"]
+@[req "REQ-33501-6.16.2.3-019"]
 def ueOnRrcResume (decipher macI : Octets → Octets → Octets) (r : Resuming)
     (ciphered received : Octets) : CiotAsContext :=
   ueResumeOutcome (match r.derived.krrcEnc, r.derived.krrcInt with
     | some e, some i => macI i (decipher e ciphered) == received
     | _, _ => false) r
+
+/-- When the PDCP MAC-I of the RRC Resume verifies, the UE's current AS security context holds
+the K_RRCint, K_RRCenc, K_UPenc and K_UPint of the new K_NG-RAN*, in place of the old ones. -/
+@[req "REQ-33501-6.16.2.3-020"]
+theorem verified_resume_saves_new_keys (decipher macI : Octets → Octets → Octets) (r : Resuming)
+    (ciphered received e i : Octets) (he : r.derived.krrcEnc = some e)
+    (hi : r.derived.krrcInt = some i) (h : macI i (decipher e ciphered) = received) :
+    let current := ueOnRrcResume decipher macI r ciphered received
+    current.krrcInt = r.derived.krrcInt ∧ current.krrcEnc = r.derived.krrcEnc ∧
+      current.kupEnc = r.derived.kupEnc ∧ current.kupInt = r.derived.kupInt := by
+  simp [ueOnRrcResume, ueResumeOutcome, he, hi, h]
 
 @[req "REQ-33501-6.16.2.3-023" "REQ-33501-6.16.2.3-024"]
 theorem reject_keeps_context (r : Resuming) (pci e : Octets) :
@@ -500,9 +511,21 @@ def afterResume (sameNgEnb : Bool) : AfterResume :=
   if sameNgEnb then .n2ResumeRequest else .pathSwitchRequest
 
 /-- What the ng-eNB does about the path once an attempt to resume has ended. -/
-@[req "REQ-33501-6.16.2.3-025" "REQ-33501-6.16.2.4-003"]
 def afterResumeAttempt (succeeded sameNgEnb : Bool) : Option AfterResume :=
   if succeeded then some (afterResume sameNgEnb) else none
+
+/-- After a successful resume in another ng-eNB, the target performs the Path Switch
+procedure. -/
+@[req "REQ-33501-6.16.2.3-025"]
+theorem successful_resume_at_target_switches_path :
+    afterResumeAttempt (succeeded := true) (sameNgEnb := false) =
+      some AfterResume.pathSwitchRequest := rfl
+
+/-- After a successful resume in the same ng-eNB, it sends the N2 Resume Request. -/
+@[req "REQ-33501-6.16.2.4-003"]
+theorem successful_resume_sends_n2_resume_request :
+    afterResumeAttempt (succeeded := true) (sameNgEnb := true) =
+      some AfterResume.n2ResumeRequest := rfl
 
 theorem path_switch_or_n2_resume :
     afterResume false = .pathSwitchRequest ∧ afterResume true = .n2ResumeRequest := ⟨rfl, rfl⟩
