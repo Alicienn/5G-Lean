@@ -439,7 +439,7 @@ inductive McgAction where
   | sendReport
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-035" "REQ-38331-5.7.3.5-036" "REQ-38331-5.7.3.5-037"]
+@[req "REQ-38331-5.7.3.5-035" "REQ-38331-5.7.3.5-036"]
 def mcgStops (t310Running t312Running : Bool) : List McgAction :=
   (if t310Running then [.stopT310] else []) ++ (if t312Running then [.stopT312] else [])
     ++ [.suspendMcg]

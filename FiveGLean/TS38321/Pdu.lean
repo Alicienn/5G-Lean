@@ -183,7 +183,6 @@ def decodeSubPdu (dir : Direction) (bs : Bytes) : Except DecodeError (SubPdu × 
 /-- The MAC entity ignores the value of the Reserved bit of a downlink subheader (clause 6.1.1):
 two downlink subPDUs whose first octets differ only in the most significant bit, which is `R`,
 decode to the same result. -/
-@[req "REQ-38321-6.1.1-001"]
 theorem decodeSubPdu_dl_reserved (a b : UInt8) (r : Bytes) (h : a.toNat % 128 = b.toNat % 128) :
     decodeSubPdu .dl (a :: r) = decodeSubPdu .dl (b :: r) := by
   have h64 : a.toNat % 64 = b.toNat % 64 := by omega

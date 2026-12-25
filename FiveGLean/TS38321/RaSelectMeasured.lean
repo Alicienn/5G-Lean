@@ -336,7 +336,6 @@ theorem msgAGrant_cfra_ofSsb (f : MsgAPuschFacts) (indexOfSsb : List (Nat × Nat
 among the occasions not before `now` of the selected RO type for that CSI-RS that the MAC entity
 accepts (measurement and MUSIM gaps), one of those occurring at the earliest time, hence
 simultaneously on different subcarriers, drawn with equal probability (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-037"]
 def chooseCsiOccasion (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep) (csiRs : Nat)
     (o : OccFacts) : Option PrachOcc :=
   let c := occasionConstraint trig ro none (some csiRs) o

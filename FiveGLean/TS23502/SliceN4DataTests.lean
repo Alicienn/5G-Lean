@@ -25,7 +25,9 @@ open FiveGLean.TS23502
 #guard N4.driftDomains (some 2) [1, 2] == [2]
 #guard N4.firstDownlinkReport ⟨false, none, false, false, false, true⟩ false true 5 46 ==
   some (.firstDownlinkNoTunnel 5 (some 46))
-#guard (N4.release (N4.setup [] .upf "upf1" []).1 .smf "upf1").isEmpty
+#guard (N4.release (N4.setup true [] .upf "upf1" []).1 .smf "upf1").isEmpty
+#guard (N4.setup false [] .upf "upf1" []).2 == false
+#guard (N4.setup false [] .smf "upf1" []).2
 
 #guard SubscriberData.serviceGap true false 11 10 == .byConfigurationUpdate
 #guard SubscriberData.udmAfterPurge true false == [.unsubscribe]
