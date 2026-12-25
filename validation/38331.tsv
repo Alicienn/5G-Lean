@@ -11853,3 +11853,4 @@ link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.8-023	FiveGLean.TS38331
 link	38331-3c61655a-e4826b.a.k.f.c	hollow	REQ-38331-5.3.5.13.8-024	FiveGLean.TS38331.SubsequentCpac.skStep	e68e2b40e77e9f2d	37f74c5f89aa9ef3	49ffb08a29b8a123	the security key update procedure of 5.3.5.7 is only a label although it is modelled
 link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.8-025	FiveGLean.TS38331.SubsequentCpac.skStep	4cdfa0c835dc78a9	37f74c5f89aa9ef3	49ffb08a29b8a123	| some v => useSkCounter set v s
 link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.8-026	FiveGLean.TS38331.SubsequentCpac.skStep	f26d9a32ef8beb42	37f74c5f89aa9ef3	49ffb08a29b8a123	| some v => useSkCounter set v s
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.8-027	FiveGLean.TS38331.SubsequentCpac.skStep	766919f0ee22216d	37f74c5f89aa9ef3	49ffb08a29b8a123	| some v => useSkCounter set v s
