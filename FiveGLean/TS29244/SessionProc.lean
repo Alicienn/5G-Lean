@@ -3121,11 +3121,12 @@ def establishmentResponseCause (s : SessionProcState) (validateRule : PfcpRule �
     (req : SessionEstReqMsg) : PfcpSessCause :=
   (handleUpSessionEstReq s validateRule req).2.cause
 
-/-- The rule that failed to be applied, as the Session Establishment Response indicates it. -/
+/-- The rules that failed to be applied, one per Partial Failure Information of the Session
+Establishment Response. -/
 @[req "REQ-29244-7.5.3.1-029"]
-def establishmentResponseFailedRule (s : SessionProcState) (validateRule : PfcpRule → Bool)
-    (req : SessionEstReqMsg) : Option RuleKey :=
-  (handleUpSessionEstReq s validateRule req).2.offendingRuleId
+def establishmentResponseFailedRules (s : SessionProcState) (validateRule : PfcpRule → Bool)
+    (req : SessionEstReqMsg) : List RuleKey :=
+  (handleUpSessionEstReq s validateRule req).2.failedRuleIds
 
 /-- A request from a known UP function is handled and answered with a successful cause. -/
 @[req "REQ-29244-6.2.7.3.2-005"]

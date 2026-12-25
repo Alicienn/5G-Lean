@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2459 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2461 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -80,6 +80,8 @@ write next; a data type alone does not cover them.
 - 7.5.2.3-050 and 7.5.4.3-033: "this IE shall not be sent over N4" (Data Network Access
   Identifier). The table row applies on no interface, but nothing withholds or rejects an IE on
   an interface where its row does not apply.
+- 7.5.2.8-012 and 017: no procedure refuses a Redundant steering mode carrying both a maximum
+  RTT and a maximum loss rate, or the conditional steering information where it does not apply.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
@@ -353,7 +355,7 @@ write next; a data type alone does not cover them.
 | 7.5.2.5 | 28 | 003 005-012 014-024 026-028 031 033-034 049-050 |
 | 7.5.2.6 | 10 | 003-006 008-013 |
 | 7.5.2.7 | 31 | 002 004-007 010-017 019-022 024-025 027-038 |
-| 7.5.2.8 | 15 | 005-011 013 016 018-022 024 |
+| 7.5.2.8 | 17 | 005-013 016-022 024 |
 | 7.5.2.9 | 43 | 002-004 006-007 009 011 013 015-033 035-041 044 046-047 049-054 |
 | 7.5.3.1 | 31 | 004-005 007-008 012-015 017-021 023-025 027-028 030 033 036 039-048 |
 | 7.5.3.2 | 2 | 003 005 |
