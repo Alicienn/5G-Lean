@@ -16306,3 +16306,18 @@ link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-023	FiveGLean.TS24501.
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-024	FiveGLean.TS24501.MM.Transport.selectAndForward	13952d6682dcafea	9825fad0c6bd3997	7a4f900f3a018fa3	else selectionFailure cfg c m (pre ++ repl)
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-013	FiveGLean.TS24501.MM.Transport.routeWithCtx	f65fa4d0ad05afcd	fb3df4b2b8511e69	5f31a578b293121b	if c.ctxEmergency then forwardSmf c (emergencyInfo cfg m) else routingFailure c m
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-025	FiveGLean.TS24501.MM.Transport.routeWithCtx	866d0bae81fc5243	fb3df4b2b8511e69	5f31a578b293121b	else if cfg.replyExistingEmergencyOnNonEmergency then routingFailure c m
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-026	FiveGLean.TS24501.MM.Transport.routeWithCtx	b7a54293ec14bd27	fb3df4b2b8511e69	5f31a578b293121b	forwardSmf c (emergencyInfo cfg m)
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-027	FiveGLean.TS24501.MM.Transport.routeWithCtx	1697abd55afbab42	fb3df4b2b8511e69	5f31a578b293121b	.localReleaseOfPduSession :: freshPre c m
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-034	FiveGLean.TS24501.MM.Transport.routeWithCtx	c3ae7e89b605e1cb	fb3df4b2b8511e69	5f31a578b293121b	forwardSmf c m [] ex
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-035	FiveGLean.TS24501.MM.Transport.routeWithCtx	90dab118c12c72a3	fb3df4b2b8511e69	5f31a578b293121b	if c.dnnCongestion then some Exemption.dnn
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-036	FiveGLean.TS24501.MM.Transport.routeWithCtx	2e66c2bc3cbfa8a6	fb3df4b2b8511e69	5f31a578b293121b	else if c.snssaiDnnCongestion then some Exemption.snssaiDnn
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.2.5-047	FiveGLean.TS24501.MM.Transport.otherHandle_serviceGapSupported	59b6f29d6e6aee9c	26563220eeea59c8	02e246ca75b0b91b	(otherHandle cfg c m).disp = .abort
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-008	FiveGLean.TS24501.MM.Transport.DlEnv.resendAccess	02e10c3ab98ac81c	b4a9ed5ea35177fc	f83689ba4c5bb087	| .threeGpp => some .nonThreeGpp
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-009	FiveGLean.TS24501.MM.Transport.DlEnv.resendAccess	4deb52c7e55860ef	b4a9ed5ea35177fc	f83689ba4c5bb087	| .nonThreeGpp => some .threeGpp
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-025	FiveGLean.TS24501.MM.Transport.NotFwd.cause	488f53f10548ece4	18f265ae0057dd67	8ec6567b266a030f	| routing true => cause91
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-030	FiveGLean.TS24501.MM.Transport.NotFwd.cause	7f86f7da7625ea05	18f265ae0057dd67	8ec6567b266a030f	| congestion .snssaiDnn => cause67
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-039	FiveGLean.TS24501.MM.Transport.NotFwd.cause	870d45b554a289a8	18f265ae0057dd67	8ec6567b266a030f	| maxPduSessions => cause65
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-044	FiveGLean.TS24501.MM.Transport.NotFwd.cause	d86a24d10c6495ec	18f265ae0057dd67	8ec6567b266a030f	| maxUpSessions => cause92
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-049	FiveGLean.TS24501.MM.Transport.NotFwd.cause	f7df433d3a2d7981	18f265ae0057dd67	8ec6567b266a030f	| nssaa => cause90
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-054	FiveGLean.TS24501.MM.Transport.NotFwd.cause	f7df433d3a2d7981	18f265ae0057dd67	8ec6567b266a030f	| maLadn => cause90
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-059	FiveGLean.TS24501.MM.Transport.NotFwd.cause	bd4912456d44ede7	18f265ae0057dd67	8ec6567b266a030f	| maxUesSlice => cause69
