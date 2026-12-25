@@ -1097,4 +1097,190 @@ private def a3Cfg : Cfg := { rsIndexes := some ([.rsrp], 2), includeBeamMeasurem
 #guard submit { dc := .nrDc, scgConfig := true } = .nrMcgMrdc
 #guard (afterSending { reportAmount := 2 } 1 0 {}).periodicalTimer = some 1024
 
+/-! ## Reports initiated by the evaluation of 5.5.4 -/
+
+/-- What the measurement reporting procedure reads when the evaluation of 5.5.4
+initiates it for the identity `id`; `available` says that the quantity a report
+waits for has become available. -/
+structure Initiation where
+  ue : Ue
+  s : VarMeas
+  /-- By `reportConfigId`. -/
+  cfg : Nat → Cfg
+  id : Nat
+  meas : Meas
+  available : MeasEval.Wait → Bool := fun _ => false
+
+/-- Whether an outcome initiates the report now. -/
+def Initiation.now (i : Initiation) (o : MeasEval.Outcome) : Bool :=
+  o.acts.any fun a => match a with
+    | .report => true
+    | .reportWhen w => i.available w
+    | _ => false
+
+/-- The measurement reporting procedure (5.5.5) on the entry that a block of
+5.5.4 leaves, when the block initiates it. -/
+def Initiation.run (i : Initiation) (o : Option MeasEval.Outcome) : Option Report :=
+  o.bind fun o =>
+    if i.now o then report i.ue (Ctx.ofOutcome i.s i.cfg i.id o) i.meas else none
+
+/-- A first cell that triggers the event initiates the measurement report. -/
+@[req "REQ-38331-5.5.4.1-023"]
+def reportCellFirst (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cellFirst c e)
+
+/-- A further cell that triggers the event initiates the measurement report. -/
+@[req "REQ-38331-5.5.4.1-027"]
+def reportCellFurther (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cellFurther c e)
+
+/-- With `numberOfTriggeringCells`, the list reaching that size initiates the
+measurement report. -/
+@[req "REQ-38331-5.5.4.1-032"]
+def reportCellCounting (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cellCounting c e)
+
+/-- A leaving cell initiates the measurement report when `reportOnLeave` asks for
+it. -/
+@[req "REQ-38331-5.5.4.1-035"]
+def reportCellLeave (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cellLeave c e)
+
+/-- A first L2 U2N Relay UE that triggers the event initiates the measurement
+report. -/
+@[req "REQ-38331-5.5.4.1-042"]
+def reportRelayFirst (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.relayFirst c e)
+
+/-- A further L2 U2N Relay UE that triggers the event initiates the measurement
+report. -/
+@[req "REQ-38331-5.5.4.1-045"]
+def reportRelayFurther (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.relayFurther c e)
+
+/-- A leaving L2 U2N Relay UE initiates the measurement report when
+`reportOnLeave` asks for it. -/
+@[req "REQ-38331-5.5.4.1-047"]
+def reportRelayLeave (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.relayLeave c e)
+
+/-- A first transmission resource pool that triggers the event initiates the
+measurement report. -/
+@[req "REQ-38331-5.5.4.1-053"]
+def reportPoolFirst (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.poolFirst c e)
+
+/-- A further transmission resource pool that triggers the event initiates the
+measurement report. -/
+@[req "REQ-38331-5.5.4.1-056"]
+def reportPoolFurther (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.poolFurther c e)
+
+/-- The entering condition of an event on the UE itself initiates the measurement
+report. -/
+@[req "REQ-38331-5.5.4.1-062"]
+def reportUeEnter (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.ueEnter c e)
+
+/-- The leaving condition of an event on the UE itself initiates the measurement
+report when `reportOnLeave` asks for it. -/
+@[req "REQ-38331-5.5.4.1-063"]
+def reportUeLeave (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.ueLeave c e)
+
+/-- A periodical sidelink report is initiated once the SpCell quantity and the CBR
+results are available. -/
+@[req "REQ-38331-5.5.4.1-078"]
+def reportSidelinkPeriodical (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.sidelinkPeriodical c e)
+
+/-- A first CLI measurement resource that triggers the event initiates the
+measurement report. -/
+@[req "REQ-38331-5.5.4.1-082"]
+def reportCliFirst (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cliFirst c e)
+
+/-- A further CLI measurement resource that triggers the event initiates the
+measurement report. -/
+@[req "REQ-38331-5.5.4.1-085"]
+def reportCliFurther (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cliFurther c e)
+
+/-- A leaving CLI measurement resource initiates the measurement report when
+`reportOnLeave` asks for it. -/
+@[req "REQ-38331-5.5.4.1-087"]
+def reportCliLeave (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cliLeave c e)
+
+/-- A periodical CLI report is initiated once one CLI measurement resource is
+available. -/
+@[req "REQ-38331-5.5.4.1-092"]
+def reportCliPeriodical (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cliPeriodical c e)
+
+/-- The first Rx-Tx time difference result initiates the measurement report. -/
+@[req "REQ-38331-5.5.4.1-095"]
+def reportRxTxPeriodical (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.rxTxPeriodical c e)
+
+/-- The expiry of the periodical reporting timer initiates the measurement report,
+unless the best cells are those already reported. -/
+@[req "REQ-38331-5.5.4.1-098" "REQ-38331-5.5.4.1-099"]
+def reportPeriodicalExpiry (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.periodicalExpiry c e)
+
+/-- The SFTD report is initiated once the awaited pairs are available or the
+maximal reporting delay is reached. -/
+@[req "REQ-38331-5.5.4.1-101" "REQ-38331-5.5.4.1-102" "REQ-38331-5.5.4.1-103"]
+def reportSftd (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.sftdReport c e)
+
+/-- The acquisition of `SIB1` of the requested cell, or its absence, initiates the
+CGI report. -/
+@[req "REQ-38331-5.5.4.1-107"]
+def reportCgi (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.cgiAcquired c e)
+
+/-- The expiry of T321 initiates the measurement report. -/
+@[req "REQ-38331-5.5.4.1-110"]
+def reportT321Expiry (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.t321Expiry c e)
+
+/-- The expiry of T322 initiates the measurement report. -/
+@[req "REQ-38331-5.5.4.1-111"]
+def reportT322Expiry (i : Initiation) (c : MeasEval.Id) (e : Option Entry) : Option Report :=
+  i.run (MeasEval.t322Expiry c e)
+
+/-- The first result of a periodical report initiates it once what it waits for
+is there: the RSSI samples, or the first result of the DRBs, with or without a
+threshold per DRB. -/
+@[req "REQ-38331-5.5.4.1-071" "REQ-38331-5.5.4.1-072" "REQ-38331-5.5.4.1-073"]
+def reportPeriodicalFirst (i : Initiation) (c : MeasEval.Id) (e : Option Entry) :
+    Option Report :=
+  i.run (MeasEval.periodicalFirst c e)
+
+/-- With neither RSSI nor delay configuration, the report is initiated once the
+SpCell quantity is available, together with that of the strongest cell when
+`reportAmount` is 1. -/
+@[req "REQ-38331-5.5.4.1-074" "REQ-38331-5.5.4.1-075"]
+theorem reportPeriodicalFirst_amount (i : Initiation) (c : MeasEval.Id)
+    (hk : c.kind = .periodical) (hs : c.info.sidelink = false)
+    (hr : c.facts.resultAvailable = true) (h1 : c.info.rssiConfig = false)
+    (h2 : c.info.ulDelayValue = false) (h3 : c.info.ulExcessDelay = false)
+    (ha : i.available (if 1 < c.info.reportAmount then .spCellAvailable
+      else .spCellAndStrongestAvailable) = true) :
+    reportPeriodicalFirst i c none =
+      report i.ue (Ctx.ofOutcome i.s i.cfg i.id ⟨some { sent := 0 },
+        [.reportWhen (if 1 < c.info.reportAmount then .spCellAvailable
+          else .spCellAndStrongestAvailable)]⟩) i.meas := by
+  simp [reportPeriodicalFirst, MeasEval.periodicalFirst_amount c hk hs hr h1 h2 h3,
+    Initiation.run, Initiation.now, ha]
+
+/-- Fast unknown SCell activation: each initiated identity gets its report. -/
+@[req "REQ-38331-5.5.4.1-068"]
+def reportScellActivation (inputs : Nat → Initiation)
+    (securityActivated indication meetsRequirement : Bool) (s : VarMeas) : List Report :=
+  (MeasEval.scellActivation securityActivated indication meetsRequirement s).filterMap
+    fun r => (inputs r.1).run (some r.2)
+
 end FiveGLean.TS38331.MeasReport
