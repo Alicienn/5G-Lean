@@ -6711,3 +6711,29 @@ link	29244-16c1aef1-5e2b78.a.k.f.c	hollow	REQ-29244-5.3.5.2-003	FiveGLean.TS2924
 link	29244-16c1aef1-5e2b78.a.k.f.c	hollow	REQ-29244-5.3.5.2-004	FiveGLean.TS29244.Functions.validScenario5UpToCpRules	5524d9f42827dbf6	f1b84b81454d7f09	ce7184a9adb0d30f	a predicate that nothing calls, so the CP function is not held to provisioning this FAR
 link	29244-16c1aef1-5e2b78.a.k.f.c	ok	REQ-29244-5.4.3-001	FiveGLean.TS29244.Pcc.applyGating	8489e89fb51d43dd	fb23b0681f1f9bc7	aa3800f69f5761f3	gates.any (fun g => g.forDir dir == .closed)
 link	29244-16c1aef1-5e2b78.a.k.f.c	ok	REQ-29244-5.4.5-002	FiveGLean.TS29244.Pcc.stopDlDscpMarking_disables	5184642732592446	028d1c5b2c506bd4	5e985ceeba42a393	applyDlDscpMarking (stopDlDscpMarking qer act) pkt = pkt
+batch	29244-16c1aef1-fcc4cd.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.6-003	FiveGLean.TS29244.Pcc.createUrrsForMonitoringKeys	cc50557f63de8136	2fbf2c8eaf162678	4ddec96d815b09ef	monitoringKeys.eraseDups.zipIdx.map
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.7-001	FiveGLean.TS29244.Pcc.redirectConfigOf	18fe273a193a160b	98890c2873af8ffb	664df1870fe59423	cpDestination := fromPcf.or preconfiguredInCp
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.7-006	FiveGLean.TS29244.Pcc.buildRedirectFar	7912c49fd7687bda	dda8fbebd26d1d1c	f8199154c0b80323	match cfg.cpDestination with
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.9-007	FiveGLean.TS29244.Pcc.buildPredefinedFar	acba4baa7308c79a	d8ff7940e497d8c4	57c54246f93279cb	if !d.newFarNeeded && d.redirectCfg.isNone && d.steeringMode.isNone then none
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.9-014	FiveGLean.TS29244.Pcc.handlePredefinedConflict	3de23776d71e8a97	a6a4b64e27e03ec0	3bc2dca0b846aeab	| .rejectRuleFailure => .rejected (.ruleError first) first
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.10-004	FiveGLean.TS29244.Pcc.createChargingUrrs	6e43a5ff27d7119b	73163ccbc3ba0125	2021c59cd324d46f	tuples.eraseDups.zipIdx.map
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.11-006	FiveGLean.TS29244.Pcc.unsolicitedReportingSession	8b412e0d473fd974	01c3a79894035662	a7299ec1bd6fedef	some ⟨none, pdrs.map fun p => { p with ueIp := none }⟩
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.11-009	FiveGLean.TS29244.Pcc.buildAppDetectionInfo	3a8583aea85030a4	381bb0d008cc8cb6	bd4f8126b6b5036f	if cfg.reducedAppDetInfo then
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.11-011	FiveGLean.TS29244.Pcc.buildAppDetectionInfo	7bc0688378ad62d1	381bb0d008cc8cb6	bd4f8126b6b5036f	{ appId := appId }
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.11-012	FiveGLean.TS29244.Pcc.buildAppDetectionInfo	aa1c7abd37b12d30	381bb0d008cc8cb6	bd4f8126b6b5036f	flowInfo := if isStop then none else ev.packet.bind (·.flowInfo)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.11-013	FiveGLean.TS29244.Pcc.buildAppDetectionInfo	322a0597593577e7	381bb0d008cc8cb6	bd4f8126b6b5036f	ev.packet.bind (·.appInstanceId)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.12-001	FiveGLean.TS29244.Pcc.stopSciMarking_disables	10207e69466ac264	21d052a69f47cfd2	5d10a37412a6a38f	applySciMarking (stopSciMarking qer act) pkt = pkt
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.13-001	FiveGLean.TS29244.Pcc.markTrafficOfPdr	283552f17ff22957	6356fb63023e17b1	c73905c0c3ea1ba3	setFarTransportMarking f dscp
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.1-003	FiveGLean.TS29244.Pcc.attachApnRateQer	71e05c5a0511799d	8d006c4d8a5f793c	3d6c4cf6a5831573	packetRateUseCaseAllowed .apnRateControl isN4Interface epcInterworking
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.1-005	FiveGLean.TS29244.Pcc.makeServingPlmnRateQer	6bc926c8c59bbbcd	d2cff43609e5e221	90d68e25f727bff3	packetRate := some { maxDl := some maxDl }
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.2-007	FiveGLean.TS29244.Pcc.sessionReleasePacketRateReport	8c8d469ebc38996c	ed8fe800787d2f5b	4fbc98fa7a10d197	if q.controlIndications.rcsr then
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.2-012	FiveGLean.TS29244.Pcc.sessionReleasePacketRateReport	d8bf63d688d5b39d	ed8fe800787d2f5b	4fbc98fa7a10d197	some (q.qerId, currentPacketRateStatus q st now)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.2-013	FiveGLean.TS29244.Pcc.sessionReleasePacketRateReport	2221c61e6e4dcbc7	ed8fe800787d2f5b	4fbc98fa7a10d197	some (q.qerId, currentPacketRateStatus q st now)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.2-009	FiveGLean.TS29244.Pcc.enforcePacketRateStep	7cbb754e9cf659dd	841418aaf3235172	9b959480283ff56f	enforceInWindow q ((st.loadStatus q).startWindow q dir now) dir now pkt
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.2-014	FiveGLean.TS29244.Pcc.enforcePacketRateStep	414f85036c30de5b	841418aaf3235172	9b959480283ff56f	(st.loadStatus q).startWindow q dir now
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.2-015	FiveGLean.TS29244.Pcc.enforcePacketRateStep	4b59b7a7152c3890	841418aaf3235172	9b959480283ff56f	enforceInWindow q
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-004	FiveGLean.TS29244.Pcc.attachSmallDataRateQer	5d6fffa68a2be43d	302c98607f2214fc	30efe2a82a09b083	provisionPacketRateControl pdrs qerId rate status true none (·.isS5S8Tunnel)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-005	FiveGLean.TS29244.Pcc.attachSmallDataRateQer	ca18c887e0bd2947	302c98607f2214fc	30efe2a82a09b083	(·.isS5S8Tunnel)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-006	FiveGLean.TS29244.Pcc.attachApnRateQer	5d6fffa68a2be43d	8d006c4d8a5f793c	3d6c4cf6a5831573	provisionPacketRateControl c.pdrs qerId rate status true
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.4.15.3-007	FiveGLean.TS29244.Pcc.attachApnRateQer	9d3c83a2458007c5	8d006c4d8a5f793c	3d6c4cf6a5831573	if c.apn == apn then
