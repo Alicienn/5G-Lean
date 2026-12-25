@@ -877,3 +877,18 @@ link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.17-002	FiveGLean.TS29501.ext
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.18-001	FiveGLean.TS29501.operationIdsAssigned	05ba59fa7a5c200e	e83ff8a06ee3fcb8	3caedd0701e7ce43	ids.all Option.isSome
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.19-002	FiveGLean.TS29501.hasHardBreak	7725068edc64971d	2b328a38c2000f04	3fb6a2c4727213a3	l.reverse.take 2 == [' ', ' ']
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.19-003	FiveGLean.TS29501.hasHardBreak	773a7886c453ba77	2b328a38c2000f04	3fb6a2c4727213a3	l.reverse.take 2 == [' ', ' ']
+batch	29501-4a2342a6-2b9218.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-5.3.19-007	FiveGLean.TS29501.preferredFolding	12cbefe91a940e8b	c509ad97b7ed8560	189f557a71891df3	descriptionLength ≤ 80 || usesFoldedBlock
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-5.3.20-001	FiveGLean.TS29501.trueOnlyBooleanOk	a22b36ddcb744c63	2d2387942df34112	8d02f6d89efb0197	(descr.splitOn "Presence of this IE with false value shall be prohibited").length > 1
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-5.3.20-002	FiveGLean.TS29501.trueOnlyBooleanOk	8b8c419a965e3bc8	2d2387942df34112	8d02f6d89efb0197	enumValues == [true]
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-003	FiveGLean.TS29501.withinLimits	e00b189b29903d58	7e3f207454f1dd48	6fa1d357f46c4d8f	v.leaves ≤ maxLeaves
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-006	FiveGLean.TS29501.withinLimits	9e90c797e0d7fee6	7e3f207454f1dd48	6fa1d357f46c4d8f	bodyOctets ≤ maxBodyOctets
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-007	FiveGLean.TS29501.withinLimits	6c380d631b84695a	7e3f207454f1dd48	6fa1d357f46c4d8f	v.level ≤ maxDepth + 1
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-004	FiveGLean.TS29501.JsonVal.leaves	58e6cfa64b6762b2	07945f25f0eafaf7	e9f90ec59334b973	if es.all JsonVal.isSimple then 1 else leavesList es
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-005	FiveGLean.TS29501.JsonVal.leaves	24a9e411a9559d7e	07945f25f0eafaf7	e9f90ec59334b973	| .obj fs => leavesFields fs
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-008	FiveGLean.TS29501.JsonVal.level	26335a369b7c6287	a2d7bbe754e03b58	5cb8f7aea155e91b	if es.all JsonVal.isSimple then 1 else levelList es
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-009	FiveGLean.TS29501.JsonVal.level	9dc166758574f491	a2d7bbe754e03b58	5cb8f7aea155e91b	| .obj fs => 1 + levelFields fs
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-010	FiveGLean.TS29501.JsonVal.level	7600e4acb55098ec	a2d7bbe754e03b58	5cb8f7aea155e91b	| .obj fs => 1 + levelFields fs
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-011	FiveGLean.TS29501.receive	b401163a6129f5d2	253743e13c4531be	ddfb21b92d7b7bab	v.keysUnique
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-6.2-012	FiveGLean.TS29501.receive	70eb6fd2ddd74687	253743e13c4531be	ddfb21b92d7b7bab	then .accepted else .rejected
+link	29501-4a2342a6-2b9218.a.k.f.c	ok	REQ-29501-E-001	FiveGLean.TS29501.arrayElementsHomogeneous	5cbed82e5d941753	f7e5dbaea9d8798f	e86f34376c801a0f	ks.all (· == k)
