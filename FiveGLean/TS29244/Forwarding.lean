@@ -633,7 +633,6 @@ def ddpnTriggered (caps : UpForwardingFeatures) (a : ApplyAction) (dir : Directi
   caps.ddds && a.ddpn && (dir == .downlink) && discarded && !alreadyNotifiedSdf
 
 /-- Apply `BDPN` notification rule when the first DL packet for an SDF is buffered. -/
-@[req "REQ-29244-5.2.3.1-010"]
 def bdpnTriggered (caps : UpForwardingFeatures) (a : ApplyAction) (dir : Direction)
     (alreadyNotifiedSdf : Bool) (bufferedNow : Bool) : Bool :=
   caps.ddds && a.bdpn && (dir == .downlink) && bufferedNow && !alreadyNotifiedSdf
@@ -2042,8 +2041,10 @@ def instructionsFor (s : ForwardingSession) (p : Pdr) (pkt : UserPacket) :
 QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR execution.
 `bufferDurationExpired` says that the DL Buffering Duration is over. The first discarded
 downlink packet of each PDR is notified with `DDPN`, whether it was to be buffered but the
-buffering duration or packet count is exceeded, or to be dropped. -/
-@[req "REQ-29244-5.2.1-045" "REQ-29244-5.2.3.1-009" "REQ-29244-5.2.3.1-007"]
+buffering duration or packet count is exceeded, or to be dropped. The first buffered downlink
+packet of each PDR is notified with `BDPN`. -/
+@[req "REQ-29244-5.2.1-045" "REQ-29244-5.2.3.1-009" "REQ-29244-5.2.3.1-007"
+  "REQ-29244-5.2.3.1-010"]
 def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
     (pkt : UserPacket) (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0)
     (bufferDurationExpired : Bool := false) : PacketHandlingResult :=
@@ -2114,6 +2115,37 @@ def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
           dropped := out.dropped
           farOutput := some out
           updatedSession := some { s with buffer := bufFinal, seenRedundantIds := seenFinal } }
+
+/-- With the EDRT and FORW flags, the UP function forwards one copy of an uplink packet and
+drops its duplicates: a packet whose identifier has not been seen is forwarded and remembered,
+and a packet whose identifier has been seen is dropped. -/
+@[req "REQ-29244-5.24.2.4-002"]
+theorem edrt_forwards_one_copy (caps : UpForwardingFeatures) (s : ForwardingSession)
+    (pkt qPkt : UserPacket) (pdr : Pdr) (ins : PdrInstructions) (far : Far)
+    (fp : ForwardingParams)
+    (hsel : selectHighestPrecedencePdr s.pdrs pkt = some pdr)
+    (hins : instructionsFor s pdr pkt = some ins)
+    (hqer : applyQers ins.qers pkt 0 0 = .pass qPkt)
+    (hfar : ins.far = some far) (hma : s.isMaPdu = false)
+    (hedrt : far.applyAction.edrt = true) (hforw : far.applyAction.forw = true)
+    (hdrop : far.applyAction.drop = false) (hbuff : far.applyAction.buff = false)
+    (hparams : far.redundantTxDetectionParams.isSome = true)
+    (hfp : far.forwardingParams = some fp) :
+    let r := handlePacketInSession caps s pkt
+    (s.seenRedundantIds.contains qPkt.packetId = false →
+      r.dropped = false ∧ r.farOutput.map (·.forwarded.length) = some 1 ∧
+        r.updatedSession.map (·.seenRedundantIds.contains qPkt.packetId) = some true) ∧
+    (s.seenRedundantIds.contains qPkt.packetId = true →
+      r.dropped = true ∧ r.farOutput.map (·.forwarded) = some []) := by
+  have hid : (applyUlHeaderEnrichment caps far qPkt).packetId = qPkt.packetId := by
+    unfold applyUlHeaderEnrichment
+    repeat' split
+    all_goals rfl
+  refine ⟨fun hseen => ?_, fun hseen => ?_⟩ <;>
+    simp only [List.contains_eq_mem, decide_eq_false_iff_not, decide_eq_true_eq] at hseen <;>
+    simp [handlePacketInSession, hsel, hins, hqer, hfar, hma, applyFarAction,
+      evalRedundantEliminate, evalForwardBranch, hid, hedrt, hforw, hdrop, hbuff, hparams, hfp,
+      hseen]
 
 /-- Handle an incoming user-plane packet across all sessions in a UP function: one result per
 session that processes it (several when the overlapping PDRs allow the look-up to carry on).

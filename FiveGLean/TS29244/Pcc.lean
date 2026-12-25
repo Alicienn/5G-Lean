@@ -644,10 +644,9 @@ structure UrrState where
   quotaExhausted : Bool := false
   /-- Whether measurement has stopped after quota exhaustion. -/
   measurementStopped : Bool := false
-  /-- Whether an application instance is currently active (detected). -/
-  appActive : Bool := false
-  /-- Application-Instance-Identifier reported when the start of the application was detected. -/
-  reportedInstanceId : Option String := none
+  /-- Applications and application instances whose start was detected and whose stop was not:
+  the Application ID and the Application-Instance-Identifier, when it was deducible. -/
+  activeApps : List (AppId × Option String) := []
   /-- Stored HTTP packet kept for HTTP redirection on final quota exhaustion. -/
   storedHttpPacket : Option PccPacket := none
   /-- Monitoring times already crossed. -/
@@ -1466,7 +1465,6 @@ structure MeasureResult where
 
 /-- Core computable UP usage measurement, threshold detection, quota enforcement,
 tariff-change splitting, and application start/stop reporting function. -/
-@[req "REQ-29244-5.4.11-007"]
 def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : MeasureResult :=
   if st.measurementStopped then
     { state := st, reports := [] }
@@ -1543,26 +1541,38 @@ def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : Measu
            volume := newVol
            duration := newTime }]
       else []
-    let (appActive', appReports) :=
+    let (activeApps', appReports) :=
       match ev.appId with
-      | none => (stTariff.appActive, [])
+      | none => (stTariff.activeApps, [])
       | some aid =>
-        if !ev.isAppStop && !stTariff.appActive && cfg.triggers.startOfTraffic then
-          let adi := buildAppDetectionInfo cfg aid ev false
-          (true, [{ urrId := cfg.urrId
-                    trigger := .startOfTraffic
-                    volume := newVol
-                    duration := newTime
-                    appDetectionInfo := some adi }])
-        else if ev.isAppStop && stTariff.appActive && cfg.triggers.stopOfTraffic then
-          let adi := buildAppDetectionInfo cfg aid ev true stTariff.reportedInstanceId
-          (false, [{ urrId := cfg.urrId
-                     trigger := .stopOfTraffic
-                     volume := newVol
-                     duration := newTime
-                     appDetectionInfo := some adi }])
+        if ev.isAppStop then
+          -- a stop that names no instance ends every active instance of the application
+          let named := ev.packet.bind (·.appInstanceId)
+          let stopped := stTariff.activeApps.filter fun a =>
+            a.1 == aid && (named.isNone || a.2 == named)
+          (stTariff.activeApps.filter fun a => !stopped.contains a,
+           if cfg.triggers.stopOfTraffic then
+             stopped.map fun a =>
+               ({ urrId := cfg.urrId
+                  trigger := .stopOfTraffic
+                  volume := newVol
+                  duration := newTime
+                  appDetectionInfo := some (buildAppDetectionInfo cfg aid ev true a.2) } :
+                PccUsageReport)
+           else [])
         else
-          (if ev.isAppStop then false else true, [])
+          let instanceId := (ev.packet.bind (·.flowInfo)).bind fun _ =>
+            ev.packet.bind (·.appInstanceId)
+          if stTariff.activeApps.contains (aid, instanceId) then (stTariff.activeApps, [])
+          else
+            ((aid, instanceId) :: stTariff.activeApps,
+             if cfg.triggers.startOfTraffic then
+               [{ urrId := cfg.urrId
+                  trigger := .startOfTraffic
+                  volume := newVol
+                  duration := newTime
+                  appDetectionInfo := some (buildAppDetectionInfo cfg aid ev false) }]
+             else [])
     let st' : UrrState :=
       { stTariff with
         measuredVolume := newVol
@@ -1571,15 +1581,28 @@ def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : Measu
         timeThresholdReported := stTariff.timeThresholdReported || timeThHit
         quotaExhausted := stTariff.quotaExhausted || quotaHit
         measurementStopped := stTariff.measurementStopped || stopNow
-        appActive := appActive'
-        reportedInstanceId :=
-          if appActive' && !stTariff.appActive then ev.packet.bind (·.appInstanceId)
-          else stTariff.reportedInstanceId
+        activeApps := activeApps'
         storedHttpPacket := storedHttp }
     { state := st'
       reports := tariffReports ++ volThRep ++ timeThRep ++ volQuRep ++ timeQuRep ++ appReports
       triggerFinalQuotaRedirect := quotaHit && cfg.isFinalQuota && !stTariff.quotaExhausted
       quotaActionFarId := if quotaHit then cfg.farIdForQuotaAction else none }
+
+/-- A PFCP Session Report Request that the UP function sends to the CP function for detected
+applications. -/
+structure DetectionReportToCp where
+  usageReports : List PccUsageReport
+  deriving DecidableEq, Repr
+
+/-- When the start or stop of an application or application instance is detected, the UP
+function initiates a PFCP Session Report procedure with a Usage Report whose trigger is Start of
+Traffic or Stop of Traffic and which carries the Application Detection Information. -/
+@[req "REQ-29244-5.4.11-007"]
+def reportApplicationDetection (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) :
+    Option DetectionReportToCp :=
+  let detected := (measureTraffic cfg st ev).reports.filter fun r =>
+    r.trigger == .startOfTraffic || r.trigger == .stopOfTraffic
+  if detected.isEmpty then none else some ⟨detected⟩
 
 /-- When measurement has stopped (after quota exhaustion), no further usage is counted
 and no reports are generated. -/

@@ -971,8 +971,7 @@ def mutualBundling (s : SessionProcState) (a : SessionAssocRecord) : Bool :=
 /-- Build a CP-initiated PFCP Association Update Request, optionally setting the
 EPFAR release preparation start flag. `otherSetAssoc` says that another SMF of the SMF set still
 has an association with that UP function. -/
-@[req "REQ-29244-6.2.7.2.1-001" "REQ-29244-6.2.7.1-001" "REQ-29244-7.4.4.3-001"
-  "REQ-29244-5.18.1-002"]
+@[req "REQ-29244-6.2.7.2.1-001" "REQ-29244-6.2.7.1-001" "REQ-29244-7.4.4.3-001"]
 def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId) (otherSetAssoc : Bool)
     (newFeatures : Option SessFeatures := none) (releasePrepStart : Bool := false) :
     Option (AssocUpdateReqMsg × SessionProcState) :=
@@ -994,7 +993,7 @@ def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId) (otherSetAsso
 /-- Build a UP-initiated PFCP Association Update Request (for feature changes,
 graceful release request, EPFAR release preparation start, or URSS). The URSS flag is
 only set once no usage report is pending for any PFCP session of that peer. -/
-@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002" "REQ-29244-5.18.1-002"]
+@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002"]
 def buildUpAssocUpdateReq (s : SessionProcState) (cpPeer : NodeId)
     (requestRelease : Bool := false)
     (gracefulReleasePeriod : Option Nat := none)
@@ -1023,6 +1022,23 @@ def buildUpAssocUpdateReq (s : SessionProcState) (cpPeer : NodeId)
             packetInspection := packetInspection
             operatorCaps := operatorCaps
             ueIpPools := ueIpPools }, s')
+
+/-- When both functions support EPFAR and the CP function, or the UP function, determines that
+the association is to be released, it builds a PFCP Association Update Request for its peer with
+the PFCP Association Release Preparation Start flag set. -/
+@[req "REQ-29244-5.18.1-002"]
+theorem releasePrepStart_told_to_peer (cp up : SessionProcState) (upPeer cpPeer : NodeId)
+    (otherSetAssoc : Bool) :
+    (∀ a, assocLookup cp.associations upPeer = some a → mutualEpfar cp a = true →
+      epfarAllowed (cp.features.mpas && a.peerFeatures.mpas) (!otherSetAssoc) = true →
+      ∃ req s', buildCpAssocUpdateReq cp upPeer otherSetAssoc none true = some (req, s') ∧
+        req.header.messageType = msgTypeAssocUpdateReq ∧ req.releasePrepStart = true) ∧
+    (∀ a, assocLookup up.associations cpPeer = some a → mutualEpfar up a = true →
+      ∃ req s', buildUpAssocUpdateReq up cpPeer (releasePrepStart := true) = some (req, s') ∧
+        req.header.messageType = msgTypeAssocUpdateReq ∧ req.releasePrepStart = true) := by
+  refine ⟨fun a ha he hm => ?_, fun a ha he => ?_⟩
+  · simp [buildCpAssocUpdateReq, ha, he, hm]
+  · simp [buildUpAssocUpdateReq, ha, he]
 
 /-- UP function handling of a CP-initiated PFCP Association Update Request. -/
 @[req "REQ-29244-6.2.7.2.2-001" "REQ-29244-6.2.7.2.2-002" "REQ-29244-6.2.7.2.2-003"]

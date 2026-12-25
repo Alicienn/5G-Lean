@@ -91,7 +91,6 @@ theorem replicate_same_sequence (f : Far) (n : Nat) : ∀ x ∈ replicate f n, x
 /-- When the FAR asks for it with the EDRT flag, duplicate uplink packets are eliminated by
 their sequence number: one copy is forwarded. Returns the sequence numbers seen and whether the
 packet is forwarded. -/
-@[req "REQ-29244-5.24.2.4-002"]
 def eliminate (f : Far) (seen : List Nat) (sequence : Nat) : List Nat × Bool :=
   if !f.eliminate then (seen, true)
   else if seen.contains sequence then (seen, false) else (sequence :: seen, true)

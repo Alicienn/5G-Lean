@@ -290,15 +290,30 @@ def reaches (t : Option Nat) (v : Option Nat) : Bool :=
 def exceeds (mn mx av : Option Nat) (d : Delay) : Bool :=
   reaches mn d.minimum || reaches mx d.maximum || reaches av (some d.average)
 
-/-- Immediate reports are sent as soon as measured, periodic ones when the measurement period
+/-- Immediate reports are due as soon as measured, periodic ones when the measurement period
 has passed since the last report, event triggered ones when a threshold is reached. -/
-@[req "REQ-29244-5.33.8.3-004" "REQ-29244-5.33.8.3-005" "REQ-29244-5.33.8.3-006"]
 def due (c : Control) (sinceLast : Nat) (d : Delay) : Bool :=
   c.immediate ||
     match c.mode with
     | some (.periodic period) => decide (period ≤ sinceLast)
     | some (.eventTriggered mn mx av _) => exceeds mn mx av d
     | none => false
+
+/-- A measurement report that the UPF sends to the SMF. -/
+structure ReportToSmf where
+  report : Report
+  deriving Repr
+
+/-- The report of a measurement result towards a measurement endpoint, for the SMF. -/
+def toSmf (c : Control) (endpoint : Nat) (d : Delay) : ReportToSmf :=
+  ⟨report c endpoint (.inl d)⟩
+
+/-- The UPF sends a measurement report to the SMF as soon as it has performed the measurements
+for immediate reporting, at every measurement period for periodic reporting, and when a
+threshold is reached for event triggered reporting. -/
+@[req "REQ-29244-5.33.8.3-004" "REQ-29244-5.33.8.3-005" "REQ-29244-5.33.8.3-006"]
+def reportDue (c : Control) (endpoint sinceLast : Nat) (d : Delay) : Option ReportToSmf :=
+  if due c sinceLast d then some (toSmf c endpoint d) else none
 
 /-- Held back during the waiting time: the most recent result is sent when it
 ends, and reporting goes on. -/
@@ -308,9 +323,7 @@ structure Wait where
   deriving DecidableEq, Repr
 
 /-- A measurement of an event triggered control that reaches a threshold is sent, unless the
-minimum wait time is running: it is then kept as the latest one. Reporting goes on after each
-waiting time. -/
-@[req "REQ-29244-5.33.8.3-009"]
+minimum wait time is running: it is then kept as the latest one. -/
 def onMeasurement (c : Control) (now : Nat) (w : Wait) (d : Delay) : Wait × Option Delay :=
   match c.mode with
   | some (.eventTriggered mn mx av minWait) =>
@@ -325,15 +338,23 @@ def onWaitEnd (now wait : Nat) (w : Wait) : Wait × Option Delay :=
   | some d => if w.until_ ≤ now then (⟨now + wait, none⟩, some d) else (w, none)
   | none => (w, none)
 
-/-- A measurement that reaches a threshold during the minimum wait time is sent as soon as the
-waiting time is over. -/
+/-- After each waiting time the UPF goes on sending the SMF a report of every measurement that
+reaches a reporting threshold. -/
+@[req "REQ-29244-5.33.8.3-009"]
+def reportOnMeasurement (c : Control) (endpoint now : Nat) (w : Wait) (d : Delay) :
+    Wait × Option ReportToSmf :=
+  let r := onMeasurement c now w d
+  (r.1, r.2.map (toSmf c endpoint))
+
+/-- A measurement that reaches a threshold during the minimum wait time is reported to the SMF
+as soon as the waiting time is over. -/
 @[req "REQ-29244-5.33.8.3-008"]
-theorem sent_after_wait (c : Control) (now minWait : Nat) (w : Wait) (d : Delay)
+theorem reported_after_wait (c : Control) (endpoint now minWait : Nat) (w : Wait) (d : Delay)
     (mn mx av : Option Nat) (hm : c.mode = some (.eventTriggered mn mx av minWait))
     (he : exceeds mn mx av d = true) (hw : now < w.until_) :
-    onWaitEnd w.until_ minWait (onMeasurement c now w d).1 =
-      (⟨w.until_ + minWait, none⟩, some d) := by
-  simp [onMeasurement, onWaitEnd, hm, he, Nat.not_le.2 hw]
+    (onWaitEnd w.until_ minWait (reportOnMeasurement c endpoint now w d).1).2.map
+        (toSmf c endpoint) = some (toSmf c endpoint d) := by
+  simp [reportOnMeasurement, onMeasurement, onWaitEnd, hm, he, Nat.not_le.2 hw]
 
 /-- After a failure the UPF retries with a growing period until told to stop;
 success reports again. -/
