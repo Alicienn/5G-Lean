@@ -181,18 +181,29 @@ def plainRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
 /-- What is applied before an `RRCSystemInfoRequest` for SI: the L1 defaults
 overridden by `SIB1`, the default MAC cell group configuration, the timer of
 `SIB1` and the CCCH configuration. -/
-@[req "REQ-38331-5.2.2.3.3-014" "REQ-38331-5.2.2.3.3-015" "REQ-38331-5.2.2.3.3-016"
-  "REQ-38331-5.2.2.3.3-017"]
 def siDefaults (l1Defaults : Params) (s : Sib1Values) : List Action :=
   [.applyL1 (overrideDefaults l1Defaults s.l1), .applyDefaultMacCellGroup,
     .applyTimeAlignmentTimer s.timeAlignmentTimerCommon, .applyCcch]
 
 /-- The same configuration before a positioning request. -/
-@[req "REQ-38331-5.2.2.3.3-035" "REQ-38331-5.2.2.3.3-036" "REQ-38331-5.2.2.3.3-037"
-  "REQ-38331-5.2.2.3.3-038"]
 def posSiDefaults (l1Defaults : Params) (s : Sib1Values) : List Action :=
   [.applyL1 (overrideDefaults l1Defaults s.l1), .applyDefaultMacCellGroup,
     .applyTimeAlignmentTimer s.timeAlignmentTimerCommon, .applyCcch]
+
+/-- When no dedicated random access resource applies to the request for system
+information, the UE applies the configuration of `siDefaults`. -/
+@[req "REQ-38331-5.2.2.3.3-014" "REQ-38331-5.2.2.3.3-015" "REQ-38331-5.2.2.3.3-016"
+  "REQ-38331-5.2.2.3.3-017"]
+def systemMessageDefaults (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (l1Defaults : Params) (s : Sib1Values) : List Action :=
+  if takes sdtOngoing u c k .message then siDefaults l1Defaults s else []
+
+/-- The same for the request for positioning system information. -/
+@[req "REQ-38331-5.2.2.3.3-035" "REQ-38331-5.2.2.3.3-036" "REQ-38331-5.2.2.3.3-037"
+  "REQ-38331-5.2.2.3.3-038"]
+def positioningMessageDefaults (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (l1Defaults : Params) (s : Sib1Values) : List Action :=
+  if takes sdtOngoing u c k .message then posSiDefaults l1Defaults s else []
 
 @[req "REQ-38331-5.2.2.3.3-018" "REQ-38331-5.2.2.3.3-019" "REQ-38331-5.2.2.3.3-039"
   "REQ-38331-5.2.2.3.3-040"]
@@ -307,9 +318,17 @@ def requestWithoutSearchSpace (c : ConnectedCtx) (needed : Bool) : List ConnActi
 
 /-- A UE supporting OD-SIB1 keeps the broadcast status of its stored SIB1 as the
 latest one, when SIB1 is not scheduled and `od-sib1-Config` is stored. -/
-@[req "REQ-38331-5.2.2.3.5-004"]
 def keepsStoredBroadcastStatus (odSib1Supported sib1Scheduled odConfigStored : Bool) : Bool :=
   odSib1Supported && !sib1Scheduled && odConfigStored
+
+/-- A connected UE with the other SI search space that lacks a required block
+takes the broadcast status of its stored SIB1 as the latest one, in the OD-SIB1
+case. -/
+@[req "REQ-38331-5.2.2.3.5-004"]
+def usesStoredBroadcastStatus (c : ConnectedCtx) (needed odSib1Supported sib1Scheduled
+    odConfigStored : Bool) : Bool :=
+  !c.dedicatedOnly && needed &&
+    keepsStoredBroadcastStatus odSib1Supported sib1Scheduled odConfigStored
 
 /-- With the search space, the needed SI messages (or requested posSIB
 messages) that are broadcast are acquired. -/
@@ -404,13 +423,10 @@ def usable (ue : OdUe) (u : OdUplink) : Bool :=
     ue.bandwidths.any fun b => decide (b ≤ u.carrierBandwidth) && decide (u.bandwidth ≤ b)
 
 /-- Emission and power of the normal uplink. -/
-@[req "REQ-38331-5.2.2.3.3-045" "REQ-38331-5.2.2.3.3-046" "REQ-38331-5.2.2.3.3-047"]
 def normalUplinkPower (ue : OdUe) (u : OdUplink) : UlPower :=
   uplinkPower ue.emissions u.pmaxList u.pMax
 
 /-- Emission and power of the supplementary uplink, if the UE can use it. -/
-@[req "REQ-38331-5.2.2.3.3-049" "REQ-38331-5.2.2.3.3-050" "REQ-38331-5.2.2.3.3-051"
-  "REQ-38331-5.2.2.3.3-052"]
 def supplementaryPower (ue : OdUe) (sul : Option OdUplink) : Option UlPower :=
   match sul with
   | some u => if usable ue u then some (uplinkPower ue.emissions u.pmaxList u.pMax) else none
@@ -426,6 +442,19 @@ inductive OdSetup where
 def odSetup (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink) : OdSetup :=
   if usable ue nul then .ready (normalUplinkPower ue nul) (supplementaryPower ue sul)
   else .barred
+
+/-- Only with a usable normal uplink does the UE apply an emission value and a
+maximum power on it. -/
+@[req "REQ-38331-5.2.2.3.3-045" "REQ-38331-5.2.2.3.3-046" "REQ-38331-5.2.2.3.3-047"]
+def odNormalPower (ue : OdUe) (nul : OdUplink) : Option UlPower :=
+  if usable ue nul then some (normalUplinkPower ue nul) else none
+
+/-- The supplementary uplink is configured, with its own emission value and
+maximum power, if it is usable and the normal uplink is usable too. -/
+@[req "REQ-38331-5.2.2.3.3-049" "REQ-38331-5.2.2.3.3-050" "REQ-38331-5.2.2.3.3-051"
+  "REQ-38331-5.2.2.3.3-052"]
+def odSupplementaryPower (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink) : Option UlPower :=
+  if usable ue nul then supplementaryPower ue sul else none
 
 /-- The cell is barred exactly when the normal uplink is unusable. -/
 theorem odSetup_barred_iff (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink) :
@@ -459,14 +488,29 @@ private def odRequest (carrier : Carrier) (a : OdAnswer) : List OdAction :=
     | .acknowledged => [.acquireSib1]
     | .maxAttemptsReached => [.unable]
 
-@[req "REQ-38331-5.2.2.3.3-056" "REQ-38331-5.2.2.3.3-057" "REQ-38331-5.2.2.3.3-058"]
+@[req "REQ-38331-5.2.2.3.3-056" "REQ-38331-5.2.2.3.3-058"]
 def odRequestNormal (sdtOngoing : Bool) (k : Criteria) (a : OdAnswer) : List OdAction :=
   if !sdtOngoing && k.selectNul then odRequest .normal a else []
 
-@[req "REQ-38331-5.2.2.3.3-059" "REQ-38331-5.2.2.3.3-060" "REQ-38331-5.2.2.3.3-061"]
+@[req "REQ-38331-5.2.2.3.3-059" "REQ-38331-5.2.2.3.3-061"]
 def odRequestSupplementary (sdtOngoing sulConfigured : Bool) (k : Criteria) (a : OdAnswer) :
     List OdAction :=
   if !sdtOngoing && sulConfigured && k.selectSul then odRequest .supplementary a else []
+
+/-- Out of PRACH attempts on the normal uplink, the UE performs the actions of
+5.2.2.5. -/
+@[req "REQ-38331-5.2.2.3.3-057"]
+def odNormalExhausted (mode : Si.Mode) (sdtOngoing : Bool) (k : Criteria) (a : OdAnswer) :
+    List Si.UnableAction :=
+  if OdAction.unable ∈ odRequestNormal sdtOngoing k a then Si.unableActions mode else []
+
+/-- The same on the supplementary uplink. -/
+@[req "REQ-38331-5.2.2.3.3-060"]
+def odSupplementaryExhausted (mode : Si.Mode) (sdtOngoing sulConfigured : Bool) (k : Criteria)
+    (a : OdAnswer) : List Si.UnableAction :=
+  if OdAction.unable ∈ odRequestSupplementary sdtOngoing sulConfigured k a then
+    Si.unableActions mode
+  else []
 
 /-- The OD-SIB1 request procedure, only while no SDT procedure is ongoing: with
 an unusable normal uplink the cell is barred and the procedure ends, otherwise
@@ -491,8 +535,12 @@ theorem odSib1Request_barred (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink
 def odReselectionWhileWaiting (reselected : Bool) : List OdAction :=
   if reselected then [.resetMac] else []
 
-@[req "REQ-38331-5.2.2.3.3-063"]
 def odSib1Unobtained (acquired : Bool) : List OdAction := if acquired then [] else [.unable]
+
+/-- A UE that is unable to acquire SIB1 performs the actions of 5.2.2.5. -/
+@[req "REQ-38331-5.2.2.3.3-063"]
+def odSib1MissingActions (mode : Si.Mode) (acquired : Bool) : List Si.UnableAction :=
+  if OdAction.unable ∈ odSib1Unobtained acquired then Si.unableActions mode else []
 
 /-! ## Examples -/
 
