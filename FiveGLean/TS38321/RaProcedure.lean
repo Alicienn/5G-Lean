@@ -1272,7 +1272,7 @@ theorem onCrPdcch_ccch_decoded (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
 
 /-- That MAC PDU with a matching UE Contention Resolution Identity is disassembled, and either
 the SI request is acknowledged to upper layers or the C-RNTI is set to the Temporary C-RNTI. -/
-@[req "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
+@[req "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
 theorem onCrPdcch_ccch_identity (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
     (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
     (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = true)
@@ -1494,7 +1494,6 @@ theorem onCrExpiry_outputs (cfg : RaConfig) (s : RaState)
 /-- New measurements and random draws. When the criteria to select contention-free
 Random Access Resources become met during the backoff time, the resource selection is
 performed at once instead of after the backoff (clauses 5.1.4, 5.1.4a and 5.1.5). -/
-@[req "REQ-38321-5.1.4-079" "REQ-38321-5.1.4-101" "REQ-38321-5.1.5-045" "REQ-38321-5.1.5-053"]
 def onFacts (cfg : RaConfig) (s : RaState) (f : RaSelFacts) : RaStep :=
   let s1 := { s with facts := f }
   if s.phase == .backoff && f.cfraCriteriaMet then
