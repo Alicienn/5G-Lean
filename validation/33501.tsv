@@ -3460,3 +3460,28 @@ link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-019	FiveGLean.TS33501.amf_
 link	33501-734ede52-6c275c.a.k.f.c	hollow	REQ-33501-6.7.2-019	FiveGLean.TS33501.nasCipheringOn	954c353ca7f1a5d0	2b95199620bdc058	67405f1c16391987	the code only computes the two flags through amfRun; that downlink ciphering starts only after the Complete message is received is not stated
 link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.0-001	FiveGLean.TS33501.node_chooses_from_configured_lists	39ff3f6074112261	60533219e018dc61	8562b240c22117ab	r.ciphering ∈ cfg.as.ciphering ∧ r.integrity ∈ cfg.as.integrity
 link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.0-004	FiveGLean.TS33501.amfInitialContextSetupCaps	458cf7fe8b29b695	39465060cd020fcc	9d1e843923e9f86b	{ caps := stored }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.0-007	FiveGLean.TS33501.asSmcCommand	bcfc3ee5f1751e79	765298ca4ce6d818	6598a8c251930d73	{ rrc, up
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-001	FiveGLean.TS33501.sourceHandoverRequest	76421eccdc6197a7	1e1d322e8d7b5462	8f6eb75af5768a8f	{ caps, source := current, sourceKind := kind }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-002	FiveGLean.TS33501.targetHandover	709e90dfe2cf09da	dce95782a5bf5579	3203564699ed2bf3	(nodeChooseAs c r.caps).map fun a =>
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-003	FiveGLean.TS33501.targetHandover	ab28cec634827e81	dce95782a5bf5579	3203564699ed2bf3	(a, if a = r.source ∧ target = r.sourceKind then none else some a)
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-004	FiveGLean.TS33501.targetHandover	b6c8c4e1fec18087	dce95782a5bf5579	3203564699ed2bf3	(a, if a = r.source ∧ target = r.sourceKind then none else some a)
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-005	FiveGLean.TS33501.targetPathSwitchRequest	b4817cd6cb66badf	d2a32e4e6fd37690	71465683d592099b	{ caps := request.caps }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-006	FiveGLean.TS33501.amfPathSwitch	3ebf9b0da2b6cd72	281c5d730c39d160	2905dac2b82f03ab	if received = stored then { correctedCaps := none, logMismatch := false }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-007	FiveGLean.TS33501.amfPathSwitch	715aaea9cf9aff08	281c5d730c39d160	2905dac2b82f03ab	else { correctedCaps := some stored, logMismatch := true }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-009	FiveGLean.TS33501.targetOnAck	774fcb55165715dc	ceaeaa268e590871	f3269511f07fa95b	let caps' := ack.correctedCaps.getD caps
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-010	FiveGLean.TS33501.targetOnAck	ad58a205cba72e05	ceaeaa268e590871	f3269511f07fa95b	match nodeChooseAs c caps' with
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.1-011	FiveGLean.TS33501.targetOnAck	0b9f47ad27272bc7	ceaeaa268e590871	f3269511f07fa95b	if a = used then none else some { algs := a, ncc }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.2-001	FiveGLean.TS33501.amfHandoverRequestCaps	35d108985cd19cea	4c52cffb93841659	dcd484eea948e8c3	{ caps := stored }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.2-002	FiveGLean.TS33501.n2TargetSelect	7b2b3918c9e7d70a	36412c519324caf4	2ce2d548a5c3b5b7	nodeChooseAs c request.caps
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.2-003	FiveGLean.TS33501.targetHandover	ab28cec634827e81	dce95782a5bf5579	3203564699ed2bf3	(a, if a = r.source ∧ target = r.sourceKind then none else some a)
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.2-004	FiveGLean.TS33501.sourceTransparentContainer	bf827ded48ecc2d5	7df798df6086d2e2	80a64eba9fef3f33	{ source := current }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.3-001	FiveGLean.TS33501.ueAlgsAfterIntraHandover	225b52f8b74895da	bd6840a6ea6b48d1	27b08bc1336a408f	indication.getD current
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.4-001	FiveGLean.TS33501.retrieveContextResponse	5e0009cc5b388465	0ad4a2e5624d30af	697cf44af71b3d6b	RetrieveContextResponse := { caps, used }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.5-001	FiveGLean.TS33501.retrieveContextResponse	666eb6513fc980c9	0ad4a2e5624d30af	697cf44af71b3d6b	RetrieveContextResponse := { caps, used }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.6-002	FiveGLean.TS33501.amfEmergencyAlgs	16314d9152f28aa3	3b2e53adadfa319b	cd011fbe424f97a3	if allowed then some nullAlgs else none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.6-003	FiveGLean.TS33501.amfEmergencyAlgs	0839594ec5455383	3b2e53adadfa319b	cd011fbe424f97a3	if allowed then some nullAlgs else none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.6-004	FiveGLean.TS33501.amfEmergencyActions	24b390737ee235fd	5aae30d14f8f4455	52d54ea160220ba3	(amfEmergencySmc allowed announced ksi).map fun c => (c, emergencyCapsToRan)
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.6-005	FiveGLean.TS33501.emergency_smc_signals_null	2d62db01c2334aa0	a2abf91410682f31	c1b6aa054c98118f	some { replayedCaps := caps, algs := nullAlgs, ngKsi := ksi }
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.4-001	FiveGLean.TS33501.asSmcCommand	1a152a71f8911892	765298ca4ce6d818	6598a8c251930d73	{ rrc, up
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.4-002	FiveGLean.TS33501.asSmcCommand	fe607ce379d7e327	765298ca4ce6d818	6598a8c251930d73	mac := nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt (UInt8.ofNat rrc.integrity.val) 128)
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.4-003	FiveGLean.TS33501.ueAsSmcComplete	8041c1c21558501a	fb54c2cf87f698d3	9c0b166459e49f0f	.complete (nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt
