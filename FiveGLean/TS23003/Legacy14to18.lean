@@ -492,11 +492,17 @@ example : String.ofList (ganFullAuthNai ⟨.sim, exampleImsi⟩) =
 /-- The Fast Re-authentication NAI: the re-authentication identity received
 during the previous EAP procedure is used; a received realm is not modified,
 otherwise the home network realm of 17.2.1 is used. -/
-@[req "REQ-23003-17.2.3-001" "REQ-23003-17.2.3-002" "REQ-23003-17.2.3-003"]
+@[req "REQ-23003-17.2.3-002" "REQ-23003-17.2.3-003"]
 def ganFastReauthNai (id : ReauthId) (imsi : Imsi) : List Char :=
   match id with
   | .completeNai u r => u ++ '@' :: r
   | .usernameOnly u => u ++ '@' :: ganRealm imsi
+
+/-- The Fast Re-authentication NAI, built from the identity received during the previous EAP
+procedure, takes the form of a NAI. -/
+@[req "REQ-23003-17.2.3-001"]
+def GanFastReauthNaiConforms (id : ReauthId) (imsi : Imsi) : Prop :=
+  IsNaiForm (ganFastReauthNai id imsi)
 
 /-- A received realm is not modified. -/
 theorem ganFastReauthNai_keeps_realm (u r : List Char) (imsi : Imsi) :
