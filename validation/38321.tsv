@@ -7197,3 +7197,29 @@ link	38321-3a6bbde1-3d5195.a.k.f.c	hollow	REQ-38321-5.4.3.1.2-005	FiveGLean.TS38
 link	38321-3a6bbde1-3d5195.a.k.f.c	hollow	REQ-38321-5.4.3.1.2-006	FiveGLean.TS38321.select_cell_excluded	20c0708e79b2e857	a43c0607edcf7979	453f3f2954eeec37	the exemption is left in the predicate allowedCellAndCgType1, the statement does not say it
 link	38321-3a6bbde1-3d5195.a.k.f.c	hollow	REQ-38321-5.4.3.1.2-007	FiveGLean.TS38321.select_meta_excluded	0c9be2e38dd9c700	1496bfa86431bb27	d40e8f68c3b95f4b	the condition is left in the predicate allowedGrantMeta, the statement does not say it
 link	38321-3a6bbde1-3d5195.a.k.f.c	hollow	REQ-38321-5.4.3.1.2-008	FiveGLean.TS38321.select_meta_excluded	698efe4dc7c9ca8a	1496bfa86431bb27	d40e8f68c3b95f4b	the condition is left in the predicate allowedGrantMeta, the statement does not say it
+batch	38321-3a6bbde1-26efd3.a.k.f.c	aud-3a6bbde1	2026-12-25
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-001	FiveGLean.TS38321.selectDapsTarget	8e75e6089bfff501	0e554bf9b862722b	a790e9a5a580e58f	if dapsTargetSelectable isNonDapsDrb beforeDapsRaCompletion rarOrMsgaGrant then select g s
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-002	FiveGLean.TS38321.selectDapsSource	0c2b557283823322	c517116bc6d54838	e5fbcee6b7e52207	if dapsSourceSelectable dapsHandoverOngoing isDapsDrb then select g s
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-004	FiveGLean.TS38321.isPriorityAdjustable	df916af8ca551276	3069fc727ea166e4	ad883a97cf3ece73	| some t => sduAvailableForNewTransmission && decide
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-005	FiveGLean.TS38321.Slot.applied	6afa0a2846ba3aa6	5c0086e931994e25	076328bfeab4112f	| some p => if s.served < s.adjustable then p else s.cfg.priority
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-009	FiveGLean.TS38321.Slot.applied	be37bb591dfd39aa	5c0086e931994e25	076328bfeab4112f	| some p => if s.served < s.adjustable then p else s.cfg.priority
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.lcp	172a66e7f64afd99	97503a73d759cae1	824a6f908b574587	let r1 := pass hdr .first rem (sortSlots (l.map (select g)))
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.lcp	89e2a5691495098d	97503a73d759cae1	824a6f908b574587	let r1 := pass hdr .first rem (sortSlots (l.map (select g)))
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-010	FiveGLean.TS38321.lcp	0d96885cf12a9a51	97503a73d759cae1	824a6f908b574587	pass hdr .second r1.1 (sortSlots r1.2)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.round1_priority	172a66e7f64afd99	0a57f21460b6c426	bc6a96d3e2c249a3	(sorted[i]'(Nat.lt_trans hij hj)).applied ≤ (sorted[j]'hj).applied
+link	38321-3a6bbde1-26efd3.a.k.f.c	hollow	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.round1_priority	89e2a5691495098d	0a57f21460b6c426	bc6a96d3e2c249a3	the infinite PBR and all the available data are not stated, the equality with cap would hold whatever cap says
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.strict_priority_first	172a66e7f64afd99	6d15e047083460b8	d647f0bf9d0acf9b	(hlt : x.applied < y.applied)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-008	FiveGLean.TS38321.serve	624777be756741e0	0f715691ca601db1	0831a91200d9bcc3	bj := if r = .first then s.bj - (s.take hdr r rem : Nat) else s.bj
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-011	FiveGLean.TS38321.lcpWith	7cfa8d0efebca3a5	8a62fdae33d6cb9e	a82c4b421f80794b	secondRoundEqual hdr r1.1 r1.2
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-013	FiveGLean.TS38321.sduServe_whole	716e0540973decbb	1bc9612e90aa9f94	8d924db97cfeac23	pre.sum + z ≤ (sduServe (pre ++ z :: t) c room).1
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-014	FiveGLean.TS38321.sduServe_segment	7f6a8cbde64efc78	1e7cab3a5bdaf05b	3265cfc6fdf043ab	(sduServe zs c room).1 = pre.sum + p ∧ pre.sum + p = room
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-015	FiveGLean.TS38321.lcpSdu_maximises_data	da8fbf11b17d5ad1	2979b8e60ffcbc6d	4be41dc7db79a56b	s.room hdr (lcpSdu hdr rem g l).1 = 0
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-016	FiveGLean.TS38321.macPduTransmissionAllowed	63ac4f38a11a260a	5e394f072c2f57de	69d3f1ddf24b7e4b	!(dataAvailableAndAllowed && decide ((if eLcid then 10 else 8) ≤ grantBytes)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-018	FiveGLean.TS38321.skipUplinkTx	bb101f4544823a3e	4077d92fab455809	06b76e781435832f	!c.uciMultiplexed && !c.aperiodicCsi && content
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-019	FiveGLean.TS38321.skipUplinkTx	bb101f4544823a3e	4077d92fab455809	06b76e781435832f	!c.aperiodicCsi && content
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-020	FiveGLean.TS38321.spaceOrder	0d690f54efd78df2	f388cc2f4d9570ab	45f1af05f01e5353	items.mergeSort fun a b => decide (a.rank ≤ b.rank)
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-021	FiveGLean.TS38321.UlItem.rankTierControl	19b803f9fb7c850a	96da001b615d6bf1	56d3132383434017	| .cRntiCeOrUlCcchData => some 0
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-022	FiveGLean.TS38321.UlItem.rankTierControl	81ab4a2b5175cd09	96da001b615d6bf1	56d3132383434017	| .bfrOrCgConfirmationOrEventL1Ce => some 1
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-023	FiveGLean.TS38321.UlItem.rankTierControl	c455bdc579cb7222	96da001b615d6bf1	56d3132383434017	| .slCgConfirmationCe => some 2
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-024	FiveGLean.TS38321.UlItem.rankTierControl	26c0f1a87cb8cef0	96da001b615d6bf1	56d3132383434017	| .lbtFailureCe => some 3
+link	38321-3a6bbde1-26efd3.a.k.f.c	ok	REQ-38321-5.4.3.1.3-025	FiveGLean.TS38321.UlItem.rankTierStatus	5425c3bb13c2189f	f269e6534f3a429d	e48057db47822e2f	| .slLbtFailureCe => some 4

@@ -8,7 +8,8 @@ import FiveGLean.TS38321.LcpRules
 
 Each mapping restriction is stated on the RRC parameter it is about: a logical channel that
 violates it gets nothing from the grant. The refill of `Bj` is stated on the two executable
-entities, with the elapsed time they compute.
+entities, with the elapsed time they compute. The serving of a channel with an infinite PBR is
+stated on the first round of the allocation.
 -/
 
 namespace FiveGLean.TS38321
@@ -111,5 +112,24 @@ theorem lcpMachines_refill_before_each_instance (chs : List LcpChannel) (s : Lcp
                  lastRefill := s.now }) :=
   ⟨⟨_, by simp [List.map_map, Function.comp_def], rfl⟩,
     ⟨_, by simp [List.map_map, Function.comp_def], rfl⟩⟩
+
+/-! ## Infinite PBR -/
+
+/-- A channel with an infinite PBR: before the first round gives anything to a channel of lower
+priority (later in the allocation order), all the data this one has available for transmission
+is served (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-007"]
+theorem round1_infinite_pbr_served_first (hdr rem : Nat) (g : LcpGrant) (l : List Slot)
+    (h0 : ∀ s ∈ l, s.served = 0) (i j : Nat) (hij : i < j)
+    (hj : j < (sortSlots (l.map (select g))).length)
+    (hinf : ((sortSlots (l.map (select g)))[i]'(Nat.lt_trans hij hj)).cfg.pbr = .infinity)
+    (hserved : 0 < ((pass hdr .first rem (sortSlots (l.map (select g)))).2[j]'(by
+      simpa [pass_length] using hj)).served) :
+    ((pass hdr .first rem (sortSlots (l.map (select g)))).2[i]'(by
+      simpa [pass_length] using Nat.lt_trans hij hj)).served =
+      ((sortSlots (l.map (select g)))[i]'(Nat.lt_trans hij hj)).avail := by
+  have h := ((round1_priority hdr rem g l h0 i j hij hj).2 hserved)
+  rw [h]
+  simp [Slot.cap, hinf]
 
 end FiveGLean.TS38321

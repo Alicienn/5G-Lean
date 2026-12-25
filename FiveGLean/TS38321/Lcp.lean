@@ -562,7 +562,7 @@ theorem sortSlots_sorted (l : List Slot) :
 channel at position `j` is served, every channel at an earlier position (of
 higher or equal priority) was served up to its `Bj` (all its data for an
 infinite PBR), and priorities are non-decreasing along the order. -/
-@[req "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-007"]
+@[req "REQ-38321-5.4.3.1.3-006"]
 theorem round1_priority (hdr rem : Nat) (g : LcpGrant) (l : List Slot)
     (h0 : ∀ s ∈ l, s.served = 0) :
     let sorted := sortSlots (l.map (select g))
