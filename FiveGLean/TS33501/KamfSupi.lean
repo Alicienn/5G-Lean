@@ -27,8 +27,16 @@ def supiP0 : Supi → List UInt8
   | .gci n => utf8 (String.ofList n.toChars)
 
 /-- K_AMF of a SUPI of any type. -/
-@[req "REQ-33501-A.7.0-007"]
 def kamfOfSupi (kseaf : List UInt8) (supi : Supi) (abba : List UInt8) : List UInt8 :=
   kamf kseaf (supiP0 supi) abba
+
+/-- For both SUPI types, IMSI and network specific identifier, P0 of the K_AMF derivation is the
+UTF-8 encoding of the character string. -/
+@[req "REQ-33501-A.7.0-007"]
+theorem kamf_p0_is_character_string (kseaf abba : List UInt8) (imsi : Imsi) (nsi : Nai) :
+    kamfOfSupi kseaf (.imsi imsi) abba =
+        kamf kseaf (utf8 (String.ofList imsi.toChars)) abba ∧
+      kamfOfSupi kseaf (.nsi nsi) abba =
+        kamf kseaf (utf8 (String.ofList nsi.toChars)) abba := ⟨rfl, rfl⟩
 
 end FiveGLean.TS33501

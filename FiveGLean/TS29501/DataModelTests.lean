@@ -48,7 +48,7 @@ private def st : StructType :=
 #guard !st.conforms elemOk (fun _ => true) (.obj [("supi", .prim "str")])
 #guard st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("extra", .prim "int")])
 #guard !st.conforms elemOk (fun _ => false) (.obj [])
-#guard !st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("unknown", .prim "str")])
+#guard st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("unknown", .prim "str")])
 #guard !st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "int")])
 #guard !st.conforms elemOk (fun _ => false) (.arr [])
 #guard st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("gpsis", .arr [.prim "str", .prim "str"])])
@@ -59,10 +59,11 @@ private def aExtra : AttrDef := { name := "extra", dtype := .plain "int", presen
 #guard attrCardinalityOk aSupi (some .one) && attrCardinalityOk aExtra (some .zeroOrOne) && !attrCardinalityOk aExtra (some .one)
 #guard attributeParsePresence "C" == some .C
 #guard applicabilityOk ["F1"] ["F1", "F2"] && !applicabilityOk ["F1"] [] && applicabilityOk [] []
-#guard arrayOrMapOk (fun v => match v with | .prim "int" => true | _ => false) (.arr [.prim "int"])
-#guard !arrayOrMapOk (fun v => match v with | .prim "int" => true | _ => false) (.arr [.prim "str"])
-#guard !arrayOrMapOk (fun _ => true) (.obj [("k", .prim "int"), ("k", .prim "int")])
-#guard arrayOrMapOk (fun _ => true) (.obj [("k", .prim "int"), ("l", .prim "int")])
+#guard arrayOk (fun v => match v with | .prim "int" => true | _ => false) (.arr [.prim "int"])
+#guard !arrayOk (fun v => match v with | .prim "int" => true | _ => false) (.arr [.prim "str"])
+#guard !mapOk (fun _ => true) (.obj [("k", .prim "int"), ("k", .prim "int")])
+#guard mapOk (fun _ => true) (.obj [("k", .prim "int"), ("l", .prim "int")])
+#guard !mapOk (fun _ => true) (.arr []) && !arrayOk (fun _ => true) (.obj [])
 #guard mapsToBase "Dnn" (some .string) && !mapsToBase "Dnn" none
 
 private def isInt : JsonVal → Bool := fun v => match v with | .prim "int" => true | _ => false

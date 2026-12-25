@@ -44,7 +44,6 @@ structure L1Sample where
 /-- The result used for the evaluation of the reporting criteria, the measurement reporting and
 the execution condition is the one after layer 1 filtering. Every event condition below reads its
 measurement through this function, never the raw sample. -/
-@[req "REQ-38321-5.35.2-002"]
 def L1Sample.used (s : L1Sample) : Int := s.filtered
 
 /-! ## 5.35.3.2 to 5.35.3.5: the events -/
@@ -438,6 +437,29 @@ theorem l1EvaluateLtm2_filtered (cfg : L1ReportConfig) (p : LtmEventParams) (s :
   unfold l1EvaluateLtm2
   rw [key (ltm2Enter p) (fun a b e => by unfold ltm2Enter L1Sample.used; rw [e]),
       key (ltm2Leave p) (fun a b e => by unfold ltm2Leave L1Sample.used; rw [e])]
+
+/-- The MAC entity uses the results after layer 1 filtering for the evaluation of the reporting
+criteria, the measurement reporting and the execution condition (clause 5.35.2): every entering and
+leaving condition of the events LTM2 to LTM5 gives the same answer for two measurements with the
+same filtered result, whatever their raw samples, and the derived results carry the filtered
+value. -/
+@[req "REQ-38321-5.35.2-002"]
+theorem l1_uses_filtered_result (p : LtmEventParams) (mn mn' ms ms' : L1Sample)
+    (hn : mn.filtered = mn'.filtered) (hs : ms.filtered = ms'.filtered) (a : L1Applicability)
+    (lookup : Nat → Option L1Sample) :
+    ltm2Enter p ms = ltm2Enter p ms' ∧ ltm2Leave p ms = ltm2Leave p ms' ∧
+      ltm3Enter p mn ms = ltm3Enter p mn' ms' ∧ ltm3Leave p mn ms = ltm3Leave p mn' ms' ∧
+      ltm4Enter p mn = ltm4Enter p mn' ∧ ltm4Leave p mn = ltm4Leave p mn' ∧
+      ltm5Enter p mn ms = ltm5Enter p mn' ms' ∧ ltm5Leave p mn ms = ltm5Leave p mn' ms' ∧
+      a.deriveCurrentBeam lookup =
+        a.measuresCurrentBeam.bind fun r => (lookup r).map fun s => (r, s.filtered) := by
+  obtain ⟨_, _⟩ := mn
+  obtain ⟨_, _⟩ := mn'
+  obtain ⟨_, _⟩ := ms
+  obtain ⟨_, _⟩ := ms'
+  simp only at hn hs
+  subst hn hs
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A report is also triggered on expiry of the periodical reporting timer. -/
 def l1OnTimerExpiry (s : L1ReportState) : L1ReportState := s.addTrig .periodic

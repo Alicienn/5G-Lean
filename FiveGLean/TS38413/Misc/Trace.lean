@@ -40,7 +40,7 @@ MDT items and area scopes are taken into account if supported, the PNI-NPN Area
 Scope of MDT being ignored when the Area Scope of MDT is PNI-NPN based and the
 Network Slice Area Scope of MDT being ignored for Logged MDT only. -/
 @[req "REQ-38413-8.11.1.2-002" "REQ-38413-8.11.1.2-003" "REQ-38413-8.11.1.2-005"
-  "REQ-38413-8.11.1.2-010" "REQ-38413-8.11.1.2-011" "REQ-38413-8.11.1.2-012"
+  "REQ-38413-8.11.1.2-010" "REQ-38413-8.11.1.2-011"
   "REQ-38413-8.11.1.2-013" "REQ-38413-8.11.1.3-001" "REQ-38413-8.11.1.3-002"]
 def tracePlan (cfg : Cfg) (mdt : Option MdtConf) : TracePlan :=
   let act := mdt.bind (mdtActivationOf cfg)
@@ -64,6 +64,12 @@ def tracePlan (cfg : Cfg) (mdt : Option MdtConf) : TracePlan :=
       then nr.bind (·.sliceScope) else none,
     mnOnly := mdtOk && cfg.supported idMNonlyMDTcollection &&
       (match mdt with | some c => c.mnOnly | none => false) }
+
+/-- Whether the MDT configuration applies to the MN only: the UE is configured with MR-DC
+(`mrDc`) and the session plan of the TRACE START says "MN only" (IE included, supported). -/
+@[req "REQ-38413-8.11.1.2-012"]
+def mnOnlyApplies (cfg : Cfg) (c : MdtConf) (mrDc : Bool) : Bool :=
+  mrDc && (tracePlan cfg (some c)).mnOnly
 
 /-- Handling of a TRACE START by the NG-RAN node. -/
 @[req "REQ-38413-8.11.1.2-001" "REQ-38413-8.11.1.2-009" "REQ-38413-8.11.1.2-015"]

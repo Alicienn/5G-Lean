@@ -61,8 +61,8 @@ the specification says, the alternative that was not taken and what could differ
 ## 29.501 naming rules
 
 * Specification: Naming rules are given by examples.
-* Alternative not taken: A linguistic dictionary inside the model.
-* Possible effect: The check can accept or flag a name a human would judge differently.
+* Alternative not taken: A linguistic dictionary inside the model. The caller gives the words of a camel case name and says which names are nouns, plurals or verbs.
+* Possible effect: A wrong word split or dictionary makes the check accept or flag a name a human would judge differently.
 
 ## 29.504 status codes
 
