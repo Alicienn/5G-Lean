@@ -309,7 +309,7 @@ inductive FiveGmmState where
 /-- The explicit 5GMM handling of a cause by a single-registration UE. -/
 structure FiveGmmSet where
   /-- The 5GMM state: every cause handled this way enters 5GMM-DEREGISTERED. -/
-  state : FiveGmmState := .deregistered
+  state : FiveGmmState
   /-- The 5GS update status: 2 for 5U2 NOT UPDATED, 3 for 5U3 ROAMING NOT ALLOWED. -/
   updateStatus : Nat
   /-- 5G-GUTI, last visited registered TAI, TAI list and ngKSI. -/
@@ -331,7 +331,7 @@ def c368Counters (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
 @[req "REQ-24301-5.5.1.2.5-038" "REQ-24301-5.5.3.2.5-040" "REQ-24301-5.5.3.3.5-020"]
 def c8FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
   if cause == 8 && singleReg then
-    some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := false }
+    some { state := .deregistered, updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := false }
   else none
 
 /-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED, GPRS counter maximum. -/
@@ -375,7 +375,7 @@ def c1135Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
 @[req "REQ-24301-5.5.1.2.5-053" "REQ-24301-5.5.1.2.5-054" "REQ-24301-5.5.3.2.5-066" "REQ-24301-5.5.3.2.5-067"]
 def c35FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
   if cause == 35 && singleReg then
-    some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
+    some { state := .deregistered, updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
   else none
 
 /-- #12: EU3, identities deleted, counter reset; S1 mode stores the TAI as forbidden for regional
@@ -457,7 +457,7 @@ def c14SetsPsAttemptCounterMax (cause : Nat) (c : RejectCtx) (maintainsCounter :
 @[req "REQ-24301-5.5.1.2.5-079" "REQ-24301-5.5.1.2.5-080" "REQ-24301-5.5.3.2.5-097" "REQ-24301-5.5.3.2.5-098"]
 def c14FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
   if cause == 14 && singleReg then
-    some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
+    some { state := .deregistered, updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
   else none
 
 /-- #15: EU3, identities deleted, attach attempt counter reset. -/
@@ -661,7 +661,7 @@ def c25Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
 @[req "REQ-24301-5.5.1.2.5-109"]
 def c25FiveGs (cause : Nat) (csgCell singleReg : Bool) : Option FiveGmmSet :=
   if cause == 25 && csgCell && singleReg then
-    some { updateStatus := 3, deletesIdentity := false, resetsRegistrationCounter := true }
+    some { state := .deregistered, updateStatus := 3, deletesIdentity := false, resetsRegistrationCounter := true }
   else none
 
 /-- #31 in a UE that indicated CIoT optimizations and N1 mode: EU3, identities deleted, counter
@@ -723,7 +723,7 @@ inductive GmmState where
 /-- The explicit GMM handling of #42 in A/Gb or Iu mode. -/
 structure GmmSet where
   /-- The GMM state: GMM-DEREGISTERED. -/
-  state : GmmState := .deregistered
+  state : GmmState
   /-- The GPRS update status: 2 for GU2 NOT UPDATED. -/
   updateStatus : Nat
   /-- P-TMSI, P-TMSI signature, RAI and GPRS ciphering key sequence number. -/
@@ -733,13 +733,13 @@ structure GmmSet where
 /-- #42 in A/Gb or Iu mode: GU2 and the GPRS identities deleted. -/
 @[req "REQ-24301-5.5.1.2.5-124" "REQ-24301-5.5.3.2.5-146"]
 def c42Gmm (cause : Nat) (supportsAgbIu : Bool) : Option GmmSet :=
-  if cause == 42 && supportsAgbIu then some { updateStatus := 2, deletesIdentity := true } else none
+  if cause == 42 && supportsAgbIu then some { state := .deregistered, updateStatus := 2, deletesIdentity := true } else none
 
 /-- #42 in 5GMM: 5U2 and the 5G identities deleted. -/
 @[req "REQ-24301-5.5.1.2.5-125" "REQ-24301-5.5.3.2.5-147" "REQ-24301-5.5.3.3.5-136"]
 def c42FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
   if cause == 42 && singleReg then
-    some { updateStatus := 2, deletesIdentity := true, resetsRegistrationCounter := false }
+    some { state := .deregistered, updateStatus := 2, deletesIdentity := true, resetsRegistrationCounter := false }
   else none
 
 /-- #78 from a cell not deployed with the satellite features is an abnormal case. -/
@@ -861,7 +861,7 @@ def sfTimersAfterSfCellReject (cause : Nat) (c : RejectCtx) (waitTime : Option N
 /-- #83 in 5GMM: 5U2 and registration attempt counter reset. -/
 def c83FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
   if cause == 83 && singleReg then
-    some { updateStatus := 2, deletesIdentity := false, resetsRegistrationCounter := true }
+    some { state := .deregistered, updateStatus := 2, deletesIdentity := false, resetsRegistrationCounter := true }
   else none
 
 /-- #83 from an S&F satellite cell in a UE supporting S&F: the 5GMM handling. -/
