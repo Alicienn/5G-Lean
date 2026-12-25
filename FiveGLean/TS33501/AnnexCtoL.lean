@@ -209,16 +209,29 @@ theorem srvcc_wrong_outside_window (s : Nat) :
 
 /-- The MME_SRVCC derives CK_SRVCC and IK_SRVCC from the key it received with a
 downlink NAS COUNT of zero, and identifies them by the eKSI it received. -/
-@[req "REQ-33501-J.1.2-003"]
 def mmeSrvccPsKeys (r : SrvccRequest) : Nat × Octets × Octets :=
   (r.eksi, FiveGLean.TS33401.srvccKeys r.kasme 0)
 
+/-- On the MME_SRVCC the downlink NAS COUNT that enters the derivation of CK_SRVCC and
+IK_SRVCC has the value zero. -/
+@[req "REQ-33501-J.1.2-003"]
+def mmeSrvccCkIk (r : SrvccRequest) : Nat × Octets × Octets :=
+  let downlinkNasCount : UInt32 := 0
+  (r.eksi, FiveGLean.TS33401.srvccKeys r.kasme downlinkNasCount)
+
 /-- The UE derives CK_SRVCC and IK_SRVCC from its K_ASME_SRVCC with a downlink NAS COUNT
 of zero, and identifies them by eKSI = ngKSI. -/
-@[req "REQ-33501-J.1.2-007"]
 def ueSrvccPsKeys (kamfKey : Octets) (stored lsb ngKsi : Nat) : Nat × Octets × Octets :=
   let k := ueSrvcc kamfKey stored lsb ngKsi
   (k.1, FiveGLean.TS33401.srvccKeys k.2 0)
+
+/-- In the UE the downlink NAS COUNT that enters the derivation of CK_SRVCC and IK_SRVCC
+from K_ASME_SRVCC has the value zero. -/
+@[req "REQ-33501-J.1.2-007"]
+def ueSrvccCkIk (kamfKey : Octets) (stored lsb ngKsi : Nat) : Nat × Octets × Octets :=
+  let (eksi, kasmeFromKamf) := ueSrvcc kamfKey stored lsb ngKsi
+  let downlinkNasCount : UInt32 := 0
+  (eksi, FiveGLean.TS33401.srvccKeys kasmeFromKamf downlinkNasCount)
 
 /-- The UE identifies CK_SRVCC and IK_SRVCC as the MME_SRVCC does: same identifier and
 same keys on both sides. -/
@@ -240,9 +253,15 @@ def tscUpPolicy : UpPolicy := ⟨.required, .required⟩
 
 /-- The UP security enforcement information for data from the gNB to a UE: "required"
 when the UE is a 5GS TSC enabled UE, else the policy that applies otherwise. -/
-@[req "REQ-33501-L.3-002"]
 def upPolicyTowards (tscEnabledUe : Bool) (otherwise : UpPolicy) : UpPolicy :=
   if tscEnabledUe then tscUpPolicy else otherwise
+
+/-- Towards a 5GS TSC enabled UE the UP security enforcement information says "required"
+for integrity protection and for ciphering, whatever applies to other UEs. -/
+@[req "REQ-33501-L.3-002"]
+theorem tsc_enabled_ue_policy_required (otherwise : UpPolicy) :
+    upPolicyTowards (tscEnabledUe := true) otherwise =
+      { integrity := .required, confidentiality := .required } := rfl
 
 /-- TSC user data, (g)PTP included, is protected by the UP security of clause
 6.6: every accepted session of such a UE has both UP keys, derived from K_gNB for the

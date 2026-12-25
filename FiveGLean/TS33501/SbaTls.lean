@@ -136,12 +136,6 @@ theorem authenticatePeer_sound (allowed : List String) (cert : PeerCertificate) 
 @[req "REQ-33501-13.1.0-007" "REQ-33501-X.1-014"]
 def useTlsInPlmn (otherwiseSecured : Bool) : Bool := !otherwiseSecured
 
-/-- TLS is required on MSGin5G-2, -4, -7 and -8 unless those interfaces are
-secured by other means. -/
-@[req "REQ-33501-Y.3-005"]
-def msgin5gTlsRequired (interface : Nat) (otherwiseSecured : Bool) : Bool :=
-  [2, 4, 7, 8].contains interface && !otherwiseSecured
-
 /-! ## Telescopic FQDN and target header (clause 13.1.1) -/
 
 /-- One label, the foreign FQDN with the delimiter `d` in place of the periods,
