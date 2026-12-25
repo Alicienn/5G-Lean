@@ -7980,3 +7980,28 @@ link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.24-002	FiveGLean.TS38321.ppwRx
 link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.24-003	FiveGLean.TS38321.ppwRxIn	55802bf717076ac6	87f731bf4c046582	e426687f6c16b3f3	msgBResponseWindowRunning then .monitorPdcchForRa else .receiveNothing)
 link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.24-004	FiveGLean.TS38321.ppwRxIn	2ca0c6f98d7d9f24	87f731bf4c046582	e426687f6c16b3f3	msgBResponseWindowRunning then .monitorPdcchForRa else .receiveNothing)
 link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.25-001	FiveGLean.TS38321.posGapMayRequest	8e0b48d63d8e8f02	c4fb341bc2fbd93b	e46e14d84c29ef4b	preConfiguredGap && requestByUlMacCe
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.25-002	FiveGLean.TS38321.PosGapRequest.onUpperRequest	d86c4457a39c9d89	3216ab75809f63c6	a1aae6ae93d0ea4b	{ triggered := some (activate, id) }
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.25-004	FiveGLean.TS38321.PosGapRequest.evaluate	b39662f0744451aa	043c8b2723212c06	b37ff9262aeda50f	if upperCancel || already then ({}, [])
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.26.2-002	FiveGLean.TS38321.PosSrsState.onEvent	9cce65713afdd548	6f5c6640f6e927b6	46f875280468daab	| .configurationReceived => { storedRsrp := some rsrp }
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.26.2-003	FiveGLean.TS38321.PosSrsState.onEvent	6c4ca0b408fac9b4	6f5c6640f6e927b6	46f875280468daab	if s.storedRsrp.isSome then { storedRsrp := some rsrp } else s
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.26.2-004	FiveGLean.TS38321.PosSrsState.onEvent	a9384bbd4fc5e415	6f5c6640f6e927b6	46f875280468daab	| .upperLayerUpdate => if cfg.validityAreaConfigured then { storedRsrp := some rsrp } else s
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.26.2-005	FiveGLean.TS38321.posSrsTaValid	7ddeca1499a304be	93a372a73637b2d4	8b464c8cfa66ef5b	rsrpOk && (tatRunning || (cfg.validityAreaConfigured && vatRunning))
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.26.2-006	FiveGLean.TS38321.posSrsTaValid	7c1e44a2fac3a449	93a372a73637b2d4	8b464c8cfa66ef5b	| some t, some r => decide ((rsrp - r).natAbs ≤ t)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.26.2-007	FiveGLean.TS38321.posSrsTaValid	2cfee4f994a81a51	93a372a73637b2d4	8b464c8cfa66ef5b	rsrpOk && (tatRunning || (cfg.validityAreaConfigured && vatRunning))
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-001	FiveGLean.TS38321.sdtDecideOpt	294a8b28cec267a3	8c311d85f17b28cd	e1f4ebc6d0f12c5b	| some c => some (sdtDecide c f)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-003	FiveGLean.TS38321.sdtMaxDuration	6d3afb3aa3d6a4f0	0a7cba5e04a42e58	44108272341daf1b	| .mo => sdtMaxDurationMo lcs
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-005	FiveGLean.TS38321.sdtMaxDuration	d79f15f9ab93efe8	0a7cba5e04a42e58	44108272341daf1b	| .mt => cfg.cgMtSdtMaxDuration
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-004	FiveGLean.TS38321.sdtRsrpThreshold	32599f329db12742	e6410c41ce8582f1	bf8b6e1f3241ac0f	| .mo => cfg.sdtRsrpThreshold
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-006	FiveGLean.TS38321.sdtRsrpThreshold	4fbc5e37ec4e1a80	e6410c41ce8582f1	bf8b6e1f3241ac0f	| some t => some t
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-007	FiveGLean.TS38321.sdtRsrpThreshold	8764062813e17ba3	e6410c41ce8582f1	bf8b6e1f3241ac0f	| none => cfg.sdtRsrpThreshold
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-009	FiveGLean.TS38321.sdtBfrActions	191b074e6652a5f7	ab6fc5bb64294b1e	5fc5385c3d6dcd6f	[.startProhibitTimer, .initiateRandomAccess]
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.1-010	FiveGLean.TS38321.sdtBfrActions	05129c43e23fa520	ab6fc5bb64294b1e	5fc5385c3d6dcd6f	[.startProhibitTimer, .initiateRandomAccess]
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.2-002	FiveGLean.TS38321.onCgSdtConfigured	76197de3cdafab3c	b84cc0d8216efd00	8ca71c5e93ea53a3	def onCgSdtConfigured (current : Int) : List CgSdtAction := [.storeRsrp current]
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.2-003	FiveGLean.TS38321.cgSdtTaValid	334a469ad2bc41e7	50a312e1d20f9e17	a2dc600dc16e05eb	def cgSdtTaValid (stored : Option Int) (current : Int) (valuesValid : Bool) (changeThreshold : Option Nat)
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.2-004	FiveGLean.TS38321.cgSdtTaValid	fc9e9891895c8aef	50a312e1d20f9e17	a2dc600dc16e05eb	valuesValid &&
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.2-005	FiveGLean.TS38321.cgSdtTaValid	bbe53827898d197e	50a312e1d20f9e17	a2dc600dc16e05eb	(match changeThreshold with | some t => decide ((current - r).natAbs ≤ t) | none => true) &&
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.27.2-006	FiveGLean.TS38321.cgSdtTaValid	4a366d258b9b6adf	50a312e1d20f9e17	a2dc600dc16e05eb	tatRunning
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.28.1-002	FiveGLean.TS38321.slMonitorSci	6f22b776416f68fe	fa9e2c73b0ae31a2	f727f40ca207061b	slActiveTime ts f || otherClauses
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.28.2-002	FiveGLean.TS38321.slSelectGcBcCycle	7258607e13cd645c	e2307ea886a18cf3	562a54d904577407	if cast = .unicast then none else slSelectCycle mapped dflt anyUnmapped
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.28.2-003	FiveGLean.TS38321.slSelectGcBcCycle	38f1763a8b592279	e2307ea886a18cf3	562a54d904577407	if cast = .unicast then none else slSelectCycle mapped dflt anyUnmapped
+link	38321-3a6bbde1-42c928.a.k.f.c	ok	REQ-38321-5.28.2-004	FiveGLean.TS38321.slSelectGcBcOnDuration	a4b287e946c74c2f	0d8fbcb6a77496ce	e5172db586a4a413	if cast = .unicast then none else slSelectTimer mapped dflt anyUnmapped
