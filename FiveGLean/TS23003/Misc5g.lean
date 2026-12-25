@@ -1511,11 +1511,20 @@ inductive AiotTempIdInfo where
 namespace AiotTempIdInfo
 
 @[req "REQ-23003-31.6-001" "REQ-23003-31.6-002" "REQ-23003-31.6-003" "REQ-23003-31.6-004"
-  "REQ-23003-31.6-005" "REQ-23003-31.6-008" "REQ-23003-31.6-009" "REQ-23003-31.6-010"
-  "REQ-23003-31.6-011"]
+  "REQ-23003-31.6-005" "REQ-23003-31.6-008" "REQ-23003-31.6-011"]
 def encode : AiotTempIdInfo → List Bool
   | stored u t => false :: false :: u :: encodeFin 128 t
   | concealed t => false :: true :: encodeFin 128 t
+
+/-- The Stored T-ID Update Indication is `0` for an update without Command procedure and `1`
+for an update with Command procedure. -/
+@[req "REQ-23003-31.6-009" "REQ-23003-31.6-010"]
+theorem stored_update_indication (t : Fin (2 ^ 128)) :
+    encode (.stored (updateWithCommand := false) t) =
+      false :: false :: false :: encodeFin 128 t ∧
+    encode (.stored (updateWithCommand := true) t) =
+      false :: false :: true :: encodeFin 128 t :=
+  ⟨rfl, rfl⟩
 
 /-- Reads the Temporary Identifier Information. Reserved T-ID Type values `10`
 and `11` are rejected. -/
