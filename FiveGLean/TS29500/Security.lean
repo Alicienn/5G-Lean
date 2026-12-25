@@ -195,11 +195,12 @@ def checkCcaHeaders (h : CcaHeaders) (tokenSubject tokenSource : Option String) 
       else none
 
 @[req "REQ-29500-6.7.5.2-008"]
-theorem checkCcaHeaders_source_mismatch (c s : Cca) (src : String) (hc : c.verified = true)
+theorem checkCcaHeaders_source_mismatch (c s : Cca) (sub : Option String) (src : String)
+    (hc : c.verified = true) (hsub : sub.any (· != c.subject) = false)
     (hs : s.verified = true) (h : src ≠ s.subject) :
-    checkCcaHeaders ⟨c, some s⟩ none (some src) =
+    checkCcaHeaders ⟨c, some s⟩ sub (some src) =
       some (403, "TOKEN_SOURCE_NF_CCA_MISMATCH") := by
-  simp [checkCcaHeaders, checkCca, hc, hs, h]
+  simp [checkCcaHeaders, checkCca, hc, hsub, hs, h]
 
 /-- How a DCCF authorizes a second source on an existing subscription. -/
 inductive DccfUpdate where
