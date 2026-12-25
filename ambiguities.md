@@ -9806,3 +9806,16 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS29571.SdRange`, `FiveGLean.TS29571.ReplaceHttpUrl`, `FiveGLean.TS29505.SequenceNumber`.
 - **Status**: open
 - **Decided by**: OpenAPI comparison thread, 2026-12-24.
+
+### AMB-2957106: TS 29.571 "valid JSON string" for the value of a HAL-FORMS property
+
+- **TS / clause**: TS 29.571, clause 5.2.4.20 (Table 5.2.4.20-1, attribute `value`)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-29571-5.2.4.20-001 says "When present, it shall be a valid JSON string." on an attribute of type `string`. It can mean a value of the JSON type string, or a string whose content is itself a JSON document.
+- **Interpretation chosen**: the first one: the value is a JSON string, which the Lean type `String` already guarantees. The second reading would reject ordinary default values such as `abc`, while accepting `42` as text.
+- **Alternatives**: parse the content as RFC 8259 JSON text (used before this entry).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.Property.valid`
+- **Status**: open
+- **Decided by**: author, 2026-12-25

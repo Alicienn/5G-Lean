@@ -273,8 +273,11 @@ def sampleEnv (attr : String) (val : JsonValue) : Bool :=
     (some "text/plain") == "application/json"
 #guard HalTemplate.valid
     { method := .post, properties := some [{ name := "p", value := some "{\"k\":1}" }] }
+-- AMB-2957106: a plain string is a valid property value; an empty name is rejected.
+#guard HalTemplate.valid
+    { method := .post, properties := some [{ name := "p", value := some "abc" }] }
 #guard !HalTemplate.valid
-    { method := .post, properties := some [{ name := "p", value := some "{bad" }] }
+    { method := .post, properties := some [{ name := "", value := some "abc" }] }
 
 #guard RedirectResponse.validFor .scpToScp
     { cause := some "SCP_REDIRECTION", targetScp := some "https://scp2.example.com" }
