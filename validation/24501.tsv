@@ -16695,3 +16695,18 @@ link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-187	FiveGLean.TS24501.
 link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-175	FiveGLean.TS24501.MM.Upd.Request.requestOf	f2dc0a7425a2ea26	20a5751a442ed85e	6fb1d8ee6fcd65f3	then some ⟨b.caaLevelUavId, b.ussAddress, b.aaPayload⟩
 link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-176	FiveGLean.TS24501.MM.Upd.Request.requestOf	2b0aeaec7feb0144	20a5751a442ed85e	6fb1d8ee6fcd65f3	then some ⟨b.caaLevelUavId, b.ussAddress, b.aaPayload⟩
 link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-177	FiveGLean.TS24501.MM.Upd.Request.requestOf	c9f952e390f59ee5	20a5751a442ed85e	6fb1d8ee6fcd65f3	then some ⟨b.caaLevelUavId, b.ussAddress, b.aaPayload⟩
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-188	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	88726ef0e6b766a5	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-189	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	f571cb411b7558c9	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-190	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	b4b96b54657cdd97	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-191	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	3ad3e8fef55ed1d5	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-192	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	d4f59da84287997a	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-193	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	9a161632299c29fb	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-194	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	d4703c4e45847843	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-195	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	cc8891ac892cbafc	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-196	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	6d95dd8a7925c8ac	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-197	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	73965f3350ff4efd	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-198	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	fd538fe5e8152be9	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-199	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	e53894bf5e27b72b	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-200	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	afe3d142426b5573	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-201	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	743818944420577b	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.2-202	FiveGLean.TS24501.MM.Upd.Request.capabilityUpd	5399bbc975894e3b	e1fb48931935ef51	853942127a05958f	if onlyB ts then {} else c2
