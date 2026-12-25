@@ -3434,3 +3434,29 @@ link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.6.1-022	FiveGLean.TS33501.ngEn
 link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.6.1-023	FiveGLean.TS33501.ngEnbAdmitDrbs	4544dca04cadc3fc	6f139af7f90bc698	13be7fe745686d5b	fun d => (d.1, .upProtectionNotPossible)
 link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.6.1-024	FiveGLean.TS33501.ngEnbAdmitDrbs	028c928531e12b3f	6f139af7f90bc698	13be7fe745686d5b	(drbs.filterMap fun d => (ngEnbIntegrity d.2 ueSupportsEia7 prefer).map (d.1, ·),
 link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.6.2-002	FiveGLean.TS33501.smfSetupRequest	e2145b3b512f5ad4	ef9a6dea806566ae	671ff077bf5a8f9b	{ id := sessionId, policy }
+batch	33501-734ede52-6c275c.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.2-003	FiveGLean.TS33501.no_drb_before_rrc_security	b3cb1761f121191e	885f51d6358164dd	e960e81fd4916247	addDrb false a i e = none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.2-004	FiveGLean.TS33501.gnbUpActivation	9796ed4c2d2b5c30	1efede668a6e86da	92080c818292aa83	(admitSession p c preferI preferC).map fun a => ⟨activateDrbs a drbs⟩
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.2-007	FiveGLean.TS33501.ueOnDrbReconfiguration	ae89678c69e23039	e2c009ce5ab7a7f1	3e34cbffa423ec87	if mac = expected then .complete else .discard
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.2-010	FiveGLean.TS33501.ueOnDrbReconfiguration	08982d075b1c0dd0	e2c009ce5ab7a7f1	3e34cbffa423ec87	if mac = expected then .complete else .discard
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.2-011	FiveGLean.TS33501.no_integrity_no_mac	ec27232cb8859584	fdd8b409992da2ca	024abc5ceb401f33	(FiveGLean.TS38323.protect cfg sec dir count sduType knrp sdu).pdu.macI = none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.2-012	FiveGLean.TS33501.no_ciphering_clear	41fb241885f46c8c	63314bd7a5df5192	4910a6a06975b35b	sdu).pdu.data = sdu
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.4.1-001	FiveGLean.TS33501.pdcp_provides_integrity	24321ed3d89c9978	4f2631ee3ba527ac	edd2b049aa086207	sec.macI dir count
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.4.2-001	FiveGLean.TS33501.acceptPdu	a40f0c50c56d4c4f	0028cb24c6cd1a4b	3904a7f18ae0d4b7	if !m.macOk then none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.6.4.3-002	FiveGLean.TS33501.acceptPdu	98a1152a32cda4c5	0028cb24c6cd1a4b	3904a7f18ae0d4b7	if !m.macOk then none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.1.1-001	FiveGLean.TS33501.amf_chooses_from_configured_lists	0123e20c486259d2	ff608b66b57110ab	f6dfe09431369d5b	r.ciphering ∈ cfg.nas.ciphering ∧ r.integrity ∈ cfg.nas.integrity
+link	33501-734ede52-6c275c.a.k.f.c	hollow	REQ-33501-6.7.1.1-003	FiveGLean.TS33501.chooseAlgs	285c6f37d19d9303	178139e9a5003739	41855d8e052dd52f	that the lists are ordered by a priority the operator decides is not in the code: the order only matters inside the selectAlg helper
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.1.1-004	FiveGLean.TS33501.chooseAlgs	f8c0e516fbde9cf3	178139e9a5003739	41855d8e052dd52f	pure { ciphering := e, integrity := i }
+link	33501-734ede52-6c275c.a.k.f.c	hollow	REQ-33501-6.7.1.1-006	FiveGLean.TS33501.chooseAlgs	a4749f409a8da452	178139e9a5003739	41855d8e052dd52f	selecting the highest priority algorithm of the ordered lists is not in the code: it is hidden in the selectAlg helper
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.1.1-005	FiveGLean.TS33501.amfSmcCommand	18f00d2618c56f4b	9d260dff35234404	ac51633839b0b9cb	{ replayedCaps := caps, algs := a, ngKsi := ksi, kamfChangeFlag := horizontalKamf,
+link	33501-734ede52-6c275c.a.k.f.c	hollow	REQ-33501-6.7.1.2-002	FiveGLean.TS33501.chooseAlgs	9e804b5d5098c3a6	178139e9a5003739	41855d8e052dd52f	neither the highest priority nor presence in the UE capabilities is in the code: both are hidden in the selectAlg helper
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-002	FiveGLean.TS33501.amfSmcCommand	4c793d76da45a38b	9d260dff35234404	ac51633839b0b9cb	{ replayedCaps := caps, algs := a, ngKsi := ksi, kamfChangeFlag := horizontalKamf,
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-006	FiveGLean.TS33501.amfSmcCommand	8da307e4389d51d7	9d260dff35234404	ac51633839b0b9cb	epsAlgs := if n26 then some eps else none
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-003	FiveGLean.TS33501.NasSmcCommand	03fa8f00ced67b38	81c0024a41f18851	5483de6a9f5ff9c8	kamfChangeFlag : Bool := false
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-011	FiveGLean.TS33501.verified_command_starts_protection	f3a699e654eddf68	8d81f91daecaa321	f010834497ab159b	ueActivateContext contexts true c =
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-012	FiveGLean.TS33501.ueSmcAnswer	46eadf9ee09e2504	a026e76b576504ad	41b0f9ecd3ce3613	if verified then .complete (if c.peiRequested then some pei else none) else .reject
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-015	FiveGLean.TS33501.ueSmcAnswer	4401ab46e12c8056	a026e76b576504ad	41b0f9ecd3ce3613	else .reject
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.2-019	FiveGLean.TS33501.amf_downlink_cipher_needs_complete	954c353ca7f1a5d0	def8789b4ae2ecfb	9e36259b4c91e10f	(h : (amfRun es).cipherTx = true) : AmfEvent.completeOk ∈ es
+link	33501-734ede52-6c275c.a.k.f.c	hollow	REQ-33501-6.7.2-019	FiveGLean.TS33501.nasCipheringOn	954c353ca7f1a5d0	2b95199620bdc058	67405f1c16391987	the code only computes the two flags through amfRun; that downlink ciphering starts only after the Complete message is received is not stated
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.0-001	FiveGLean.TS33501.node_chooses_from_configured_lists	39ff3f6074112261	60533219e018dc61	8562b240c22117ab	r.ciphering ∈ cfg.as.ciphering ∧ r.integrity ∈ cfg.as.integrity
+link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.7.3.0-004	FiveGLean.TS33501.amfInitialContextSetupCaps	458cf7fe8b29b695	39465060cd020fcc	9d1e843923e9f86b	{ caps := stored }
