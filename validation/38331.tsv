@@ -12445,3 +12445,21 @@ link	38331-3c61655a-6b5c04.a.k.f.c	hollow	REQ-38331-5.3.10.3-035	FiveGLean.TS383
 link	38331-3c61655a-6b5c04.a.k.f.c	hollow	REQ-38331-5.3.10.3-036	FiveGLean.TS38331.McgRlf.elapsed_only_after_scg_failure	a21b63de94b5543f	e90e05ce20f655fa	20b7c301ede19137	The elapsed time is a free input and nothing says it is the time between the SCG and the MCG failure.
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.3-037	FiveGLean.TS38331.McgRlf.scg_recovery	4a2b4a54f72cf00c	0b72908e69ea5b55	9c42463e29143923	action s = if mcgRecovery s then .mcgFailureInformation else .reestablish
 link	38331-3c61655a-6b5c04.a.k.f.c	ok	REQ-38331-5.3.10.3-038	FiveGLean.TS38331.McgRlf.scg_recovery	9744e6238309a89f	0b72908e69ea5b55	9c42463e29143923	action s = if mcgRecovery s then .mcgFailureInformation else .reestablish
+batch	38331-3c61655a-a019fa.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-094	FiveGLean.TS38331.ScgFailureContent.order	9946663800c939dc	161ed8d2f2805ba6	e4d758e9f9d33833	{ first := some (if a ≤ b then .cho else .cpac)
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-095	FiveGLean.TS38331.ScgFailureContent.order	9c07181c8666211d	161ed8d2f2805ba6	e4d758e9f9d33833	between := some (max a b - min a b) }
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-096	FiveGLean.TS38331.ScgFailureContent.order	fbfb92102638313c	161ed8d2f2805ba6	e4d758e9f9d33833	| some a, none => { first := some .cho
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-097	FiveGLean.TS38331.ScgFailureContent.order	fb0240de0baa34e9	161ed8d2f2805ba6	e4d758e9f9d33833	lastToFailure := some (f.failure - a) }
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-098	FiveGLean.TS38331.ScgFailureContent.candidateNames	63af09c20aae8af8	2e4f728b9084604e	a449acadd9d19ad7	some (name pCell.global pCell.pci pCell.frequency,
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-099	FiveGLean.TS38331.ScgFailureContent.candidateNames	30dba89e025a2830	2e4f728b9084604e	a449acadd9d19ad7	name psCell.global psCell.pci psCell.frequency)
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-101	FiveGLean.TS38331.ScgFailureContent.failedCell	20a8b4d13690057a	aa416b5c6c506623	ad833f4dd4f2315b	h.target else h.serving
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-102	FiveGLean.TS38331.ScgFailureContent.failedCell	a2de7e800c0f29f3	aa416b5c6c506623	ad833f4dd4f2315b	h.lastExecution.map (h.now - ·))
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-105	FiveGLean.TS38331.ScgFailureContent.failedCell	f48230c8d6aa8e7a	aa416b5c6c506623	ad833f4dd4f2315b	h.target else h.serving
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-106	FiveGLean.TS38331.ScgFailureContent.failedCell	a2de7e800c0f29f3	aa416b5c6c506623	ad833f4dd4f2315b	h.lastExecution.map (h.now - ·))
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-103	FiveGLean.TS38331.ScgFailureContent.previousCell	4b630802b27dab73	e5ad00b6473c5711	03cded6d0985b96b	h.executedSource
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-104	FiveGLean.TS38331.ScgFailureContent.previousCell	b140806dc620e2c5	e5ad00b6473c5711	03cded6d0985b96b	else h.receivedSource
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-107	FiveGLean.TS38331.ScgFailureContent.previousCell	4b630802b27dab73	e5ad00b6473c5711	03cded6d0985b96b	(changeFailed syncReconfigFailure randomAccessDuringT304 || supportsSubsequent) then
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-108	FiveGLean.TS38331.ScgFailureContent.previousCell	b140806dc620e2c5	e5ad00b6473c5711	03cded6d0985b96b	else h.receivedSource
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-109	FiveGLean.TS38331.ScgFailureContent.releaseSuccessPSCellConfig	bd163427846974e0	2dc3bb2f590b82e4	6691c37ecb6ceb0f	{ c with fromSourcePsCell := none }
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-110	FiveGLean.TS38331.ScgFailureContent.newPrimaryPath	25c0dbe4b6b19fa9	4ed6c90ff79e4f86	e1c16145df89f1c7	| .direct => if mp then .indirect else .direct
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-111	FiveGLean.TS38331.ScgFailureContent.newPrimaryPath	859242e31c66c41b	4ed6c90ff79e4f86	e1c16145df89f1c7	| .mcg => .scg
