@@ -9,6 +9,7 @@ import FiveGLean.TS38331.SetupSteps
 import FiveGLean.TS38331.MeasLogging
 import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.ReconfigFailure
+import FiveGLean.TS38331.RlfReport
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -234,5 +235,31 @@ def scgReconfigErrorReport (c : ReconfigFailure.Context) :
 #guard scgReconfigErrorReport { path := .enDc true } = some (.scgReconfigFailure, none)
 #guard scgReconfigErrorReport { path := .nr true } = some (.scgReconfigFailure, none)
 #guard scgReconfigErrorReport { path := .nr true, mcgSuspended := true } = none
+
+/-- When the expiry handling stores the handover failure information, with or
+without DAPS fallback, the fields of `VarRLF-Report` are those of 5.3.10.5, with
+the DAPS fields after a fallback to the source PCell. -/
+@[req "REQ-38331-5.3.5.8.3-017" "REQ-38331-5.3.5.8.3-021"]
+def handoverFailureReport (e : ReconfigFailure.Expiry) (c : ReconfigFailure.SyncContext)
+    (h : RlfReport.Hof) (d : RlfReport.Daps) :
+    Option (RlfReport.HofFields × Option RlfReport.DapsFields) :=
+  if (ReconfigFailure.dapsReport e c ++ ReconfigFailure.revertAndReestablish e c).contains
+      .storeHandoverFailure then
+    some (RlfReport.handoverFailure h,
+      if ReconfigFailure.fallsBack e c then some (RlfReport.handoverFailureDaps d) else none)
+  else none
+
+/-- When the expiry of T304 of the SCG leads to the SCG failure information
+procedure (5.7.3), the failure it reports is the reconfiguration with sync
+failure, encoded in the failure type fields of the message. -/
+@[req "REQ-38331-5.3.5.8.3-025"]
+def scgSyncFailureReport (e : ReconfigFailure.Expiry) (c : ReconfigFailure.SyncContext) :
+    Option (FailInfo.Base × Option FailInfo.Extension) :=
+  if (ReconfigFailure.scgT304Expiry e c).contains .scgFailureInformation then
+    some (FailInfo.encode (!c.nrDc) .syncReconfigFailure)
+  else none
+
+#guard scgSyncFailureReport .scgT304 {} = some (.synchReconfigFailureScg, none)
+#guard scgSyncFailureReport .scgT304 { mcgSuspended := true } = none
 
 end FiveGLean.TS38331.ReconfigSteps
