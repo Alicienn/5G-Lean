@@ -2257,3 +2257,29 @@ link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-31.2-006	FiveGLean.TS23003.Misc5
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-31.2-007	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	e407069ea11f2ff6	6329e47385ba278c	a745bd9ed296024b	x.nid.isSome
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-31.2-008	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	2cc0df767e6aeb3c	6329e47385ba278c	a745bd9ed296024b	x.thirdParty.isSome
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-31.2-009	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.idTypeBits	dda85ef4e54d1bbe	6329e47385ba278c	a745bd9ed296024b	x.thirdParty.isSome
+batch	23003-4a2342a6-bca2d3.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-010	FiveGLean.TS23003.Misc5g.Aiot.IdInfoType.bits	45fc02667d2630c3	dd96a0aa78368ad7	8f82b46396b4ab23	| .epc => (false, false)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-011	FiveGLean.TS23003.Misc5g.Aiot.IdInfoType.bits	de6ca57fcaf2632b	dd96a0aa78368ad7	8f82b46396b4ab23	| .unstructured => (false, true)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-012	FiveGLean.TS23003.Misc5g.Aiot.IdInfoType.ofBits?	deec5dd2b68e8e07	b73244b9cc84dc41	a939ffdf9afa0d83	| _, _ => none
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-013	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	8552a11cba390f2b	a4bd725766e35b2a	2b4276925d829ed7	| b2, b1, b0 => IdInfoLen.upperLengthOfBits? b2 b1 b0
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-014	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	8b7e19404bf7fea3	a4bd725766e35b2a	2b4276925d829ed7	| false, false, false => some 32
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-015	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	5d24722f5e6a3657	a4bd725766e35b2a	2b4276925d829ed7	| false, false, true => some 64
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-016	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.lengthOfBits?	e28858754fe58872	a4bd725766e35b2a	2b4276925d829ed7	| false, true, false => some 96
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-017	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.upperLengthOfBits?	5d48d8499a4e4d4b	653b272d23e84ed7	ec5034fc912cfa47	| false, true, true => some 128
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-018	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.upperLengthOfBits?	cdb24747a53926b5	653b272d23e84ed7	ec5034fc912cfa47	| true, false, false => some 256
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-019	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.upperLengthOfBits?	b3ca3a9b766ba553	653b272d23e84ed7	ec5034fc912cfa47	| true, false, true => some 496
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-020	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.reserved_none	919f0606d6b6b566	7b3927d2e59efd06	4a363e8e687c570f	ofBits? true true b = none
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-021	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.reserved_none	62d933c37eb20b62	7b3927d2e59efd06	4a363e8e687c570f	ofBits? true true b = none
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-022	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId	28a056001eea4330	6346995213e3ed67	9df60fc7385270c9	plmn : Option PlmnId
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-023	FiveGLean.TS23003.Misc5g.Aiot.encodePlmn	55e13cae35b5c19a	f540a5fd12488f56	48a2abb1abe0f0ab	natBits 24 (plmnNat p)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-024	FiveGLean.TS23003.Misc5g.Aiot.plmnNat	11d5b724f7623f8a	53125c34b94716dc	80a8ef498d303f5b	| .two a b => (15, a.val, b.val)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-025	FiveGLean.TS23003.Misc5g.Aiot.encodeNid	734b09fa13cb3954	a7deebf9ec804b88	d0a977029d9cd5a3	natBits 44 (n.mode.val * 2 ^ 40 + n.value.val)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-026	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.encode	2d260bd2a38b769e	b240302866026917	7d6b27010be2fe0f	encodeOpt x.thirdParty (encodeFin 24)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-029	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.encode	5a3dc346408684dc	b240302866026917	7d6b27010be2fe0f	encodeOpt x.nid encodeNid
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-027	FiveGLean.TS23003.Misc5g.Aiot.IdInfoLen.length	6d5d59030b8fff41	e7e0c0d50ef6eb7c	e397a50cdf55e7d7	| .b496 => 496
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-028	FiveGLean.TS23003.Misc5g.Aiot.AiotPermId.transmitOver	53a4f74581d06368	5f3caa64a1a08ecf	a38cbe634489acd7	binaryInterfaceBits override x.encode
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-030	FiveGLean.TS23003.Misc5g.nid_bits	e481d983b1577d20	d0370a605c651c96	a0f47b515b7e6713	natBits 44 (n.mode.val * 2 ^ 40 + n.value.val)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.2-031	FiveGLean.TS23003.Misc5g.thirdParty_bits	7b64faf6226ba44a	aa84e3c260a691c5	64b6d6f75a903107	if x.thirdParty.isSome then 24 else 0
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.3-001	FiveGLean.TS23003.Misc5g.Aiot.FilterInfo.Valid	1802df93b226fb67	561cee8fa9f61658	94e706dc57c27113	f.encode.length ≤ maxBits
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.3-003	FiveGLean.TS23003.Misc5g.Aiot.FilterInfo.Valid	404983deb0325614	561cee8fa9f61658	94e706dc57c27113	(∀ e ∈ f.elems, e.WF) ∧ f.AtMostOnePerComponent
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.3-002	FiveGLean.TS23003.Misc5g.Aiot.FilterInfo.AtMostOnePerComponent	17f2d310b1d5d6aa	9f09d47028432a98	adcbd59a036a6def	(f.elems.filter (fun e => e.typeCode == 3)).length ≤ 1
