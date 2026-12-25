@@ -58,7 +58,6 @@ structure EpsBearerContext where
 mode of a UE in single-registration mode: included if the UE has locally deactivated,
 without notifying the network, a context for which interworking to 5GS is supported.
 It indicates the EPS bearer identities of the contexts that are active. -/
-@[req "REQ-24501-5.5.1.3.2-080"]
 def epsBearerStatusIe (s : Upd.Request.Situation) (contexts : List EpsBearerContext) :
     Option (List Nat) :=
   if s.singleRegistration && s.s1ToN1
