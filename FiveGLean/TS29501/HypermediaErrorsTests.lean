@@ -39,6 +39,9 @@ open FiveGLean.TS29501
 #guard errorContentType .problemDetails == "application/problem+json"
 #guard errorContentType .applicationSpecific == "application/json"
 #guard errorContentForRelease true == .extendedProblemDetails
+#guard errorBodyOfLaterRelease { cause := some "X" } [] == .inl { cause := some "X" }
+#guard errorBodyOfLaterRelease { cause := some "X" } [("retryAfter", "3")] ==
+  .inr { cause := some "X", additionalInfo := [("retryAfter", "3")] }
 #guard titleStable ["a", "a"] && !titleStable ["a", "b"]
 
 private def pages : List (String × List (String × String)) :=
