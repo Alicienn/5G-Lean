@@ -296,8 +296,12 @@ def unsubscribeRequest (subscriptionUri : String) : UpdateRequest :=
   { method := .delete, target := subscriptionUri, content := none }
 
 /-- The success reply of an unsubscription: `204 No Content` with an empty body. -/
-@[req "REQ-29501-4.6.2.2.4-003" "REQ-29501-4.6.2.2.4-004"]
 def unsubscribeReply : Reply := deleteReply
+
+/-- The success reply of an unsubscription is `204 No Content` with an empty body. -/
+@[req "REQ-29501-4.6.2.2.4-003" "REQ-29501-4.6.2.2.4-004"]
+theorem unsubscribeReply_form : unsubscribeReply.status = 204 ∧ unsubscribeReply.body = none :=
+  ⟨rfl, rfl⟩
 
 /-! ## Notification (4.6.2.3) -/
 

@@ -1044,3 +1044,28 @@ link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-009	FiveGLean.TS2950
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-010	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.all (fun e => expiries.count e ≤ many)
 link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-011	FiveGLean.TS29501.subscriptionActive	c4d5a5e46a9cc35b	69c86cc774dd0cc9	d6ec1367d336a98f	| none => true
 link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.2.2.3.1-013	FiveGLean.TS29501.subscriptionFailureReply	859710bcd494e0a4	6af63dc18d153353	9a6d83128baabe2f	The error status code and the error information in the body are inside failureReply and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-014	FiveGLean.TS29501.updateRefusal	827d5b5c77d7ebd0	f6ad09d178819bc6	f118e27530a58e1b	else if !allowed then some { status := 403, body := some errorInfo }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.1-015	FiveGLean.TS29501.updateRefusal	61e930a00e675317	f6ad09d178819bc6	f118e27530a58e1b	if !exists_ then some { status := 404 }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-001	FiveGLean.TS29501.patchSubscriptionRequest	0578430ae6aa310c	e7c8b9828b7ec00e	30441aa86a6934c3	method := .patch
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-002	FiveGLean.TS29501.patchSubscriptionRequest	035dfec0ed908a5d	e7c8b9828b7ec00e	30441aa86a6934c3	{ method := .patch, target := subscriptionUri
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-003	FiveGLean.TS29501.patchSubscriptionRequest	1cca81c4b661f325	e7c8b9828b7ec00e	30441aa86a6934c3	content := some (.modification instructions)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-004	FiveGLean.TS29501.patchSubscriptionRequest	5f69d81379efd6ee	e7c8b9828b7ec00e	30441aa86a6934c3	expiry := requestedExpiry
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-006	FiveGLean.TS29501.expiryAfterPatch	56e54f6254d53f5a	fda59128e95d0e6d	d8292f2bef5760d7	if p.status == 204 then req.expiry.or current else p.expiry
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-009	FiveGLean.TS29501.consumerMustResubscribe	8505184004fbe20f	68be97fab9b8b76f	e5300695594c9ab7	wantsNotifications && !subscriptionActive now expiry
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.3.2-010	FiveGLean.TS29501.expiriesSpread	5c982dd50a016868	a837708f236cd102	807ce7e7b7515637	expiries.all (fun e => expiries.count e ≤ many)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.4-001	FiveGLean.TS29501.unsubscribeRequest	536ebe4e6231bdeb	641a4ce8ca1b17cf	f117b78cec6498c3	{ method := .delete, target := subscriptionUri
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.2.4-002	FiveGLean.TS29501.unsubscribeRequest	dd0a3337fd0c97e8	641a4ce8ca1b17cf	f117b78cec6498c3	content := none
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.2.2.4-003	FiveGLean.TS29501.unsubscribeReply	3c067d6385ed631a	85a021c637e10d98	3c9fb0564c1c01c3	The 204 status is inside deleteReply and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.6.2.2.4-004	FiveGLean.TS29501.unsubscribeReply	8217671d87e4e04b	85a021c637e10d98	3c9fb0564c1c01c3	The empty response body is inside deleteReply and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.3-001	FiveGLean.TS29501.notificationRequest	dc736c63d5ba562f	438e17d1fc55299d	bda089abb72cc5a3	(.post, callbackUri, content)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.3-003	FiveGLean.TS29501.notificationRequest	810be8c95c8053a3	438e17d1fc55299d	bda089abb72cc5a3	(.post, callbackUri, content)
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.3-005	FiveGLean.TS29501.scopeSpecified	5a5225411d5ba977	8ac6933fd6b679fe	3025c3758c3793eb	!isCollectionOrStore || scope.isSome
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.3-006	FiveGLean.TS29501.notificationReply	cb7432c830e15ecc	62e29e9235cf120e	1f5ac938eaddea5b	| some i => { status := 200, body := some i }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.6.2.4-002	FiveGLean.TS29501.amfHandling	0c3d634db2bc6e23	496c5bac1b19c6ce	6fb07f8ff6f0b7ef	| some u => { status := 307, location := some u }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.2.1-001	FiveGLean.TS29501.basicDoc	738332c3e51bae77	c88b3d31450e05fb	ea5a8dd906bdbf87	{ attrs, links }
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.2.1-003	FiveGLean.TS29501.basic_content_type	9e913469d27e18e2	81253114e09159ca	b9f52b7107fe895b	responseContentType (basicDoc attrs links) = "application/3gppHal+json"
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.7.2.1-004	FiveGLean.TS29501.acceptHeader	3b56ce98adcadf47	e3ce7bb175327b7f	02b99c036ad27a4b	The media type application/3gppHal+json is inside the constant halMediaType and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.2.2-001	FiveGLean.TS29501.extendedDoc	e3b1ff69c2b19846	4f6d1d0bce94c1bd	dd6a6bfc273f926f	{ attrs, links, templates := some templates }
+link	29501-ce611a55-400ff6.a.k.f.c	hollow	REQ-29501-4.7.2.2-003	FiveGLean.TS29501.acceptHeader	6ac236a67e3191b4	e3ce7bb175327b7f	02b99c036ad27a4b	The media type application/3gppHalForms+json is inside the constant halFormsMediaType and not stated.
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.3-002	FiveGLean.TS29501.groupLinks	0a96b38683fb74fd	65938ea1dc8ca731	31209739691c1c87	else acc ++ [(rel, [l])]) []
+link	29501-ce611a55-400ff6.a.k.f.c	ok	REQ-29501-4.7.3-003	FiveGLean.TS29501.withSelf	b81c7ad5639fe28e	650f03b1f93856d5	8896abd3b1d2a00f	if furtherActions && !links.any (fun e => e.1 == "self") then ("self", [{ href := selfUri }]) :: links
