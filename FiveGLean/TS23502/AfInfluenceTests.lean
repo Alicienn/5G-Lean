@@ -97,8 +97,11 @@ private def afSubscription : AfEventSubscription :=
 #guard afModifyConnectingUpf false 1 true true true true == none
 #guard afModifyN3Upf false 1 true false true true ==
   some (.sessionModification 1 false true false false)
-#guard afNgRanReleaseSignalling 5 true == none
-#guard afAmfSelectNewNsi true 3 (fun s => [s, 4]) == some 3
+#guard afNgRanReleaseSignalling 5 true true == none
+#guard afNgRanReleaseSignalling 5 false false == none
+#guard (afNgRanReleaseSignalling 5 false true).isSome
+#guard afAmfSelectNewNsi true true 3 (fun s => [s, 4]) == some 3
+#guard afAmfSelectNewNsi true false 3 (fun s => [s, 4]) == none
 #guard (afSelectSliceInstance [] true).changedSlices
 
 example (s : AfDeactivateState) (c : AfDeactivateCause) (r l : Bool)

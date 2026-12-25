@@ -48,14 +48,6 @@ structure Subscriptions where
   upfBuffers : Bool
   deriving DecidableEq, Repr
 
-/-- Measurement information is collected by the UPF and reported to the SMF, and
-start and stop of traffic are reported with the PDR rule ID. -/
-@[req "REQ-23502-4.4.2.2-002" "REQ-23502-4.4.2.2-003"]
-def reportsDetection (s : Subscriptions) : Trigger → Bool
-  | .measurement => true
-  | .startOfTraffic _ | .stopOfTraffic _ => s.trafficDetection
-  | _ => false
-
 /-- A first downlink packet without N3/N9 tunnel, buffered by the UPF, is
 reported with its QoS Flow, and with its DSCP when the PDU Session type is IP. -/
 @[req "REQ-23502-4.4.2.2-004" "REQ-23502-4.4.2.2-005"]
@@ -92,6 +84,16 @@ structure SessionReport (α : Type) where
   /-- What is reported. -/
   content : α
   deriving DecidableEq, Repr
+
+/-- When the SMF requested traffic detection and the UPF detects the start or the stop of traffic
+for a PDR, the UPF reports it to the SMF with the PDR rule ID (carried by the trigger). -/
+@[req "REQ-23502-4.4.2.2-002" "REQ-23502-4.4.2.2-003"]
+def trafficDetectionReport (s : Subscriptions) (detected : Trigger) :
+    Option (SessionReport Trigger) :=
+  match detected with
+  | .startOfTraffic _ | .stopOfTraffic _ =>
+    if s.trafficDetection then some ⟨.upf, .smf, detected⟩ else none
+  | _ => none
 
 /-- The UPF collects measurement information and reports it to the SMF. -/
 @[req "REQ-23502-4.4.2.2-001"]

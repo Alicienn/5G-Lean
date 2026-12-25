@@ -980,21 +980,21 @@ structure AfRrcReconfiguration where
   pduSessionId : Nat
   deriving DecidableEq, Repr
 
-/-- Step 7: the NG-RAN releases the resources of the PDU Session received from the AMF with
-NG-RAN specific signalling; the step is skipped for a UE in RRC_INACTIVE state. -/
+/-- Step 7: the NG-RAN may issue NG-RAN specific signalling (`signals`) to release the resources of
+the PDU Session received from the AMF; the step is skipped for a UE in RRC_INACTIVE state. -/
 @[req "REQ-23502-4.3.7-008"]
-def afNgRanReleaseSignalling (pduSessionId : Nat) (rrcInactive : Bool) :
+def afNgRanReleaseSignalling (pduSessionId : Nat) (rrcInactive signals : Bool) :
     Option AfRrcReconfiguration :=
-  if rrcInactive then none else some { pduSessionId := pduSessionId }
+  if !rrcInactive && signals then some { pduSessionId := pduSessionId } else none
 
 /-! ## Clause 4.3.8: change of network slice instance -/
 
 /-- During PDU Session Establishment, the AMF may select a new network slice instance for the
-S-NSSAI by querying the NSSF. -/
+S-NSSAI (`selects`) by querying the NSSF. -/
 @[req "REQ-23502-4.3.8-001"]
-def afAmfSelectNewNsi (establishing : Bool) (snssai : Nat) (queryNssf : Nat → List Nat) :
-    Option Nat :=
-  if establishing then (queryNssf snssai).head? else none
+def afAmfSelectNewNsi (establishing selects : Bool) (snssai : Nat)
+    (queryNssf : Nat → List Nat) : Option Nat :=
+  if establishing && selects then (queryNssf snssai).head? else none
 
 /-- Result of AMF slice instance selection. -/
 structure AfSliceSelection where
