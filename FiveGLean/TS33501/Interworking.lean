@@ -184,7 +184,7 @@ structure EpsRegistration where
 
 /-- The UE builds the request; its stored EPS uplink COUNT is then incremented by one
 (clause 8.2), while the K'_AMF derivation uses the COUNT of the enclosed message. -/
-@[req "REQ-33501-8.2-004" "REQ-33501-8.2-005" "REQ-33501-8.2-006" "REQ-33501-8.2-007"]
+@[req "REQ-33501-8.2-004" "REQ-33501-8.2-006" "REQ-33501-8.2-007"]
 def ueEpsRegistration (capability : Octets) (mappedGuti : Nat) (tau : Octets)
     (epsProtect : Nat → Octets → Octets) (encode : EpsRegistration → Octets)
     (epsUplink : Nat) (current : Option (Nat × Nat × (Octets → Octets))) :
@@ -193,6 +193,19 @@ def ueEpsRegistration (capability : Octets) (mappedGuti : Nat) (tau : Octets)
     { capability, mappedGuti, enclosed := epsProtect epsUplink tau, epsCount := epsUplink
       nativeGuti := current.map fun c => (c.1, c.2.1), mac := none }
   ({ request with mac := current.map fun c => c.2.2 (encode request) }, epsUplink + 1)
+
+/-- With a current 5G security context the request carries the 5G-GUTI and the ngKSI that
+identify it, and is integrity protected with that context. -/
+@[req "REQ-33501-8.2-005"]
+theorem request_with_current_context_is_identified_and_protected (capability : Octets)
+    (mappedGuti : Nat) (tau : Octets) (epsProtect : Nat → Octets → Octets)
+    (encode : EpsRegistration → Octets) (epsUplink guti ngKsi : Nat)
+    (protectWithCurrentContext : Octets → Octets) :
+    let request := (ueEpsRegistration capability mappedGuti tau epsProtect encode epsUplink
+      (current := some (guti, ngKsi, protectWithCurrentContext))).1
+    request.nativeGuti = some (guti, ngKsi) ∧
+      request.mac = some (protectWithCurrentContext (encode { request with mac := none })) :=
+  ⟨rfl, rfl⟩
 
 theorem unprotected_without_context (c : Octets) (g : Nat) (e : Octets)
     (p : Nat → Octets → Octets) (enc : EpsRegistration → Octets) (n : Nat) :
@@ -245,12 +258,24 @@ inductive EpsOutcome where
 
 /-- The AMF fetches the context from the MME, which verifies the enclosed TAU or
 Attach; then the AMF verifies the 5G integrity when it holds the context. -/
-@[req "REQ-33501-8.2-010" "REQ-33501-8.2-011" "REQ-33501-8.2-013" "REQ-33501-8.2-014"]
+@[req "REQ-33501-8.2-013" "REQ-33501-8.2-014"]
 def amfOnEpsRegistration (mmeVerifies : Bool) (nativeCheck : Option Bool) (preferMapped : Bool) :
     EpsOutcome :=
   if nativeCheck = some true then .useNative
   else if !mmeVerifies then .noContext
   else if preferMapped then .mapped else .authenticate
+
+/-- The AMF verifies the integrity of the Registration Request when it holds the 5G
+security context that the 5G-GUTI of the request identifies. `none`: no 5G-GUTI, no such
+context or no code to verify. -/
+@[req "REQ-33501-8.2-011"]
+def amfVerifyRegistrationByGuti (contextOfGuti : Nat → Option (Octets → Octets))
+    (encode : EpsRegistration → Octets) (reg : EpsRegistration) : Option Bool :=
+  match reg.nativeGuti with
+  | some (guti, _) =>
+    (contextOfGuti guti).bind fun integrity =>
+      reg.mac.map fun mac => integrity (encode { reg with mac := none }) == mac
+  | none => none
 
 theorem native_wins (m p : Bool) : amfOnEpsRegistration m (some true) p = .useNative := by
   simp [amfOnEpsRegistration]
@@ -278,10 +303,18 @@ structure MappedSmc where
 /-- Both sides derive the mapped 5G context from K_ASME and the COUNT of the enclosed TAU
 or Attach (idle mode mobility, clause 8.6.2); the AMF puts the ngKSI and the stored EPS
 algorithms in the NAS SMC. -/
-@[req "REQ-33501-8.2-016"]
 def amfMappedSmc (kasme : Octets) (eksi : Nat) (enclosedCount : Nat) (epsAlgs nas : Nat × Nat) :
     MappedSmc :=
   ⟨mapTo5gs kasme eksi (.idle enclosedCount) nas, epsAlgs⟩
+
+/-- The ngKSI of the NAS SMC for a mapped context carries the eKSI of the EPS context it
+was derived from, with the type "mapped", so that the UE can find that context. -/
+@[req "REQ-33501-8.2-016"]
+theorem mapped_smc_includes_ngksi_of_eps_context (kasme : Octets) (eksi enclosedCount : Nat)
+    (epsAlgs nas : Nat × Nat) :
+    (amfMappedSmc kasme eksi enclosedCount epsAlgs nas).context.ksi =
+      { value := eksi, mapped := true } :=
+  rfl
 
 /-- The mapped 5G context as the AMF stores it, with the selected EPS NAS algorithms. -/
 structure StoredMappedContext where
@@ -330,10 +363,19 @@ theorem mapped_smc_verified (nia : Octets → MappedSmc → Octets) (context : M
       (nia (algKey context.key .nasInt (UInt8.ofNat smc.context.algs.1) 128) smc) = true := by
   simp [ueVerifiesMappedSmc]
 
-/-- A NAS SMC is needed whenever the context changes; an unchanged native context
-may be kept and protects the Registration Accept. -/
+/-- The message the AMF sends once the 5G security context of the registration is settled. -/
+inductive AfterContextSettled where
+  | nasSecurityModeCommand
+  | registrationAccept
+  deriving DecidableEq, Repr
+
+/-- When a mapped context was created, or the native context was changed, the AMF activates the
+resulting context with a NAS SMC before any Registration Accept. -/
 @[req "REQ-33501-8.2-017"]
-def smcNeeded (mappedCreated nativeChanged : Bool) : Bool := mappedCreated || nativeChanged
+def amfMessageAfterContextSettled (mappedContextCreated nativeContextChanged : Bool) :
+    AfterContextSettled :=
+  if mappedContextCreated || nativeContextChanged then .nasSecurityModeCommand
+  else .registrationAccept
 
 /-- The context that protects the Registration Accept: the one a NAS SMC activated, else
 the current native one. -/
@@ -343,7 +385,8 @@ def acceptContext {α : Type} (activatedBySmc : Option α) (currentNative : α) 
 /-- Without a NAS SMC the Registration Accept is protected with the native context that
 protected the Registration Request. -/
 @[req "REQ-33501-8.2-023"]
-theorem accept_without_smc {α : Type} (native : α) : acceptContext none native = native :=
+theorem accept_uses_native_context_without_smc {α : Type} (native : α) :
+    acceptContext (activatedBySmc := none) native = native :=
   rfl
 
 @[req "REQ-33501-8.2-022"]
