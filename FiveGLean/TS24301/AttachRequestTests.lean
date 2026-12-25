@@ -47,8 +47,9 @@ namespace FiveGLean.TS24301.Attach
 #guard esmContainer true true false == .esmDummyMessage
 #guard esmContainer true false false == .pdnConnectivityRequest
 #guard esmContainerPdn true true true && !esmContainerPdn true true false
-#guard protectionContext true true true == .nas5g
-#guard protectionContext false true true == .eps
-#guard protectionContext false false false == .none
+#guard protectionContext true true true true == some .nas5g
+#guard protectionContext true false true true == some .eps
+#guard protectionContext true false false false == some .none
+#guard protectionContext false true true true == none
 
 end FiveGLean.TS24301.Attach
