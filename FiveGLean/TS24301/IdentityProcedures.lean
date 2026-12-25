@@ -51,13 +51,14 @@ inductive Racs where
   deriving DecidableEq, Repr
 
 /-- In WB-S1 mode with a UE supporting RACS the command carries a deletion indication or a UE
-radio capability identity. -/
+radio capability identity, if the network chooses to send one of them. -/
 @[req "REQ-24301-5.4.1.2-005"]
-def withRacs (wbS1 racs : Bool) (content : Racs) (c : Command) : Command :=
+def withRacs (wbS1 racs : Bool) (content : Option Racs) (c : Command) : Command :=
   if wbS1 && racs then
     match content with
-    | .deletionRequested => { c with deleteCapabilityIds := true, capabilityId := none }
-    | .capabilityId i => { c with deleteCapabilityIds := false, capabilityId := some i }
+    | some .deletionRequested => { c with deleteCapabilityIds := true, capabilityId := none }
+    | some (.capabilityId i) => { c with deleteCapabilityIds := false, capabilityId := some i }
+    | none => c
   else c
 
 /-- What the UE stores. -/
@@ -102,10 +103,14 @@ def onRacs (wbS1 racs : Bool) (s : UeStore) (plmn : Nat) (c : Command) : RacsEff
         tauAfterCompletion := false }
     | none => { store := s, tauAfterCompletion := false }
 
-/-- That update says an applicable manufacturer-assigned ID is available. -/
+/-- The update that follows a deletion indication received in WB-S1 mode with RACS says that an
+applicable manufacturer-assigned ID is available. -/
 @[req "REQ-24301-5.4.1.3-006"]
-def availabilityInUpdate (hasManufacturerId : Bool) : Option String :=
-  if hasManufacturerId then some "UE radio capability ID available" else none
+def availabilityInUpdate (wbS1 racs : Bool) (s : UeStore) (plmn : Nat) (c : Command)
+    (hasManufacturerId : Bool) : Option String :=
+  if (onRacs wbS1 racs s plmn c).tauAfterCompletion && hasManufacturerId then
+    some "UE radio capability ID available"
+  else none
 
 /-- Access technology utilization control: empty contents remove the entry, absence keeps it. -/
 @[req "REQ-24301-5.4.1.3-008", req "REQ-24301-5.4.1.3-012"]
@@ -140,11 +145,12 @@ structure AbortForUpdate where
   trackingAreaUpdateInitiated : Bool
   deriving DecidableEq, Repr
 
-/-- When the current TAI left the list, the reallocation is aborted and a tracking area update is
+/-- When the lower layers report that the complete message was not delivered, with a TAI change,
+and the current TAI left the list, the reallocation is aborted and a tracking area update is
 initiated. -/
 @[req "REQ-24301-5.4.1.5-001"]
-def onTaiChange (inList : Bool) : Option AbortForUpdate :=
-  if inList then none
+def onTaiChange (completeNotDelivered inList : Bool) : Option AbortForUpdate :=
+  if !completeNotDelivered || inList then none
   else some { reallocationAborted := true, trackingAreaUpdateInitiated := true }
 
 /-- The identities and lists the network holds valid. -/
