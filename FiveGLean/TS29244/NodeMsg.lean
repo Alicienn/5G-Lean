@@ -1017,7 +1017,6 @@ def sessionSetDelReqDirectionAllowed (iface : NodeMsgInterface)
 
 /-- Allowed directions for PFCP Session Set Deletion Response: UP to CP or CP to UP
 over Sxa, Sxb, or N4. -/
-@[req "REQ-29244-7.4.6.2-001"]
 def sessionSetDelRespDirectionAllowed (iface : NodeMsgInterface)
     (sender receiver : NodeRole) : Bool :=
   sessionSetDelInterfaceAllowed iface &&
