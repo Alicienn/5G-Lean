@@ -9470,3 +9470,28 @@ link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-004	FiveGLean.TS38321.rachl
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-005	FiveGLean.TS38321.rachlessHo	8fc237bcee4989b3	6fda3f50c165dc1a	da570ce1432c9c2f	[.indicateTciState t]
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-006	FiveGLean.TS38321.rachlessHo	e237d9c24391ff60	6fda3f50c165dc1a	da570ce1432c9c2f	[.indicateSsbIndex i]
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.33-007	FiveGLean.TS38321.rachlessHo	7962b630f2c4994b	6fda3f50c165dc1a	da570ce1432c9c2f	++ [.monitorPdcch]
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.34.1-001	FiveGLean.TS38321.cellDtxDrxHandle	244d689c22cf7a6b	2f1c523deaf18553	a3e8ebb9f87233f3	.input (.configured ty a)
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.34.1-003	FiveGLean.TS38321.cellDtxDrxHandle	0806d0f998f14315	2f1c523deaf18553	a3e8ebb9f87233f3	.input (.configured ty a)
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.34.1-002	FiveGLean.TS38321.cellDtxOperates	8c1daaee77f42a71	eaa93d811390a3d1	404644e4585e676f	cellActivated && s.ty.any (·.hasDtx) && s.dtxActive
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.34.1-004	FiveGLean.TS38321.cellDrxOperates	c651aab44dc0a086	f15594f7eebe2443	4e73aa8440d32c2f	cellActivated && s.ty.any (·.hasDrx) && s.drxActive
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.34.2-002	FiveGLean.TS38321.cellDtxDrxHandle	dc8b45f00e7a7a3a	2f1c523deaf18553	a3e8ebb9f87233f3	[.start .onDurationTimer p.onDuration]
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.34.3-002	FiveGLean.TS38321.cellDtxDrxHandle	dc8b45f00e7a7a3a	2f1c523deaf18553	a3e8ebb9f87233f3	[.start .slotOffsetTimer p.slotOffsetTicks]
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-001	FiveGLean.TS38321.L1MeasConfig.cells	236474bbe4ccabec	caa9a6ec24f4cbc2	75f6d34720dac037	if rrcConnected && (c.eventTriggeredReport || c.conditionalLtm) then
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-003	FiveGLean.TS38321.L1MeasReportContent.items	26437f66334c2631	ac8b4b1f9e54aeaf	3ee564ca172a209b	if c.ssbResults then
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-004	FiveGLean.TS38321.L1MeasReportContent.items	392b61648f7fcb6e	ac8b4b1f9e54aeaf	3ee564ca172a209b	if c.ssbri then
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-006	FiveGLean.TS38321.L1MeasReportContent.items	d21acf9077e31b2c	ac8b4b1f9e54aeaf	3ee564ca172a209b	if c.csiRsResults then
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-007	FiveGLean.TS38321.L1MeasReportContent.items	d98121ac553ca5cf	ac8b4b1f9e54aeaf	3ee564ca172a209b	if c.cri then
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-008	FiveGLean.TS38321.L1Applicability.candidateRs	fdca59c463c9ab5b	4f13be702bb79b7a	6f4bcf95414271ef	a.resourceConfigs.lookup a.resourcesForChannelMeasurement
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-009	FiveGLean.TS38321.l1ApplyLeaveTrigger	1d45c1a167d79a61	7269d8b91ff6b67c	b70ebd73632bc7b7	if cfg.reportOnLeave then s.addTrig .leave else s
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-011	FiveGLean.TS38321.l1Handle	d9604a00e8a17a8c	493338c7b435942d	db2dc15ef369f283	.input .removedOrModified => l1Remove s
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-012	FiveGLean.TS38321.l1Handle	99cd87bcc3cff0b4	493338c7b435942d	db2dc15ef369f283	.input .removedOrModified => l1Remove s
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.1-013	FiveGLean.TS38321.l1Handle	277e481dfbf3c2e0	493338c7b435942d	db2dc15ef369f283	.input .removedOrModified => l1Remove s
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.2-003	FiveGLean.TS38321.currentBeam	280d3949b85c0cc5	d76bc156d721c362	71d9077dbe01a40f	if pick ∈ indicated then some pick else none
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-002	FiveGLean.TS38321.L1Applicability.applicable	6265fa14157e59d7	adbe726e410a872a	e37024a4854c38c3	if a.eventLtm2 then [a.servingRs] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-003	FiveGLean.TS38321.L1Applicability.applicable	fbed51f95db5c52b	adbe726e410a872a	e37024a4854c38c3	if a.eventLtm2 then [a.servingRs] else []
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-004	FiveGLean.TS38321.L1Applicability.applicable	fbc0ef391ba451dc	adbe726e410a872a	e37024a4854c38c3	match a.candidateList with
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-005	FiveGLean.TS38321.L1Applicability.applicable	9f6c299dffb8d5e2	adbe726e410a872a	e37024a4854c38c3	a.spCellCandidate != some c.1
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-006	FiveGLean.TS38321.L1Applicability.deriveApplicable	e54c2884e51947d1	eead185af9c0caff	4a94acee5a2e4e37	cs.filterMap fun p
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-007	FiveGLean.TS38321.L1Applicability.deriveCurrentBeam	aef36f9ea2cf0855	aa51a43198f45eec	342a6a58e3bf6e43	a.measuresCurrentBeam.bind
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-008	FiveGLean.TS38321.L1Applicability.deriveCurrentBeam	c215366776bd6bfe	aa51a43198f45eec	342a6a58e3bf6e43	a.measuresCurrentBeam.bind
+link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-009	FiveGLean.TS38321.l1Evaluate	598a8ea4410d7d0f	f443436eb2724b45	cf84b3fc5a3de9b7	{ s with mrEntry := true }
