@@ -49,8 +49,10 @@ inductive PrimaryNetwork where
 def primaryNetwork (publicNetworkIntegrated : Bool) : PrimaryNetwork :=
   if publicNetworkIntegrated then .publicNetwork else .snpn
 
+/-- A UE of a public network integrated NPN authenticates with the public network. -/
 @[req "REQ-33501-I.6-001"]
-theorem pni_npn_uses_public_network : primaryNetwork true = .publicNetwork := rfl
+theorem public_network_integrated_npn_authenticates_with_public_network :
+    primaryNetwork (publicNetworkIntegrated := true) = .publicNetwork := rfl
 
 /-! ## K_AUSF with key generating EAP methods (clause I.2.3) -/
 
@@ -87,7 +89,6 @@ the UE is configured for it, else the SUCI. -/
 def snpnSuci (methodProtects configured : Bool) (suci anonymous : String) : String :=
   if methodProtects && configured then anonymous else suci
 
-@[req "REQ-33501-I.5-002"]
 theorem snpnSuci_anonymous_only_if (m c : Bool) (suci anonymous : String)
     (hne : anonymous ≠ suci) :
     snpnSuci m c suci anonymous = anonymous ↔ m = true ∧ c = true := by
@@ -95,7 +96,7 @@ theorem snpnSuci_anonymous_only_if (m c : Bool) (suci anonymous : String)
 
 /-- The UE sends an anonymous SUCI exactly when the EAP method supports SUPI privacy and the UE
 is configured to do so. -/
-@[req "REQ-33501-I.2.2.2.2-004"]
+@[req "REQ-33501-I.2.2.2.2-004" "REQ-33501-I.5-002"]
 theorem anonymous_suci_needs_method_privacy_and_configuration
     (methodSupportsSupiPrivacy configuredForAnonymousSuci : Bool) (suci anonymousSuci : String)
     (different : anonymousSuci ≠ suci) :
@@ -109,10 +110,21 @@ def holderIdentity (suciPossible methodProtects configured : Bool) (suci anonymo
     String :=
   if suciPossible then suci else snpnSuci methodProtects configured suci anonymous
 
-@[req "REQ-33501-I.10.2.2-002" "REQ-33501-I.10.3.2-002" "REQ-33501-I.10.4.2-002"]
 theorem holderIdentity_anonymous (suci anonymous : String) :
     holderIdentity false true true suci anonymous = anonymous ∧
       ∀ m c, holderIdentity true m c suci anonymous = suci := ⟨rfl, fun _ _ => rfl⟩
+
+/-- A UE that cannot construct a SUCI, whose EAP method supports SUPI privacy and that is
+configured to do so sends the anonymous identity; otherwise, when the SUCI can be constructed,
+it sends the SUCI. -/
+@[req "REQ-33501-I.10.2.2-002" "REQ-33501-I.10.3.2-002" "REQ-33501-I.10.4.2-002"]
+theorem anonymous_supi_to_credentials_holder_when_no_suci (suci anonymousSupi : String)
+    (methodSupportsSupiPrivacy configuredForAnonymousSupi : Bool) :
+    holderIdentity (suciPossible := false) (methodProtects := true) (configured := true)
+        (suci := suci) (anonymous := anonymousSupi) = anonymousSupi ∧
+      holderIdentity (suciPossible := true) methodSupportsSupiPrivacy configuredForAnonymousSupi
+        (suci := suci) (anonymous := anonymousSupi) = suci :=
+  ⟨rfl, rfl⟩
 
 /-- For trusted access the anonymous username carries a 64-bit random number as
 key identifier. -/
@@ -464,8 +476,11 @@ def registrationIdentityKinds (onboardingRegistration : Bool) :
 
 #guard registrationIdentityKinds true = (.onboarding, .onboarding)
 
+/-- For the primary authentication of onboarding the UE uses its Default UE credentials. -/
 @[req "REQ-33501-I.9.2.1-002"]
-theorem onboarding_uses_default_identity : ueSnpnRegistrationIdentity true = ⟨.default, true⟩ := rfl
+theorem onboarding_authentication_uses_default_ue_credentials :
+    ueSnpnRegistrationIdentity (onboarding := true) =
+      { credentials := .default, onboardingSupiAndSuci := true } := rfl
 
 /-- The node that runs the authentication towards a DCS: it takes the place of the
 credentials holder, as AUSF and UDM for AKA and as AAA server otherwise. -/
@@ -474,10 +489,15 @@ def dcsRole (m : SnpnMethod) : List ChNode :=
   | .fiveGAka | .eapAkaPrime => [.ausf, .udm]
   | .keyGeneratingEap => [.aaa]
 
-@[req "REQ-33501-I.9.2.3-001" "REQ-33501-I.9.2.3-003"]
 theorem dcs_roles (m : SnpnMethod) :
     dcsRole m = if m = .keyGeneratingEap then [.aaa] else [.ausf, .udm] := by
   cases m <;> rfl
+
+/-- With 5G AKA and with EAP-AKA' the DCS acts as AUSF and UDM. -/
+@[req "REQ-33501-I.9.2.3-003"]
+theorem dcs_acts_as_ausf_udm_for_aka_methods :
+    dcsRole .fiveGAka = [.ausf, .udm] ∧ dcsRole .eapAkaPrime = [.ausf, .udm] :=
+  ⟨rfl, rfl⟩
 
 /-- The secondary authentication the ON-SNPN may trigger at the onboarding PDU session,
 with the DCS only when the primary one did not use it. -/
@@ -536,11 +556,20 @@ theorem ausfSteps_anonymous : ausfSteps false true = .informAfterwards := rfl
 /-- The SMC of the SNPN non-3GPP procedure carries EAP-Success after an EAP method. -/
 def snpnSmcEapSuccess (m : SnpnMethod) : Bool := m != .fiveGAka
 
-@[req "REQ-33501-I.10.2.1-004"]
 theorem smc_carries_eap_success (m : SnpnMethod) (h : m ≠ .fiveGAka) :
     ⟨.amf, .n3iwf, .n2, .smc 2 true false⟩ ∈
       securityModeSteps .ue .n3iwf .eap5g .eap5g (snpnSmcEapSuccess m) := by
   cases m <;> simp [snpnSmcEapSuccess, securityModeSteps] at h ⊢
+
+/-- With an EAP primary authentication the AMF puts the EAP-Success of the AUSF in the Security
+Mode Command that it sends to the N3IWF. -/
+@[req "REQ-33501-I.10.2.1-004"]
+theorem security_mode_command_encapsulates_eap_success_for_eap_methods (method : SnpnMethod)
+    (eapMethodUsed : method ≠ .fiveGAka) :
+    ⟨.amf, .n3iwf, .n2,
+        .smc (connection := 2) (eapSuccess := true) (nullAlgorithms := false)⟩ ∈
+      securityModeSteps .ue .n3iwf .eap5g .eap5g (snpnSmcEapSuccess method) :=
+  smc_carries_eap_success method eapMethodUsed
 
 /-- With an anonymous or omitted username the UDM may select the method from the realm part of
 the SUPI (`useRealm`) or from its local policy; otherwise the subscription decides. -/
@@ -570,8 +599,11 @@ sent, not a SUCI, and no 5GC function takes part. -/
 def nswoIdentity (throughAaaProxies : Bool) (suci eapIdentity : String) : String :=
   if throughAaaProxies then eapIdentity else suci
 
+/-- NSWO through AAA proxies carries the EAP identity: no SUCI is constructed. -/
 @[req "REQ-33501-I.10.5.1.1-003"]
-theorem nswo_proxy_no_suci (suci eap : String) : nswoIdentity true suci eap = eap := rfl
+theorem nswo_through_aaa_proxies_uses_no_suci (suci eapIdentity : String) :
+    nswoIdentity (throughAaaProxies := true) (suci := suci) (eapIdentity := eapIdentity) =
+      eapIdentity := rfl
 
 /-- With AAA proxies the EAP authentication runs between the UE and the AAA server of the
 credentials holder only: no NSWOF, AUSF or UDM is on the way. -/
@@ -591,13 +623,29 @@ def ausfMarksNswo (supi : String) : NswoConfirmation := ⟨supi, true⟩
 
 def udmLinksNswoHomeControl (r : NswoConfirmation) : Bool := !r.nswo
 
-@[req "REQ-33501-I.10.5.1.2-001" "REQ-33501-I.10.5.1.2-002"]
 theorem nswo_no_home_control (supi : String) :
     udmLinksNswoHomeControl (ausfMarksNswo supi) = false := rfl
 
+/-- The AUSF includes the NSWO indicator in its confirmation to the UDM. -/
+@[req "REQ-33501-I.10.5.1.2-001"]
+theorem ausf_confirmation_includes_nswo_indicator (supi : String) :
+    ausfMarksNswo supi = { supi := supi, nswo := true } := rfl
+
+/-- A confirmation with the NSWO indicator gets no linking of increased home control. -/
+@[req "REQ-33501-I.10.5.1.2-002"]
+theorem udm_skips_home_control_linking_on_nswo_indicator (confirmation : NswoConfirmation)
+    (indicator : confirmation.nswo = true) :
+    udmLinksNswoHomeControl confirmation = false := by
+  simp [udmLinksNswoHomeControl, indicator]
+
 /-- The NSWO methods are EAP-AKA' and the other key generating EAP methods. -/
-@[req "REQ-33501-I.10.5.2-001"]
 def nswoMethodAllowed (m : SnpnMethod) : Bool := m != .fiveGAka
+
+/-- NSWO may use EAP-AKA' or another key generating EAP method. -/
+@[req "REQ-33501-I.10.5.2-001"]
+theorem nswo_allows_eap_aka_prime_and_key_generating_methods :
+    nswoMethodAllowed .eapAkaPrime = true ∧ nswoMethodAllowed .keyGeneratingEap = true :=
+  ⟨rfl, rfl⟩
 
 /-- The UE is configured with the indication to use the MSK for the derivation of K_AUSF. -/
 @[req "REQ-33501-I.2.2.2.2-002"]

@@ -132,9 +132,27 @@ theorem identity_by_supi_type (i : FiveGLean.TS23003.Subscriber.Imsi)
 
 /-- After an SRVCC session from 5G to UTRAN has ended, the UE accesses 5G only
 after a successful (re)authentication in 5GS. -/
-@[req "REQ-33501-J.1.1-002"]
 def mayAccess5g (afterSrvcc reauthenticatedSince : Bool) : Bool :=
   !afterSrvcc || reauthenticatedSince
+
+/-- What happens to an access request of a UE to 5G. -/
+inductive Access5gOutcome where
+  | accessAllowed
+  | authenticationRequired
+  deriving DecidableEq, Repr
+
+def access5gRequest (afterSrvcc reauthenticatedSince : Bool) : Access5gOutcome :=
+  if mayAccess5g afterSrvcc reauthenticatedSince then .accessAllowed
+  else .authenticationRequired
+
+/-- After an SRVCC session to UTRAN, a UE that has not re-authenticated in 5GS since then does
+not get access to 5G. -/
+@[req "REQ-33501-J.1.1-002"]
+theorem no_5g_access_after_srvcc_without_reauthentication :
+    access5gRequest (afterSrvcc := true) (reauthenticatedSince := false) =
+        .authenticationRequired ∧
+      access5gRequest (afterSrvcc := true) (reauthenticatedSince := true) = .accessAllowed :=
+  ⟨rfl, rfl⟩
 
 /-- What the AMF sends to the MME_SRVCC in the Forward Relocation Request. -/
 structure SrvccRequest where
@@ -145,9 +163,18 @@ structure SrvccRequest where
 
 /-- The AMF derives K_ASME_SRVCC from K_AMF and the current downlink NAS COUNT
 (A.21), assigns ngKSI to eKSI and sends both with the UE security capability. -/
-@[req "REQ-33501-J.1.2-001" "REQ-33501-J.1.2-002"]
+@[req "REQ-33501-J.1.2-001"]
 def amfSrvcc (kamfKey : Octets) (downlink ngKsi : Nat) (capability : Octets) : SrvccRequest :=
   ⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
+
+/-- The AMF assigns ngKSI to eKSI and transfers it with the new K_ASME_SRVCC and the UE
+security capability to the MME_SRVCC. -/
+@[req "REQ-33501-J.1.2-002"]
+theorem forward_relocation_carries_eksi_key_and_capability (kamfKey : Octets)
+    (downlink ngKsi : Nat) (ueSecurityCapability : Octets) :
+    amfSrvcc kamfKey downlink ngKsi ueSecurityCapability =
+      { kasme := kasmeSrvcc kamfKey (natBE 4 downlink), eksi := ngKsi,
+        capability := ueSecurityCapability } := rfl
 
 /-- The request carries the derived key. -/
 theorem srvcc_sends_derived_key (k : Octets) (n i : Nat) (c : Octets) :
