@@ -7506,3 +7506,28 @@ link	23502-4594dc00-b7343a.a.k.f.c	hollow	REQ-23502-4.4.3.1-002	FiveGLean.TS2350
 link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.1-003	FiveGLean.TS23502.N4.associateIfFteid	b74a8b43a69c1ec1	7eb8b57038541031	03072c57ebf267ab	if upfSupportsFteid then some (assocSet table upf ⟨features, 0, false⟩) else none
 link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.1-005	FiveGLean.TS23502.N4.driftDomains	f5cd5969b47cee57	460b5e2c02377952	b2b9e3a5ba73424b	| none => connected
 link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.1-006	FiveGLean.TS23502.N4.smfSetupRequest	8bf658c46efc712d	21562882a1e64b2c	d608fefd251aedef	⟨.smf, .upf, features, n6Endpoint⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.1-007	FiveGLean.TS23502.N4.upfMayInitiateSetup	c6c8fd2260ff7a43	8adb15cd0c939344	ce7ac9abaa2e8537	sessionsOnUpf == 0 && !alreadyAssociated
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.1-008	FiveGLean.TS23502.N4.onSetupRequest	ae016f4c15771a22	1ef1593350bc5289	98b75175eac543d7	(assocSet table requester ⟨requesterFeatures, 0, false⟩, ⟨receiver, ownFeatures⟩)
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.2-001	FiveGLean.TS23502.N4.update	39d452fc4b7bfea6	d976bbe381f7041e	c3dbe54f244dbc9b	(assocLookup table peer).map fun a => assocSet table peer (f a)
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.2-002	FiveGLean.TS23502.N4.updateUpFunction	8631df4870743c99	0c12901ab1eaef5f	641b512c2a9ec517	| .features f => { a with peerFeatures := f }
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.2-003	FiveGLean.TS23502.N4.provisionN6Assistance	09ec3c02c4f9831c	24929eb9a556fd80	160a0075ed542a83	(.smf, new :: provisioned.filter (·.endpoint != new.endpoint))
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.3-001	FiveGLean.TS23502.N4.release	b8a45880e8a4ebb6	4dec4cfce217f23e	028eff6be9c0f12f	assocErase table peer
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.3-002	FiveGLean.TS23502.N4.release	e100d0e206011fbd	4dec4cfce217f23e	028eff6be9c0f12f	assocErase table peer
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.4-001	FiveGLean.TS23502.N4.reportPathFailure	152aaf3bfc1f5f49	4e12c0732e3136fd	b3032c5586b179b7	⟨.upf, .smf, .userPlanePathFailure peer, (sessions.filter (·.2 == peer)).map (·.1)⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.4-002	FiveGLean.TS23502.N4.reportN6Delay	815478a273a49807	9c261362a3fcb33d	9c0505ccc6488dd3	⟨.upf, .smf, .n6Delay endpoint microseconds, []⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.3.5-001	FiveGLean.TS23502.N4.providePfds	0fdd8392ea8d1563	cffdfff6bc720891	085e4a1b5ec45537	match (assocLookup smfCache app).orElse (fun _ => assocLookup nef app) with
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-001	FiveGLean.TS23502.N4.pause	2d77aaf2eaf44a62	ba0249da7814ce40	0c2e760ceba37e8f	if triggerMet then ⟨true, false⟩ else c
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-002	FiveGLean.TS23502.N4.rulesModifiedOnPause	9f5b776a7f3aba7c	1b2ddf8a3c1e427b	e1e7eac7cf896e9b	map fun r => { r with collectsForCharging := false }
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-003	FiveGLean.TS23502.N4.requestDownlinkLimit	515e80fb4ceca9ce	666bbdc06a8e764a	b3d34cec1b8d4deb	limit.map fun r => ⟨upf, towards, r⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-004	FiveGLean.TS23502.N4.hsmfIndicatesPause	80438fe673294f59	985402890b45dff7	4cdfccf688cdd20f	if homeRouted && operatorEnables session then some ⟨session⟩ else none
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-005	FiveGLean.TS23502.N4.onIndication	74c5eb72a19342f4	5e0188606a367d87	ea94d2498c64bc2f	| .start => ⟨true, false⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-006	FiveGLean.TS23502.N4.onIndication	4ca9204cd0a3f402	5e0188606a367d87	ea94d2498c64bc2f	| .stop => ⟨false, true⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-007	FiveGLean.TS23502.N4.onDownlinkPacket	2fd1eeb4c2833295	3fcf43cb9c14cf71	4d5f09e21c154223	⟨upf, session⟩
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.4.4-008	FiveGLean.TS23502.N4.onSmfMessage	0d8ee6c45b863268	08548f0c7753b337	d4b813d65f7f0fc3	| .updateSmContext | .ueReachabilityNotify => onUeActivity c
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.5.1-001	FiveGLean.TS23502.SubscriberData.notifyAmfs	ac28deae34b110b2	b0359a210bc4d80c	a524568b0823e083	(regs.filter fun r => match r.consumer with | .amf _ => true | _ => false).map (·.consumer)
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.5.2-001	FiveGLean.TS23502.SubscriberData.notifySmfs	27f9246773c0f687	ffcf4030a09829e0	dd1289d97b9f3a5b	.smf _ => r.subscribed | _ => false).map (·.consumer)
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.5.3-001	FiveGLean.TS23502.SubscriberData.purge	db3fe864456d5c4e	0a567e25636d2e35	d106443b15693b93	if deregistered && choosePurge then ⟨false, false, false, false⟩ else s
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.5.3-002	FiveGLean.TS23502.SubscriberData.purge	bf111aa73aa4e1a1	0a567e25636d2e35	d106443b15693b93	if deregistered && choosePurge then ⟨false, false, false, false⟩ else s
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.5.3-004	FiveGLean.TS23502.SubscriberData.udmAfterPurge	a08409b5c19be001	1b41b49e3ef86a59	0caaf0b46c399197	(if updateContext then [.updateUeContext] else [])
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.8.1.1-001	FiveGLean.TS23502.RrcState.mayInactivate	cc72c6ce5b92de21	f9f8597b2fbd549a	6f91f6d48b156cc7	u.rrcConnected && u.inactiveAssistance
+link	23502-4594dc00-b7343a.a.k.f.c	ok	REQ-23502-4.8.1.1-002	FiveGLean.TS23502.RrcState.mayInactivateForMt	ef134b3b4638a22f	ab66d0c6e4b3d5d2	b74f12986bb7116b	u.rrcConnected && u.mtHandlingRequested && 1024 < u.edrxSeconds * 100
