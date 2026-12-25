@@ -295,15 +295,25 @@ theorem emergency_identity_response_uses_null (minInterval now : Nat) (chosen k 
   cases allowed <;> simp at h
   exact h.symm
 
-/-- Two responses for the same 5G-GUTI are at least the minimum interval apart. -/
+/-- Whatever the state of the limiter, two successive responses for the same 5G-GUTI are at
+least the minimum interval apart, and a request in between that is not answered leaves the
+limiter unchanged. -/
 @[req "REQ-33501-6.12.4-004"]
-theorem responses_spaced (m n n' : Nat) (e e' : Bool) (c c' : SchemeId)
-    (_h : (ueIdentityResponse m n e c {}).1.isSome = true)
-    (h' : (ueIdentityResponse m n' e' c' (ueIdentityResponse m n e c {}).2).1.isSome = true) :
-    n + m ≤ n' := by
-  by_cases hn : n + m ≤ n'
-  · exact hn
-  · simp [ueIdentityResponse, hn] at h'
+theorem responses_spaced (m n n' : Nat) (e e' : Bool) (c c' : SchemeId) (s : IdentityLimiter)
+    (h : (ueIdentityResponse m n e c s).1.isSome = true) :
+    ((ueIdentityResponse m n' e' c' (ueIdentityResponse m n e c s).2).1.isSome = true →
+        n + m ≤ n') ∧
+      ((ueIdentityResponse m n' e' c' (ueIdentityResponse m n e c s).2).1 = none →
+        (ueIdentityResponse m n' e' c' (ueIdentityResponse m n e c s).2).2 =
+          (ueIdentityResponse m n e c s).2) := by
+  have sent : (ueIdentityResponse m n e c s).2 = ⟨some n⟩ := by
+    unfold ueIdentityResponse at h ⊢
+    generalize (match s.lastSent with
+      | some t => decide (t + m ≤ n)
+      | none => true) = allowed at h ⊢
+    cases allowed <;> simp at h ⊢
+  rw [sent]
+  by_cases hn : n + m ≤ n' <;> simp [ueIdentityResponse, hn]
 
 /-! ## SUCI contents and SUPI handling -/
 
