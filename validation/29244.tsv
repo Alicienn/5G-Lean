@@ -6206,3 +6206,29 @@ link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.2-009	FiveGLean.TS29244.R
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.2-011	FiveGLean.TS29244.Redundancy.monitoredPeers	1b7d05b6587e32fb	75bf8a7a5b74032a	da4861e1f380b38f	fars.filter fun f => types.contains f.1
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.3-002	FiveGLean.TS29244.Redundancy.transportRequest	e6494cb9c11370da	3315946f7082b940	73c3aecd468857ab	gtpuPath := true
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.24.5.4-003	FiveGLean.TS29244.Redundancy.endToEnd	769e7cb34f7c4ad0	45ac61065750c373	0fb6e60aa4ba0f33	transport.sum + ran
+batch	29244-16c1aef1-a7c784.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.25-006	FiveGLean.TS29244.Iptv.matchesGroup	0be94a44218cdc22	0b362322fc4d74a2	07d5fd096fa61ec7	any || infos.isEmpty
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.25-008	FiveGLean.TS29244.Iptv.matchesGroup	656ca89519a7228d	0b362322fc4d74a2	07d5fd096fa61ec7	decide (r.1 ≤ g) && decide (g ≤ r.2)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.25-012	FiveGLean.TS29244.Iptv.replicate	384742c4dc4f1245	3c5c5016eaa20d2b	97c7baae0be387ef	((t.filter (·.1 == group)).map (·.2)).filter forwarding
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.1-005	FiveGLean.TS29244.TimeSensitive.applicable	053ec54b95bb5514	119b703b8806c556	dc5d1407827319af	| .tsnBridge => f.tsn
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.1-006	FiveGLean.TS29244.TimeSensitive.applicable	893a72c624ff63f0	119b703b8806c556	dc5d1407827319af	| .tscts => f.tscts
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.1-007	FiveGLean.TS29244.TimeSensitive.applicable	780fa0670911f3d8	119b703b8806c556	dc5d1407827319af	| .detnetRouter => f.detnet
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.2-002	FiveGLean.TS29244.TimeSensitive.establishment	1b6a16447bef3b8c	fed9b7b9b3c36d86	f480dd5721a0a407	networkInstance := ni, dnn := dnn, snssai := snssai
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.2-005	FiveGLean.TS29244.TimeSensitive.establishment	add26ddbd0a1a830	fed9b7b9b3c36d86	f480dd5721a0a407	bridgeInfoIndication := k != .detnetRouter
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.2-006	FiveGLean.TS29244.TimeSensitive.created	4d3132aad19c1541	e8711e8ebe192435	239694a12a027c5b	(configured e.networkInstance).map
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.3.2-001	FiveGLean.TS29244.TimeSensitive.instruct	2305f6657b63aa26	ddaab30264b158fd	6de8163431c5eb8f	if f.drtsc then some ⟨uri, corr⟩ else none
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.3.2-004	FiveGLean.TS29244.TimeSensitive.instruct	549993769c3904d2	ddaab30264b158fd	6de8163431c5eb8f	some ⟨uri, corr⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.3.2-005	FiveGLean.TS29244.TimeSensitive.sink	dff86fc88dc7bf6c	8aa2bb45324b8f95	1b817ca0aef6f72f	| some d => .eventExposure d.notificationUri
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.3.2-006	FiveGLean.TS29244.TimeSensitive.sink	e2bf946c0921931f	8aa2bb45324b8f95	1b817ca0aef6f72f	| some d => .eventExposure d.notificationUri
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.3.2-007	FiveGLean.TS29244.TimeSensitive.sink	a761f28b3624ec7a	8aa2bb45324b8f95	1b817ca0aef6f72f	| none => .pfcp
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.4-002	FiveGLean.TS29244.TimeSensitive.reportedDomains	3b5a545424e66ab6	6ac6234176d0f526	c906782772547647	else c.domains ++
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.4-004	FiveGLean.TS29244.TimeSensitive.reportedDomains	0eaedf92a6675ed8	6ac6234176d0f526	c906782772547647	if c.domains.isEmpty && !c.configured then all
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.26.4-005	FiveGLean.TS29244.TimeSensitive.reportedDomains	81a53e370db0c237	6ac6234176d0f526	c906782772547647	(if c.configured then configuredDomains else [])
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.28.1-007	FiveGLean.TS29244.Buffering.onPacket	e2ec0465acdd96c3	ee87b31b70d4e98d	0770e8671fbd15ab	if reported.contains (pdr, s) then none else some ⟨pdr, s⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.28.1-008	FiveGLean.TS29244.Buffering.dropAndNotify	8c1f91af0eb922e6	bd1a41d841123b2f	57c1f2b65d01fa37	some { drop := true, ddpn := true }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.2-009	FiveGLean.TS29244.L2tp.setup	39eff34abdab480b	db9c5062a22c26b9	82d02eb99533390f	if st.tunnels.contains k
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.2-011	FiveGLean.TS29244.L2tp.setup	fb60b395c9338743	db9c5062a22c26b9	82d02eb99533390f	sessions := (session, k) :: st.sessions
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.2-012	FiveGLean.TS29244.L2tp.setup	0888255571bb6d35	db9c5062a22c26b9	82d02eb99533390f	⟨k :: st.tunnels, (session, k) :: st.sessions⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.3-001	FiveGLean.TS29244.L2tp.release	7b8dc9127482b213	7614807fbe70ec37	bc62feeae3afe95b	st.sessions.filter (·.1 != session)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.3-002	FiveGLean.TS29244.L2tp.release	cafac90f4d337d52	7614807fbe70ec37	bc62feeae3afe95b	st.tunnels.filter (fun k => rest.any (·.2 == k))
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.5-001	FiveGLean.TS29244.QosMonitoring.destinations	6aa453e5229c8bda	6a238b80fe455814	82dd7bca13c8c84b	| some d => (true, d.duplicate)
