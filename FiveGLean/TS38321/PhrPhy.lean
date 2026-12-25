@@ -413,7 +413,6 @@ theorem phrGen_fields_standard (c : PhrConfig) (p : PhrCellCtx) (cells : List Ph
 
 /-- In the same case the DPC value of an FR1 cell associated with this MAC entity is requested
 when the reporting is configured and triggered. -/
-@[req "REQ-38321-5.4.6-029"]
 theorem phrGen_fields_dpc (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
     (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
     (ha : c.assumedPusch = false)
