@@ -587,7 +587,7 @@ theorem nswo_usim_checks_autn (usim : Usim) (mskOf : Octets → Octets → Octet
 
 /-- The UE sends the EAP-Response/AKA'-Challenge to the WLAN access network and
 holds no K_AUSF. -/
-@[req "REQ-33501-S.3.2-018" "REQ-33501-S.3.2-019" "REQ-33501-S.3.2-020"]
+@[req "REQ-33501-S.3.2-019" "REQ-33501-S.3.2-020"]
 theorem nswo_ue_response (usim : Usim) (mskOf : Octets → Octets → Octets) (anid : String)
     (rand autn : Octets) (k : NswoUeKeys) (m : NswoMessage)
     (h : ueNswoChallenge usim mskOf anid rand autn = .ok (k, m)) :
@@ -609,15 +609,14 @@ structure NswoSuccess where
 /-- The AUSF compares RES with XRES, derives the MSK from CK' and IK' and no
 K_AUSF, and answers with EAP-Success and the MSK, optionally with the SUPI; no
 linking of home control to later procedures. -/
-@[req "REQ-33501-S.3.2-022" "REQ-33501-S.3.2-023" "REQ-33501-S.3.2-024"
-  "REQ-33501-S.3.2-025"]
+@[req "REQ-33501-S.3.2-022" "REQ-33501-S.3.2-025"]
 def ausfNswoVerify (mskOf : Octets → Octets → Octets) (includeSupi : Bool) (s : AusfNswoState)
     (res : Octets) : Option NswoSuccess :=
   if res == s.xres then
     some ⟨.eapSuccess (mskOf s.ck' s.ik'), if includeSupi then some s.supi else none, none, false⟩
   else none
 
-@[req "REQ-33501-S.3.2-026"]
+@[req "REQ-33501-S.3.2-024" "REQ-33501-S.3.2-026"]
 theorem nswo_success_properties (mskOf : Octets → Octets → Octets) (b : Bool)
     (s : AusfNswoState) (res : Octets) (o : NswoSuccess)
     (h : ausfNswoVerify mskOf b s res = some o) :
