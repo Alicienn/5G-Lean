@@ -940,13 +940,37 @@ def registeredNrf (nrfs : List Nrf) (consumerId : String) : Option Nrf :=
 /-- The consumer sends the request to the NRF where it is registered; that NRF
 verifies it and, when the producer type is not registered there, forwards it to
 the NRF where it is. -/
-@[req "REQ-33501-13.4.1.1.3-002" "REQ-33501-13.4.1.1.3-003"]
 def routeTokenRequest (home : Nrf) (others : List Nrf) (cert : NfCertificate)
     (q : TokenRequest) : Option Nrf :=
   (home.profile q.consumerId).bind fun profile =>
     (verifiedIdentity cert (some profile) q).bind fun _ =>
       if home.producers.any (·.nfType == q.producerType) then some home
       else others.find? fun n => n.producers.any (·.nfType == q.producerType)
+
+/-- The NRF where the consumer is registered routes its access token request only once it has
+authenticated the consumer. -/
+def forwardTokenRequest (consumerAuthenticated : Bool) (home : Nrf) (others : List Nrf)
+    (cert : NfCertificate) (q : TokenRequest) : Option Nrf :=
+  if consumerAuthenticated then routeTokenRequest home others cert q else none
+
+/-- A request goes on to an NRF only after the consumer was authenticated and the input parameters
+of the request were verified against its certificate or its profile. -/
+@[req "REQ-33501-13.4.1.1.3-002" "REQ-33501-13.4.1.1.3-003"]
+theorem token_request_forwarded_after_authentication_and_verification
+    (consumerAuthenticated : Bool) (home next : Nrf) (others : List Nrf) (cert : NfCertificate)
+    (q : TokenRequest)
+    (forwarded : forwardTokenRequest consumerAuthenticated home others cert q = some next) :
+    consumerAuthenticated = true ∧
+      ∃ profile, home.profile q.consumerId = some profile ∧
+        (verifiedIdentity cert (some profile) q).isSome = true := by
+  unfold forwardTokenRequest at forwarded
+  split at forwarded
+  · rename_i authenticated
+    unfold routeTokenRequest at forwarded
+    obtain ⟨profile, hasProfile, rest⟩ := Option.bind_eq_some_iff.mp forwarded
+    obtain ⟨identity, verified, _⟩ := Option.bind_eq_some_iff.mp rest
+    exact ⟨authenticated, profile, hasProfile, by simp [verified]⟩
+  · simp at forwarded
 
 theorem unverified_not_forwarded (home : Nrf) (others : List Nrf) (cert : NfCertificate)
     (q : TokenRequest) (h : ∀ p, verifiedIdentity cert p q = none) :
@@ -1005,10 +1029,40 @@ theorem interPlmn_unverified (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : N
     interPlmnToken v nrfs now l cert q = .error "invalid_client" := by
   simp [interPlmnToken, h]
 
+/-- The two NRFs of an access token request in the roaming scenario. -/
+inductive RoamingNrf where
+  | visited
+  | home
+  deriving DecidableEq, Repr
+
+/-- The PLMNs of the roaming scenario. -/
+inductive RoamingPlmn where
+  | vPLMN
+  | hPLMN
+  deriving DecidableEq, Repr
+
+/-- What an NRF does in the roaming scenario. -/
+structure RoamingNrfRole where
+  oauthRole : OAuthRole
+  forPlmn : RoamingPlmn
+  authenticatesConsumer : Bool
+  generatesAccessToken : Bool
+  deriving DecidableEq, Repr
+
+/-- The visited NRF is the authorization server for the vPLMN and authenticates the consumer; the
+home NRF is the authorization server for the hPLMN and generates the access token. -/
+@[req "REQ-33501-13.4.1.2.1-001"]
+def roamingNrfRole : RoamingNrf → RoamingNrfRole
+  | .visited =>
+    { oauthRole := .authorizationServer, forPlmn := .vPLMN,
+      authenticatesConsumer := true, generatesAccessToken := false }
+  | .home =>
+    { oauthRole := .authorizationServer, forPlmn := .hPLMN,
+      authenticatesConsumer := false, generatesAccessToken := true }
+
 /-- A token comes from the NRF of the producer's PLMN: it is the authorization
 server there, after the consumer's NRF authenticated the consumer. -/
-@[req "REQ-33501-13.4.1.1A-001" "REQ-33501-13.4.1.1A-002" "REQ-33501-13.4.1.2.1-001"
-  "REQ-33501-13.4.1.2.1-002"]
+@[req "REQ-33501-13.4.1.1A-001" "REQ-33501-13.4.1.1A-002" "REQ-33501-13.4.1.2.1-002"]
 theorem interPlmn_issued_by_home (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (s : SignedToken)
     (h : interPlmnToken v nrfs now l cert q = .token s) :
@@ -1174,9 +1228,17 @@ structure VerifyEnv where
 @[req "REQ-33501-13.4.1.1.2-036"]
 def issuerOk (p : Producer) (t : AccessToken) : Bool := p.allowedIssuers.contains t.issuer
 
-@[req "REQ-33501-13.4.1.1.2-039"]
 def subjectOk (peerId : Option String) (t : AccessToken) : Bool :=
   (peerId.map (t.subject == ·)).getD true
+
+/-- In direct communication the NF Instance ID in the subject claim is the one in the
+subjectAltName of the TLS client certificate of the consumer. -/
+@[req "REQ-33501-13.4.1.1.2-039"]
+theorem direct_communication_subject_matches_client_certificate
+    (tlsClientCertificate : NfCertificate) (t : AccessToken) :
+    subjectOk (peerId := some tlsClientCertificate.instanceId) t = true ↔
+      t.subject = tlsClientCertificate.instanceId := by
+  simp [subjectOk]
 
 @[req "REQ-33501-13.4.1.1.2-040"]
 def sliceOk (p : Producer) (t : AccessToken) : Bool :=
@@ -1269,9 +1331,23 @@ def checkResult (e : VerifyEnv) (t : AccessToken) : TokenCheck → Bool
   | .ownPlmn => ownPlmnOk e.producer t
 
 /-- The token is accepted when its integrity and every claim check pass. -/
-@[req "REQ-33501-13.4.1.1.2-035" "REQ-33501-13.4.1.1.2-038"]
+@[req "REQ-33501-13.4.1.1.2-035"]
 def tokenValid (e : VerifyEnv) (t : AccessToken) : Bool :=
   allChecks.all (checkResult e t)
+
+/-- The producer verifies the claims once the integrity check is successful: an accepted token has
+passed the integrity check and then every claim check. -/
+@[req "REQ-33501-13.4.1.1.2-038"]
+theorem token_passes_integrity_check_then_claim_checks (e : VerifyEnv) (t : AccessToken) :
+    tokenValid e t =
+      (e.integrityOk t &&
+        (issuerOk e.producer t && subjectOk e.peerId t && audienceOk e.producer t &&
+          sliceOk e.producer t && ueSliceOk e.ueSlices t && nfSetOk e.producer t &&
+          serviceSetOk e.producer t && scopeOk e.service t && additionalScopeOk e.operation t &&
+          timeOk e.now e.maxAge t && ccaOk e t && requestPlmnOk e.requestPlmn t &&
+          ownPlmnOk e.producer t)) := by
+  simp only [tokenValid, allChecks, checkResult, List.all_cons, List.all_nil, Bool.and_true]
+  ac_rfl
 
 theorem check_mem (c : TokenCheck) : c ∈ allChecks := by
   cases c <;> simp [allChecks]
