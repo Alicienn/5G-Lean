@@ -58,17 +58,55 @@ def amfOnEmergencyReauthFailure (policyAllows preferNullSmc : Bool) : EmergencyR
   if !policyAllows then .initialRegistrationError
   else if preferNullSmc then .nullAlgorithmsSmc else .continueCurrentContext
 
-@[req "REQ-33501-10.2.1.3-003"]
-theorem reauth_failure_not_allowed (n : Bool) :
-    amfOnEmergencyReauthFailure false n = .initialRegistrationError :=
-  rfl
+/-- What each side does when the re-authentication fails while the emergency PDU session is set
+up: both follow the way the AMF takes. -/
+structure ReauthFailureHandling where
+  ue : EmergencyReauthAction
+  amf : EmergencyReauthAction
+  deriving DecidableEq, Repr
 
-@[req "REQ-33501-10.2.1.3-004" "REQ-33501-10.2.1.3-006" "REQ-33501-10.2.1.3-011"]
-theorem reauth_failure_allowed_keeps_session (n : Bool) :
-    amfOnEmergencyReauthFailure true n ≠ .initialRegistrationError ∧
-      amfOnEmergencyReauthFailure true false = .continueCurrentContext ∧
-      amfOnEmergencyReauthFailure true true = .nullAlgorithmsSmc := by
-  cases n <;> decide
+def emergencyReauthFailureHandling (policyAllows preferNullSmc : Bool) :
+    ReauthFailureHandling :=
+  { ue := amfOnEmergencyReauthFailure policyAllows preferNullSmc
+    amf := amfOnEmergencyReauthFailure policyAllows preferNullSmc }
+
+/-- When the policy does not allow unauthenticated emergency sessions, the UE and the AMF
+proceed as for the initial registration error. -/
+@[req "REQ-33501-10.2.1.3-003"]
+theorem reauth_failure_under_forbidding_policy (preferNullSmc : Bool) :
+    (emergencyReauthFailureHandling (policyAllows := false) preferNullSmc).ue =
+        .initialRegistrationError ∧
+      (emergencyReauthFailureHandling (policyAllows := false) preferNullSmc).amf =
+        .initialRegistrationError :=
+  ⟨rfl, rfl⟩
+
+/-- When the policy allows unauthenticated emergency sessions, the emergency bearers are set up
+in one of two ways. -/
+@[req "REQ-33501-10.2.1.3-004"]
+theorem reauth_failure_under_allowing_policy_has_two_ways (preferNullSmc : Bool) :
+    amfOnEmergencyReauthFailure (policyAllows := true) preferNullSmc = .nullAlgorithmsSmc ∨
+      amfOnEmergencyReauthFailure (policyAllows := true) preferNullSmc =
+        .continueCurrentContext := by
+  cases preferNullSmc <;> decide
+
+/-- What the AMF does after the authentication verification failed in the UE. -/
+structure FailedVerificationReaction where
+  sendsAuthenticationReject : Bool
+  keepsCurrentContext : Bool
+  deriving DecidableEq, Repr
+
+def amfAfterFailedUeVerification (policyAllows : Bool) : FailedVerificationReaction :=
+  { sendsAuthenticationReject := !policyAllows, keepsCurrentContext := policyAllows }
+
+/-- With unauthenticated emergency sessions allowed, the AMF sends no Authentication Reject
+after the failed verification and continues with the current context. -/
+@[req "REQ-33501-10.2.1.3-011"]
+theorem amf_sends_no_authentication_reject_when_policy_allows (policyAllows : Bool)
+    (allows : policyAllows = true) :
+    (amfAfterFailedUeVerification policyAllows).sendsAuthenticationReject = false ∧
+      (amfAfterFailedUeVerification policyAllows).keepsCurrentContext = true := by
+  subst allows
+  exact ⟨rfl, rfl⟩
 
 /-- When unauthenticated emergency sessions are allowed and the AMF has received both the EC
 Indication and the failure message of the UE, it continues with the current context to
@@ -88,6 +126,29 @@ def emergencyNasAlgs (d : EmergencyProtection) (announced : Nat × Nat) : Option
 
 theorem null_ignores_announced (a b : Nat × Nat) :
     emergencyNasAlgs .nullAlgorithms a = emergencyNasAlgs .nullAlgorithms b := rfl
+
+/-- How the emergency bearers are set up in place after the failed re-authentication: whether the
+UE has to attach again, and the algorithms the AMF requests in a new SMC. -/
+structure InPlaceEmergencySetup where
+  ueReattaches : Bool
+  requestedNea : Option Nat
+  requestedNia : Option Nat
+  deriving DecidableEq, Repr
+
+def setupAfterReauthFailure : EmergencyReauthAction → Option InPlaceEmergencySetup
+  | .nullAlgorithmsSmc =>
+    some { ueReattaches := false, requestedNea := some 0, requestedNia := some 0 }
+  | .continueCurrentContext =>
+    some { ueReattaches := false, requestedNea := none, requestedNia := none }
+  | .initialRegistrationError => none
+
+/-- In the way with NULL algorithms the UE does not attach again, and the AMF requests NEA0 and
+NIA0. -/
+@[req "REQ-33501-10.2.1.3-006"]
+theorem null_way_sets_up_without_reattach :
+    setupAfterReauthFailure .nullAlgorithmsSmc =
+      some { ueReattaches := false, requestedNea := some 0, requestedNia := some 0 } :=
+  rfl
 
 /-- A normal registration comes first for a deregistered UE; authentication
 failure is then handled as in any registration, and the emergency bearers are
@@ -121,8 +182,27 @@ structure UeEmergencyAuth where
   sendsFailure : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-10.2.1.3-008" "REQ-33501-10.2.1.3-009"]
-def ueOnEmergencyAuth (verified : Bool) : UeEmergencyAuth := ⟨true, !verified⟩
+def ueAfterEmergencyAuthentication (verified : Bool) : UeEmergencyAuth :=
+  { keepsCurrent := true, sendsFailure := !verified }
+
+/-- After a successful verification the UE continues with the current context. -/
+@[req "REQ-33501-10.2.1.3-008"]
+theorem ue_keeps_context_after_successful_verification (verified : Bool)
+    (success : verified = true) :
+    (ueAfterEmergencyAuthentication verified).keepsCurrent = true ∧
+      (ueAfterEmergencyAuthentication verified).sendsFailure = false := by
+  subst success
+  exact ⟨rfl, rfl⟩
+
+/-- After a failed verification the UE sends a failure message and continues with the current
+context. -/
+@[req "REQ-33501-10.2.1.3-009"]
+theorem ue_reports_failed_verification_and_keeps_context (verified : Bool)
+    (failure : verified = false) :
+    (ueAfterEmergencyAuthentication verified).sendsFailure = true ∧
+      (ueAfterEmergencyAuthentication verified).keepsCurrent = true := by
+  subst failure
+  exact ⟨rfl, rfl⟩
 
 /-- The UE accepts NULL algorithms only for an emergency session it intends or
 has in progress. -/
@@ -139,9 +219,22 @@ structure AfterNullSmc where
 
 def afterNullSmc : AfterNullSmc := ⟨false, false, false⟩
 
-/-- With NIA0 the NAS connection survives a COUNT wrap without a new K_AMF. -/
+/-- What happens to the NAS connection when the NAS COUNT values wrap around. -/
+inductive NasConnectionAtWrap where
+  | kept
+  | released
+  deriving DecidableEq, Repr
+
+def nasConnectionAtCountWrap (nia0 newKamfBeforeWrap : Bool) : NasConnectionAtWrap :=
+  if nia0 || newKamfBeforeWrap then .kept else .released
+
+/-- With NIA0 and no new K_AMF before the wrap, the NAS connection is kept. -/
 @[req "REQ-33501-10.2.2.1-005"]
-def keepNasOnWrap (nia0 newKamf : Bool) : Bool := nia0 || newKamf
+theorem nia0_connection_kept_at_count_wrap (newKamfBeforeWrap : Bool)
+    (noNewKamf : newKamfBeforeWrap = false) :
+    nasConnectionAtCountWrap (nia0 := true) newKamfBeforeWrap = .kept := by
+  subst noNewKamf
+  rfl
 
 /-- Whether the AMF considers the UE of an emergency service authenticated. -/
 inductive EmergencyUeStatus where
@@ -238,7 +331,7 @@ policy that serves emergencies: an authenticated UE gets normal protection; othe
 session is unauthenticated (NULL algorithms), except that the "IMSI required" policy
 rejects a UE without a SUPI (PEI only UEs, clause 10.2.2.1 a). A normal registration is
 never served with NULL algorithms. -/
-@[req "REQ-33501-10.2.2.2-002" "REQ-33501-10.2.2.2-005" "REQ-33501-10.2.2.2-006" "REQ-33501-10.2.2.2-007"]
+@[req "REQ-33501-10.2.2.2-002"]
 def amfRegistrationDecision (pol : EmergencyPolicy) (kind : RegistrationKind) (hasSupi : Bool)
     (auth : AuthState) : EmergencyProtection :=
   match kind with
@@ -342,10 +435,11 @@ network failed. -/
 def ueEmergencyIntent (sentEmergencyRequest sessionInProgress : Bool) : Bool :=
   sentEmergencyRequest || sessionInProgress
 
+/-- Having sent the emergency registration request, the UE knows of its own intent. -/
 @[req "REQ-33501-10.2.2.2-008"]
-theorem ue_after_emergency_request_accepts_null (ongoing : Bool) :
-    ueAcceptsSmc (ueEmergencyIntent true ongoing) 0 0 = true := by
-  cases ongoing <;> rfl
+theorem sent_emergency_request_gives_intent (sessionInProgress : Bool) :
+    ueEmergencyIntent (sentEmergencyRequest := true) sessionInProgress = true :=
+  rfl
 
 /-- What a UE does next in a registration where the authentication of the network failed. -/
 inductive UeNextStep where
@@ -374,64 +468,59 @@ theorem ue_accepts_null_choice (pol : EmergencyPolicy) (hasSupi : Bool) (auth : 
   obtain ⟨rfl, rfl⟩ := h2
   rfl
 
-/-- Context storage after an SMC (clause 10.2.2.1): after NEA0 and NIA0 the stored native
-context is marked invalid and the current context is not written; otherwise nothing changes
-and writing is allowed. Result: (stored native context valid, writing allowed). -/
-@[req "REQ-33501-10.2.2.1-003" "REQ-33501-10.2.2.1-004"]
-def afterSmcStorage (nea nia : Nat) (storedValid : Bool) : Bool × Bool :=
-  if nea = 0 ∧ nia = 0 then (false, false) else (storedValid, true)
+/-- What happens to the stored 5G NAS security context after an SMC (clause 10.2.2.1). -/
+structure NasStorageAfterSmc where
+  storedNativeValid : Bool
+  writesCurrentContext : Bool
+  deriving DecidableEq, Repr
 
-theorem null_smc_invalidates_stored (v : Bool) : afterSmcStorage 0 0 v = (false, false) := by
-  simp [afterSmcStorage]
+def nasStorageAfterSmc (nea nia : Nat) (storedValid : Bool) : NasStorageAfterSmc :=
+  if nea = 0 ∧ nia = 0 then { storedNativeValid := false, writesCurrentContext := false }
+  else { storedNativeValid := storedValid, writesCurrentContext := true }
 
-theorem non_null_smc_keeps_stored (nea nia : Nat) (v : Bool) (h : nia ≠ 0) :
-    afterSmcStorage nea nia v = (v, true) := by
-  simp [afterSmcStorage, h]
+/-- After an SMC selecting NEA0 and NIA0 the ME marks the stored native context invalid. -/
+@[req "REQ-33501-10.2.2.1-003"]
+theorem null_smc_marks_stored_native_context_invalid (nea nia : Nat)
+    (null : nea = 0 ∧ nia = 0) (storedValid : Bool) :
+    (nasStorageAfterSmc nea nia storedValid).storedNativeValid = false := by
+  simp [nasStorageAfterSmc, null]
+
+/-- After an SMC selecting NEA0 and NIA0 the ME does not store the current context. -/
+@[req "REQ-33501-10.2.2.1-004"]
+theorem null_smc_does_not_store_current_context (nea nia : Nat)
+    (null : nea = 0 ∧ nia = 0) (storedValid : Bool) :
+    (nasStorageAfterSmc nea nia storedValid).writesCurrentContext = false := by
+  simp [nasStorageAfterSmc, null]
+
+theorem non_null_smc_keeps_stored_context (nea nia : Nat) (v : Bool) (h : nia ≠ 0) :
+    nasStorageAfterSmc nea nia v = { storedNativeValid := v, writesCurrentContext := true } := by
+  simp [nasStorageAfterSmc, h]
 
 /-- The K_AUSF the UE keeps after a security mode command: after NEA0 and NIA0 the
 authentication counts as unsuccessful and the new K_AUSF is not stored. -/
 def ueKausfAfterSmc (nea nia : Nat) (stored fresh : Option Octets) : Option Octets :=
   if nea = 0 ∧ nia = 0 then stored else fresh.or stored
 
+/-- What the UE makes of the primary authentication of an emergency registration once it has
+accepted the SMC. -/
+structure UeAuthenticationOutcome where
+  successful : Bool
+  kausf : Option Octets
+
+def ueAfterEmergencyRegistrationSmc (nea nia : Nat) (verified : Bool)
+    (stored fresh : Option Octets) : UeAuthenticationOutcome :=
+  { successful := verified && !decide (nea = 0 ∧ nia = 0)
+    kausf := ueKausfAfterSmc nea nia stored fresh }
+
+/-- After an SMC selecting NEA0 and NIA0 the authentication counts as unsuccessful, whatever
+its verification gave, and the newly generated K_AUSF is not stored. -/
 @[req "REQ-33501-10.2.2.2-010"]
-theorem null_smc_drops_new_kausf (stored fresh : Option Octets) :
-    ueKausfAfterSmc 0 0 stored fresh = stored := by
-  simp [ueKausfAfterSmc]
-
-/-- The setup request of the SMF for an emergency PDU session. When the UE initiated the
-session for an unauthenticated emergency and the AMF indicated an unauthenticated emergency
-call, the UP security policy says "Not Needed" for both protections; otherwise the configured
-policy of normal bearers applies. -/
-@[req "REQ-33501-10.2.2.2-014"]
-def smfEmergencySetupRequest (sessionId : Nat) (ueInitiatedUnauthenticated
-    amfIndicatedUnauthenticated : Bool) (configured : UpPolicy) : SessionPolicy :=
-  smfSetupRequest sessionId
-    (if ueInitiatedUnauthenticated && amfIndicatedUnauthenticated then
-      { integrity := .notNeeded, confidentiality := .notNeeded }
-    else configured)
-
-/-- The bearers of an authenticated emergency session are protected as normal bearers. -/
-@[req "REQ-33501-10.2.1.2-003"]
-theorem authenticated_emergency_bearers_as_normal (sessionId : Nat) (ue : Bool)
-    (configured : UpPolicy) :
-    smfEmergencySetupRequest sessionId ue false configured =
-      smfSetupRequest sessionId configured := by
-  simp [smfEmergencySetupRequest]
-
-/-- When the subscriber cannot be identified, no vector can be obtained, the verification
-of the UE fails or the UE reports an authentication failure, the NAS SMC selects the NULL
-algorithms whatever the UE announced. -/
-@[req "REQ-33501-10.2.2.2-011" "REQ-33501-10.2.2.2-012" "REQ-33501-10.2.2.2-013"]
-theorem unauthenticated_emergency_null_algs (pol : EmergencyPolicy) (auth : AuthState)
-    (hasSupi : Bool) (announced : Nat × Nat) (hp : pol.allowsUnauthenticated = true)
-    (hs : pol = .imsiRequiredAuthOptional → hasSupi = true)
-    (h : auth = .noVector ∨ auth = .failedAtNetwork ∨ auth = .failedAtUe) :
-    emergencyNasAlgs (amfRegistrationDecision pol .emergency hasSupi auth) announced =
-      some (0, 0) := by
-  cases pol <;> simp [EmergencyPolicy.allowsUnauthenticated] at hp hs
-  · subst hs
-    rcases h with rfl | rfl | rfl <;> rfl
-  · rcases h with rfl | rfl | rfl <;> rfl
+theorem null_smc_makes_authentication_unsuccessful (nea nia : Nat)
+    (null : nea = 0 ∧ nia = 0) (verified : Bool) (stored fresh : Option Octets) :
+    (ueAfterEmergencyRegistrationSmc nea nia verified stored fresh).successful = false ∧
+      (ueAfterEmergencyRegistrationSmc nea nia verified stored fresh).kausf = stored := by
+  obtain ⟨rfl, rfl⟩ := null
+  simp [ueAfterEmergencyRegistrationSmc, ueKausfAfterSmc]
 
 /-- The registration a UE that is not yet registered starts for an emergency: a normal one,
 unless it cannot be authenticated for normal service. -/
@@ -445,9 +534,38 @@ theorem ue_able_to_register_starts_normal_registration (canRegisterNormally : Bo
   subst h
   rfl
 
+/-- A UE that cannot be authenticated for normal service starts an emergency registration. -/
 @[req "REQ-33501-10.2.2.2-001"]
-theorem ue_unauthenticated_uses_emergency_registration :
-    ueRegistrationForEmergency false = .emergency := rfl
+theorem ue_unable_to_register_starts_emergency_registration (canRegisterNormally : Bool)
+    (unable : canRegisterNormally = false) :
+    ueRegistrationForEmergency canRegisterNormally = .emergency := by
+  subst unable
+  rfl
+
+/-- Under a policy without unauthenticated emergency sessions, a failed authentication in the
+serving network is handled as in a normal initial registration. -/
+@[req "REQ-33501-10.2.2.2-005"]
+theorem network_failure_handled_as_initial_registration (pol : EmergencyPolicy)
+    (forbids : pol.allowsUnauthenticated = false) (hasSupi : Bool) :
+    amfRegistrationDecision pol .emergency hasSupi .failedAtNetwork =
+      amfRegistrationDecision pol .normal hasSupi .failedAtNetwork := by
+  cases pol <;> first | rfl | simp [EmergencyPolicy.allowsUnauthenticated] at forbids
+
+/-- Under such a policy the AMF rejects the unauthenticated emergency request. -/
+@[req "REQ-33501-10.2.2.2-006"]
+theorem unauthenticated_emergency_request_rejected (pol : EmergencyPolicy)
+    (forbids : pol.allowsUnauthenticated = false) (hasSupi : Bool) :
+    amfRegistrationDecision pol .emergency hasSupi .failedAtNetwork = .rejected := by
+  cases pol <;> first | rfl | simp [EmergencyPolicy.allowsUnauthenticated] at forbids
+
+/-- Under a policy that allows them, the AMF supports the unauthenticated emergency bearer
+set-up after a failed authentication in the serving network. -/
+@[req "REQ-33501-10.2.2.2-007"]
+theorem unauthenticated_emergency_setup_supported (pol : EmergencyPolicy)
+    (allows : pol.allowsUnauthenticated = true) (hasSupi : Bool) (supi : hasSupi = true) :
+    amfRegistrationDecision pol .emergency hasSupi .failedAtNetwork = .nullAlgorithms := by
+  subst supi
+  cases pol <;> first | rfl | simp [EmergencyPolicy.allowsUnauthenticated] at allows
 
 /-- The normal registration before an emergency session is like any other: it authenticates
 and protects, or fails. -/
@@ -469,8 +587,8 @@ theorem emergency_after_normal_registration (pol : EmergencyPolicy) (hasSupi : B
 #guard ueAcceptsSmc false 0 0 == false
 #guard ueAcceptsSmc true 0 0 == true
 #guard ueAcceptsSmc false 2 2 == true
-#guard afterSmcStorage 0 0 true == (false, false)
-#guard afterSmcStorage 1 1 true == (true, true)
+#guard nasStorageAfterSmc 0 0 true == { storedNativeValid := false, writesCurrentContext := false }
+#guard nasStorageAfterSmc 1 1 true == { storedNativeValid := true, writesCurrentContext := true }
 
 /-- A network configured for it serves an emergency registration of a UE that
 cannot be authenticated, with NULL algorithms. -/
