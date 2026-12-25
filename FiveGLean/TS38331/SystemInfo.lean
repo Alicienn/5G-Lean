@@ -399,8 +399,7 @@ inductive AcqStep where
   deriving Repr, DecidableEq
 
 /-- The MIB step while camping: `decoded` says whether the MIB was read. -/
-@[req "REQ-38331-5.2.2.3.1-002" "REQ-38331-5.2.2.3.1-003" "REQ-38331-5.2.2.3.1-004"
-  "REQ-38331-5.2.2.3.1-005"]
+@[req "REQ-38331-5.2.2.3.1-002" "REQ-38331-5.2.2.3.1-003"]
 def mibSteps (mode : Mode) (decoded : Bool) : List AcqStep :=
   .applyBcchConfig ::
     if mode.camping then
@@ -423,8 +422,7 @@ structure Sib1Ctx where
   deriving Repr
 
 /-- The SIB1 step, while camping or on the connected triggers. -/
-@[req "REQ-38331-5.2.2.3.1-006" "REQ-38331-5.2.2.3.1-007" "REQ-38331-5.2.2.3.1-008"
-  "REQ-38331-5.2.2.3.1-009"]
+@[req "REQ-38331-5.2.2.3.1-006" "REQ-38331-5.2.2.3.1-008" "REQ-38331-5.2.2.3.1-009"]
 def sib1Steps (mode : Mode) (c : Sib1Ctx) (decoded : Bool) : List AcqStep :=
   if !(mode.camping || c.connectedTrigger) || !c.required then []
   else if c.broadcast then
@@ -438,7 +436,7 @@ def sib1Steps (mode : Mode) (c : Sib1Ctx) (decoded : Bool) : List AcqStep :=
 cannot acquire SIB1. -/
 def sib1Unobtainable (c : Sib1Ctx) : Bool := c.required && !c.broadcast && !c.odConfigStored
 
-@[req "REQ-38331-5.2.2.3.1-010"]
+/-- Such a UE reaches the step of 5.2.2.5. -/
 theorem unobtainable_sib1_bars (mode : Mode) (c : Sib1Ctx) (d : Bool)
     (hm : (mode.camping || c.connectedTrigger) = true)
     (h : sib1Unobtainable c = true) : sib1Steps mode c d = [.unable] := by

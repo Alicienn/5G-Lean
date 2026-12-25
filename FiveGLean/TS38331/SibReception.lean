@@ -54,6 +54,25 @@ def mibActions (mode : Mode) (u : MibUe) (cellBarred : Bool) : List MibAction :=
       if cellBarred && !u.exempt then mibBarredActions u else [.applyParameters]
     else []
 
+/-! ## Outcome of the MIB and SIB1 acquisition (5.2.2.3.1) -/
+
+/-- A camping UE that cannot acquire the MIB performs the actions of
+5.2.2.5. -/
+@[req "REQ-38331-5.2.2.3.1-004"]
+def mibNotAcquired (mode : Mode) (decoded : Bool) : List Si.UnableAction :=
+  if mode.camping && !decoded then Si.unableActions mode else []
+
+/-- A camping UE that acquired the MIB performs the actions of 5.2.2.4.1. -/
+@[req "REQ-38331-5.2.2.3.1-005"]
+def mibAcquired (mode : Mode) (decoded : Bool) (u : MibUe) (cellBarred : Bool) : List MibAction :=
+  if mode.camping && decoded then mibActions mode u cellBarred else []
+
+/-- Whenever the SIB1 step ends without SIB1, because it was not received or
+cannot be obtained at all, the UE performs the actions of 5.2.2.5. -/
+@[req "REQ-38331-5.2.2.3.1-007" "REQ-38331-5.2.2.3.1-010"]
+def sib1NotAcquired (mode : Mode) (c : Si.Sib1Ctx) (decoded : Bool) : List Si.UnableAction :=
+  if Si.AcqStep.unable ∈ Si.sib1Steps mode c decoded then Si.unableActions mode else []
+
 /-! ## Barring from SIB1 (5.2.2.4.2) -/
 
 /-- The access type and the UE category that SIB1 barring looks at. -/
