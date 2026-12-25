@@ -473,7 +473,6 @@ def eKsiOfMappedEps (c : SecCtx) : Ksi := ⟨.mapped, c.ksi.value⟩
 
 /-- The ngKSI of a mapped 5G context derived from an EPS context: the value is
 taken from the eKSI of K_ASME and the type is "mapped". -/
-@[req "REQ-24501-4.4.2.2-003"]
 def ngKsiOfMapped (eKsiValue : Fin 7) : Ksi := ⟨.mapped, eKsiValue⟩
 
 end SecCtx

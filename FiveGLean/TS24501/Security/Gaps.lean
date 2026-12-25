@@ -133,6 +133,14 @@ NAS COUNTs zero; the downlink NAS COUNT then counts the container. -/
 def amfMapped (kdf : Bytes → Bytes) (kasme : Bytes) (v : Fin 7) (algs : Algs) : SecCtx :=
   ⟨⟨.mapped, v⟩, kdf kasme, some algs, Tx.fresh, Rx.fresh, none⟩
 
+/-- The mapped context of the AMF with its ngKSI: the value is taken from the eKSI
+of K_ASME, the type is "mapped security context", and the ngKSI is associated with
+the new context. -/
+@[req "REQ-24501-4.4.2.2-003"]
+def amfMappedWithKsi (kdf : Bytes → Bytes) (kasme : Bytes) (eKsiValue : Fin 7) (algs : Algs) :
+    SecCtx :=
+  { amfMapped kdf kasme eKsiValue algs with ksi := SecCtx.ngKsiOfMapped eKsiValue }
+
 /-- The container the AMF sends: the MAC, the selected algorithms, the NCC and
 the generated ngKSI (type "mapped security context"). -/
 @[req "REQ-24501-4.4.2.2-004"]
@@ -193,9 +201,7 @@ inductive OtherAction where
   | sendSmc (over : Acc) (ksi : Ksi)
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"
-  "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021" "REQ-24501-4.4.2.3-009"
-  "REQ-24501-4.4.2.3-011" "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-021"
+@[req "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-021"
   "REQ-24501-5.4.2.3-022"]
 def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
   | .idle => .activateAfterRegistrationAccept
@@ -208,13 +214,51 @@ def otherAccessIfSamePlmn (registeredSamePlmnBoth : Bool) (target : Acc) (c : Se
     (m : OtherMode) : Option OtherAction :=
   if registeredSamePlmnBoth then some (otherAccess target c m) else none
 
-/-- The native context used over the other access is kept as the non-current
-native context when the mapped one is taken into use over the 3GPP access; the
-non-current context can be re-activated later by a security mode control
+/-- A mapped context was taken into use over the 3GPP access after a successful
+change from S1 mode to N1 mode in 5GMM-CONNECTED mode, the UE is registered with
+the same PLMN over both accesses and a native context is used over the non-3GPP
+access (`used`): in 5GMM-IDLE mode over that access the new context is activated
+for it after the REGISTRATION ACCEPT; in 5GMM-CONNECTED mode the AMF sends a
+SECURITY MODE COMMAND over the 3GPP access with the ngKSI of the native context. -/
+@[req "REQ-24501-4.4.2.2-014" "REQ-24501-4.4.2.2-017" "REQ-24501-4.4.2.2-018"]
+def otherAccessNativeInUse (changeSucceeded registeredSamePlmnBoth : Bool) (used : SecCtx)
+    (m : OtherMode) : Option OtherAction :=
+  if changeSucceeded && registeredSamePlmnBoth && used.isNative then
+    some (otherAccess .threeGpp used m)
+  else none
+
+/-- The same when a mapped context is used over the non-3GPP access (`used`): in
+5GMM-IDLE mode the new mapped context (`new`) is activated after the REGISTRATION
+ACCEPT; in 5GMM-CONNECTED mode the AMF sends a SECURITY MODE COMMAND over the
+access where `new` is to be activated, with the ngKSI that identifies it. -/
+@[req "REQ-24501-4.4.2.2-019" "REQ-24501-4.4.2.2-020" "REQ-24501-4.4.2.2-021"]
+def otherAccessMappedInUse (changeSucceeded registeredSamePlmnBoth : Bool) (used new : SecCtx)
+    (m : OtherMode) : Option OtherAction :=
+  if changeSucceeded && registeredSamePlmnBoth && used.isMapped then
+    some (otherAccess .nonThreeGpp new m)
+  else none
+
+/-- After a successful N1 mode to N1 mode handover, with the UE registered with the
+same PLMN over both accesses, the new context is activated over the non-3GPP
+access: after the REGISTRATION ACCEPT in 5GMM-IDLE mode, by a SECURITY MODE COMMAND
+over the non-3GPP access in 5GMM-CONNECTED mode. -/
+@[req "REQ-24501-4.4.2.3-009" "REQ-24501-4.4.2.3-011"]
+def otherAccessAfterHandover (handoverSucceeded registeredSamePlmnBoth : Bool) (new : SecCtx)
+    (m : OtherMode) : Option OtherAction :=
+  if handoverSucceeded && registeredSamePlmnBoth then some (otherAccess .nonThreeGpp new m)
+  else none
+
+/-- The native context used over the non-3GPP access is kept as its non-current
+native context when the mapped one is taken into use for it: after a successful
+change from S1 mode to N1 mode in 5GMM-CONNECTED mode, with the UE registered with
+the same PLMN over both accesses and in 5GMM-IDLE mode over the non-3GPP access.
+The non-current context can be re-activated later by a security mode control
 procedure. -/
 @[req "REQ-24501-4.4.2.2-015"]
-def keepNativeAsNonCurrent (s : Store) (m : SecCtx) (algs : Algs) : Store :=
-  s.takeMappedIntoUse m algs
+def keepNativeAsNonCurrent (changeSucceeded registeredSamePlmnBoth nonThreeGppIdle : Bool)
+    (s : Store) (m : SecCtx) (algs : Algs) : Store :=
+  if changeSucceeded && registeredSamePlmnBoth && nonThreeGppIdle then s.takeMappedIntoUse m algs
+  else s
 
 /-- A failed inter-system change from S1 mode to N1 mode in 5GMM-CONNECTED mode
 deletes the new mapped context (UE and AMF in single-registration mode, network
@@ -255,12 +299,20 @@ COUNT (in this order in the result) to those of the current 5G context (uplink:
 the next sending count, downlink: the largest received count), and keeps the EPS
 algorithms of the 5G context; a container without a valid NAS COUNT (`none`) is
 invalid. -/
-@[req "REQ-24501-4.4.2.4-005" "REQ-24501-4.4.2.4-006" "REQ-24501-4.4.2.4-008"]
+@[req "REQ-24501-4.4.2.4-005" "REQ-24501-4.4.2.4-006"]
 def ueMappedEps (kdf : Bytes → NasCount → Bytes) (c : SecCtx) (dl : Option NasCount) :
     Option (Bytes × NasCount × NasCount × Option Algs) :=
   match dl with
   | some d => some (kdf c.kamf d, c.tx.next, c.rx.largest.getD NasCount.zero, c.epsAlgs)
   | none => none
+
+/-- The UE's processing of an N1 mode to S1 mode container: without a valid NAS
+COUNT its content is discarded, and the second component tells the lower layers
+that the container is invalid. -/
+@[req "REQ-24501-4.4.2.4-008"]
+def ueMappedEpsChecked (kdf : Bytes → NasCount → Bytes) (c : SecCtx) (dl : Option NasCount) :
+    Option (Bytes × NasCount × NasCount × Option Algs) × Bool :=
+  (ueMappedEps kdf c dl, dl.isNone)
 
 /-! ## Handover (clause 4.4.2.3) -/
 
@@ -645,10 +697,21 @@ def afterFailedAuthentication (st : Store) : Store := st
 /-- After a successful service request procedure the network releases all
 non-emergency PDU sessions locally; the emergency PDU session is not released.
 -/
-@[req "REQ-24501-4.4.4.3-031" "REQ-24501-4.4.4.3-032"]
+@[req "REQ-24501-4.4.4.3-032"]
 def releaseAfterService {P : Type} (serviceProcedureCompleted : Bool) (isEmergency : P → Bool)
     (sessions : List P) : List P :=
   if serviceProcedureCompleted then sessions.filter isEmergency else sessions
+
+/-- The local release applies to the service request procedure of a UE with an
+emergency PDU session whose initial message failed the integrity check: once that
+procedure has completed successfully, the network releases all non-emergency PDU
+sessions. -/
+@[req "REQ-24501-4.4.4.3-031"]
+def releaseAfterFailedCheck {P : Type} (integrityFailed serviceProcedureCompleted : Bool)
+    (isEmergency : P → Bool) (sessions : List P) : List P :=
+  if integrityFailed && sessions.any isEmergency then
+    releaseAfterService serviceProcedureCompleted isEmergency sessions
+  else sessions
 
 /-! ## Security mode control (clause 5.4.2) -/
 
