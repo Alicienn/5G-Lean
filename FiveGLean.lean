@@ -1410,6 +1410,7 @@ import FiveGLean.TS38321.SlCommon
 import FiveGLean.TS38321.SlLcp
 import FiveGLean.TS38321.SlGrant
 import FiveGLean.TS38321.SlHarq
+import FiveGLean.TS38321.SlDtxReinit
 import FiveGLean.TS38321.SlReports
 import FiveGLean.TS38321.SlDrx
 import FiveGLean.TS38321.SlLbt
