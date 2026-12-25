@@ -276,6 +276,9 @@ self	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.6.2.2-003	FiveGLean.TS29244.han
 self	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.6.2.2-004	FiveGLean.TS29244.handleUpAssocSetupReq_stores_peer
 self	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.6.2.2-010	FiveGLean.TS29244.handleUpAssocSetupReq
 self	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.6.2.2-013	FiveGLean.TS29244.handleUpAssocSetupReq
+self	29244-99bada22-9fd39c.a.k.f.c	REQ-29244-5.4.11-009	FiveGLean.TS29244.Pcc.buildAppDetectionInfo
+self	29244-99bada22-9fd39c.a.k.f.c	REQ-29244-5.4.11-011	FiveGLean.TS29244.Pcc.buildAppDetectionInfo
+self	29244-99bada22-9fd39c.a.k.f.c	REQ-29244-5.4.11-013	FiveGLean.TS29244.Pcc.buildAppDetectionInfo
 self	29244-d0900126-ae6799	REQ-29244-7.4.4.1.1-004	FiveGLean.TS29244.buildUpAssocSetupReq_features_pools_nf
 self	29244-d0900126-ae6799	REQ-29244-8.2.126-002	FiveGLean.TS29244.Ie.weightValue
 self	29244-d0900126-ae6799	REQ-29244-8.2.153-003	FiveGLean.TS29244.Ie.accessAvailabilityValue
