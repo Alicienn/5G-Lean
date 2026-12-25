@@ -170,11 +170,32 @@ theorem srcPrepFailure_enabled (s : GnbState) (m : NgMsg)
 
 /-- After the source node initiated the Handover Cancel procedure, a HANDOVER COMMAND and a
 HANDOVER PREPARATION FAILURE for this UE are both ignored: no state change and no message. -/
-@[req "REQ-38413-8.4.1.3-004"]
 theorem ignored_after_cancel (cfg : Cfg) (s : GnbState) (m : NgMsg) (r : Bool)
     (hs : s.src = .cancelling r) (hi : s.srcIds m = true) :
     srcCommand cfg s m = ign s .afterCancel ∧ srcPrepFailure cfg s m = ign s .afterCancel := by
   simp [srcCommand, srcPrepFailure, hs, hi]
+
+/-- From the initiation of the Handover Cancel procedure on, while the cancellation is pending
+and once it has completed, a HANDOVER COMMAND and a HANDOVER PREPARATION FAILURE for this UE
+are ignored. -/
+@[req "REQ-38413-8.4.1.3-004"]
+theorem late_command_and_failure_ignored (cfg : Cfg) (s : GnbState) (m : NgMsg)
+    (cause : Cause) (resume : Bool) (ht : _)
+    (hs : s.src = .preparing ht ∨ s.src = .prepared ht) (hi : s.srcIds m = true) :
+    let pending := (srcCancel s cause resume).1
+    let done := (srcCancelDone pending).1
+    srcCommand cfg pending m = ign pending .afterCancel ∧
+      srcPrepFailure cfg pending m = ign pending .afterCancel ∧
+      srcCommand cfg done m = ign done .noContext ∧
+      srcPrepFailure cfg done m = ign done .noContext := by
+  have hp : (srcCancel s cause resume).1 = { s with src := .cancelling resume } := by
+    rcases hs with hs | hs <;> simp [srcCancel, hs]
+  have hd : (srcCancelDone { s with src := .cancelling resume }).1 = { s with src := .idle } := by
+    simp [srcCancelDone]
+  have h1 : ({ s with src := .cancelling resume } : GnbState).srcIds m = true := hi
+  have h2 : ({ s with src := .idle } : GnbState).srcIds m = true := hi
+  simp only [hp, hd]
+  simp [srcCommand, srcPrepFailure, h1, h2]
 
 /-- (b) The cancellation ends in `idle`. -/
 theorem srcCancelDone_idle (s : GnbState) (r : Bool) (h : s.src = .cancelling r) :
@@ -562,5 +583,62 @@ theorem tgt_reject_reports_ie_support (cfg : Cfg) :
   · unfold tgtRequest
     simp only [hs, ha, hr]
     rfl
+
+/-! ## RRC Inactive Transition Report requested at the path switch (8.4.4.2) -/
+
+section InactiveReport
+
+variable (cfg : Cfg)
+
+/-- "Single RRC connected state report" received while the UE is in RRC_INACTIVE: one report is
+sent on the acknowledgement and one more when the UE returns to RRC_CONNECTED, after which no
+report is pending. -/
+@[req "REQ-38413-8.4.4.2-106"]
+theorem single_report_while_inactive (s : GnbState) (m : NgMsg) (ran a : Nat) (noPdu : Bool)
+    (uli : Val) (hs : s.ps = .requested ran noPdu) (ha : m.amfUeId = some a)
+    (hr : m.ranUeId = some ran) (hn : nssaiInconsistent m = false)
+    (hv : (m.find? idRRCInactiveTransitionReportRequest).bind Val.enum? = some 1)
+    (hsup : cfg.supports "psRrcInactiveReport" = true) (hi : s.rrcInactive = true) :
+    .inl (rrcReportMsg a ran true s.uli) ∈ (psAck cfg s m).2.2 ∧
+      (rrcStateChange (psAck cfg s m).1 false uli).2.2 = [.inl (rrcReportMsg a ran false uli)] ∧
+      (rrcStateChange (psAck cfg s m).1 false uli).1.report = .none := by
+  have hh : m.has idRRCInactiveTransitionReportRequest = true := by
+    unfold NgMsg.has
+    cases h : m.find? idRRCInactiveTransitionReportRequest <;> simp [h] at hv ⊢
+  have h1 : (psAck cfg s m).1.ps = .done a ran := by simp [psAck, hs, ha, hr, hn]
+  have h2 : (psAck cfg s m).1.report = .singleOnConnected := by
+    simp [psAck, hs, ha, hr, hn, hv, hsup, hi, hh, psReportInit]
+  have h3 : (psAck cfg s m).1.rrcInactive = true := by simp [psAck, hs, ha, hr, hn, hi]
+  refine ⟨?_, ?_, ?_⟩
+  · simp [psAck, hs, ha, hr, hn, hv, hsup, hi, psReportInit]
+  · simp [rrcStateChange, GnbState.conn?, h1, h2, h3]
+  · simp [rrcStateChange, GnbState.conn?, h1, h2, h3]
+
+/-- "Subsequent state transition report": one report is sent on the acknowledgement, then one
+at each entry into or exit from RRC_INACTIVE, and the reporting stays in force. -/
+@[req "REQ-38413-8.4.4.2-107"]
+theorem subsequent_reports_from_path_switch (s : GnbState) (m : NgMsg) (ran a : Nat)
+    (noPdu : Bool) (hs : s.ps = .requested ran noPdu) (ha : m.amfUeId = some a)
+    (hr : m.ranUeId = some ran) (hn : nssaiInconsistent m = false)
+    (hv : (m.find? idRRCInactiveTransitionReportRequest).bind Val.enum? = some 0)
+    (hsup : cfg.supports "psRrcInactiveReport" = true) :
+    .inl (rrcReportMsg a ran s.rrcInactive s.uli) ∈ (psAck cfg s m).2.2 ∧
+      (psAck cfg s m).1.report = .subsequent ∧ (psAck cfg s m).1.conn? = some (a, ran) ∧
+      ∀ (t : GnbState) (x y : Nat) (inactive : Bool) (uli : Val),
+        t.report = .subsequent → t.conn? = some (x, y) → inactive ≠ t.rrcInactive →
+          (rrcStateChange t inactive uli).2.2 = [.inl (rrcReportMsg x y inactive uli)] ∧
+            (rrcStateChange t inactive uli).1.report = .subsequent := by
+  have hh : m.has idRRCInactiveTransitionReportRequest = true := by
+    unfold NgMsg.has
+    cases h : m.find? idRRCInactiveTransitionReportRequest <;> simp [h] at hv ⊢
+  have h1 : (psAck cfg s m).1.ps = .done a ran := by simp [psAck, hs, ha, hr, hn]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [psAck, hs, ha, hr, hn, hv, hsup, psReportInit]
+  · simp [psAck, hs, ha, hr, hn, hv, hsup, hh, psReportInit]
+  · simp [GnbState.conn?, h1]
+  · intro t x y inactive uli ht hc hne
+    simp [rrcStateChange, hc, ht, hne]
+
+end InactiveReport
 
 end FiveGLean.TS38413.Mobility
