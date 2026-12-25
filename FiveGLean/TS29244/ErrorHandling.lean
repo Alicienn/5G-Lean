@@ -309,7 +309,6 @@ theorem response_incorrect_logged (p : Parsed) (t : Nat)
 /-- Contents of a response: when the cause rejects the request (64 and above), only the Cause,
 the Node ID and the Offending IE, and in session related messages also Load Control, Overload
 Control and Failed Rule ID. -/
-@[req "REQ-29244-7.2.3.2-020"]
 def responseIeAllowed (cause : Nat) (sessionRelated : Bool) (ieType : Nat) : Bool :=
   decide (cause < 64) || [19, 60, 40].contains ieType ||
     (sessionRelated && [51, 54, 114].contains ieType)
@@ -367,6 +366,31 @@ theorem missing_mandatory_ie_aborts (p : Parsed) (t : Table) (i : Iface)
   simp only [hm]
   repeat' split
   all_goals simp_all
+
+/-- A receiver aborts for a missing conditional IE only with enough information: when it can
+verify the condition and finds it met, the message is not processed, and when it can verify no
+condition, no conditional IE is reported missing. -/
+@[req "REQ-29244-7.2.3.2-007"]
+theorem missing_conditional_ie_aborts_with_information (p : Parsed) (t : Table) (i : Iface)
+    (verifiable cond : Nat → Bool) (ies : List Nat) :
+    (∀ m, missingConditionalIe t i verifiable cond ies = some m →
+      p.isRequest = true ∨ p.rejectionCause = false →
+      checkedReceive p t i verifiable cond ies ≠ .process) ∧
+    ((∀ n, verifiable n = false) → missingConditionalIe t i verifiable cond ies = none) := by
+  constructor
+  · intro m hm hr
+    unfold checkedReceive receive fault
+    simp only [hm]
+    repeat' split
+    all_goals simp_all
+  · intro hv
+    unfold missingConditionalIe
+    rw [Option.map_eq_none_iff, List.find?_eq_none]
+    intro row hrow hpres
+    simp only [Table.missing, List.mem_map, List.mem_filter] at hrow
+    obtain ⟨q, ⟨_, hq⟩, rfl⟩ := hrow
+    have hc : q.1.presence = .conditional := by simpa using hpres
+    simp [Row.required, hc, hv] at hq
 
 /-- A response with the cause "Mandatory IE missing" names the type of the missing IE. -/
 @[req "REQ-29244-7.2.3.2-004"]
