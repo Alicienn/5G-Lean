@@ -43,11 +43,19 @@ open FiveGLean.TS23502
 #guard amfForgetSliceStatus true [7] [(7, .success)] 7 == [(7, .success)]
 #guard revokedAllowedNssai [] [(1, true), (2, false)] [1, 2] == some [2]
 #guard (ucuAfterRevocation [2] true).registrationRequested
+#guard amfAllowedNssaiAfterRevocation [] [(2, false)] [] true == some [2]
+#guard amfAllowedNssaiAfterRevocation [] [(2, false)] [] false == none
+#guard (amfUcuAfterRevocation [2] true true).registrationRequested
+#guard !(amfUcuAfterRevocation [2] true false).registrationRequested
+#guard !(amfUcuAfterRevocation [2] false true).registrationRequested
 #guard (amfUeTnlaChoice [] 1 4 none).1 == [(1, 4)]
 #guard (amfUeTnlaChoice [] 1 4 (some 5)).2 == some (.redirectOnResponse 5)
 #guard (amfReleaseBindingKeepingUe [(1, 4)] 1 ⟨true, true⟩).1 == []
 #guard dataBearer true true == .userPlane
 #guard capMatchRequest true (some 3) == some ⟨some 3⟩
+#guard amfMaySendCapMatchRequest true false (some 3) == none
+#guard amfMaySendCapMatchRequest false true (some 3) == none
+#guard amfMaySendCapMatchRequest true true none == some ⟨none⟩
 
 -- A session marked control-plane-only cannot use N3.
 #guard !(sessionMayUseN3 ⟨true, true⟩ ⟨3, true⟩)

@@ -1579,7 +1579,7 @@ def amfSelectRegisteredNid (cfg : RegAmfConfig) (req : RegRequest) : Option Nat 
 
 /-- Compute Return To Coverage Notification Not Required and Maximum Time Offset for
 NR satellite access with discontinuous coverage. -/
-@[req "REQ-23502-4.2.2.2.2-151" "REQ-23502-4.2.2.2.2-152"]
+@[req "REQ-23502-4.2.2.2.2-152"]
 def amfSelectSatelliteReturnAndOffset (discontinuousCoverage : Bool)
     (returnNotReq : Bool) (maxOffset : Option Nat) : Bool × Option Nat :=
   if discontinuousCoverage then (returnNotReq, maxOffset) else (false, none)
@@ -1919,16 +1919,16 @@ theorem multiUsim_pagingRestriction_dep (req : RegRequest) (policy : RegMultiUsi
 /-- When the UE supplies Unavailability Period Duration without Start of
 Unavailability Period, the signalling connection is released immediately. -/
 @[req "REQ-23502-4.2.2.2.2-156"]
-theorem signalling_release_immediate_on_duration_only (fo pend : Bool) (t : Option Nat)
-    (d : Nat) :
-    (amfEvaluateSignallingRelease fo pend (some ⟨t, some d, none⟩)).1 = true := rfl
+theorem signalling_release_immediate_on_duration_only (fo pend rel act cm : Bool)
+    (t : Option Nat) (d : Nat) :
+    (amfEvaluateSignallingRelease fo pend (some ⟨t, some d, none⟩) rel act cm).1 = true := rfl
 
 /-- When the UE supplies Start of Unavailability Period, the signalling
 connection is scheduled to be released before the unavailability period starts. -/
 @[req "REQ-23502-4.2.2.2.2-157"]
-theorem signalling_release_before_unavailability (fo pend : Bool) (t d : Option Nat)
-    (s : Nat) :
-    (amfEvaluateSignallingRelease fo pend (some ⟨t, d, some s⟩)).2 = true := by
+theorem signalling_release_before_unavailability (fo pend rel act cm : Bool)
+    (t d : Option Nat) (s : Nat) :
+    (amfEvaluateSignallingRelease fo pend (some ⟨t, d, some s⟩) rel act cm).2 = true := by
   cases d <;> rfl
 
 /-- With a Release Request received over 3GPP access, an accepted registration activates no
