@@ -19,16 +19,50 @@ open FiveGLean.Spec
 
 /-- The attach procedure is not started while access is barred for "originating signalling",
 except for exceptional events in NB-S1 mode and for the ACDC rules. -/
-@[req "REQ-24301-5.5.1.2.6-001" "REQ-24301-5.5.1.2.6-002" "REQ-24301-5.5.1.2.6-003"]
 def attachStartedWhenBarred (wbS1 nbS1 exceptionalEvent : Bool) : Bool :=
   (nbS1 && exceptionalEvent) || !(wbS1 || nbS1)
+
+/-- Whether the attach is started when access is barred for "originating signalling": not in WB-S1
+mode, and in NB-S1 mode only for an exceptional event. `none`: these sentences do not apply. -/
+@[req "REQ-24301-5.5.1.2.6-001" "REQ-24301-5.5.1.2.6-002" "REQ-24301-5.5.1.2.6-003"]
+def attachStartedOriginatingBarred (barredForOriginatingSignalling wbS1 nbS1 exceptionalEvent : Bool) :
+    Option Bool :=
+  if barredForOriginatingSignalling && (wbS1 || nbS1) then
+    some (attachStartedWhenBarred wbS1 nbS1 exceptionalEvent)
+  else none
 
 /-- ACDC: the attach starts when access class barring applies and ACDC is applicable, when a
 request with a higher category than the barred one arrives, or when a categorized request follows a
 barred uncategorized one. -/
-@[req "REQ-24301-5.5.1.2.6-004" "REQ-24301-5.5.1.2.6-005" "REQ-24301-5.5.1.2.6-006"]
+@[req "REQ-24301-5.5.1.2.6-006"]
 def attachStartedAcdc (ueAcdc acdcApplicable higherCategory categorizedAfterUncategorized : Bool) : Bool :=
   ueAcdc && (acdcApplicable || higherCategory || categorizedAfterUncategorized)
+
+/-- What bars the access that ACDC can lift. -/
+inductive AcdcBarring where
+  | originatingSignallingByAccessClass
+  | acdcCategory
+  | uncategorizedByAcdc
+  deriving DecidableEq, Repr
+
+/-- What the request from the upper layers is, relative to the barring. -/
+inductive AcdcRequest where
+  | acdcApplicable
+  | higherCategory
+  | categorized
+  deriving DecidableEq, Repr
+
+/-- A UE supporting ACDC starts the attach although access is barred: under access class barring
+for "originating signalling" for a request ACDC is applicable to, and under a barred ACDC category
+for a request of a higher category. -/
+@[req "REQ-24301-5.5.1.2.6-004" "REQ-24301-5.5.1.2.6-005"]
+def attachStartedDespiteBarring (ueAcdc : Bool) (barring : AcdcBarring) (request : AcdcRequest) :
+    Bool :=
+  match barring, request with
+  | .originatingSignallingByAccessClass, .acdcApplicable => ueAcdc
+  | .acdcCategory, .higherCategory => ueAcdc
+  | .uncategorizedByAcdc, .categorized => ueAcdc
+  | _, _ => false
 
 /-- The timer started after a failed attempt of case aa, with its duration. -/
 inductive RetryTimer where
@@ -45,13 +79,25 @@ structure CaseAaOutcome where
   deriving DecidableEq, Repr
 
 /-- Case aa: the implementation specific counter is incremented first. -/
-@[req "REQ-24301-5.5.1.2.6-007" "REQ-24301-5.5.1.2.6-008" "REQ-24301-5.5.1.2.6-009"]
 def caseAaRetry (implCounter attachCounter maxMinRetry minRetryTimer maxRetryTimer : Nat) :
     CaseAaOutcome :=
   let n := implCounter + 1
   if n < maxMinRetry then ⟨some (.t3411 minRetryTimer), n, attachCounter⟩
   else if n == maxMinRetry then ⟨some (.t3402 maxRetryTimer), n, 5⟩
   else ⟨none, n, attachCounter⟩
+
+/-- Case aa applies to a failure to establish the RRC connection of a UE in its home country or an
+EHPLMN, for a request that is not for emergency services, when the UE supports CustomLLFailureRetry
+and the leaf is present. Only then are the retry counter and timers of this case used. -/
+@[req "REQ-24301-5.5.1.2.6-007" "REQ-24301-5.5.1.2.6-008" "REQ-24301-5.5.1.2.6-009"]
+def caseAa (rrcEstablishmentFailed inHomeCountryOrEhplmn forEmergencyServices
+    supportsCustomLLFailureRetry leafPresent : Bool)
+    (implCounter attachCounter maxMinRetry minRetryTimer maxRetryTimer : Nat) :
+    Option CaseAaOutcome :=
+  if rrcEstablishmentFailed && inHomeCountryOrEhplmn && !forEmergencyServices &&
+      supportsCustomLLFailureRetry && leafPresent then
+    some (caseAaRetry implCounter attachCounter maxMinRetry minRetryTimer maxRetryTimer)
+  else none
 
 /-- EMM cause #19: the attach counter may be set to 5 for a UE without low priority configuration
 when the ESM cause is not #54. -/
@@ -65,10 +111,14 @@ def mayStopTimersForOtherApn (needsOtherApn : Bool) : Bool := needsOtherApn
 /-- An emergency handover attach stops T3411 and T3402. -/
 def stopsTimersForEmergencyHandover (requestTypeHandover : Bool) : Bool := requestTypeHandover
 
-/-- EMM causes #95, #96, #97, #99 and #111 set the counter to 5 (not for emergency). -/
+/-- EMM causes #95, #96, #97, #99 and #111 set the counter to 5, unless the attach is for
+emergency bearer services or initiates a PDN connection for them with an attach type other than
+"EPS emergency attach". -/
 @[req "REQ-24301-5.5.1.2.6-018"]
-def counterTo5ForCause (cause : Nat) (emergencyAttach : Bool) : Bool :=
-  !emergencyAttach && [95, 96, 97, 99, 111].contains cause
+def counterTo5ForCause (cause : Nat)
+    (attachForEmergencyBearerServices initiatesEmergencyPdnWithOtherAttachType : Bool) : Bool :=
+  !attachForEmergencyBearerServices && !initiatesEmergencyPdnWithOtherAttachType &&
+    [95, 96, 97, 99, 111].contains cause
 
 /-- The re-initiated attach, with the GUTI it uses. -/
 structure Reinitiation where
@@ -90,7 +140,7 @@ inductive DetachCollision where
   | detachIgnored
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.6-025" "REQ-24301-5.5.1.2.6-026" "REQ-24301-5.5.1.2.6-027"]
+@[req "REQ-24301-5.5.1.2.6-026"]
 def detachDuringAttach (reattachRequired : Bool) (cause : Option Nat) : DetachCollision :=
   if reattachRequired then .detachProgressedReleaseLocallyThenReattach
   else match cause with

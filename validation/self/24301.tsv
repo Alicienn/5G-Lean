@@ -262,6 +262,8 @@ self	24301-429346d7-006610.a.k.f.c	REQ-24301-5.4.1.6-020	FiveGLean.TS24301.Ident
 self	24301-429346d7-006610.a.k.f.c	REQ-24301-5.4.1.6-024	FiveGLean.TS24301.Identity.retransmits
 self	24301-429346d7-13c6cb.a.k.f.c	REQ-24301-5.3.3-004	FiveGLean.TS24301.Areas.s101Add
 self	24301-429346d7-13c6cb.a.k.f.c	REQ-24301-5.3.3-005	FiveGLean.TS24301.Areas.s101Add
+self	24301-429346d7-243b93.a.k.f.c	REQ-24301-5.5.1.2.5-054	FiveGLean.TS24301.AttachReject.c35FiveGs
+self	24301-429346d7-243b93.a.k.f.c	REQ-24301-5.5.1.2.5-080	FiveGLean.TS24301.AttachReject.c14FiveGs
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-002	FiveGLean.TS24301.SecCtx.mmeHandover
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-003	FiveGLean.TS24301.SecCtx.mmeHandover
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.2-005	FiveGLean.TS24301.SecCtx.ueHandover
