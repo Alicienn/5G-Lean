@@ -1550,3 +1550,29 @@ link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4B-001	FiveGLean.TS23003.Ims.
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4B-002	FiveGLean.TS23003.Ims.tempPublicId	a52e1f1532640057	91bf3c2d39a5e48e	71d393ee7a415847	⟨(privateIdOfImsi i).username, (privateIdOfImsi i).realm⟩
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4B-003	FiveGLean.TS23003.Ims.tempPublicIdSnpn	2e6ecf03c6e9014b	8fe0efd9e7a1ab3e	be7e1905a570772f	⟨(privateIdOfImsiSnpn nid i).username, (privateIdOfImsiSnpn nid i).realm⟩
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-14.2-001	FiveGLean.TS23003.Wlan.homeRealm_isDomain	1a1429a4efd1598e	b022d9886c818bf7	9b2a90236561ea43	theorem homeRealm_isDomain (i : Imsi) : IsDomain (homeRealm i)
+batch	23003-4a2342a6-c4a800.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.2-002	FiveGLean.TS23003.Wlan.homeRealm	7cd5254c84bc2ce9	32f8dd75fdc0913c	60899ebe4ab9b797	derivStep3 (derivStep2 i.plmn)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.2-003	FiveGLean.TS23003.Wlan.derivStep1	61127784455a5389	60fb8e5ea3667504	8bf35ba31e70595b	(i.plmn.mcc.digits, i.plmn.mnc.padded)
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.2-004	FiveGLean.TS23003.Wlan.derivStep2	a8e315d9855bbdff	dfed1397b5ff4332	1c05a7242c059243	mncMccDomain false p
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.2-005	FiveGLean.TS23003.Wlan.derivStep2	26c35893e365191a	dfed1397b5ff4332	1c05a7242c059243	mncMccDomain false p
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.2-006	FiveGLean.TS23003.Wlan.derivStep3	3603a1c425f646dd	4229049e5661b051	902dbae46ba237ef	addLabel "wlan".toList d
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.3-001	FiveGLean.TS23003.Wlan.rootNai	9bfa8f4e59b64201	097a9b4f36c0fb8a	46b93273ceb79723	fullAuthNai "wlan".toList n
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.3-003	FiveGLean.TS23003.Wlan.rootNai	1686c6b9f40e4a48	097a9b4f36c0fb8a	46b93273ceb79723	def rootNai (n : FullAuth) : List Char
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.3-005	FiveGLean.TS23003.Wlan.rootNai	76bd18251b201b50	097a9b4f36c0fb8a	46b93273ceb79723	fullAuthNai "wlan".toList n
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.3-002	FiveGLean.TS23003.Wlan.imsiUser	3e39787868a4b58b	7ff4bb7dc59deadb	9c1092ad9c12fe0f	m.rootPrefix :: i.chars
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.3-004	FiveGLean.TS23003.Wlan.imsiUser	34d0aea4df288f6d	7ff4bb7dc59deadb	9c1092ad9c12fe0f	m.rootPrefix :: i.chars
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.4-001	FiveGLean.TS23003.Wlan.decoratedNai	f22154a8b0d81e6d	a9de4fcae8350248	1c1b98a2f4770f4b	decoratedNaiWith "wlan".toList n
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.4-003	FiveGLean.TS23003.Wlan.decoratedNai	98fd5855c67c0509	a9de4fcae8350248	1c1b98a2f4770f4b	decoratedNaiWith "wlan".toList n
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.4-002	FiveGLean.TS23003.Wlan.imsiUser	3e39787868a4b58b	7ff4bb7dc59deadb	9c1092ad9c12fe0f	m.rootPrefix :: i.chars
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.5-001	FiveGLean.TS23003.Wlan.TempIdentity.IsNaiUsername	81c295302ceb4715	f836fbdc219ce883	7e4949bc21ebcc8f	s.toList.all FiveGLean.TS23003.Nai.isAtext = true
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.5-003	FiveGLean.TS23003.Wlan.TempBodyConformsUtf8	212a32eea6e5747c	7543b076915d32dc	5a3cfa5d1eae7e1b	TempBodyConforms IsUtf8Octets body
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.5-004	FiveGLean.TS23003.Wlan.TempIdentity.Allocatable	98962a388ea1e374	238c28dd96250444	08a110755c8e861b	t.body ≠ reservedNoTempIdentity
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.5-005	FiveGLean.TS23003.Wlan.tempPrefix	c5ad2b6e21682978	0169e400940506f7	542323998e4aebd7	| .aka, .fastReauth => '4'
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.5-006	FiveGLean.TS23003.Wlan.tempPrefix	c00759f97d871850	0169e400940506f7	542323998e4aebd7	| .sim, .fastReauth => '5'
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.6-001	FiveGLean.TS23003.Wlan.AltNai.chars	f7bd7bfe47f2972e	f42a1e11dc024177	b0b76e6e916ef487	n.user ++ '@' :: altRealm
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.6-004	FiveGLean.TS23003.Wlan.AltNai.chars	35ccbca2b0368648	f42a1e11dc024177	b0b76e6e916ef487	def AltNai.chars (n : AltNai) : List Char := n.user
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.6-005	FiveGLean.TS23003.Wlan.AltNai.chars	73e99360b6322f98	f42a1e11dc024177	b0b76e6e916ef487	'@' :: altRealm
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.6-006	FiveGLean.TS23003.Wlan.AltNai.chars	257c38b97f278f8a	f42a1e11dc024177	b0b76e6e916ef487	n.user ++ '@' :: altRealm
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.6-002	FiveGLean.TS23003.Wlan.AltRealmUnroutable	560ef78c6e70b352	e844521b1fd11e01	6ca4dc2e74c1648f	¬ routable altRealm
+link	23003-4a2342a6-c4a800.a.k.f.c	ok	REQ-23003-14.7-001	FiveGLean.TS23003.Wlan.Wapn.Valid	2f3d96806a639a33	ff9787c77c16649c	cae89e3477e8112f	IsDomain w.chars
+link	23003-4a2342a6-c4a800.a.k.f.c	hollow	REQ-23003-14.7-002	FiveGLean.TS23003.Wlan.Wapn.labels_alphabet	5649dc3afe9dd200	6e07c4e815acddd5	3c4a96d3d5c11deb	The hypothesis already says that every label is a DNS label, so the theorem only repeats part of it; the W-APN validity predicate is what requires it.
