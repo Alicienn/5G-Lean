@@ -26,10 +26,22 @@ inductive Delegation where
 field, which gives the length, may be used with a UP function that supports IP6PL, and the IPv6
 Prefix Delegation Bits field, which counts the bits beyond the default /64 (clause 8.2.62),
 otherwise. Either is zero when the UP function determines the length. -/
-@[req "REQ-29244-5.14-004" "REQ-29244-5.14-005" "REQ-29244-5.14-006"]
+@[req "REQ-29244-5.14-004"]
 def delegationField (ip6pl useLength : Bool) (desired : Option Nat) : Delegation :=
   if ip6pl && useLength then .prefixLength (desired.getD 0)
   else .bits ((desired.map (64 - ·)).getD 0)
+
+/-- The UE IP Address IE with which the CP function asks the UP function to allocate a delegated
+prefix: CHV6 with IPv6D and the delegation bits, or with IP6PL and the prefix length. The field
+carries the length that the CP function wants, or 0 when the UP function determines it. -/
+@[req "REQ-29244-5.14-005" "REQ-29244-5.14-006"]
+def delegationRequest (ip6pl useLength : Bool) (desired : Option Nat) : Ie.Env :=
+  match delegationField ip6pl useLength desired with
+  | .bits n => [some (.num 0x28), none, none, some (.num n), none]
+  | .prefixLength n => [some (.num 0x60), none, none, none, some (.num n)]
+
+#guard Ie.ueIpAddress.wf (delegationRequest false false (some 56))
+#guard Ie.ueIpAddress.wf (delegationRequest true true none)
 
 /-- Additional prefixes are provisioned in the PDI or the Traffic Endpoint. -/
 def addPrefix (prefixes : List (List UInt8)) (p : List UInt8) : List (List UInt8) :=
