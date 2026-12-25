@@ -212,7 +212,6 @@ def SpareDigitValid (i : Imei) : Prop := i.cdsd = 0
 
 /-- Well-formedness of the last digit when transmitted by the MS: the check
 digit if it is the check digit, zero if it is a spare digit. -/
-@[req "REQ-23003-6.2.1-006"]
 def WellFormed (m : LastDigitMode) (i : Imei) : Prop :=
   match m with
   | .checkDigit => i.CheckDigitValid
