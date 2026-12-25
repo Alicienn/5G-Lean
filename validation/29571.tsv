@@ -3071,3 +3071,29 @@ link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.6-001	FiveGLean.TS29571.Qo
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.12-001	FiveGLean.TS29571.AdditionalQosFlowInfo.ofString?	382f6072b4297cca	9370421943639e06	f4e764f585db0bef	some .moreLikely
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.13-001	FiveGLean.TS29571.PartitioningCriteria.ofString?	332b317e2364c290	f10205da7fc71c3a	dba7004982bf6207	some .subPlmn
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.15-001	FiveGLean.TS29571.PduSetHandlingInfo.ofString?	f012572044ee6baf	a5e5037f7923f751	bbd2bd4ce226071b	some .allPdusNotNeeded
+batch	29571-4a2342a6-bf2440.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.1-001	FiveGLean.TS29571.Arp.mayPreempt	dffa94623db1f1c7	0480b897e36be8fd	c8fa71c5ec104533	req.preemptCap == .mayPreempt
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.1-002	FiveGLean.TS29571.Arp.mayPreempt	7d16042f0b25c674	0480b897e36be8fd	c8fa71c5ec104533	victim.preemptVuln == .preemptable
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.3-001	FiveGLean.TS29571.Dynamic5Qi.presenceValid	f227a876e136b949	240eba2cd7c5f79d	ec507774f855a2cb	d.averWindow.isNone || d.resourceType != .nonGbr
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.3-002	FiveGLean.TS29571.Dynamic5Qi.presenceValid	b1083215c62a64ef	240eba2cd7c5f79d	ec507774f855a2cb	d.resourceType != .criticalGbr || d.maxDataBurstVol.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.12-001	FiveGLean.TS29571.PduSetQosPara.modification	9108e44f936cb005	c00fc4a9c394d167	01a8b152ef60c52f	if new.pduSetErrRate = old.pduSetErrRate then none else some new.pduSetErrRate
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.13-002	FiveGLean.TS29571.ProtocolDescription.headerExtOk	296ba079367a8267	8ed7acaab6e28ea6	ee986da75dc93083	usableExtension && p.transportProto != some .moqt
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.14-001	FiveGLean.TS29571.RtpHeaderExtInfo.typeRequiredOk	e8ac7028bfdede43	ac636045154d710c	9b2bc31971607f87	!usableExtension || i.rtpHeaderExtType.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.14-003	FiveGLean.TS29571.RtpHeaderExtInfo.idValid	919c398d74bff790	80cb229925b6ac9b	79dcc2d00ae4e20f	i.rtpHeaderExtType.isNone || i.rtpHeaderExtId.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.15-001	FiveGLean.TS29571.RtpPayloadInfo.valid	0fe2f32d1dc0c367	157b6e46a42145f6	61951ff9d8a43923	i.rtpPayloadFormat.isNone || !i.rtpPayloadTypeList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.1-002	FiveGLean.TS29571.TraceDepth.ofString?	6b94bb5115c84695	3f213ce8ae8e0a16	28316830d17ab1c7	some .maximumWoVendorExtension
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.3-001	FiveGLean.TS29571.JobType.ofString?	157b065e955d7c82	da3c3bba2397b532	156c29db105a628f	some .traceImmediateMdtAndFiveGcUeLevelMeasurements
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.4-001	FiveGLean.TS29571.ReportTypeMdt.ofString?	bdf870e9955bd677	dd3854a1debea041	c2cd1ff8c26a8313	some .eventTrigged
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.5-001	FiveGLean.TS29571.MeasurementLteForMdt.ofString?	c73e75b062f3b538	551dd6d70435ff58	60f8bdb475346c6f	"M4_DL" => some .m4Dl
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.6-001	FiveGLean.TS29571.MeasurementNrForMdt.ofString?	ce20fa30637625e7	8347c6e870613bd0	c95e1325f9c7c423	"M7_UL" => some .m7Ul
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.7-001	FiveGLean.TS29571.SensorMeasurement.ofString?	aee715af9a0b7f65	17fd5fd24cff5245	d5df57aa016a7787	some .barometricPressure
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.8-001	FiveGLean.TS29571.ReportingTrigger.ofString?	13950b9ede386fae	e62e4c4f72c1e501	415d0a48da66570f	some .allRrmEventTriggers
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.9-001	FiveGLean.TS29571.ReportIntervalMdt.ofString?	339d36144260ca37	19877986dde4149c	219e2d28096f40af	some .n3600000
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.10-001	FiveGLean.TS29571.ReportAmountMdt.ofString?	985f0eec0ed7be38	859958e385037698	e5f8f6811d8c59a3	some .infinity
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.11-001	FiveGLean.TS29571.EventForMdt.ofString?	a22b526085f83b75	dd960824c69770f7	dcd76d984b86ce43	some .outOfCoverage
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.12-001	FiveGLean.TS29571.LoggingIntervalMdt.ofString?	747b16ec3d7ccbc7	50f2b77e9fdbdcb7	2c07fe4cb4cf9f33	some .n6144
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.13-001	FiveGLean.TS29571.LoggingDurationMdt.ofString?	16ae86a972b50e2e	48f85a34e88ffff7	7edf6d4e3f294caf	some .n7200
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.14-001	FiveGLean.TS29571.PositioningMethodMdt.ofString?	bc277b97de2449f2	de3e8df6a4876a09	a27a83ea1f90e797	some .eCellId
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.15-001	FiveGLean.TS29571.CollectionPeriodRmmLteMdt.ofString?	ffa07014bf60c773	eed420d4e84d2bbb	15a3ac27a697df53	some .n60000
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.16-001	FiveGLean.TS29571.MeasurementPeriodLteMdt.ofString?	b77348f957de79d4	1d25135f85d6be2a	d18d062a26f62c07	some .n10240
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.17-001	FiveGLean.TS29571.ReportIntervalNrMdt.ofString?	0baac5212687f308	1a26ef5e71813bd0	935f2440ac8ad24b	some .n40960
