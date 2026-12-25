@@ -1323,7 +1323,7 @@ fields, the PLMNs of the visited country that may be used for ePDG selection:
 each replacement field is an Operator Identifier based ePDG FQDN (emergency
 variant when `sos`). The PLMN may have a different MCC than the one of the
 Visited Country FQDN (countries with several MCCs). -/
-@[req "REQ-23003-19.4.2.9.5-002" "REQ-23003-19.4.2.9.5-003" "REQ-23003-19.4.2.9A.5-001"
+@[req "REQ-23003-19.4.2.9.5-002" "REQ-23003-19.4.2.9.5-003"
   "REQ-23003-19.4.2.9A.5-002" "REQ-23003-19.4.2.9A.1-006" "REQ-23003-19.4.2.9.1-006"]
 def NaptrReplacementsOk (sos : Bool) (plmns : List PlmnId) (replacements : List (List Label)) :
     Prop :=
@@ -1333,7 +1333,7 @@ def NaptrReplacementsOk (sos : Bool) (plmns : List PlmnId) (replacements : List 
 (`mandates`), the NAPTR records of the Visited Country FQDN are provisioned with
 replacement fields identifying the PLMNs usable for ePDG selection (all of them,
 and at least one). -/
-@[req "REQ-23003-19.4.2.9.5-001"]
+@[req "REQ-23003-19.4.2.9.5-001" "REQ-23003-19.4.2.9A.5-001"]
 def NaptrProvisioned (mandates sos : Bool) (plmns : List PlmnId)
     (replacements : List (List Label)) : Prop :=
   mandates = true → replacements ≠ [] ∧ NaptrReplacementsOk sos plmns replacements ∧
@@ -1630,12 +1630,18 @@ theorem pgwSetFqdn_pads_mnc (mcc : Mcc) (d1 d2 : Digit) (n : PrefixedName "set")
     (pgwSetFqdn.labels ⟨⟨mcc, .two d1 d2⟩, n⟩)[3]? =
       some ("mnc".toList ++ ['0', d1.toChar, d2.toChar]) := rfl
 
-/-- A Set ID holds letters, digits and hyphens only and ends with a letter or a
-digit. -/
+/-- Two PGW Set IDs identify the same PGW Set when they differ only in case. -/
+def PgwSetId.Equiv (a b : PrefixedName "set") : Prop :=
+  a.val.map Char.toLower = b.val.map Char.toLower
+
+/-- A Set ID holds letters, digits and hyphens only, ends with a letter or a digit,
+and two Set IDs that differ only in case identify the same PGW Set. -/
 @[req "REQ-23003-19.4.2.13-004"]
 theorem pgwSetId_syntax (n : PrefixedName "set") :
     (∀ c ∈ n.val, c.isAlphanum = true ∨ c = '-') ∧
-      ∃ z, n.val.getLast? = some z ∧ z.isAlphanum = true := by
+      (∃ z, n.val.getLast? = some z ∧ z.isAlphanum = true) ∧
+      ∀ m : PrefixedName "set",
+        PgwSetId.Equiv n m ↔ n.val.map Char.toLower = m.val.map Char.toLower := by
   have h := n.property.2
   have hz : ("set".toList ++ n.val).getLast? = some (n.val.getLast n.property.1) := by
     rw [List.getLast?_append, List.getLast?_eq_some_getLast n.property.1]
@@ -1645,14 +1651,10 @@ theorem pgwSetId_syntax (n : PrefixedName "set") :
   rw [ha, hz] at h
   simp only [Bool.and_eq_true] at h
   obtain ⟨⟨⟨_, hall⟩, _⟩, hlast⟩ := h
-  refine ⟨fun c hc => ?_, _, List.getLast?_eq_some_getLast n.property.1, hlast⟩
+  refine ⟨fun c hc => ?_, ⟨_, List.getLast?_eq_some_getLast n.property.1, hlast⟩,
+    fun _ => Iff.rfl⟩
   have := List.all_eq_true.1 hall c (List.mem_append_right _ hc)
   simpa using this
-
-/-- Two PGW Set IDs identify the same PGW Set when they differ only in case. -/
-@[req "REQ-23003-19.4.2.13-004"]
-def PgwSetId.Equiv (a b : PrefixedName "set") : Prop :=
-  a.val.map Char.toLower = b.val.map Char.toLower
 
 theorem PgwSetId.equiv_refl (a : PrefixedName "set") : PgwSetId.Equiv a a := rfl
 theorem PgwSetId.equiv_symm {a b : PrefixedName "set"} (h : PgwSetId.Equiv a b) :
