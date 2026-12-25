@@ -1879,3 +1879,28 @@ link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-21.2.3-006	FiveGLean.TS23003.Mis
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-001	FiveGLean.TS23003.Misc20to27.Andsf.last3	6e1c81c1b3d51699	707063ec0426ea37	cd2a2127b8ecb35b	(shape.labels p).drop 3
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-003	FiveGLean.TS23003.Misc20to27.Andsf.firstLabel	7bcf385bc1fd3232	0b06eba8f71a45a8	cdc089c79a906447	(shape.labels p)[0]? = some "andsf".toList
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-004	FiveGLean.TS23003.Misc20to27.Andsf.Target.plmn	facb5616ffaddb71	781d490ce95e3c4b	f42a0ea0ba2c9e8f	| .visited v => v
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-005	FiveGLean.TS23003.Misc20to27.Andsf.Target.plmn	c7a517d33aebaf7b	781d490ce95e3c4b	f42a0ea0ba2c9e8f	| .home i => i.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-006	FiveGLean.TS23003.Misc20to27.Andsf.serverName	061224d51efc2353	3cf5879e01079dd3	6fed2591f8cdf923	shape.text t.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-007	FiveGLean.TS23003.Misc20to27.Andsf.serverName	56681a7f216b36e3	3cf5879e01079dd3	6fed2591f8cdf923	shape.text t.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-008	FiveGLean.TS23003.Misc20to27.Andsf.serverName	16491653d35cb5fd	3cf5879e01079dd3	6fed2591f8cdf923	shape.text t.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-22.2.2-009	FiveGLean.TS23003.Misc20to27.Andsf.serverName	83e9ceaf8d286407	3cf5879e01079dd3	6fed2591f8cdf923	shape.text t.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-001	FiveGLean.TS23003.Misc20to27.Oam.realm_isFqdn	fae27b9ff139e09f	719b6217d94c4a2c	8ad0b026a108500f	IsFqdn (realm p)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-002	FiveGLean.TS23003.Misc20to27.Oam.realm_isFqdn	cdd4a909d905966d	719b6217d94c4a2c	8ad0b026a108500f	IsFqdn (realm p)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-003	FiveGLean.TS23003.Misc20to27.Oam.realm_isFqdn	7b84641640bfda83	719b6217d94c4a2c	8ad0b026a108500f	IsFqdn (realm p)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-004	FiveGLean.TS23003.Misc20to27.Oam.realm	e71733b7c0d48af9	f6b28197cdb940f7	9f45ae81b17cb5eb	realmShape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-005	FiveGLean.TS23003.Misc20to27.Oam.realm	c25107141ebd8f7e	f6b28197cdb940f7	9f45ae81b17cb5eb	realmShape.text p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-006	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	6c51e39f8b663eb9	890e266b1c040fca	560e3f7d3b52b35b	deriveFromImsi realmShape i.plmn.mnc.length i.digits
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-007	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	cdabfe094e8219eb	890e266b1c040fca	560e3f7d3b52b35b	deriveFromImsi realmShape i.plmn.mnc.length i.digits
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-008	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	383e2042b6a71ba0	890e266b1c040fca	560e3f7d3b52b35b	i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.2-009	FiveGLean.TS23003.Misc20to27.Oam.realm_steps	219baf9710441270	890e266b1c040fca	560e3f7d3b52b35b	some ("oam.mnc".toList
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.2-001	FiveGLean.TS23003.Misc20to27.Oam.eutran_text	4e0f26419082da85	a5e59fe8198947f3	436fd84276a82443	eutranShape.text p = "eutran.".toList ++ realm p
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.2-002	FiveGLean.TS23003.Misc20to27.Oam.RelayFqdn.text	cdc1ba964addf56b	8a0c9aa875d6c182	0486dc525f134b93	"tac-lb".toList ++ (hexFixed 2 (r.tac.val % 256)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.2-003	FiveGLean.TS23003.Misc20to27.Oam.RelayFqdn.text	89fa76fe0f90fa25	8a0c9aa875d6c182	0486dc525f134b93	(r.imeiTac.toChars ++ ('.' :: shape.text r.plmn))
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.2-004	FiveGLean.TS23003.Misc20to27.Oam.RelayFqdn.text	b559230875182994	8a0c9aa875d6c182	0486dc525f134b93	hexFixed 2 (r.tac.val / 256)
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.3.1-001	FiveGLean.TS23003.Misc20to27.Mvpnc.Fqdn.isFqdn	6adfd2dfc3a762b5	2e9ffc7659780922	f46de57d77121f2f	IsFqdn f.text
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.3.1-002	FiveGLean.TS23003.Misc20to27.Mvpnc.Fqdn.text	16e00786550fa228	72adf1a7ec1ca712	b1649295c14ca28f	f.system.label ++ '.' :: Oam.realm f.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.3.1-003	FiveGLean.TS23003.Misc20to27.Mvpnc.Fqdn.text	67bcf1cb533d462c	72adf1a7ec1ca712	b1649295c14ca28f	"vendor".toList ++ v ++ ['.']
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.3.2-001	FiveGLean.TS23003.Misc20to27.Mvpnc.Fqdn.text	cf1435214b9ddc17	72adf1a7ec1ca712	b1649295c14ca28f	f.system.label ++ '.' :: Oam.realm f.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.3.3-001	FiveGLean.TS23003.Misc20to27.Mvpnc.Fqdn.text	2e76286f417663dd	72adf1a7ec1ca712	b1649295c14ca28f	f.system.label ++ '.' :: Oam.realm f.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-23.3.2.3.4-001	FiveGLean.TS23003.Misc20to27.Mvpnc.Fqdn.text	9c91db7ad1591007	72adf1a7ec1ca712	b1649295c14ca28f	f.system.label ++ '.' :: Oam.realm f.plmn
+link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-24.2.1-001	FiveGLean.TS23003.Misc20to27.Prose.AppId.text	15d228d4942902ca	f0baa23dde0b1ee9	0ee7857dfaf52b93	joinDots a.labels
