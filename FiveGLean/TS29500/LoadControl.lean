@@ -27,7 +27,6 @@ structure NrfLoadInfo where
 
 /-- Clause 6.3.2: the consumer may select the least loaded candidate (unknown load counts
 as 0); the actual policy is implementation specific. -/
-@[req "REQ-29500-6.3.2-003"]
 def selectLeastLoaded : List NrfLoadInfo → Option NrfLoadInfo
   | [] => none
   | c :: cs => some <| cs.foldl (fun b x => if x.load.getD 0 < b.load.getD 0 then x else b) c
@@ -92,10 +91,14 @@ smaller variations (1 or 2) are not advertised. -/
 @[req "REQ-29500-6.3.3.3-002" "REQ-29500-6.3.3.3-003"]
 def worthAdvertising (old new : Nat) : Bool := decide (5 ≤ metricVariation old new)
 
-/-- Clause 6.3.3.3: updates reach the receivers within the acceptable delay. -/
+/-- Clauses 6.3.3.3 and 6.4.3.3: new or updated load or overload control information has reached
+every target receiver, after the change and within the acceptable delay. `conveyedAt` is the
+time at which a receiver got it, `none` while it has not. -/
 @[req "REQ-29500-6.3.3.3-001" "REQ-29500-6.4.3.3-001"]
-def timelyConveyance (maxDelay changedAt conveyedAt : Nat) : Bool :=
-  decide (conveyedAt ≤ changedAt + maxDelay)
+def timelyConveyance (maxDelay changedAt : Nat) (receivers : List String)
+    (conveyedAt : String → Option Nat) : Bool :=
+  receivers.all fun r =>
+    (conveyedAt r).any fun t => decide (changedAt ≤ t) && decide (t ≤ changedAt + maxDelay)
 
 /-! ## Clause 6.3.3.4: receiver behaviour -/
 

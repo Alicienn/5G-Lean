@@ -30,4 +30,10 @@ private def store : List OverloadRecord :=
 #guard smfOciMessageOk [{ scope := .scpFqdn "s", metric := 1, validity := 1, time := 1 }] []
 #guard (throttle 50 [⟨1, false⟩, ⟨9, true⟩]).length = 1
 
+-- every receiver must have got the new information, after the change and in time
+#guard timelyConveyance 5 10 ["amf", "smf"] (fun _ => some 15)
+#guard !timelyConveyance 5 10 ["amf"] (fun _ => some 9)
+#guard !timelyConveyance 5 10 ["amf"] (fun _ => some 16)
+#guard !timelyConveyance 5 10 ["amf", "smf"] (fun r => if r == "amf" then some 11 else none)
+
 end FiveGLean.TS29500
