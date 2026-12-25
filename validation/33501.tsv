@@ -3535,3 +3535,29 @@ link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.8.2.1.3-005	FiveGLean.TS33501.
 link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.8.2.1.3-006	FiveGLean.TS33501.resumeMacInput	506f5d4a6b012716	cfe83fd91cfa3129	b78643b3821421c7	direction := true
 link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.8.2.1.3-007	FiveGLean.TS33501.resumeMacInput	9ef92abc9976cef9	cfe83fd91cfa3129	b78643b3821421c7	count := BitVec.allOnes 32
 link	33501-734ede52-6c275c.a.k.f.c	ok	REQ-33501-6.8.2.1.3-008	FiveGLean.TS33501.ueResumeRequestFor	19a05a881075819e	8d7add861bed87e6	480f4692b496d9af	ueResumeRequest mac stored (encode { sourcePci, targetCellId, sourceCRnti })
+batch	33501-734ede52-8077b6.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.8.2.1.3-017	FiveGLean.TS33501.targetResumeMessage	b46fb6bc58667013	edc3192a0bc3a291	9a70857bb35058ab	(targetResumptionKeys c r kNgRanStar).map fun k => srb1Pdu (k.kRrcInt, k.kRrcEnc) rrcResume
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.8.2.1.3-022	FiveGLean.TS33501.ueSendsResumeComplete	485e6679eaec2a6b	48abb24097383966	cd39ff4f04ea3833	{ message := complete, integrityKey := c.krrcInt, cipheringKey := c.krrcEnc }
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.8.2.1.3-023	FiveGLean.TS33501.resumedBearers	8e4d15b2450a8695	f467b8a5db002489	cd6d0e94fbd9860f	{ pdcpCount := 0, activation := before, pdcpKeys := newKeys }
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.8.2.1.3-024	FiveGLean.TS33501.ueOnResumeReply	ecb4cdad802917c3	55545a0364129492	e311ea1c48afe06b	| .reject, _ => { s with fresh := none }
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.8.2.1.3-025	FiveGLean.TS33501.targetPathSwitchAfterResume	8de04fc130b5e955	d7d5f11a54b9e030	e184d11b726e064b	| .resume _ => some (pathSwitchChecks storedCaps sentCaps storedPolicy sentPolicy)
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.8.2.1.3-026	FiveGLean.TS33501.pathSwitchChecks	e0f50fc916cd25b2	0174f16123d312b0	6c382a4f66b17fd7	(amfPathSwitch storedCaps sentCaps, smfVerifyPolicy storedPolicy sentPolicy)
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.1.1-001	FiveGLean.TS33501.initialAsKeys	98c70204e02241c5	18aafb07eb3d6e26	76f505a15e68a983	(kgnb kamf ulCount .threeGpp, nextHop kamf (kgnb kamf ulCount .threeGpp))
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.1.1-002	FiveGLean.TS33501.amfSendKgnb	deda3a7371fa143f	54c7d04e9a32ddca	6b006e6cee56388f	{ kgnb := amfAccessKey kamf ulCount .threeGpp }
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.1.2-001	FiveGLean.TS33501.changed_context_reaches_ue	79f00f55fca42862	ba54e7d0de4f90df	4f3660f811021c8f	(buildNasc m target (source != target) nia enc).isSome = true
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.2-001	FiveGLean.TS33501.amfContextModification	187c9881fe2dfe2a	8cc69e47e62c82b8	39ee004c6f5cb74b	⟨kgnb kamf count .threeGpp⟩
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.2-002	FiveGLean.TS33501.amf_and_me_compute_fresh_kgnb	a9a0372ec0f7cdae	cad9f9d7290879ed	dfbfe3017b29e537	(amfContextModification kamf count).kgnb = kgnb kamf count .threeGpp
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.1-002	FiveGLean.TS33501.gnbHoCommand	8d4bd751593c3551	ce83338fe47aefcb	ad82d97fb53f1333	⟨derived.ncc, if mayRetainKgnb k policyRetain then .retain else .change⟩
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.1-005	FiveGLean.TS33501.gnbHoCommand	422691cfe1978f61	ce83338fe47aefcb	ad82d97fb53f1333	⟨derived.ncc, if mayRetainKgnb k policyRetain then .retain else .change⟩
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.1-003	FiveGLean.TS33501.mayRetainKgnb	8dbae640169d8281	3e04c26a12e39c8d	f7b2e7d3620d6c8f	k == .intraGnbCu && policyRetain
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.1-007	FiveGLean.TS33501.retained_key_continues	485fd47e77eaf5ef	02b2704113cba432	515e481aa1cf2d6b	gnbKeyAfter (gnbHoCommand .intraGnbCu true derived) current derived = current
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-001	FiveGLean.TS33501.sourceDerive	f3a280850fc1bdcf	731ee92155184b12	1c28e9a050b6a86f	let base := unused.getD current
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-002	FiveGLean.TS33501.sourceDerive	2f565cb3572f56d5	731ee92155184b12	1c28e9a050b6a86f	{ key := kngStar base.key t, ncc := base.ncc }
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-003	FiveGLean.TS33501.sourceXnRequest	acd137bf9766b020	3f044640687898b4	05dbc38e84d5f787	⟨sourceDerive current unused t⟩
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-004	FiveGLean.TS33501.targetPrepare	d740a750b904812b	ef7ad8186da2a70b	9e0ffc35dff1156b	(r.pair, ⟨r.pair.ncc, .change⟩)
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-005	FiveGLean.TS33501.targetPrepare	62700bf99749d859	ef7ad8186da2a70b	9e0ffc35dff1156b	(r.pair, ⟨r.pair.ncc, .change⟩)
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-006	FiveGLean.TS33501.targetPrepare	4348ceda04b33189	ef7ad8186da2a70b	9e0ffc35dff1156b	⟨r.pair.ncc, .change⟩
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-011	FiveGLean.TS33501.targetStorePair	f3a4af1fbf5a266b	afdf7680cf4bdd68	3e2fefdda13ce5ef	{ unused := some r.pair, keySetChange := r.nsci }
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-013	FiveGLean.TS33501.NetAs.pathSwitch	e7de61c16ce80ce9	4dadde079eba2cb1	3ff1988cca3f984b	let p := initialChain (kgnb n.kamf n.smcCount .threeGpp)
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-016	FiveGLean.TS33501.key_set_change_after_nsci	fa4738aaaa391f19	dc40b525e4ae207c	c9dbf1ffaf2e55b7	(furtherHandoverCommand (targetStorePair old r) ncc nasc).keySetChangeIndicator = true
+link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-6.9.2.3.2-017	FiveGLean.TS33501.intra_cell_after_nsci	c9191eadbf7005d1	4420bdb9562613a2	c085daf75f65498f	intraCellNow (targetStorePair old r) = true
