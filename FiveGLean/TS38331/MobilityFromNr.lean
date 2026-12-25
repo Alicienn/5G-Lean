@@ -95,7 +95,7 @@ if included. -/
 def toUpperLayers (c : Command) : List Out :=
   .mobilityInitiated c.target :: c.nasSecurityParam.toList.map .forwardNasSecurityParam
 
-@[req "REQ-38331-5.4.3.3-009" "REQ-38331-5.4.3.3-014"]
+@[req "REQ-38331-5.4.3.3-014"]
 def onCommand (s : State) (c : Command) : State × List Out :=
   (stopTimers (stopT316 s),
     (if s.t390 then [.barringAlleviation] else []) ++ toUpperLayers c ++ [.accessTarget c.target])
@@ -139,7 +139,6 @@ inductive SourceOut where
 
 /-- The successful handover report is determined for E-UTRA when T316 was not
 running and `successHO-Config` was configured. -/
-@[req "REQ-38331-5.4.3.4-002"]
 def successReportDue (s : Source) (t : Target) (t316WasRunning : Bool) : Bool :=
   !t316WasRunning && s.successHoConfigured && t == .eutra
 

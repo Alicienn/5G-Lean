@@ -19,6 +19,7 @@ import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.Mbs
 import FiveGLean.TS38331.LinkFailure
+import FiveGLean.TS38331.SuccessHoContent
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -387,10 +388,11 @@ with their reporting configurations, and the objects that only they use. -/
 def suspendRemovesCondMeas (d : Reception.Config) : Reception.Config :=
   { d with meas := Reest.removeCondMeas d.meas, scgMeas := Reest.removeCondMeas d.scgMeas }
 
-/-- `RRCRelease` with `suspendConfig` stops a running T390 for every category in
-`running`; the alleviation actions of 5.3.14.4 then run for each of them. `st`
-is the barring state once the `waitTime` of the message has started T302. -/
-@[req "REQ-38331-5.3.8.3-094"]
+/-- `RRCRelease` with `suspendConfig` and `MobilityFromNRCommand` stop a running
+T390 for every category in `running`; the alleviation actions of 5.3.14.4 then
+run for each of them. `st` is the barring state at that point, with T302 already
+started if a release carried `waitTime`. -/
+@[req "REQ-38331-5.3.8.3-094" "REQ-38331-5.4.3.3-009"]
 def releaseAlleviates (st : Uac.State) (running : List Nat) (upperToldBarred : Nat → Bool)
     (multicast : Bool) : List (Nat × List Uac.Follow) :=
   (running.filter (Uac.alleviatedByT390 st)).map fun c =>
@@ -466,5 +468,15 @@ def scgCauseAfterMcg (c : LinkFail.ScgCtx) (supported t316Running : Bool)
     Option FailInfo.ScgCause :=
   (LinkFail.scgAfterMcg c supported t316Running pscell 0 mcgAt scgAt).map fun _ =>
     scgReportCause t
+
+/-- The successful handover report determination of 5.7.10.6 at an inter-RAT
+handover to E-UTRA, when it is due: the causes that make the UE store a report.
+There is no reconfiguration with sync, so T304 gives no cause. -/
+@[req "REQ-38331-5.4.3.4-002"]
+def interRatSuccessReport (s : MobNr.Source) (target : MobNr.Target) (t316WasRunning : Bool)
+    (timing : SuccessHoContent.Timing) : List SuccessHoContent.Cause :=
+  if MobNr.successReportDue s target t316WasRunning then
+    SuccessHoContent.causes { timing with syncReconfiguration := false }
+  else []
 
 end FiveGLean.TS38331.ReconfigSteps
