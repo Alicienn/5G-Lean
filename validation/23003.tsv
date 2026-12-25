@@ -2949,3 +2949,29 @@ link	23003-ce611a55-460caf.a.k.f.c	hollow	REQ-23003-25.2-006	FiveGLean.TS23003.F
 link	23003-ce611a55-460caf.a.k.f.c	hollow	REQ-23003-25.2-007	FiveGLean.TS23003.Fqdn5Gc.ocsDomain	bf54f8a8f58ca136	f124fb7d9b852def	e41f0dc73c04142f	The zero added to a two digit MNC is in the format ocs, the declaration does not state it.
 link	23003-ce611a55-460caf.a.k.f.c	hollow	REQ-23003-25.2-008	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	cdabfe094e8219eb	96c415706701d6a9	3110b3e27ed4b36f	The separation of the first 5 or 6 digits is in the helper plmnOfImsi, the declaration does not state it.
 link	23003-ce611a55-460caf.a.k.f.c	ok	REQ-23003-25.2-009	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	383e2042b6a71ba0	96c415706701d6a9	3110b3e27ed4b36f	lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org")
+batch	23003-ce611a55-422fd1.a.k.f.c	aud-ce611a55	2026-12-25
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-25.2-010	FiveGLean.TS23003.Fqdn5Gc.ocsFromImsi	3c7629625c50bfa9	96c415706701d6a9	3110b3e27ed4b36f	lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org")
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-26.2-001	FiveGLean.TS23003.Misc20to27.Mcs.encryptedDomain	67b1d03b1cff7786	da672006091e9998	d1b02e84205f331b	"mc1-encrypted.3gppnetwork.org"
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-27.2.2-002	FiveGLean.TS23003.Misc20to27.V2x.lastTwo	38e016aadfdf26da	0a1b0091bc23045a	6c58ba6155fcddb7	(shape.labels p).drop 4 = ["3gppnetwork".toList, "org".toList]
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.2-001	FiveGLean.TS23003.homeNetworkDomain	0b691dd9256e8460	3a536a31cd621316	8d5380f69c640673	"5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.2-002	FiveGLean.TS23003.Mnc.padded	4a6718826420dcaf	3520c6b05dfe6a56	068b6dea9a8b32c7	| two a b => [0, a, b]
+link	23003-ce611a55-422fd1.a.k.f.c	hollow	REQ-23003-28.2-004	FiveGLean.TS23003.Nid.toChars	476e6a92966f32ef	8b991f5f16a54497	c09299671dc94e5b	The sentence also requires MNC and MCC to be encoded with three digits and padding, which this declaration does not state.
+link	23003-ce611a55-422fd1.a.k.f.c	hollow	REQ-23003-28.2-004	FiveGLean.TS23003.snpnHomeNetworkDomain	476e6a92966f32ef	a5d43ebcdbc12fdd	7be1ff2f25c67a47	The three digit encoding and padding of MNC and MCC are inside p.labels and the hexadecimal NID inside toChars, neither is stated.
+link	23003-ce611a55-422fd1.a.k.f.c	hollow	REQ-23003-28.3.2.2.1-001	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	74e0b8c0a143198e	beaceddd3bbc93fc	8e938dd43e57441d	The type only names the alternatives, it does not construct the FQDN with one of the formats.
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-002	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	76ba54d62288d671	beaceddd3bbc93fc	8e938dd43e57441d	operatorId (p : PlmnId)
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-003	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	c552060ef1728f7a	beaceddd3bbc93fc	8e938dd43e57441d	tai16 (t : PlmnTac 16)
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-004	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	461e2a95266ee9ca	beaceddd3bbc93fc	8e938dd43e57441d	configured (name : Labels)
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-005	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	d852a136a1e295ce	beaceddd3bbc93fc	8e938dd43e57441d	snpnId (x : SnpnCountry)
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-006	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryNaptr	b0c23b36f8795640	2c3852d42971303f	0a49040a0c6dda13	visitedCountryFqdn c
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-007	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryNaptr	7e55c8010041b1e0	2c3852d42971303f	0a49040a0c6dda13	plmns.map operatorIdFqdn
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-009	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnOnboardingNaptr	de2b3253c7c4d0d0	afd1ed447b3ccd40	8363ea1d2bec200f	snpns.map fun s => snpnIdOnboardingFqdn ⟨s, c⟩
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-012	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnOnboardingNaptr	c163ccbca96d0675	afd1ed447b3ccd40	8363ea1d2bec200f	visitedSnpnOnboardingFqdn c
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-013	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnOnboardingNaptr	1a00ae55e9748b89	afd1ed447b3ccd40	8363ea1d2bec200f	snpns.map fun s => snpnIdOnboardingFqdn ⟨s, c⟩
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-010	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryOnboardingNaptr	de8712f10f46e6da	b6f2ac51ae8e3687	7d3512923cff758f	visitedCountryOnboardingFqdn c
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.1-011	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryOnboardingNaptr	b3edaf2f6881cc6a	b6f2ac51ae8e3687	7d3512923cff758f	plmns.map operatorIdOnboardingFqdn
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.2-002	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn_labels	6e1c81c1b3d51699	fba8ac4c0b80be2c	98afab72163eb353	lit "pub", lit "3gppnetwork"
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.2-004	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn_labels	08db78a091baf90f	fba8ac4c0b80be2c	98afab72163eb353	lit "n3iwf", lit "5gc"
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.2-006	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdnRoaming	8cc4c467ab34558b	397f224105f080ae	73977c0b4bdf390f	operatorIdFqdn (if useVplmn then vplmn else hplmn)
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.4.1-003	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryFqdn_labels	6e1c81c1b3d51699	819c6e7534a20a7f	fcbc581a6542fa83	lit "pub",
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.4.1-004	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryFqdn_labels	f75d6cfbcafc3253	819c6e7534a20a7f	fcbc581a6542fa83	lit "visited-country"
+link	23003-ce611a55-422fd1.a.k.f.c	ok	REQ-23003-28.3.2.2.4.1-006	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryFqdn_labels	ba3cbc6e364f6ab7	819c6e7534a20a7f	fcbc581a6542fa83	lit "n3iwf", lit "5gc"

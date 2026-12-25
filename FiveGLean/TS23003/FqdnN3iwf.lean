@@ -713,7 +713,7 @@ theorem prefixedTaiFqdn24_isDomainName (pfx : SlicePrefix) (t : PlmnTac 24) :
 Identifier based, Tracking Area Identity based (2 or 3 octet TAC), configured in the UE
 by the HPLMN (any domain name, the actual format is out of 3GPP scope) and SNPN
 Identifier based. -/
-@[req "REQ-23003-28.3.2.2.1-001" "REQ-23003-28.3.2.2.1-002" "REQ-23003-28.3.2.2.1-003"
+@[req "REQ-23003-28.3.2.2.1-002" "REQ-23003-28.3.2.2.1-003"
   "REQ-23003-28.3.2.2.1-004" "REQ-23003-28.3.2.2.1-005"]
 inductive Kind where
   | operatorId (p : PlmnId)
@@ -729,6 +729,20 @@ def Kind.fqdn : Kind → List Char
   | .tai24 t => taiFqdn24 t
   | .configured name => name.toChars
   | .snpnId x => snpnIdFqdn x
+
+/-- The N3IWF FQDN is constructed using one of the formats: Operator Identifier based, Tracking
+Area Identity based, configured in the UE by the HPLMN, or SNPN Identifier based. -/
+@[req "REQ-23003-28.3.2.2.1-001"]
+theorem Kind.fqdn_one_of_formats (k : Kind) :
+    (∃ p, k.fqdn = operatorIdFqdn p) ∨ (∃ t, k.fqdn = taiFqdn16 t) ∨
+    (∃ t, k.fqdn = taiFqdn24 t) ∨ (∃ name : Labels, k.fqdn = name.toChars) ∨
+    (∃ x, k.fqdn = snpnIdFqdn x) := by
+  cases k with
+  | operatorId p => exact Or.inl ⟨p, rfl⟩
+  | tai16 t => exact Or.inr (Or.inl ⟨t, rfl⟩)
+  | tai24 t => exact Or.inr (Or.inr (Or.inl ⟨t, rfl⟩))
+  | configured n => exact Or.inr (Or.inr (Or.inr (Or.inl ⟨n, rfl⟩)))
+  | snpnId x => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨x, rfl⟩)))
 
 /-- Every N3IWF FQDN of a standard format is a domain name. -/
 theorem Kind.fqdn_isDomainName (k : Kind) (h : ∀ n, k = .configured n → n.toChars.length ≤ 255) :
