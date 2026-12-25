@@ -19,11 +19,24 @@ private def map : Context := ⟨.mapped, some 2, true, false⟩
 #guard (onStorageEvent {} ⟨some nat, true⟩ .attachInitiated).valid = false
 #guard (onStorageEvent ⟨some nat, none, none⟩ ⟨none, false⟩ (.transition .other .deregistered))
   = ⟨some nat, true⟩
-#guard (ueEmergencyHandover true ⟨0, 0, 4, 0, .mapped⟩).key = .local
+#guard (ueEmergencyHandover true 1 2 ⟨0, 0, 4, 0, .mapped⟩).key = .local
+#guard (ueEmergencyHandover false 1 2 ⟨0, 0, 4, 0, .mapped⟩).key = .derived 1 2 4
 #guard mmeEmergencyHandover false false 1 = none
-#guard initialProtection .native (.controlPlaneServiceRequest true) = .partiallyCiphered
+#guard initialProtection ⟨some nat, none, none⟩ (.controlPlaneServiceRequest true) =
+  some .partiallyCiphered
 #guard tauWithoutContext false true = some .none
-#guard (reestablishmentChoices true).contains .securityModeControl
+#guard (reestablishmentChoices true ⟨some nat, none, none⟩).contains .securityModeControl
+#guard (mapByModeControl ⟨none, none, none⟩ ⟨none, none, none⟩ true 1).isSome
+#guard mapByModeControl ⟨some nat, none, none⟩ ⟨none, none, none⟩ true 1 = none
+#guard newContextExchange ⟨none, none, none⟩ = none
+#guard (modifiedContextExchange ⟨some nat, none, none⟩ .selectNewAlgorithms).map (·.context) =
+  some nat
+#guard mmeVerifies [(1, 7)] (fun k m => k + m.length) 1 [0, 0] 9
+#guard !mmeVerifies [(1, 7)] (fun k m => k + m.length) 1 [0, 0] 8
+#guard !mmeVerifies [(1, 7)] (fun k m => k + m.length) 2 [0, 0] 9
+#guard attachOtherwise true (some ⟨0, 0, 1⟩) (some 2) = none
+#guard (attachOtherwise false none none).isSome
+#guard (attachFromN1 true (some ⟨3, 4, 1⟩) [] (0, 0)).any (·.mapped.counts = ⟨3, 4⟩)
 #guard !ueReestablished .serviceRequest .radioBearersSetUp
 #guard (srvccSucceeded ⟨none, ⟨some nat, none, none⟩⟩ (mmeSrvcc ⟨1, 2, 3⟩)).store.nonCurrent
   = some nat

@@ -26,11 +26,6 @@ inductive Emm where
   | none
   deriving DecidableEq, Repr
 
-/-- The dedicated bearer activation cannot complete before attach and default bearer
-activation have completed. -/
-@[req "REQ-24301-4.2-001"]
-def dedicatedMayComplete (attachDone defaultDone : Bool) : Bool := attachDone && defaultDone
-
 /-- The MME suspends ESM messages during EMM procedures, except attach and service request, where
 it may during the latter. -/
 @[req "REQ-24301-4.2-002", req "REQ-24301-4.2-003"]
@@ -40,10 +35,13 @@ def mmeSuspends (e : Emm) (choosesDuringSr : Bool) : Bool :=
   | .serviceRequest _ => choosesDuringSr
   | .other => true
 
-/-- Handover into a tracking area outside the TAI list suspends ESM until the update is done. -/
+/-- A handover to S1 mode (from S1 mode or from another system) into a tracking area outside the
+TAI list starts the suspension of ESM messages, which lasts until the tracking area updating
+procedure is completed. `suspended` is the state left by the previous step, and the result says
+whether transmission is suspended now. -/
 @[req "REQ-24301-4.2-004"]
-def mmeSuspendsForHandover (handoverOngoing targetInList updateDone : Bool) : Bool :=
-  handoverOngoing && !targetInList && !updateDone
+def mmeSuspendsForHandover (suspended handoverToS1 targetInList tauCompleted : Bool) : Bool :=
+  !tauCompleted && (suspended || (handoverToS1 && !targetInList))
 
 /-- The UE suspends ESM messages during EMM procedures, except attach and a service request for
 user data over the control plane. -/
@@ -112,11 +110,15 @@ def operationMode (registersNonEps voiceCentric : Bool) : Mode :=
 
 /-- The modes of a UE registered to EPS services only. -/
 @[req "REQ-24301-4.3.1-002" "REQ-24301-4.3.1-003"]
-def modeEpsOnly (voiceCentric : Bool) : Mode := if voiceCentric then .ps1 else .ps2
+theorem operationMode_epsOnly (voiceCentric : Bool) :
+    operationMode false voiceCentric = if voiceCentric then .ps1 else .ps2 := by
+  cases voiceCentric <;> rfl
 
 /-- The modes of a UE registered to both EPS and non-EPS services. -/
 @[req "REQ-24301-4.3.1-004" "REQ-24301-4.3.1-005"]
-def modeBoth (voiceCentric : Bool) : Mode := if voiceCentric then .csPs1 else .csPs2
+theorem operationMode_epsAndNonEps (voiceCentric : Bool) :
+    operationMode true voiceCentric = if voiceCentric then .csPs1 else .csPs2 := by
+  cases voiceCentric <;> rfl
 
 /-- CS fallback and SMS over SGs require a CS/PS mode. -/
 @[req "REQ-24301-4.3.1-006" "REQ-24301-4.3.1-010"]
@@ -158,12 +160,17 @@ inductive EmergencyStep where
   | establish
   deriving DecidableEq, Repr
 
-/-- Steps of an emergency call over CS fallback or 1xCS fallback that cannot be performed. -/
+/-- Steps of an emergency call that needs CS fallback, or 1xCS fallback when `onex` is set.
+`unable` says that the UE was not allowed to attempt the fallback or that the attempt failed;
+otherwise these sentences give no step (`none`). `disablesEutra` is the choice left by "should". -/
 @[req "REQ-24301-4.3.1-008", req "REQ-24301-4.3.1-009"]
-def emergencyWithoutCsfb (onex imsVoiceUnavailable : Bool) : List EmergencyStep :=
-  if onex then [.selectCdma1x, .establish]
-  else [.selectGeranUtran] ++ (if imsVoiceUnavailable then [.disableEutraAllowCallback] else []) ++
-    [.establish]
+def emergencyWithoutCsfb (onex unable imsVoiceUnavailable disablesEutra : Bool) :
+    Option (List EmergencyStep) :=
+  if !unable then none
+  else if onex then some [.selectCdma1x, .establish]
+  else some ([.selectGeranUtran] ++
+    (if imsVoiceUnavailable && disablesEutra then [.disableEutraAllowCallback] else []) ++
+    [.establish])
 
 /-! ## Changes of setting (clause 4.3.2) -/
 
@@ -186,14 +193,13 @@ structure Facts where
   csfbNotPreferredOrSmsOnly : Bool
   eutraDisabled : Bool
   stayInEutran : Bool
-  attemptingMmWithT3402 : Bool
   csVoiceCapable : Bool
   smsOverIp : Bool
   unsuccessfulIms : Bool
   deriving DecidableEq, Repr
 
 /-- Change of the usage setting (tables 4.3.2.2.1 and 4.3.2.2.2). -/
-@[req "REQ-24301-4.3.2.2-001", req "REQ-24301-4.3.2.2-002"]
+@[req "REQ-24301-4.3.2.2-001"]
 def onUsageSetting (m : Mode) (toVoice : Bool) (f : Facts) : Action :=
   if toVoice then
     match m with
@@ -213,30 +219,45 @@ def csPsOf : Mode → Mode
   | .ps2 => .csPs2
   | m => m
 
-/-- Change of the voice domain preference (tables 4.3.2.3.1 and 4.3.2.3.2). A re-enabling waits
-while an RR or RRC connection exists. -/
-@[req "REQ-24301-4.3.2.3-001", req "REQ-24301-4.3.2.3-002", req "REQ-24301-4.3.2.3-003"]
+/-- Change of the voice domain preference (tables 4.3.2.3.1 and 4.3.2.3.2). The result is the list
+of actions taken now, and whether E-UTRA is still to be re-enabled when the RR or RRC connection
+(`rrc`) is released. -/
+@[req "REQ-24301-4.3.2.3-001"]
 def onPreference (m : Mode) (old new : Preference) (f : Facts) (disabledByPreference rrc : Bool) :
-    List Action :=
+    List Action × Bool :=
   match m with
   | .ps1 | .ps2 =>
-    if (old = .imsOnly || old = .imsPreferred) && (new = .csOnly || new = .csPreferred) then
+    (if (old = .imsOnly || old = .imsPreferred) && (new = .csOnly || new = .csPreferred) then
       [.toCsPs (csPsOf m), .combinedTauWithImsiAttach]
-    else []
+    else [], false)
   | _ =>
-    (if new = .imsOnly && f.smsOverIp && !f.imsVoiceUnavailable then [.mayToPsAndDetachNonEps]
+    ((if new = .imsOnly && f.smsOverIp && !f.imsVoiceUnavailable then [.mayToPsAndDetachNonEps]
       else []) ++
     (if new = .csOnly && m = .csPs1 && (f.csfbUnavailable || f.csfbNotPreferredOrSmsOnly) then
       [.disableEutra] else []) ++
     (if old = .csOnly && new ≠ .csOnly && disabledByPreference && !rrc then [.reenableEutra]
-      else [])
+      else []),
+     old = .csOnly && new ≠ .csOnly && disabledByPreference && rrc)
+
+/-- The release of the RR or RRC connection performs a re-enabling that was left pending. -/
+def onConnectionRelease (pending : Bool) : List Action := if pending then [.reenableEutra] else []
+
+/-- While an RR or RRC connection exists, the re-enabling of E-UTRA is not done, and it is done
+when that connection is released. -/
+@[req "REQ-24301-4.3.2.3-003"]
+theorem reenable_delayed_until_release (m : Mode) (new : Preference) (f : Facts)
+    (hm : m = .csPs1 ∨ m = .csPs2) (h : new ≠ .csOnly) :
+    Action.reenableEutra ∉ (onPreference m .csOnly new f true true).1 ∧
+      onConnectionRelease (onPreference m .csOnly new f true true).2 = [.reenableEutra] := by
+  rcases hm with rfl | rfl <;> cases new <;> simp_all [onPreference, onConnectionRelease]
 
 /-- Change of the availability for voice calls in the IMS (tables 4.3.2.4.1 to 4.3.2.4.3): the
 actions of every row that applies. `notAvailable` is the upper layers' indication that the UE is
-not available for voice calls in the IMS. -/
-@[req "REQ-24301-4.3.2.4-001" "REQ-24301-4.3.2.4-002"]
-def onImsAvailability (m : Mode) (pref : Preference) (notAvailable : Bool) (f : Facts) :
-    List Action :=
+not available for voice calls in the IMS, and `attemptingToUpdateMm` that the UE is in the state
+EMM-REGISTERED.ATTEMPTING-TO-UPDATE-MM. -/
+@[req "REQ-24301-4.3.2.4-001"]
+def onImsAvailability (m : Mode) (pref : Preference) (notAvailable : Bool) (f : Facts)
+    (attemptingToUpdateMm t3402Running : Bool) : List Action :=
   match m with
   | .ps1 =>
     (if notAvailable && pref = .imsPreferred then [.toCsPs .csPs1, .combinedTauWithImsiAttach]
@@ -251,11 +272,11 @@ def onImsAvailability (m : Mode) (pref : Preference) (notAvailable : Bool) (f : 
   | .csPs1 =>
     (if notAvailable && (f.csfbUnavailable || f.csfbNotPreferredOrSmsOnly) then [.disableEutra]
       else []) ++
-    (if notAvailable && f.attemptingMmWithT3402 then [.mayDisableEutra] else [])
+    (if notAvailable && attemptingToUpdateMm && t3402Running then [.mayDisableEutra] else [])
   | .csPs2 => []
 
 /-- Change of the configuration on the use of SMS (tables 4.3.2.5.1 and 4.3.2.5.2). -/
-@[req "REQ-24301-4.3.2.5-001", req "REQ-24301-4.3.2.5-002"]
+@[req "REQ-24301-4.3.2.5-001"]
 def onSmsConfiguration (m : Mode) (preferIp : Bool) (imsSms : Bool) (pref : Preference)
     (f : Facts) : List Action :=
   match m with

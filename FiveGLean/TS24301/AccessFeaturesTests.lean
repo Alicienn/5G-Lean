@@ -12,12 +12,22 @@ namespace FiveGLean.TS24301
 
 #guard UeModes.ueSuspends (.serviceRequest true) = false
 #guard UeModes.nbUeValue .emm 15 = 255
-#guard UeModes.modeBoth true = .csPs1
+#guard UeModes.operationMode true true = .csPs1
 #guard UeModes.operationMode false false = .ps2
 #guard UeModes.originatingDomains true true .imsPreferred = some [.ims, .cs]
 #guard UeModes.onImsAvailability .ps1 .imsPreferred true
-  ⟨false, false, false, false, false, false, false, false, false⟩ =
+  ⟨false, false, false, false, false, false, false, false⟩ false false =
   [.toCsPs .csPs1, .combinedTauWithImsiAttach]
+#guard UeModes.onImsAvailability .csPs1 .imsPreferred true
+  ⟨false, false, false, false, false, false, false, false⟩ true false = []
+#guard UeModes.mmeSuspendsForHandover false true false false
+#guard UeModes.mmeSuspendsForHandover true false false false
+#guard !UeModes.mmeSuspendsForHandover true false false true
+#guard UeModes.emergencyWithoutCsfb false false true true = none
+#guard UeModes.emergencyWithoutCsfb false true true false =
+  some [.selectGeranUtran, .establish]
+#guard (UeModes.onPreference .csPs1 .csOnly .imsPreferred
+  ⟨false, false, false, false, false, false, false, false⟩ true true).2
 #guard UeModes.ceUeValue false ⟨true, true, false, false, false⟩ 10 20 = 10
 #guard (Satellite.insert .plmnList 3 [⟨1, 0, 5⟩] ⟨1, 0, 9⟩).length = 1
 #guard (Satellite.insert .lspList 3 [⟨1, 0, 5⟩] ⟨1, 1, 9⟩).length = 2
