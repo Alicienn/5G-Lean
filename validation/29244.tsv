@@ -9498,3 +9498,28 @@ link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.2-045	FiveGLean.TS29244.Se
 link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.2-104	FiveGLean.TS29244.Session.ipFilterSetInEthernetFilter	985e8a36846953b4	4c13d6e71ab50941	3b2fef3dbae4ee4b	filteringRequired && ipPayload
 link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.3-015	FiveGLean.TS29244.Session.duplicateParameters	7f5bb78335ac90f9	cc3e2cbb74e746e5	024bbe8ed4b5d7ab	redundant.getD forwarding
 link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.3-028	FiveGLean.TS29244.Session.markingExclusive	2684017eba102568	6addc66908e4cf06	2107d1957abeb087	!(tlmip && hasTransportLevelMarking)
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-043	FiveGLean.TS29244.Session.measuredVolume	f5fc6a0c29d5bbd5	93ce676297baf2b6	050e1d67e3b54beb	if beforeQos then received else forwarded
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-044	FiveGLean.TS29244.Session.measurementActive	b0c1e1205bfddf01	dc4e6204ad21ab50	e046ddbf33ba685b	inactiveFlag != some true
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-045	FiveGLean.TS29244.Session.measurementActive	a054cecc03334c61	dc4e6204ad21ab50	e046ddbf33ba685b	inactiveFlag != some true
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-047	FiveGLean.TS29244.Session.immediateTimeMetering	13c9ad3da7c9fc85	f7f37b8d75636615	78d374ffc0ea47b7	firstPacketSeen || (timeBased && flag)
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-048	FiveGLean.TS29244.Session.numberOfPacketsReported	3471a4b6ec1c4a27	89e9ebaf27ca175e	6f5c07003a9c02d7	volumeBased && flag
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-049	FiveGLean.TS29244.Session.sendStartPause	c4df059ca894c67e	6a7058942bec4a52	0feef775c307885b	requested && thresholdReached
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-050	FiveGLean.TS29244.Session.stopOnStartPause	554f35b12a4f73d6	1e227cae1d40349c	4b4f1d1f856e866b	applicable && startPauseReceived
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.4-051	FiveGLean.TS29244.Session.applyInactiveControl	f53678bdb1dfcb46	1eb9c1b0cc965fa7	19fe18c7abe85cc3	if control && aspoc then !inactive else current
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-025	FiveGLean.TS29244.Session.reportRateStatusAtRelease	d00396eced009c90	48c4bd556c49af72	7e6e21898309d64b	rcsr && released
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-029	FiveGLean.TS29244.Session.ecnMarkingL4s	3ce5d2175a0206ac	cc947efae4c8a59e	475397ba43aa12cb	eml4s && congested
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-030	FiveGLean.TS29244.Session.pduSetMarking	593c3e3cb19ba543	96d601dc7555e8f3	f6c8698a56973443	pdusm && downlink
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-032	FiveGLean.TS29244.Session.insertTimeToNextBurst	3240caa8eaabbae2	196a953e87bedeb9	96b2b5d5f63ee617	tnbmi && downlink
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-035	FiveGLean.TS29244.Session.pduSetImportance	1ae344a0d1942e55	189432e17af2c07d	cea330c855d3fda3	received.getD preconfigured
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-036	FiveGLean.TS29244.QerUsage.apnAmbrCovers	9de26465a1cbd000	0ba64c9d821e9a45	67e5a0aa8fa105ef	t.session == session && !t.gbr
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-037	FiveGLean.TS29244.QerUsage.tdfSessionMbrCovers	0b01c61dc34eba58	4b53ce0cf3dcf853	12703ed60e790bef	t.tdfSession == tdf
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-038	FiveGLean.TS29244.QerUsage.bearerMbrCovers	c54dcab8dec7d6ec	9571316198ec2c67	35e32aab81e5ec9b	t.session == session && t.bearer == bearer
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-039	FiveGLean.TS29244.QerUsage.sdfMbrCovers	12060e366d6bced9	6ad16e8b3062f156	f8bfbe0c28e2d933	t.session == session && t.sdf == sdf
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-042	FiveGLean.TS29244.QerUsage.sdfMbrCovers	8ce3fcdc6245dc97	6ad16e8b3062f156	f8bfbe0c28e2d933	t.session == session && t.sdf == sdf
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-040	FiveGLean.TS29244.QerUsage.sessionAmbrCovers	87aa6e4a7b778a5e	2732bfb1832293e9	b86f3c482150d45b	t.session == session && !t.gbr
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-041	FiveGLean.TS29244.QerUsage.qosFlowMbrCovers	549496e9d5cbcc47	046ea34c39022ff5	cbf98012a0e67923	t.session == session && t.qfi == qfi
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-043	FiveGLean.TS29244.QerUsage.offloadAmbrCovers	23df916014196db5	5263858e947c2150	3acb8a768c7d231b	t.session == session && !t.gbr && t.downlink && t.offloaded
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-044	FiveGLean.TS29244.QerUsage.aggregateGbrCovers	294d00652c07ac4b	5827debac5ce4f68	c213daaef7e8068f	t.session == session && t.bearer == bearer && t.gbr
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-045	FiveGLean.TS29244.QerUsage.qosFlowGbrCovers	6a8d774ff108a937	f0c31948d2b7a9ad	dcb106acaab5b587	t.session == session && t.qfi == qfi && t.gbr
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.5-046	FiveGLean.TS29244.QerUsage.sdfGbrCovers	fdf46c6d4afa9d8b	789682000959bb32	4a5432bcc226b9b7	t.session == session && t.sdf == sdf && t.gbr
+link	29244-1b252c14-569728.a.k.f.c	ok	REQ-29244-7.5.2.6-007	FiveGLean.TS29244.Session.bufferPacket	3305d1740cd7ba45	efb0b2fa3aeefda4	3e5ee8b6df48edef	if buffer.length < limit then buffer ++ [p] else buffer
