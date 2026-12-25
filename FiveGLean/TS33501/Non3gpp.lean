@@ -240,7 +240,6 @@ def authAndSmc (device relay : Node) (up down : Via) (auth : An3Auth) (method : 
 
 /-- A verified registration with no newer context reuses the existing one: neither primary
 authentication nor a NAS SMC follows. -/
-@[req "REQ-33501-7.2.1-093"]
 theorem verified_current_context_reused (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration true false false) method kseaf supi
@@ -249,7 +248,7 @@ theorem verified_current_context_reused (device relay : Node) (up down : Via)
 /-- When the integrity of the registration is verified and no newer context was activated over
 3GPP access, the AMF reuses the context: no authentication and no NAS SMC follows. It may still
 decide to authenticate. -/
-@[req "REQ-33501-7.2.1-001" "REQ-33501-7.2.1-016"]
+@[req "REQ-33501-7.2.1-001" "REQ-33501-7.2.1-016" "REQ-33501-7.2.1-093"]
 theorem verified_registration_may_skip_authentication (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down
@@ -261,19 +260,35 @@ theorem verified_registration_may_skip_authentication (device relay : Node) (up 
 
 /-- A verified registration with a newer context activated on the other access: the NAS SMC
 follows, without primary authentication. -/
-@[req "REQ-33501-7.2.1-017" "REQ-33501-7.2.1-094"]
 theorem verified_newer_context_activated (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration true true false) method kseaf supi
       abba = securityModeSteps device relay up down false := rfl
 
 /-- A registration that is not verified leads to primary authentication, then the NAS SMC. -/
-@[req "REQ-33501-7.2.1-018" "REQ-33501-7.2.1-095"]
 theorem unverified_authenticates (newer decides : Bool) (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration false newer decides) method kseaf
       supi abba = primaryAuthSteps device relay up down method kseaf supi abba ++
         securityModeSteps device relay up down (method == .eapAkaPrime) := rfl
+
+/-- With the integrity verified and a newer context activated over 3GPP access, authentication
+is skipped and the AMF activates the newer context with a NAS SMC. -/
+@[req "REQ-33501-7.2.1-017" "REQ-33501-7.2.1-094"]
+theorem newer_context_taken_into_use (device relay : Node) (up down : Via)
+    (method : AuthMethod) (kseaf supi abba : Octets) :
+    amfOnAn3Registration (verified := true) (newerOn3gpp := true) (decides := false) =
+        .activateNewer ∧
+      authAndSmc device relay up down .activateNewer method kseaf supi abba =
+        securityModeSteps device relay up down (eapSuccess := false) :=
+  ⟨rfl, rfl⟩
+
+/-- A registration whose integrity is not verified is authenticated. -/
+@[req "REQ-33501-7.2.1-018" "REQ-33501-7.2.1-095"]
+theorem failed_verification_authenticates (newer decides : Bool) :
+    amfOnAn3Registration (verified := false) (newerOn3gpp := newer) (decides := decides) =
+      .authenticate :=
+  rfl
 
 /-! ## Untrusted access through the N3IWF (clause 7.2.1) -/
 
@@ -463,12 +478,22 @@ theorem ue_may_ignore_or_repeat_suci (sent : RegRequest) (scheme value : Nat)
       ueOnIdentityRequest (ignore := false) sent = some (.identityResponse sent.identity) := by
   simp [ueOnIdentityRequest, h]
 
-@[req "REQ-33501-7.2.1-024"]
 theorem authentication_delivers_anchor_key (c : UntrustedCase) (ha : c.auth = .authenticate)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
     ⟨.amf, .ausf, .sba, .authentication⟩ ∈ untrustedTrace c ∧
       ⟨.ausf, .seaf, .sba, .anchorKey c.kseaf (c.method == .eapAkaPrime)⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, primaryAuthSteps]
+
+/-- With EAP-AKA' the message in which the AUSF gives the SEAF the anchor key includes the
+EAP-Success. -/
+@[req "REQ-33501-7.2.1-024"]
+theorem eap_aka_prime_anchor_key_with_success (c : UntrustedCase) (ha : c.auth = .authenticate)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true)
+    (aka : c.method = .eapAkaPrime) :
+    ⟨.ausf, .seaf, .sba, .anchorKey (kseaf := c.kseaf) (eapSuccess := true)⟩ ∈
+      untrustedTrace c := by
+  have := (authentication_delivers_anchor_key c ha h).2
+  simpa [aka] using this
 
 /-- The final authentication message from the home network: the AUSF sends the SEAF the
 K_SEAF it derived from K_AUSF and the serving network name. -/
@@ -486,12 +511,22 @@ theorem seaf_sends_kamf (c : UntrustedCase) (ha : c.auth = .authenticate)
 
 /-- The SMC for connection 0x02 goes to the N3IWF, carrying EAP-Success after EAP-AKA';
 the N3IWF forwards it in an EAP-Request/5G-NAS, and the answer goes back the same way. -/
-@[req "REQ-33501-7.2.1-025" "REQ-33501-7.2.1-026" "REQ-33501-7.2.1-027"]
+@[req "REQ-33501-7.2.1-025" "REQ-33501-7.2.1-027"]
 theorem smc_for_non3gpp_connection (c : UntrustedCase) (ha : c.auth = .authenticate)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
     ⟨.amf, .n3iwf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c ∧
       ⟨.n3iwf, .ue, .eap5g, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, securityModeSteps]
+
+/-- With EAP-AKA' the AMF puts the EAP-Success received from the AUSF into the NAS SMC. -/
+@[req "REQ-33501-7.2.1-026"]
+theorem eap_aka_prime_smc_with_success (c : UntrustedCase) (ha : c.auth = .authenticate)
+    (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true)
+    (aka : c.method = .eapAkaPrime) :
+    ⟨.amf, .n3iwf, .n2, .smc (connection := 2) (eapSuccess := true)
+      (nullAlgorithms := false)⟩ ∈ untrustedTrace c := by
+  have := (smc_for_non3gpp_connection c ha h).1
+  simpa [aka] using this
 
 @[req "REQ-33501-7.2.1-029" "REQ-33501-7.2.1-030"]
 theorem smc_complete_relayed (c : UntrustedCase) (ha : c.auth ≠ .reuse)
@@ -931,7 +966,6 @@ theorem n5cw_always_authenticated (c : N5cwCase) :
 
 /-- The request of the AUSF to the UDM carries the SUCI or the SUPI, never the 5G-GUTI, and
 the N5CW indication. -/
-@[req "REQ-33501-7.2.1-073"]
 theorem n5cw_udm_request (c : N5cwCase) :
     ⟨.ausf, .udm, .sba, .udmGet (n5cwUdmId c) true⟩ ∈ n5cwTrace c ∧
       ∀ g, n5cwUdmId c ≠ .guti g := by
@@ -941,6 +975,15 @@ theorem n5cw_udm_request (c : N5cwCase) :
   · cases h
   · rename_i hn
     exact hn g h
+
+/-- The request of the AUSF to the UDM has the N5CW indication set, and identifies the device by
+its SUCI or SUPI. -/
+@[req "REQ-33501-7.2.1-073"]
+theorem n5cw_udm_request_has_indication (c : N5cwCase) :
+    ⟨.ausf, .udm, .sba, .udmGet (identity := n5cwUdmId c) (indication := true)⟩ ∈
+        n5cwTrace c ∧
+      ∀ g, n5cwUdmId c ≠ .guti g :=
+  n5cw_udm_request c
 
 @[req "REQ-33501-7.2.1-074"]
 theorem udm_invokes_sidf_for_suci (c : N5cwCase) (s v : Nat) (h : c.nai = .suci s v) :
@@ -989,11 +1032,19 @@ theorem ktwif_from_kamf (c : N5cwCase) (h : c.keyDelivered = true) :
       .nonThreeGpp))⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace, twifKeySteps, h, ktwif]
 
-@[req "REQ-33501-7.2.1-079" "REQ-33501-7.2.1-080" "REQ-33501-7.2.1-082"]
+@[req "REQ-33501-7.2.1-079" "REQ-33501-7.2.1-082"]
 theorem twif_smc_null_with_success (c : N5cwCase) :
     ⟨.amf, .twif, .n2, .smc 2 true true⟩ ∈ n5cwTrace c ∧
       ⟨.twif, .amf, .n2, .smcComplete⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace]
+
+/-- The NAS Security Mode Command to the TWIF contains the EAP-Success and selects the NULL
+algorithms. -/
+@[req "REQ-33501-7.2.1-080"]
+theorem twif_smc_has_success_and_null_algorithms (c : N5cwCase) :
+    ⟨.amf, .twif, .n2, .smc (connection := 2) (eapSuccess := true)
+      (nullAlgorithms := true)⟩ ∈ n5cwTrace c :=
+  (twif_smc_null_with_success c).1
 
 /-- EAP-Success reaches the device only once the TWIF has K_TWIF. -/
 @[req "REQ-33501-7.2.1-081"]
@@ -1005,11 +1056,21 @@ theorem no_success_before_ktwif (c : N5cwCase) (h : c.keyDelivered = false) :
   intro s hs
   simpa using List.all_eq_true.mp hall s hs
 
-@[req "REQ-33501-7.2.1-083" "REQ-33501-7.2.1-084"]
+@[req "REQ-33501-7.2.1-084"]
 theorem twif_delivers_ktnap (c : N5cwCase) (h : c.keyDelivered = true) :
     ⟨.twif, .twap, .aaa, .tnapKey (ktnap (ktwif (kamf c.kseaf c.supi c.abba)) .tnap)⟩ ∈ n5cwTrace c ∧
       ⟨.twap, .n5cw, .l2, .eapSuccess⟩ ∈ n5cwTrace c ∧
       ⟨.twif, .amf, .n2, .contextSetupResponse⟩ ∈ n5cwTrace c := by
+  simp [n5cwTrace, twifKeySteps, h]
+
+/-- With K_TWIF, the TWIF sends the Trusted WLAN Access Point the K_TNAP derived from it and the
+EAP-Success, and the access point forwards the EAP-Success to the N5CW device. -/
+@[req "REQ-33501-7.2.1-083"]
+theorem twif_sends_ktnap_and_success (c : N5cwCase) (h : c.keyDelivered = true) :
+    ⟨.twif, .twap, .aaa, .tnapKey (ktnap (ktwif (kamf c.kseaf c.supi c.abba)) .tnap)⟩ ∈
+        n5cwTrace c ∧
+      ⟨.twif, .twap, .aaa, .eapSuccess⟩ ∈ n5cwTrace c ∧
+      ⟨.twap, .n5cw, .l2, .eapSuccess⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace, twifKeySteps, h]
 
 /-! ## Wireline access for a 5G-RG (clause 7B.2) -/
@@ -1165,13 +1226,21 @@ theorem fnrg_auth_request_path (c : FnRgCase) :
 
 /-- With the indication set, the AUSF does not authenticate and the AMF uses NULL
 ciphering and integrity. -/
-@[req "REQ-33501-7.2.1-117" "REQ-33501-7.2.1-118" "REQ-33501-7.2.1-119"]
+@[req "REQ-33501-7.2.1-117" "REQ-33501-7.2.1-118"]
 theorem fnrg_no_home_authentication (c : FnRgCase) (h : c.noAuth = true) :
     ⟨.udm, c.selectAusf (fnRgSuci c.supi), .sba, .udmResponse false false none⟩ ∈ fnRgTrace c ∧
       ⟨c.selectAusf (fnRgSuci c.supi), .amf, .sba, .authResponse false⟩ ∈ fnRgTrace c ∧
       ⟨.amf, .wagf, .n2, .smc 2 false true⟩ ∈ fnRgTrace c ∧
       ∀ s ∈ fnRgTrace c, s.msg ≠ .authentication := by
   refine ⟨by simp [fnRgTrace, h], by simp [fnRgTrace, h], by simp [fnRgTrace, h], ?_⟩
+  simp [fnRgTrace, h]
+
+/-- Without home authentication, the Security Mode Command between the AMF and the W-AGF selects
+NULL encryption and NULL integrity protection. -/
+@[req "REQ-33501-7.2.1-119"]
+theorem fnrg_smc_null_algorithms (c : FnRgCase) (h : c.noAuth = true) :
+    ⟨.amf, .wagf, .n2, .smc (connection := 2) (eapSuccess := false) (nullAlgorithms := true)⟩ ∈
+      fnRgTrace c := by
   simp [fnRgTrace, h]
 
 /-- The 5G-GUTI the W-AGF keeps from the Registration Accept. -/
@@ -1224,10 +1293,16 @@ def ausfVerifiesAkaPrimeResponse (mac : Octets → Octets → Octets)
 /-- With the MSK indicator the AUSF takes the MSK out of the master key MK of RFC 5448 (bits
 640 to 1151) and no K_AUSF; without it, K_AUSF from the EMSK (bits 1152 to 1663) and no
 MSK is kept. -/
-@[req "REQ-33501-7.2.1-145"]
 def aun3AusfKeys (mskIndicator : Bool) (mk : Octets) : Option Octets × Option Octets :=
   if mskIndicator then (some ((mk.drop 80).take 64), none)
   else (none, some (((mk.drop 144).take 64).take 32))
+
+/-- If the authentication is successful and the UDM sent the MSK indicator, the AUSF generates the
+MSK (bits 640 to 1151 of the RFC 5448 master key) and no K_AUSF. The pair is (MSK, K_AUSF). -/
+@[req "REQ-33501-7.2.1-145"]
+def aun3MskOnSuccess (successful mskIndicator : Bool) (mk : Octets) :
+    Option (Octets × Option Octets) :=
+  if successful && mskIndicator then some ((mk.drop 80).take 64, none) else none
 
 /-- The final Nausf_UEAuthentication_Authenticate Response for an AUN3 device. -/
 structure AusfFinalResponse where
@@ -1239,9 +1314,18 @@ structure AusfFinalResponse where
 
 /-- The AUSF sends EAP-Success and the SUPI, with the MSK for a device without 5G key
 hierarchy, else with the anchor key. -/
-@[req "REQ-33501-7.2.1-146" "REQ-33501-7.2.1-153"]
 def ausfAun3Final (mskIndicator : Bool) (msk kseaf supi : Octets) : AusfFinalResponse :=
   if mskIndicator then ⟨true, some msk, none, supi⟩ else ⟨true, none, some kseaf, supi⟩
+
+/-- The final response carries EAP-Success and the SUPI, with the MSK when the MSK indicator is set
+and with the anchor key otherwise. -/
+@[req "REQ-33501-7.2.1-146" "REQ-33501-7.2.1-153"]
+theorem aun3_final_response_contents (msk kseaf supi : Octets) :
+    ausfAun3Final true msk kseaf supi =
+        { eapSuccess := true, msk := some msk, anchorKey := none, supi := supi } ∧
+      ausfAun3Final false msk kseaf supi =
+        { eapSuccess := true, msk := none, anchorKey := some kseaf, supi := supi } :=
+  ⟨rfl, rfl⟩
 
 /-- When the authentication succeeds, the AUSF takes K_AUSF from the EMSK as in clause
 6.1.3.1: its most significant 256 bits. -/
