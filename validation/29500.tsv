@@ -4176,3 +4176,29 @@ link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.5.2-004	FiveGLean.TS29500.on
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.5.2-005	FiveGLean.TS29500.checkCcaHeaders	9b52a42a561d9019	a731f6b1e35db72d	e602576d10f6b1cb	match checkCca h.clientCredentials tokenSubject with
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.5.2-006	FiveGLean.TS29500.checkCcaHeaders	1ee0aedaf46a1c11	a731f6b1e35db72d	e602576d10f6b1cb	if !s.verified then some (403, "SOURCE_NF_CCA_VERIFICATION_FAILURE")
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.7.5.2-007	FiveGLean.TS29500.checkCcaHeaders	32efad058972d1c4	a731f6b1e35db72d	e602576d10f6b1cb	match checkCca h.clientCredentials tokenSubject with
+batch	29500-4a2342a6-b360df.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.7.5.2-008	FiveGLean.TS29500.checkCcaHeaders_source_mismatch	3803b1c682dd643b	4debda28751605c6	759d7f281d663e6f	some (403, "TOKEN_SOURCE_NF_CCA_MISMATCH")
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.7.5.2-011	FiveGLean.TS29500.dccfAuthorized	c0447afcd50ee237	5c798ceaf88f06c8	17cdef008997fe1b	h.sourceNfClientCredentials.isSome && decide (200 ≤ status) && decide (status < 300)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.7.5.3-001	FiveGLean.TS29500.onBehalfHeaders_intermediary	fc70d6804bfb9183	b43b912b6889e12a	2ea47bb08650f42f	onBehalfHeaders (some d) s = some ⟨d, s⟩
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.7.5.3-002	FiveGLean.TS29500.onBehalfHeaders_intermediary	6cd1fe11d7a9017a	b43b912b6889e12a	2ea47bb08650f42f	onBehalfHeaders (some d) s = some ⟨d, s⟩
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.1-002	FiveGLean.TS29500.serveFirst	56a6fc31153a4202	5eaf3d10ccfc9c2f	9d32938eef73a6b7	decide ((requestPriority a).val ≤ (requestPriority b).val)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.1-003	FiveGLean.TS29500.processPriority	c1905b48f81c30b6	1b5db2ab8381027b	bdd1ca23b34dfa43	def processPriority (_streamWeight : Option Nat) (header : Option SmpValue) : SmpValue :=
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.1-004	FiveGLean.TS29500.nodePriority	f1c7e0a691a456f9	ed69b3363242ab0e	2c437e46f7f97117	(requestPriority header, if supportsStream then streamWeight else none)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.2-001	FiveGLean.TS29500.requestPriority	68c816a239ab2ad3	230b37c90e7189ad	2caeb1507b0d4e1b	header.getD defaultPriority
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.2-003	FiveGLean.TS29500.responsePriority	8cdf7add4411bfd9	88f7ba216774601a	faafd882b6de014b	response.getD (requestPriority request)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.2-004	FiveGLean.TS29500.responseHeader	6b1d78eb6de679da	93baf9c54436cb59	66f2f388076a2123	if wanted = requestPriority request then none else some wanted
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.3-001	FiveGLean.TS29500.processPriority	239ae4304323e4ad	1b5db2ab8381027b	bdd1ca23b34dfa43	def processPriority (_streamWeight : Option Nat) (header : Option SmpValue) : SmpValue :=
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-002	FiveGLean.TS29500.priorityForUe	04fa1d414d0adfdd	ebdd687238cc2f46	6f891625bb1cf50f	recommendedPriority { c with priorityService := rrcPriorityCause || prioritySubscription }
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-003	FiveGLean.TS29500.consistentAcrossInterfaces	492d50bdcefa1450	e061d7d8e4b831aa	b2e4dfbb57a7f973	assignments.all (fun a => assignments.all (fun b => a.2 == b.2))
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-005	FiveGLean.TS29500.recommendedPriority	3018b7e36eee0df3	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.emergency then 4
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-006	FiveGLean.TS29500.recommendedPriority	eae36bfa79362361	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.emergency then 4
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-008	FiveGLean.TS29500.recommendedPriority	9153a9c75b82df69	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.establishesSession then 26
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-010	FiveGLean.TS29500.recommendedPriority	5408fca781f72a05	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.optionalOrDelayTolerant then 28
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-007	FiveGLean.TS29500.requestPriority	652b0ca18b4032f0	230b37c90e7189ad	2caeb1507b0d4e1b	header.getD defaultPriority
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.4-009	FiveGLean.TS29500.deregistering_above_unregistered	a5239e33a5b5480b	3ae1640e4978be43	645a76dbb6455283	(recommendedPriority c).val < (recommendedPriority d).val
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.5-003	FiveGLean.TS29500.clientWeight	13e4cce97e31e807	03c7acf8e53fb9d2	6a1664a805dd2deb	if useStreamPriority then some (256 - 8 * p.val) else none
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.5-004	FiveGLean.TS29500.responsePriority	0c3239b60bb6cb33	88f7ba216774601a	faafd882b6de014b	response.getD (requestPriority request)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-001	FiveGLean.TS29500.serveFirst	9d327577d1bd033a	5eaf3d10ccfc9c2f	9d32938eef73a6b7	decide ((requestPriority a).val ≤ (requestPriority b).val)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-002	FiveGLean.TS29500.proxyShedsFirst	d7ad4777fb971626	af87daca4989db0e	e9c53f7cbcd371c7	def proxyShedsFirst (a b : Option SmpValue) : Bool := !serveFirst a b
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-003	FiveGLean.TS29500.processPriority	f73398ce735e559f	1b5db2ab8381027b	bdd1ca23b34dfa43	def processPriority (_streamWeight : Option Nat) (header : Option SmpValue) : SmpValue :=
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-004	FiveGLean.TS29500.responseHeader	a3835ac5d576cb03	93baf9c54436cb59	66f2f388076a2123	if wanted = requestPriority request then none else some wanted
