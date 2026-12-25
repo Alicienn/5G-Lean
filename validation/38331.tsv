@@ -13590,3 +13590,21 @@ link	38331-3c61655a-a33d19.a.k.f.c	ok	REQ-38331-5.5.5.3-003	FiveGLean.TS38331.Me
 link	38331-3c61655a-a33d19.a.k.f.c	ok	REQ-38331-5.5.5.3-004	FiveGLean.TS38331.MeasReport.cellSorting	462f0ec3b752a62a	dc6eba5569054606	31d15c54da733feb	else singleOr c.quantityCell (if c.quantityCell.contains .rsrp then .rsrp else .rsrq)
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.5.5.3-005	FiveGLean.TS38331.MeasReport.utraSorting	40f4ad83edcd2faa	df1900fdb12739a8	a023acae19783b8f	if c.kind == .periodical then singleOr (c.quantityUtra.getD []) .rscp else c.eventQuantity
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.5.5.3-006	FiveGLean.TS38331.MeasReport.utraSorting	6e8591cae02df619	df1900fdb12739a8	a023acae19783b8f	if c.kind == .periodical then singleOr (c.quantityUtra.getD []) .rscp else c.eventQuantity
+batch	38331-3c61655a-f508de.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-066	FiveGLean.TS38331.UaiPrefs.drxPreference	269e55624d3676fc	945d7d1fe48ec47c	d6cb3072a11cd5a3	preferenceIe initiated (preferred.getD {})
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-067	FiveGLean.TS38331.UaiPrefs.drxPreference	f1185e829bd5dc37	945d7d1fe48ec47c	d6cb3072a11cd5a3	preferenceIe initiated (preferred.getD {})
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-068	FiveGLean.TS38331.UaiPrefs.drxPreference	f99aabaf64053c23	945d7d1fe48ec47c	d6cb3072a11cd5a3	preferenceIe initiated (preferred.getD {})
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-069	FiveGLean.TS38331.UaiPrefs.drxPreference	00bc4cd7991f99c8	945d7d1fe48ec47c	d6cb3072a11cd5a3	preferenceIe initiated (preferred.getD {})
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-070	FiveGLean.TS38331.UaiPrefs.drx_preference_kept	fb121594148dbb6b	de11a3caf233de5e	09128eb87faf6b2f	theorem drx_preference_kept (d : Drx) : drxPreference true (some d) = some d := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-071	FiveGLean.TS38331.UaiPrefs.no_drx_preference_empty	4c2ba12d92350615	81a1d97b50d35d6d	9189341a4add03af	theorem no_drx_preference_empty : drxPreference true none = some {} := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-072	FiveGLean.TS38331.UaiPrefs.maxBwFr1	d04a45a4af4636c6	f4d8ef31bb6babc3	c13012d6b8bfe537	preferenceIe initiated { fr1 }
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-073	FiveGLean.TS38331.UaiPrefs.maxBwFr1	073338ae0e84b651	f4d8ef31bb6babc3	c13012d6b8bfe537	preferenceIe initiated { fr1 }
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-076	FiveGLean.TS38331.UaiPrefs.maxBw	db1855b6b248beb5	c55a3e2e8e18d606	dcaa49516c8f064b	(maxBwFr1 initiated fr1).map fun m => { m with fr2 }
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-079	FiveGLean.TS38331.UaiPrefs.no_bandwidth_preference_empty	35a0e15d08e3dbfe	fbe4ec5f0bd78bcb	8760a81daa0a3433	theorem no_bandwidth_preference_empty : maxBw true none none = some {} := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-080	FiveGLean.TS38331.UaiPrefs.maxBwFr22	f50e5d700d260219	fae503f44e4a866d	39b5b6a80ec3ad6f	preferenceIe initiated fr22
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-081	FiveGLean.TS38331.UaiPrefs.maxBwFr22	f3963cacbce56220	fae503f44e4a866d	39b5b6a80ec3ad6f	preferenceIe initiated fr22
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-084	FiveGLean.TS38331.UaiPrefs.no_fr22_bandwidth_empty	78cda00933858533	91810e00c98c4f52	3c5ffac22947b087	theorem no_fr22_bandwidth_empty : maxBwFr22 true none = some none := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-085	FiveGLean.TS38331.UaiPrefs.maxCc	f9ff1df8ad6cb7c5	e0d246c136c38940	6401bda99f43f087	preferenceIe initiated sCells
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-086	FiveGLean.TS38331.UaiPrefs.maxCc	98169516039f736e	e0d246c136c38940	6401bda99f43f087	preferenceIe initiated sCells
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-089	FiveGLean.TS38331.UaiPrefs.no_cc_preference_empty	c2f9dda6df9b6f04	7c9c4ef3372a0098	c3e3fa67a60df9cb	theorem no_cc_preference_empty : maxCc true none = some none := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-090	FiveGLean.TS38331.UaiPrefs.mimoFr1	5a9f94039d6025ac	f0284965c9bc61ee	00890e1fc2bf1ad7	preferenceIe initiated { fr1 }
