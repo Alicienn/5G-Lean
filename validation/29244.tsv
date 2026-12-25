@@ -8740,3 +8740,29 @@ link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.34.3.3-005	FiveGLean.TS29244.M
 link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.34.3.4-001	FiveGLean.TS29244.Mbs.individualChargingRequest	382049dca7298d17	0e510f872e9d95ad	004fa35182aae19b	if smfSupports && decides then some ⟨pduSession, mbsSession, individualChargingUrr⟩
 link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.34.3.4-003	FiveGLean.TS29244.Mbs.individualChargingRequest_volume_only	566b61047cd5d645	c3cd2740a0c12023	4a8fcdb89e3a4983	r.urr.quota = none
 link	29244-1b252c14-071bc1.a.k.f.c	ok	REQ-29244-5.34.3.4-004	FiveGLean.TS29244.Mbs.individualChargingRequest_volume_only	f8e5593efdb78464	c3cd2740a0c12023	4a8fcdb89e3a4983	r.urr.volume = true ∧ r.urr.time = false ∧ r.urr.event = false
+batch	29244-1b252c14-37d9c3.a.k.f.c	aud-1b252c14	2026-12-25
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.35.1-006	FiveGLean.TS29244.Slicing.allocate	e4a5e192ff098ccf	8e54d953da2d6bce	671debb21d7be7cb	let k := allocationKey u ni snssai
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.35.1-007	FiveGLean.TS29244.Slicing.allocate	7ae27c98f466d93f	8e54d953da2d6bce	671debb21d7be7cb	let k := allocationKey u ni snssai
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.35.1-011	FiveGLean.TS29244.Slicing.allocate	1e535f96a4295b39	8e54d953da2d6bce	671debb21d7be7cb	let k := allocationKey u ni snssai
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.35.1-009	FiveGLean.TS29244.Slicing.usageReport	ae7e66ee1e865158	440ea763c3a5ea4e	9484a8556e340c13	(a.map (·.1)).eraseDups.map fun k => (k, (a.filter (·.1 == k)).length)
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.35.1-010	FiveGLean.TS29244.Slicing.usageReport	2f757dccf78603ce	440ea763c3a5ea4e	9484a8556e340c13	(a.map (·.1)).eraseDups.map fun k => (k, (a.filter (·.1 == k)).length)
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.35.1-012	FiveGLean.TS29244.Slicing.usageReport	edcb5c6e68a3b2a7	440ea763c3a5ea4e	9484a8556e340c13	(a.map (·.1)).eraseDups.map fun k => (k, (a.filter (·.1 == k)).length)
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.36.2-002	FiveGLean.TS29244.Slicing.pagingRequest	ae8c6a03eaa44ac5	7448568729c75de2	c84353cc24b837b7	⟨if smf && upf then wanted else none⟩
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.36.2-004	FiveGLean.TS29244.Slicing.insertPpi	51636bf69cc3d60f	664b5fc7756b0611	b0c70a2eae8cd0c7	then ppiOf c.mappings dscp else none
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.36.2-005	FiveGLean.TS29244.Slicing.insertPpi	ae618504800e55c8	664b5fc7756b0611	b0c70a2eae8cd0c7	if downlink && (c.qfis.isEmpty || c.qfis.contains qfi) then ppiOf c.mappings dscp else none
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.37.2-003	FiveGLean.TS29244.Slicing.Control.request	596098b5f3c8a565	1fab12a060cbe0ba	29c0c9da872eb62f	{ qfis := qfi :: moreQfis
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.37.2-004	FiveGLean.TS29244.Slicing.Control.request	41c7273ea02aa0e5	1fab12a060cbe0ba	29c0c9da872eb62f	| .periodic p => some p
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.37.2-005	FiveGLean.TS29244.Slicing.Control.request	aa0073e659caba61	1fab12a060cbe0ba	29c0c9da872eb62f	parameters := parameter :: moreParameters }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.0-001	FiveGLean.TS29244.MediaHandling.nothing_without_feature	f4436c02c9e40241	4f84f7e3989658c0	a018c01556b951ef	(f.pdusm = false → ∀ r m q d, startMarking f r m q d = m) ∧
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.3-002	FiveGLean.TS29244.MediaHandling.startMarking	f23d5d4cc2ed358f	1a795418f73c3792	a6a9027aa647a023	if f.pdusm && ranSupports && d == .downlink then qfi :: marked else marked
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.3-013	FiveGLean.TS29244.MediaHandling.pduSetInfo	132230e10382fa69	65ba595a4c3bbe44	ec512ae404244def	endPdu := decide (psn + 1 = pduSizes.length)
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.3-014	FiveGLean.TS29244.MediaHandling.pduSetInfo	05254c683911601b	65ba595a4c3bbe44	ec512ae404244def	| none => unmarked
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.3-017	FiveGLean.TS29244.MediaHandling.pduSetInfo	84645d2f84f081d9	65ba595a4c3bbe44	ec512ae404244def	setSize := pduSizes.sum }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.3-016	FiveGLean.TS29244.MediaHandling.transportMark	5ecb95b23e0070e4	1343dd7ccdbf0fb7	724d3e8f9fa23e5b	if f.psitlm && marked.contains qfi && requested then some importance else none
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.4.1-002	FiveGLean.TS29244.MediaHandling.n6Request	8afec721a6047ecd	faa8d4d0f0f6cabc	73f62513af8d4933	if f.n6jedb && wanted then some ⟨jitterMeasurementIndication dlFromPcf ulFromPcf, edb⟩
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.4.2-004	FiveGLean.TS29244.MediaHandling.jitterMeasurementIndication	d63eaf73369b0351	2d6dd8a3f92f8e3b	0a175fa254995e07	⟨true, dlFromPcf.isNone, ulFromPcf.isNone⟩
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.4.4-001	FiveGLean.TS29244.MediaHandling.markEndOfBurst	7d6b0e6ff38809e6	a1f1e8c986a90efa	ca03ed03efe85847	{ i with endOfDataBurst := marksEndOfBurst q lastOfBurst }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.7.2-003	FiveGLean.TS29244.MediaHandling.enableMoq	87bdeceb06e12b8c	8701206c6c49d736	02c8c36b43e0a3ef	if enable then moqControl f wantAddress else none
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.7.2-008	FiveGLean.TS29244.MediaHandling.relayHandles	962572b7d203d8b7	58920b2f2963606d	88f7ee052feec843	c.mqrei && uplink && relay == dst
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.7.2-009	FiveGLean.TS29244.MediaHandling.moqResponse	6ca3ed5e5df2f4a0	d9e8e21951c458d3	e67cebf65737f047	⟨if c.mqrai then some relay else none⟩
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.38.7.3-002	FiveGLean.TS29244.MediaHandling.connectUdpRules	cb2d40e78432527e	7db9dbb8b66a36fa	0aae064ef70d4673	some ⟨flows.map (⟨·, .connectUdp⟩), flows.map (⟨·, marking, false⟩)⟩
