@@ -329,7 +329,8 @@ identification is initiated again; after a service request, a TAI that left the 
 tracking area update and otherwise the UE chooses. -/
 @[req "REQ-24301-5.4.4.5-002", req "REQ-24301-5.4.4.5-003", req "REQ-24301-5.4.4.5-004",
   req "REQ-24301-5.4.4.5-005"]
-def restart (trigger : Trigger) (taiChanged inList : Bool) : Restart :=
+def abortOnResponseTransmissionFailure (trigger : Trigger) (taiChanged inList : Bool) :
+    Restart :=
   match trigger with
   | .trackingAreaUpdate => .tau
   | .attach => .attach
@@ -355,10 +356,17 @@ def onT3470 (n : Nat) : T3470Action :=
 def abortsEmmProcedure (lowerFailure responseReceived : Bool) : Bool :=
   lowerFailure && !responseReceived
 
-/-- An attach request arriving during identification, without an attach pending: proceed with the
-new one only when its content differs. -/
+/-- What the network does with an ATTACH REQUEST received during identification. -/
+inductive AttachHandling where
+  | proceedWithAttach
+  | notTreatedFurther
+  deriving DecidableEq, Repr
+
+/-- An attach request arriving during identification: the network proceeds with it, except when an
+attach is already pending and the information elements do not differ. -/
 @[req "REQ-24301-5.4.4.6-004", req "REQ-24301-5.4.4.6-005", req "REQ-24301-5.4.4.6-006"]
-def onAttachDuring (attachPending differs : Bool) : Bool := !attachPending || differs
+def onAttachDuring (attachPending differs : Bool) : AttachHandling :=
+  if attachPending && !differs then .notTreatedFurther else .proceedWithAttach
 
 /-- A procedure the UE starts while it is being identified. -/
 inductive During where
@@ -375,16 +383,25 @@ structure DuringHandling where
 
 /-- A detach for switch off aborts the identification; after any other detach, a tracking area
 update or a CS fallback service request the identification goes on and both are handled. -/
-@[req "REQ-24301-5.4.4.6-007", req "REQ-24301-5.4.4.6-008", req "REQ-24301-5.4.4.6-009",
-  req "REQ-24301-5.4.4.6-010"]
+@[req "REQ-24301-5.4.4.6-007", req "REQ-24301-5.4.4.6-008", req "REQ-24301-5.4.4.6-009"]
 def onOther : During → DuringHandling
   | .detach switchOff => { identificationAborted := switchOff, otherProgressed := true }
   | .trackingAreaUpdate | .extendedService =>
     { identificationAborted := false, otherProgressed := true }
 
-/-- The identification message is retransmitted like the reallocation command. -/
+/-- An EXTENDED SERVICE REQUEST for CS fallback or 1xCS fallback before the identification is
+completed: both procedures are progressed. Other service types are not covered. -/
+@[req "REQ-24301-5.4.4.6-010"]
+def onExtendedServiceDuring (forCsFallbackOr1xCs : Bool) : Option DuringHandling :=
+  if forCsFallbackOr1xCs then
+    some { identificationAborted := false, otherProgressed := true }
+  else none
+
+/-- The MME retransmits the IDENTITY REQUEST after an intra-MME handover, successful or failed. -/
 @[req "REQ-24301-5.4.4.6-011", req "REQ-24301-5.4.4.6-012"]
-def retransmitsIdentity (f : Failure) : Bool := retransmits f
+def retransmitsIdentity : Failure → Bool
+  | .intraMmeHandoverSucceeded inList => inList
+  | .handoverFailure s1 => s1
 
 /-! ## EMM information -/
 
