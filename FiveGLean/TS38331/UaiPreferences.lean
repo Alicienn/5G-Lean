@@ -45,8 +45,12 @@ theorem drx_preference_kept (d : Drx) : drxPreference true (some d) = some d := 
 @[req "REQ-38331-5.7.4.3-071"]
 theorem no_drx_preference_empty : drxPreference true none = some {} := rfl
 
-/-- A downlink and uplink pair. -/
-abbrev Pair := Nat × Nat
+/-- The downlink and the uplink value of a preference, such as `reducedBW-DL`
+and `reducedBW-UL`, or `reducedCCsDL` and `reducedCCsUL`. -/
+structure Pair where
+  downlink : Nat
+  uplink : Nat
+  deriving Repr, DecidableEq
 
 structure MaxBw where
   fr1 : Option Pair := none
@@ -84,7 +88,7 @@ theorem no_cc_preference_empty : maxCc true none = some none := rfl
 /-- The implicit request to release the SCG: zero bandwidth and zero carriers
 in every configured preference. -/
 def impliesScgRelease (bw : MaxBw) (cc : Option Pair) : Bool :=
-  bw.fr1 == some (0, 0) && bw.fr2 == some (0, 0) && cc == some (0, 0)
+  bw.fr1 == some ⟨0, 0⟩ && bw.fr2 == some ⟨0, 0⟩ && cc == some ⟨0, 0⟩
 
 structure Mimo where
   fr1 : Option Pair := none
