@@ -9495,3 +9495,29 @@ link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-006	FiveGLean.TS38321.L
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-007	FiveGLean.TS38321.L1Applicability.deriveCurrentBeam	aef36f9ea2cf0855	aa51a43198f45eec	342a6a58e3bf6e43	a.measuresCurrentBeam.bind
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-008	FiveGLean.TS38321.L1Applicability.deriveCurrentBeam	c215366776bd6bfe	aa51a43198f45eec	342a6a58e3bf6e43	a.measuresCurrentBeam.bind
 link	38321-ec1b10cb-5503e7.a.k.f.c	ok	REQ-38321-5.35.3.1-009	FiveGLean.TS38321.l1Evaluate	598a8ea4410d7d0f	f443436eb2724b45	cf84b3fc5a3de9b7	{ s with mrEntry := true }
+batch	38321-ec1b10cb-852dd1.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-010	FiveGLean.TS38321.l1Evaluate_entry_entering	2fc43bef89958552	35b4746a4c835db7	f9f7045cb7b555c7	r ∈ (l1Evaluate cfg s entryRs leaveRs).entering
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-011	FiveGLean.TS38321.l1Evaluate_entry_leaving	28dfd74436c804fa	cf14895b03c3ca77	5e2ab07287f5920f	r ∉ (l1Evaluate cfg s entryRs leaveRs).leaving
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-012	FiveGLean.TS38321.l1Evaluate_entry_leaving	4bf3d049720c6d0d	cf14895b03c3ca77	5e2ab07287f5920f	r ∈ (l1Evaluate cfg s entryRs leaveRs).reported
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-013	FiveGLean.TS38321.l1Evaluate	7e3316a59d839023	f443436eb2724b45	cf84b3fc5a3de9b7	s1.addTrig .entry
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-017	FiveGLean.TS38321.l1Evaluate	7e3316a59d839023	f443436eb2724b45	cf84b3fc5a3de9b7	l1ApplyLeaveTrigger cfg (l1ApplyLeaveRs s inEnt inRep)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-014	FiveGLean.TS38321.l1Evaluate_leave_entering	52ddde6a1a595501	d37ce05f3b98d695	3bfebe39cd38586f	r ∉ (l1Evaluate cfg s entryRs leaveRs).entering
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-015	FiveGLean.TS38321.l1Evaluate_leave_reported	84450e78d0e91095	be6228d0a7c280b1	02e16e27e3dedc8f	r ∉ (l1Evaluate cfg s entryRs leaveRs).reported
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-016	FiveGLean.TS38321.l1Evaluate_leave_reported	c90865db6d2f9815	be6228d0a7c280b1	02e16e27e3dedc8f	r ∈ (l1Evaluate cfg s entryRs leaveRs).leaving
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.1-018	FiveGLean.TS38321.l1Handle	7e3316a59d839023	493338c7b435942d	db2dc15ef369f283	.expiry .periodicReportingTimer => (l1OnTimerExpiry s
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.2-002	FiveGLean.TS38321.ltm2Enter	4051935582e833f0	4a8b38591bc137d3	b47dc4618ee91cd7	decide (ms.used + p.hys < p.thresh1)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.2-003	FiveGLean.TS38321.ltm2Leave	127549cd4a2b12cf	60c4715ce37a8b9a	9455708f0e6c09d3	decide (ms.used - p.hys > p.thresh1)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.3-002	FiveGLean.TS38321.ltm3Enter	4dce7a7422a84ff4	d199fbda4056da32	db07ab34203a4917	decide (mn.used + p.obn - p.hys > ms.used + p.obs + p.off)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.3-003	FiveGLean.TS38321.ltm3Leave	d1aeaac34288524e	99b67df75bd002be	da32c7fa0747db53	decide (mn.used + p.obn + p.hys < ms.used + p.obs + p.off)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.4-002	FiveGLean.TS38321.ltm4Enter	4fc21da00defe36a	5998b3e5feeb3587	7485b48d29a1d05b	decide (mn.used + p.obn - p.hys > p.thresh1)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.4-003	FiveGLean.TS38321.ltm4Leave	e8c2400419e44ae9	80a9f8c16b64dbd9	8784ba7215ad0e1b	decide (mn.used + p.obn + p.hys < p.thresh1)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.5-002	FiveGLean.TS38321.ltm5Enter	b5d8b00f91d7df40	b70766072b8d9674	c37fef1f8408f26f	decide (ms.used + p.hys < p.thresh1) && decide
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.3.5-003	FiveGLean.TS38321.ltm5Leave	55e637dd704bc097	59d549e6d7e0e878	8e886a848b39f3af	decide (ms.used - p.hys > p.thresh1) || decide
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-002	FiveGLean.TS38321.l1Serve	5e3faf2d7989f945	1a7584c3561f43d5	fe58293a73d098c3	else if newTx && fitsFull then
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-003	FiveGLean.TS38321.l1Serve_full_counter	f8aecde1a3e20086	68ee14117367251e	414521b7e90cd95b	(if s.pending.any (· == .entry) then 0 else s.mrSent) + 1
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-004	FiveGLean.TS38321.l1Serve_full_counter	00944f50f3ef66f0	68ee14117367251e	414521b7e90cd95b	(if s.pending.any (· == .entry) then 0 else s.mrSent) + 1
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-005	FiveGLean.TS38321.l1Serve_full_counter	cc407d31e5619fb1	68ee14117367251e	414521b7e90cd95b	TimerCmd.stop L1Timer.periodicReportingTimer ∈
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-006	FiveGLean.TS38321.l1Serve_timer_iff	3308f1bc150618d0	eb3db40887c8a524	b102ece5a309165b	TimerCmd.start L1Timer.periodicReportingTimer cfg.reportInterval
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-007	FiveGLean.TS38321.l1Serve_full_reports_entering	ea3bfa6b067e271a	75f312029d4ec414	555c3bdd4061a1ef	r ∈ (l1Serve cfg s true true c).1.reported
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-008	FiveGLean.TS38321.l1Serve_full_clears	ed1f55042905799a	681af14364c76ff3	1ffe88c1f345b62f	r.entering = [] ∧ r.leaving = []
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-009	FiveGLean.TS38321.l1Serve_full_clears	73a9b56790124b30	681af14364c76ff3	1ffe88c1f345b62f	r.entering = [] ∧ r.leaving = []
