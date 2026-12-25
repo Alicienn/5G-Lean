@@ -6282,3 +6282,28 @@ link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-018	FiveGLean.TS29244.Mis
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-020	FiveGLean.TS29244.Misc.modifyReporting	af32ad2ab49c9f59	af84ba88924ffb86	6b13f6d2eefc26b7	{ r with reporting := upsert (·.endpoint) r.reporting id x }
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-025	FiveGLean.TS29244.Misc.applyRules	4d3704b4c1dae84b	e266e682a983ce14	44723fc2d512dd33	| .delete i => upsert (·.id) l i none
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-026	FiveGLean.TS29244.Misc.applyRules	9006ee62d6e1909a	e266e682a983ce14	44723fc2d512dd33	| .put r => upsert (·.id) l r.id (some r)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-027	FiveGLean.TS29244.Misc.applyRules	8c77d85e9b26ee62	e266e682a983ce14	44723fc2d512dd33	| .deleteAll => []
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.3-008	FiveGLean.TS29244.Misc.shouldReport	bb0a8e89a02105de	55f5e19db4296d25	1976b19ab41b5b83	!(r.firstOnly && seen.contains (flow, action))
+link	29244-16c1aef1-a7c784.a.k.f.c	wrong	REQ-29244-5.42-002	FiveGLean.TS29244.Misc.pfdManagement	a140aa36078b5553	42c16927814195e3	2e3e83aeab1ca223	a side copy of PFD management; the node procedure handlePfdRequest applies partial acceptance
+link	29244-16c1aef1-a7c784.a.k.f.c	wrong	REQ-29244-5.42-003	FiveGLean.TS29244.Misc.pfdManagement	58332f339bf32f9a	42c16927814195e3	2e3e83aeab1ca223	a side copy of PFD management; handlePfdRequest sets the cause and the failed applications
+link	29244-16c1aef1-a7c784.a.k.f.c	wrong	REQ-29244-5.42-005	FiveGLean.TS29244.Misc.pfdManagement	d3b3a5c5ae9cb1ee	42c16927814195e3	2e3e83aeab1ca223	a side copy of PFD management; handlePfdRequest rejects the request without mutual PAPFD
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.2-002	FiveGLean.TS29244.Misc.traceFor	2bc07b8964ee4c57	1e6fc37667070815	1ea4f36eed2c9a47	{ mcc := mcc, mnc := mnc, traceId := id
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.2-006	FiveGLean.TS29244.Misc.deactivate	cb73ce7b5dd27d37	651fd8bced64bba3	da071d382e4bd3a3	if nullTrace then { s with trace := none, config := none }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.2-007	FiveGLean.TS29244.Misc.activate	becee18d104332ef	97a85e336d7c10ea	652769f48a5cf197	config := some c, collectorUri := uri
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.2-008	FiveGLean.TS29244.Misc.performed	6b2f3814cfb60e54	bdda8bdd6a473934	4f5b64a802a031ab	c.types.filter supported.contains
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.3-004	FiveGLean.TS29244.Misc.deactivate	4f8c6299a315a19c	651fd8bced64bba3	da071d382e4bd3a3	else if nullConfig then { s with config := none } else s
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.3-009	FiveGLean.TS29244.Misc.deactivate	8c65844933ce919b	651fd8bced64bba3	da071d382e4bd3a3	if nullTrace then { s with trace := none, config := none }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.15A.3-006	FiveGLean.TS29244.Misc.traceFor	2bc07b8964ee4c57	1e6fc37667070815	1ea4f36eed2c9a47	{ mcc := mcc, mnc := mnc, traceId := id
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.2.2-002	FiveGLean.TS29244.heartbeatTargets	7feb6740486f826c	301a75f870bb3724	09063bbecd9c51cb	a.peerEntities.map (fun e => (nid, e))
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.2.2-003	FiveGLean.TS29244.handleHeartbeatRequest	ebf8acfbffa7a355	ecce7590d54f8cd7	e382d3436fc08133	(s, { header := hdr, recoveryTimestamp := s.recoveryTimestamp })
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.2.2-003	FiveGLean.TS29244.heartbeat_always_replies	ebf8acfbffa7a355	bfe2f1dc24b0e7bc	1b7bde546aaebbd7	resp.header.messageType = msgTypeHeartbeatResp
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.2.3-001	FiveGLean.TS29244.handleHeartbeatRequest	9ff2f34ffd62e047	ecce7590d54f8cd7	e382d3436fc08133	messageType := msgTypeHeartbeatResp
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.2.3-001	FiveGLean.TS29244.heartbeat_always_replies	9ff2f34ffd62e047	bfe2f1dc24b0e7bc	1b7bde546aaebbd7	resp.header.sequence = req.header.sequence
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.1-003	FiveGLean.TS29244.publishLci	374cb6cb73461cb6	c73919313425750f	a0d517e6e3a5ed9b	seqNum := nextLciSeq prev.seqNum genTime
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.1-003	FiveGLean.TS29244.publishLci_inc_seq_iff_changed	374cb6cb73461cb6	aefc976311008652	9d46ab80ed02868f	next.seqNum > prev.seqNum
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.1-008	FiveGLean.TS29244.canSendExtParam	c31519a6d401c488	d48ae2c3c4cffebc	406592564fa2c44b	!p.critical || support.supportedCriticalParams.contains p.paramId
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.1-008	FiveGLean.TS29244.canSendExtParams	c31519a6d401c488	0b458adf2818dabb	fbdb71dd44ad1c33	ps.all (canSendExtParam support)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-001	FiveGLean.TS29244.publishLci	84c5160ed90a2229	c73919313425750f	a0d517e6e3a5ed9b	seqNum := nextLciSeq prev.seqNum genTime
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-002	FiveGLean.TS29244.publishLci	f23c5b047a7bdfb0	c73919313425750f	a0d517e6e3a5ed9b	{ seqNum := genTime.getD 1, metric := clamped, extParams := newExt }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-003	FiveGLean.TS29244.publishLci_inc_seq_iff_changed	7396d294410b8a1b	aefc976311008652	9d46ab80ed02868f	next.seqNum > prev.seqNum
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-6.2.3.3.2.1-004	FiveGLean.TS29244.publishLci_inc_seq_iff_changed	7c5203b842ac6771	aefc976311008652	9d46ab80ed02868f	next.seqNum > prev.seqNum
