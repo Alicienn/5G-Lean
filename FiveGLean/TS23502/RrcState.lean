@@ -151,10 +151,11 @@ inductive RrcTarget where
   | inactive
   deriving DecidableEq, Repr
 
-/-- The NG-RAN decides to connect the UE or to keep it inactive, for example for
-Small Data Transmission. -/
+/-- The NG-RAN determines whether the UE goes to RRC_CONNECTED or stays in RRC_INACTIVE: it stays
+for Small Data Transmission, and for any other reason that the NG-RAN has. -/
 @[req "REQ-23502-4.8.2.2-001"]
-def resumeTarget (smallData : Bool) : RrcTarget := if smallData then .inactive else .connected
+def resumeTarget (smallData keepForOtherReason : Bool) : RrcTarget :=
+  if smallData || keepForOtherReason then .inactive else .connected
 
 /-- With the PDU Set indication the SMF may activate PDU Set based handling. -/
 @[req "REQ-23502-4.8.2.2-002"]
@@ -196,12 +197,14 @@ structure FlowInfo where
   dlDataSize : Option Nat
   deriving DecidableEq, Repr
 
-/-- The AMF keeps the reachability information per QoS Flow; a newer request may
-override the stored one according to local configuration. -/
+/-- By local configuration, the information of a new request may override the information stored
+from the previous one, also when it is about another QoS Flow. Otherwise the stored information
+stays, and a QoS Flow that was not yet known is added to it. -/
 @[req "REQ-23502-4.8.2.2-009"]
 def storeFlow (override_ : Bool) (stored : List FlowInfo) (new : FlowInfo) : List FlowInfo :=
-  if stored.any (·.qfi == new.qfi) && !override_ then stored
-  else new :: stored.filter (·.qfi != new.qfi)
+  if override_ then [new]
+  else if stored.any (·.qfi == new.qfi) then stored
+  else stored ++ [new]
 
 /-- `Namf_MT_EnableUEReachability` of the SMF. -/
 structure EnableReachability where
