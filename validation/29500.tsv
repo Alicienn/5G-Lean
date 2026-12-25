@@ -4227,3 +4227,28 @@ link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.2-001	FiveGLean.TS29500.h
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.2-002	FiveGLean.TS29500.methodAllowedViaScp	803108cf4cc4baa2	390d69a9f7e4247a	f2b9e80fdc669e5b	method != "CONNECT"
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.3-001	FiveGLean.TS29500.nextHop	abf1a572cb374857	f8dd543299af5592	983ab50881229083	if cacheHit then .cache
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.3-002	FiveGLean.TS29500.nextHop	8f893d82d206fd55	f8dd543299af5592	983ab50881229083	| some s => .scp s
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.3-003	FiveGLean.TS29500.nextHop	a2351dfbfadb88f9	f8dd543299af5592	983ab50881229083	| none => if samePlmn then .server target else .sepp sepp
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.3-004	FiveGLean.TS29500.nextHop	0295e450c477686e	f8dd543299af5592	983ab50881229083	| none => if samePlmn then .server target else .sepp sepp
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-001	FiveGLean.TS29500.clientToScp	bdd3e4897bcd80e1	e0e7f1e41b9d59bf	9e5f5cbad4b6455b	{ root := scp, path, targetApiRoot := target, cacheKey }
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-009	FiveGLean.TS29500.clientToScp	d04304e4ae75da72	e0e7f1e41b9d59bf	9e5f5cbad4b6455b	{ root := scp, path, targetApiRoot := target, cacheKey }
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-002	FiveGLean.TS29500.addressHop_scheme	4c4737e1faac8071	2a619884af37a985	03cefee9cb79dad7	q.scheme = some "http" ∨ q.scheme = some "https"
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-003	FiveGLean.TS29500.addressHop_authority	98dd8c4d63e1fd94	6369164e993d928c	23fbf8a802678eab	q.authority = some next.authority ∧ (next.scheme = .https → ∃ n, next.host = .fqdn n)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-013	FiveGLean.TS29500.addressHop_authority	144800f869c7a890	6369164e993d928c	23fbf8a802678eab	q.authority = some next.authority ∧ (next.scheme = .https → ∃ n, next.host = .fqdn n)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-004	FiveGLean.TS29500.SbiRequest.wirePath	73f9bd5928a029ef	3ef7036267ab2ed2	2dee6646ffa0f413	r.root.pathPrefix.getD "" ++ r.path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-005	FiveGLean.TS29500.splitCallback	87d6963b4de1a9d5	c55bbf1907e18a36	14c30366588ce6cb	| none => (⟨scheme, host, port, none⟩, fullPath)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-006	FiveGLean.TS29500.splitCallback_known	ed150f4a5b6cd249	08dab7eacca484aa	c9ca807154287f87	(splitCallback s h pt path (some pre)).2 ck).targetApiRoot.bind
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-007	FiveGLean.TS29500.notificationToScp	c0872f09f8b575dc	e951fcc001b2836e	c6308fe0483d8c5b	| none => clientToScp scp none pseudoDefaultNotifyPath none
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-008	FiveGLean.TS29500.shouldAddCacheKey	ea96c36291e6ddbd	1ad190f726c434d8	29e2082e20fa2acb	if cacheable then some (keyOf targetNf) else none
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-010	FiveGLean.TS29500.scpToScp	d6a96b5a09162d62	dcf9b993a20912e8	861c8af95586be17	root := nextScp, path := selectedSubscriptionPath defaultSubPath r.path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-011	FiveGLean.TS29500.scpToScp	e524dcf89b48730d	dcf9b993a20912e8	861c8af95586be17	targetApiRoot := knownTarget.orElse (fun _ => r.targetApiRoot)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-014	FiveGLean.TS29500.scpToScp	b47ecd1f804fac5b	dcf9b993a20912e8	861c8af95586be17	root := nextScp, path := selectedSubscriptionPath defaultSubPath r.path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-015	FiveGLean.TS29500.scpToScp	7e857f4760357668	dcf9b993a20912e8	861c8af95586be17	targetApiRoot := knownTarget.orElse (fun _ => r.targetApiRoot), cacheKey := none
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-016	FiveGLean.TS29500.selectedSubscriptionPath	a6c7639b06950431	fc53c5c6ea00ae01	ddf7aeff334149ef	(selected.map (resolvePseudoPath · path)).getD path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-017	FiveGLean.TS29500.scpToServer	7ac814173217cbb5	318b83fdad3040f6	993094ddcfa4e787	{ root := t, path := selectedSubscriptionPath defaultSubPath r.path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-018	FiveGLean.TS29500.scpToServer	551266f7b9b7d071	318b83fdad3040f6	993094ddcfa4e787	(reselected.orElse fun _ => r.targetApiRoot).map fun t =>
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-022	FiveGLean.TS29500.scpToServer	7e857f4760357668	318b83fdad3040f6	993094ddcfa4e787	targetApiRoot := none, cacheKey := none
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-020	FiveGLean.TS29500.addressInstance	bf5b07f63df7a7d1	fb95bfbfd731cf53	a506ce86cdf07197	addressHop { scheme, host, port } p
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-021	FiveGLean.TS29500.scpToServer_wirePath	2705425607ffca5d	4609d85fd8115a18	e3bbabc5d38e4d17	q.wirePath = t.pathPrefix.getD "" ++ r.path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-023	FiveGLean.TS29500.resolvePseudoPath	d5c96cc941e1567b	42e14b544a4cfc8c	11f6d17a73d86a4b	if path = pseudoDefaultNotifyPath then registered else path
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-024	FiveGLean.TS29500.example_service_request	044e39cbb5c94acd	b02c6b371633a488	bdb5d1dd3a3dcbeb	r.root = scp ∧ r.targetApiRoot = some tgt
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.4-025	FiveGLean.TS29500.example_service_request	865c058a60c6fe7f	b02c6b371633a488	bdb5d1dd3a3dcbeb	some ("example.com", "/a/b/c/nudm-sdm/v1/{supi}/nssai", none)
