@@ -387,7 +387,6 @@ theorem mbs_cycle_start_no_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : 
 
 /-- When the cycle formula holds, `drx-onDurationTimerPTM` starts after `drx-SlotOffsetPTM`
 counted from the beginning of the subframe. -/
-@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
 theorem mbs_onDurationPtm_starts_after_slot_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer)
     (s : MbsState) (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
     (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset ≠ 0) :
