@@ -115,7 +115,6 @@ theorem released_reports_discarded (drop : AppConfig → Bool) (s : AppState) (i
 
 /-- With permission, the idle reporting runs after the completion message;
 the configuration procedure then applies. -/
-@[req "REQ-38331-5.3.5.3-056" "REQ-38331-5.3.5.3-061"]
 def appLayerFollowUp (allowed hasIdleConfig : Bool) : List Act :=
   when_ (allowed && hasIdleConfig) [.perform "5.7.16.2 after completion"]
     ++ [.perform "5.3.5.13d"]

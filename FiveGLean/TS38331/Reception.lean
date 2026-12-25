@@ -777,14 +777,13 @@ def relayProcedures (c : Ctx) (m : Message) : Stage :=
   when_ m.remoteU2u (fun s d => (d, (RelayConfig.u2uRemoteConfig s).map .relay))
 
 /-- Conditional, sidelink and relay parts. -/
-@[req "REQ-38331-5.3.5.3-045" "REQ-38331-5.3.5.3-046" "REQ-38331-5.3.5.3-047"]
+@[req "REQ-38331-5.3.5.3-046" "REQ-38331-5.3.5.3-047"]
 def sidelinkAndRelay (c : Ctx) (m : Message) : Stage :=
   (when_ m.sidelink sidelinkProcedure).then (relayProcedures c m)
 
 /-- Dedicated paging, E-UTRA V2X configuration, FR2 UL gap and MUSIM gaps are
 handed to their procedures. -/
-@[req "REQ-38331-5.3.5.3-048" "REQ-38331-5.3.5.3-049" "REQ-38331-5.3.5.3-050"
-  "REQ-38331-5.3.5.3-051"]
+@[req "REQ-38331-5.3.5.3-049"]
 def pagingAndGaps (m : Message) : Stage := fun d =>
   ({ d with musimGap := m.musimGap <|> d.musimGap, ulGapFr2 := m.fr2Gap <|> d.ulGapFr2 },
     (m.paging.map .paging).toList ++ (m.v2xEutra.map .eutraSidelink).toList ++
