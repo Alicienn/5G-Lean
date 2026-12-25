@@ -658,7 +658,6 @@ inductive SetupRelease where
 
 /-- A `setup` releases what was there before setting up the new value; an
 absent field leaves the configuration. -/
-@[req "REQ-38331-5.5.2.12-002"]
 def applySetup (current : Option Nat) : Option SetupRelease → Option Nat
   | some (.setup v) => some v
   | some .release => none
@@ -738,23 +737,30 @@ the first configuration. -/
 def smtc2Setup (elements : List (List Nat × Nat)) (pci : Nat) (smtc1 : Smtc) : Option Smtc :=
   (additionalSmtc elements pci).map fun p => { smtc1 with periodicity := p }
 
-/-- `smtc3list` of an IAB-MT: periodicity, offset, duration and `ssb-ToMeasure`
-of the element. -/
+/-- The values given to a cell by every element of a list whose `pci-List`
+contains it, one per element. -/
+def additionalSmtcs {α : Type} (elements : List (List Nat × α)) (pci : Nat) : List α :=
+  (elements.filter fun e => e.1.contains pci).map (·.2)
+
+/-- `smtc3list` of an IAB-MT: each element that lists the cell sets up its own
+additional configuration, with the periodicity, offset, duration and
+`ssb-ToMeasure` of that element. -/
 @[req "REQ-38331-5.5.2.10-004"]
-def smtc3Setup (elements : List (List Nat × Smtc)) (pci : Nat) : Option Smtc :=
-  additionalSmtc elements pci
+def smtc3Setup (elements : List (List Nat × Smtc)) (pci : Nat) : List Smtc :=
+  additionalSmtcs elements pci
 
-/-- `smtc4list`: its own offset, with periodicity and duration of `smtc1`. -/
+/-- `smtc4list`: each element that lists the cell sets up its own additional
+configuration, with its offset and the periodicity and duration of `smtc1`. -/
 @[req "REQ-38331-5.5.2.10-005"]
-def smtc4Setup (elements : List (List Nat × Nat)) (pci : Nat) (smtc1 : Smtc) : Option Smtc :=
-  (additionalSmtc elements pci).map fun o => { smtc1 with offset := o }
+def smtc4Setup (elements : List (List Nat × Nat)) (pci : Nat) (smtc1 : Smtc) : List Smtc :=
+  (additionalSmtcs elements pci).map fun o => { smtc1 with offset := o }
 
-/-- An `smtc5list` element gives the listed cell its own periodicity and offset,
-with the duration of `smtc1`. -/
+/-- `smtc5list`: each element that lists the cell sets up its own additional
+configuration, with its periodicity and offset and the duration of `smtc1`. -/
 @[req "REQ-38331-5.5.2.10-006"]
 def smtc5Setup (elements : List (List Nat × Nat × Nat)) (pci : Nat) (smtc1 : Smtc) :
-    Option Smtc :=
-  (additionalSmtc elements pci).map fun e => { smtc1 with periodicity := e.1, offset := e.2 }
+    List Smtc :=
+  (additionalSmtcs elements pci).map fun e => { smtc1 with periodicity := e.1, offset := e.2 }
 
 /-- While an OD-SSB configuration is activated on an activated serving cell, the
 `smtc6list` field with its identity applies. -/
