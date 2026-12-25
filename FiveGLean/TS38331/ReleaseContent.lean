@@ -444,12 +444,12 @@ def waiting (f : Final) : List Act :=
           .indicate "barring for all access categories but 0 and 2"]
       | none => [])
 
-@[req "REQ-38331-5.3.8.3-093" "REQ-38331-5.3.8.3-094" "REQ-38331-5.3.8.3-095"]
+@[req "REQ-38331-5.3.8.3-093" "REQ-38331-5.3.8.3-095"]
 def barringEnd (f : Final) : List Act :=
   when_ f.t390 [.stop "T390", .apply "5.3.14.4"] ++ [.indicate "RRC connection suspended"]
 
 /-- A remote-capable UE may also select a relay. -/
-@[req "REQ-38331-5.3.8.3-096" "REQ-38331-5.3.8.3-097" "REQ-38331-5.3.8.3-098"]
+@[req "REQ-38331-5.3.8.3-096" "REQ-38331-5.3.8.3-097"]
 def enter (f : Final) : List Act :=
   .enterInactive f.remoteCapable ::
     when_ f.resumeIndication [.apply "paging with the stored full I-RNTI (5.3.2.3)"]
@@ -461,15 +461,15 @@ structure Multicast where
   mcch : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.8.3-099" "REQ-38331-5.3.8.3-100" "REQ-38331-5.3.8.3-101"]
+@[req "REQ-38331-5.3.8.3-100" "REQ-38331-5.3.8.3-101"]
 def multicast (m : Multicast) : List Act :=
   when_ (m.setup && m.ptmForListenedSession && m.sameCell)
       (.apply "multicast PTM configuration (5.10.3)"
         :: when_ m.mcch [.apply "monitor multicast MCCH-RNTI (5.10.1.2)"])
-    ++ [.remove "logged CSI measurement entries"]
+    ++ [.remove "logged CSI measurement entries",
+      .remove "configuration and cell information entries of VarCSI-LogMeasReport"]
 
 /-- Without `suspendConfig` the release goes to idle. -/
-@[req "REQ-38331-5.3.8.3-102"]
 def withoutSuspend (suspendIncluded : Bool) : List Act :=
   when_ (!suspendIncluded) [.goIdle "other"]
 

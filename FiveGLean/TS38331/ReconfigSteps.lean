@@ -14,6 +14,10 @@ import FiveGLean.TS38331.SubsequentCpac
 import FiveGLean.TS38331.KeyUpdate
 import FiveGLean.TS38331.MobilityFromNr
 import FiveGLean.TS38331.IdleMeas
+import FiveGLean.TS38331.ReleaseContent
+import FiveGLean.TS38331.AccessControl
+import FiveGLean.TS38331.PagingRest
+import FiveGLean.TS38331.Mbs
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -381,5 +385,38 @@ with their reporting configurations, and the objects that only they use. -/
 @[req "REQ-38331-5.3.8.3-046" "REQ-38331-5.3.8.3-047" "REQ-38331-5.3.8.3-048"]
 def suspendRemovesCondMeas (d : Reception.Config) : Reception.Config :=
   { d with meas := Reest.removeCondMeas d.meas, scgMeas := Reest.removeCondMeas d.scgMeas }
+
+/-- `RRCRelease` with `suspendConfig` stops a running T390 for every category in
+`running`; the alleviation actions of 5.3.14.4 then run for each of them. `st`
+is the barring state once the `waitTime` of the message has started T302. -/
+@[req "REQ-38331-5.3.8.3-094"]
+def releaseAlleviates (st : Uac.State) (running : List Nat) (upperToldBarred : Nat → Bool)
+    (multicast : Bool) : List (Nat × List Uac.Follow) :=
+  (running.filter (Uac.alleviatedByT390 st)).map fun c =>
+    (c, Uac.onAlleviation c (upperToldBarred c) multicast)
+
+/-- `resumeIndication`: the entered `RRC_INACTIVE` UE handles a paging record
+with its stored full I-RNTI as in 5.3.2.3. -/
+@[req "REQ-38331-5.3.8.3-098"]
+def releaseResumeIndication (indicated : Bool) (u : PagingRest.Ue)
+    (causeSupported accessType mtSdt : Bool) (g : PagingRest.GroupList) :
+    List PagingRest.Outcome :=
+  if indicated then
+    PagingRest.record { u with inactive := true } causeSupported accessType mtSdt g
+      (.fullIRnti u.iRnti)
+  else []
+
+/-- The multicast PTM configuration is applied when `multicastConfigInactive` is
+set up for a session the UE still listens to and it stays on the same cell: each
+configured MRB gets its entities as in 5.10.3, in place of those of the same
+identity. -/
+@[req "REQ-38331-5.3.8.3-099"]
+def releaseAppliesPtm (m : ReleaseContent.Multicast) (s : Mbs.Established)
+    (configured : List Mbs.MrbInfo) (cell : Nat) : Mbs.Established :=
+  if m.setup && m.ptmForListenedSession && m.sameCell then
+    configured.foldl (fun s i =>
+      Mbs.establishMulticast
+        { s with mrbs := Mbs.releaseEntities s.mrbs .multicast i.mrbId i.sessionId } i cell) s
+  else s
 
 end FiveGLean.TS38331.ReconfigSteps
