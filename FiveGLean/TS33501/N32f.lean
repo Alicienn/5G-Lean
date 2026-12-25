@@ -975,7 +975,7 @@ theorem pSeppReceive_context (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An accepted message has a verified chain of patches, applied in order to the
 cleartext block, with no encrypted IE moved. -/
-@[req "REQ-33501-13.2.4.1-012" "REQ-33501-13.2.4.7-008" "REQ-33501-13.2.4.8-024"
+@[req "REQ-33501-13.2.4.7-008" "REQ-33501-13.2.4.8-024"
   "REQ-33501-13.2.4.8-025"]
 theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     (h : pSeppReceive s m = some o) :
@@ -992,6 +992,76 @@ theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     subst h
     exact ⟨hc.1.1.2, hc.1.2, hc.2, plain, rfl⟩
   · simp at h
+
+/-- A patch that passes the checks only writes where the modification policy of its RI allows
+it. -/
+theorem patchOkFull_conforms (known : List Intermediary) (verify : String → Signed → Bool)
+    (tag : List UInt8) (encrypted : List String) (a : Signed)
+    (h : patchOkFull known verify tag encrypted a = true) :
+    ∃ ri ∈ known, ri.name = a.body.identity ∧
+      (∀ op ∈ a.body.operations.getD [], ri.allowed.any (pathCovers · op.1) = true) ∧
+      ∀ c ∈ a.body.copies, ri.allowed.any (pathCovers · c.2) = true := by
+  unfold patchOkFull at h
+  split at h
+  · rename_i ri hr
+    simp only [Bool.and_eq_true] at h
+    refine ⟨ri, List.mem_of_find?_eq_some hr, by simpa using List.find?_some hr,
+      fun op hop => ?_, fun c hc => ?_⟩
+    · have := List.all_eq_true.mp h.1.2 op hop
+      simp only [Bool.and_eq_true] at this
+      exact this.1
+    · have := List.all_eq_true.mp h.2 c hc
+      simp only [Bool.and_eq_true] at this
+      exact this.1
+  · simp at h
+
+/-- In an accepted message every patch of the chain writes only where the modification policy of
+a known or configured RI allows it, and the patched cleartext is what is restored. -/
+@[req "REQ-33501-13.2.4.1-012"]
+theorem accepted_chain_conforms_to_modification_policy (s : ReceivingSepp) (m : N32fMessage)
+    (o : ToNf) (h : pSeppReceive s m = some o) :
+    (∀ a ∈ m.mods, ∃ ri, (ri ∈ s.env.known ∨ ri ∈ s.env.secondRi.toList) ∧
+      ri.name = a.body.identity ∧
+      (∀ op ∈ a.body.operations.getD [], ri.allowed.any (pathCovers · op.1) = true) ∧
+      ∀ c ∈ a.body.copies, ri.allowed.any (pathCovers · c.2) = true) ∧
+    ∃ plain, o.request = restore ⟨currentClear m, plain⟩ := by
+  obtain ⟨chain, _, _, applied⟩ := pSeppReceive_verified s m o h
+  refine ⟨fun a ha => ?_, applied⟩
+  have first : ∀ b : Signed, patchOkFull s.env.known s.env.verify (s.envFor m).tag
+      (s.envFor m).encrypted b = true → ∃ ri, (ri ∈ s.env.known ∨ ri ∈ s.env.secondRi.toList) ∧
+        ri.name = b.body.identity ∧
+        (∀ op ∈ b.body.operations.getD [], ri.allowed.any (pathCovers · op.1) = true) ∧
+        ∀ c ∈ b.body.copies, ri.allowed.any (pathCovers · c.2) = true := by
+    intro b hb
+    obtain ⟨ri, hri, rest⟩ := patchOkFull_conforms _ _ _ _ _ hb
+    exact ⟨ri, Or.inl hri, rest⟩
+  have second : ∀ b : Signed, patchOkFull s.env.secondRi.toList s.env.verify (s.envFor m).tag
+      (s.envFor m).encrypted b = true → ∃ ri, (ri ∈ s.env.known ∨ ri ∈ s.env.secondRi.toList) ∧
+        ri.name = b.body.identity ∧
+        (∀ op ∈ b.body.operations.getD [], ri.allowed.any (pathCovers · op.1) = true) ∧
+        ∀ c ∈ b.body.copies, ri.allowed.any (pathCovers · c.2) = true := by
+    intro b hb
+    obtain ⟨ri, hri, rest⟩ := patchOkFull_conforms _ _ _ _ _ hb
+    exact ⟨ri, Or.inr hri, rest⟩
+  match hm : m.mods with
+  | [] => simp [hm] at ha
+  | [x] =>
+    rw [hm] at chain ha
+    simp only [chainOkFull, Bool.and_eq_true] at chain
+    rw [List.mem_singleton] at ha
+    subst ha
+    exact first _ chain.2
+  | [x, y] =>
+    rw [hm] at chain ha
+    simp only [chainOkFull, Bool.and_eq_true] at chain
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact first _ chain.1.2
+    · rw [List.mem_singleton] at ha
+      subst ha
+      exact second _ chain.2
+  | x :: y :: z :: rest =>
+    rw [hm] at chain
+    simp [chainOkFull] at chain
 
 /-- An error of a Roaming Hub is accepted only with a signature of the adjacent
 Roaming Hub. -/
@@ -1034,7 +1104,7 @@ def SendingSepp.blocks (s : SendingSepp) (m : HttpMessage) : Reformatted :=
 
 /-- The sending SEPP restores the original FQDN, reformats the request and
 applies JWE before anything leaves on N32-f. -/
-@[req "REQ-33501-13.2.4.1-002" "REQ-33501-13.2.4.1-003" "REQ-33501-13.2.4.1-004"]
+@[req "REQ-33501-13.2.4.1-004"]
 def seppSend (s : SendingSepp) (ids : SeppSender) (iv : List UInt8) (m : HttpMessage) :
     Option (N32fMessage × SeppSender) :=
   (newMessageId ids).map fun x =>
@@ -1070,13 +1140,40 @@ theorem seppSend_protects (s : SendingSepp) (ids ids' : SeppSender) (iv : List U
 
 /-- The JWE object is the body of a new HTTP/2 POST request, sent towards the
 first RI (the peer SEPP when there is none). -/
-@[req "REQ-33501-13.2.4.1-005" "REQ-33501-13.2.4.8-010"]
+@[req "REQ-33501-13.2.4.8-010"]
 theorem seppSend_post (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     w.method = "POST" ∧ w.mods = [] ∧ w.nextHop = (authorizedIpx s.params).getD s.peer := by
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, _, rfl, _⟩ := h
   exact ⟨rfl, rfl, rfl⟩
+
+/-- What leaves on N32-f seals the reformatting of the message in which the original FQDN of the
+receiving NF has been put back in place of the telescopic one. -/
+@[req "REQ-33501-13.2.4.1-002" "REQ-33501-13.2.4.1-003"]
+theorem sent_jwe_seals_reformatted_original_message (s : SendingSepp) (ids ids' : SeppSender)
+    (iv : List UInt8) (m : HttpMessage) (w : N32fMessage)
+    (h : seppSend s ids iv m = some (w, ids')) :
+    ∃ messageId, w.jwe =
+      jweSeal s.aead s.sessionKey s.enc iv (requestMetadata messageId s.params)
+        (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)) := by
+  simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
+  obtain ⟨x, _, rfl, _⟩ := h
+  exact ⟨x.1, rfl⟩
+
+/-- The JWE object is the body of an HTTP/2 POST request, sent towards the first RI or, without
+one, the SEPP of the other PLMN. -/
+@[req "REQ-33501-13.2.4.1-005"]
+theorem jwe_object_is_sent_as_post_body (s : SendingSepp) (ids ids' : SeppSender)
+    (iv : List UInt8) (m : HttpMessage) (w : N32fMessage)
+    (h : seppSend s ids iv m = some (w, ids')) :
+    ∃ messageId,
+      w.jwe = jweSeal s.aead s.sessionKey s.enc iv (requestMetadata messageId s.params)
+        (s.blocks m) ∧
+      w.method = "POST" ∧ w.nextHop = (authorizedIpx s.params).getD s.peer := by
+  simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
+  obtain ⟨x, _, rfl, _⟩ := h
+  exact ⟨x.1, rfl, rfl, rfl⟩
 
 /-- The SEPP to SEPP HTTP/2 message on N32-f: its payload body is the JWE object. -/
 structure N32fHttpRequest where
