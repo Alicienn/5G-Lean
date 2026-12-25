@@ -254,6 +254,11 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard pduEstAmfCheckMovedSession [tSlice] tSlice "v" "v" "h" == none
 #guard pduEstAmfCheckMovedSession [tSlice] tSlice "x" "v" "h" == some .smfSelectionFailed
 #guard pduEstAmfCheckMovedSession [] tSlice "v" "v" "h" == some .smfSelectionFailed
+#guard match pduEstAmfHandleMovedRequest tAmf
+  { nasRequest := { pduId := 5, requestType := .existingPduSession, dnn := some tDnn },
+    userLocationInfo := none, accessType := some .threeGpp } true tSlice "x" "v" "h" with
+  | .reject .smfSelectionFailed _ => true
+  | _ => false
 #guard pduEstSmfRanQosRequest .threeGpp true true true == .l4sEcnInRan
 #guard pduEstSmfRanQosRequest .nonThreeGpp true true true == .none
 #guard pduEstSmfNon3gppQosRequest .nonThreeGpp true == .l4sEcnInNon3gpp

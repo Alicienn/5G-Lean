@@ -947,7 +947,6 @@ def pduEstAmfEmergencyRegRejects (amf : PduEstAmfContext) (reqType : PduEstReque
 /-- A request for an existing PDU Session moved between 3GPP and non-3GPP access proceeds only
 if the Serving PLMN S-NSSAI is in the (Partially) Allowed NSSAI of the target access and the SMF
 belongs to the AMF's PLMN or to the HPLMN; otherwise the AMF rejects it. -/
-@[req "REQ-23502-4.3.2.2.1-026"]
 def pduEstAmfCheckMovedSession (targetAllowed : List PduEstSNssai)
     (servingSNssai : PduEstSNssai) (smfPlmn amfPlmn hplmn : PduEstPlmnId) :
     Option PduEstCause :=
@@ -1087,6 +1086,21 @@ def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
                 existingSessionSmf := (req.pduId, smfId) :: amf1.existingSessionSmf
                 smfBySliceDnn := ((slices.serving, dnn), smfId) :: amf1.smfBySliceDnn }
             .proceed n11 amfAfter
+
+/-- AMF step 2 for a request that may move an existing PDU Session between 3GPP and non-3GPP
+access. For such a move, the request is rejected unless the Serving PLMN S-NSSAI of the PDU Session
+is in the Allowed NSSAI of the target access or in the Partially Allowed NSSAI, and the SMF belongs
+to the AMF's PLMN or to the HPLMN. Every other request gets the normal AMF handling. -/
+@[req "REQ-23502-4.3.2.2.1-026"]
+def pduEstAmfHandleMovedRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap)
+    (movedBetweenAccesses : Bool) (sessionSNssai : PduEstSNssai)
+    (smfPlmn amfPlmn hplmn : PduEstPlmnId) : PduEstAmfDecision :=
+  if encap.nasRequest.requestType == .existingPduSession && movedBetweenAccesses then
+    match pduEstAmfCheckMovedSession amf.allAllowedSlices sessionSNssai smfPlmn amfPlmn hplmn with
+    | some cause => .reject cause amf
+    | none => pduEstAmfHandleRequest amf encap
+  else
+    pduEstAmfHandleRequest amf encap
 
 /-! ## Step 4, 16c, 21: UDM subscription query, registration and unsubscription -/
 

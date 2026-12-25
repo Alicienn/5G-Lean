@@ -6572,3 +6572,28 @@ link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-022	FiveGLean.TS23502.
 link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-023	FiveGLean.TS23502.pduEstResolveDnn	8087be3a5bbf7769	bae890fbab6f7ae6	8bc6a4bff64f1787	else if !amf.pcfRejectUnsupportedDnn then .replaceViaPcf d newD
 link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-024	FiveGLean.TS23502.pduEstResolveDnn	4636064152ec227b	bae890fbab6f7ae6	8bc6a4bff64f1787	if inSub then .replaceViaPcf d newD
 link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-025	FiveGLean.TS23502.pduEstResolveDnn	7787776455a1006f	bae890fbab6f7ae6	8bc6a4bff64f1787	.reject .dnnNotSupported
+link	23502-03cb0485-80e131.a.k.f.c	hollow	REQ-23502-4.3.2.2.1-026	FiveGLean.TS23502.pduEstAmfCheckMovedSession	dc491fd7ec7fa714	0639f96a6776e5f8	2fd235935f172bf3	The rule is never applied: the AMF step function accepts an existing PDU Session request without this SMF PLMN check.
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-027	FiveGLean.TS23502.pduEstAmfEmergencyRegRejects	7e668e0314cd7931	201af90dc94e3d06	cbaf7531d135ac0f	amf.emergencyRegistered && !reqType.isEmergency
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-027	FiveGLean.TS23502.pduEst_emergency_registered_rejects_non_emergency	7e668e0314cd7931	bc575c0341744c84	c747fb74282aa14b	.reject .emergencyOnly a
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-028	FiveGLean.TS23502.pduEstAmfHandleRequest	68934c14ea5def2c	cf9c38f342665a58	696c51224002b12f	gpsi := pduEstAmfGpsi amf1
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-030	FiveGLean.TS23502.pduEstAmfSelectPcfId	283d3fbd61cd1552	0fd11c242e08f1e3	eb4c4b84d5480187	| none => amf.operatorPcfId
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-031	FiveGLean.TS23502.pduEstAmfNbIotDecision	ae93b46dc6740377	c9019e36e1206ee2	f0bae92ad8ed1cc3	if amf.nbIotRejectWhenMax then .rejectMaxUp
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-032	FiveGLean.TS23502.pduEstAmfExtNasSmTimer	9c31bf4c694c9fc8	402a687bc80c1eca	756b780d6451c4d3	amf.ceModeB && !amf.ceModeBRestricted
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-033	FiveGLean.TS23502.pduEstSmfNasSmTimer	0dc1f32be5ca6b6a	0ef82476e4d7c1aa	352705331952f7d3	if extendedIndication then extended else normal
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-034	FiveGLean.TS23502.pduEstAmfGeoSatId	9caa667db1f843ad	029a09c2444a8234	404288baaadee49b	if amf.satelliteBackhaul == .geo then amf.geoSatelliteId else none
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-039	FiveGLean.TS23502.PduEstSubData	9685e5b98d79b181	088e1ed0c52c8bf9	92a7b06e4ace790f	staticIp : Option String := none
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-041	FiveGLean.TS23502.pduEstSmfIntegrityRejected	494a6634eaae9d0a	e07e05ee905d24be	132d56414518facb	policy == .required && ueRate < minRate
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-042	FiveGLean.TS23502.pduEstSmfShouldSecondaryAuth	d9b519106695d174	13fcf9f90f20ba16	8309437f47d3c9b7	!reqType.isEmergency && !reqType.isExisting && dnAuthRequired
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-043	FiveGLean.TS23502.pduEstSmfSelectPcf	741a38407ce67711	959be595fd5811d4	e1bfc4293f2a6c0f	if n11.requestType.isExisting then
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-044	FiveGLean.TS23502.pduEstSmfPccRules	895a5c4cc0bd3a53	48127778e9837c4c	2eabad5faa87055b	(pcfResp.map (·.pccRules)).getD localRules
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-050	FiveGLean.TS23502.pduEstPcfEstablish	456aa2783a603f22	eb16ad17fed89664	e6ee66f660b17dc7	pccRules := defaultRules
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-054	FiveGLean.TS23502.pduEstSmfAllocateIpv6Prefix	95745fe61947b0d3	9cdd5de8eea7503f	f9e2df2193a718ab	if pduType == .unstructured && allocForUnstructured then
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-055	FiveGLean.TS23502.pduEstSmfSelectUpf	48f57ce8bd588559	a97a7efc1f0c67d0	c09fe6eb3dc4c597	(!cfg.needsNwTt || u.supportsNwTt)
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-056	FiveGLean.TS23502.pduEstSmfSelectUpf	a407a69635b06826	a97a7efc1f0c67d0	c09fe6eb3dc4c597	(!cfg.needsPduSetMarking || u.supportsPduSetMarking)
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-057	FiveGLean.TS23502.pduEstSmfSelectUpf	6500aa53f44f6157	a97a7efc1f0c67d0	c09fe6eb3dc4c597	cfg.upfCatalog.find? (·.supportsMoqRelay)
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-060	FiveGLean.TS23502.pduEstPcfUpdatedPolicy	62915fc7e75ca0cb	8e63d2e76f087fdd	317fb23cb831c6cb	pccRules := newRules.getD prev.pccRules
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-063	FiveGLean.TS23502.pduEstSmfN4Request	5ce40a5f46f930e3	4884386c5e45a5d2	1d435ee442ab940f	servingPlmnRateControl := servingPlmnRateControl
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-066	FiveGLean.TS23502.pduEstBhSmfN4Info	3fcfb6fe6c3fad4d	6ca4fdc7be74b95e	8ed1030cf01773eb	networkInstance := networkInstance, dnn := some dnn
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-068	FiveGLean.TS23502.pduEstSmfTuningNotify	6507e52422cfe5f3	69fc0de856ca7a0e	cc43b6bac2205b97	derived.map (fun t => { pduId := pduId, tuning := t })
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-071	FiveGLean.TS23502.pduEstSmfQosProfiles	df8fe557bb86c795	5b865eb2e91ac69e	4d6f147d684fe333	rules.map fun r =>
+link	23502-03cb0485-80e131.a.k.f.c	ok	REQ-23502-4.3.2.2.1-073	FiveGLean.TS23502.pduEstSmfQosProfiles	d63b759e97cc5398	5b865eb2e91ac69e	4d6f147d684fe333	redundantTransmission := redundant r.qfi
