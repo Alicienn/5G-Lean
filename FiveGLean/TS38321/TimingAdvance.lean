@@ -287,7 +287,7 @@ two TAGs: apply the command for the PTAG and start or restart its
 the command for the PTAG, then the positioning SRS, CG-SDT or
 `timeAlignmentTimer` rules as for the Timing Advance Command MAC CE. No
 "NTA maintained" condition applies. -/
-@[req "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
+@[req "REQ-38321-5.2-029"]
 def onAbsoluteTac (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   if (cfg.otherTag g).isSome then absTacTwoTagsStep cfg s g cmd
   else

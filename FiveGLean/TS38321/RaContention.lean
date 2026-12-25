@@ -105,6 +105,73 @@ theorem onCrPdcch_tooWide_unsuccessful (cfg : RaConfig) (s : RaState) (p : CrPdc
   simp [onCrPdcch, crDecide, crDecideCcch, crDecideCcchTooWide, onCrFailurePdcch, hc, hi, ht,
     hd, hw]
 
+/-! ## Contention Resolution not successful with RA type 2-step -/
+
+private theorem applyPrio4_raType (src : RaPrioSources) (v : RaVars) (a b : Bool) :
+    (applyPrio4 src v a b).raType = v.raType := by
+  unfold applyPrio4 prio4Bfr prio4Dedicated prio4BothSlicing prio4BothAi prio4SlicingOnly
+    prio4AiOnly
+  cases src.bfr <;> cases src.dedicated <;> cases src.slicing <;> cases src.accessIdentity <;>
+    cases a <;> cases b <;> cases src.enableSlicing <;> rfl
+
+private theorem fallbackVars_raType (cfg : RaConfig) (s : RaState) :
+    (fallbackVars cfg s).raType = .fourStep := by
+  unfold fallbackVars
+  simp only [initTypeVars, applyPrio4_raType, ite_true]
+  unfold initFourStepBfr initFourStepBase
+  split <;> rfl
+
+private theorem startSelection4Step_raType (cfg : RaConfig) (s : RaState) :
+    (startSelection4Step cfg s).1.v.raType = s.v.raType := by
+  unfold startSelection4Step
+  dsimp only
+  split
+  · rfl
+  · unfold transmit4Step
+    dsimp only
+    split <;> rfl
+
+private theorem fallbackTo4Step_raType (cfg : RaConfig) (s : RaState) :
+    (fallbackTo4Step cfg s).1.v.raType = .fourStep := by
+  have h := fallbackVars_raType cfg s
+  unfold fallbackTo4Step startSelection
+  dsimp only
+  rw [h]
+  dsimp only
+  rw [startSelection4Step_raType]
+  exact h
+
+/-- When the Contention Resolution of a 2-step RA procedure is not successful, on a PDCCH
+reception or on the expiry of the timer, the procedure is not completed and `msgA-TransMax` is
+applied and reached, `RA_TYPE` is set to `4-stepRA` (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-047"]
+theorem crFailure_raType_fourStep (cfg : RaConfig) (s : RaState) (decoded : Bool) (m : Nat)
+    (hp : s.phase = .awaitContentionResolution)
+    (hn : (s.facts.ntn && s.facts.msg3RetxGrantReceived) = false)
+    (ht : s.v.raType = .twoStep) (hm : s.v.msgATransMaxApplied = some m)
+    (hc : s.v.preambleTransmissionCounter = m)
+    (hgo : ¬ (s.v.preambleTransmissionCounter = s.v.transMax ∧
+      (s.trig = .siRequest ∨ s.onSpCell = false))) :
+    (onCrFailurePdcch cfg s decoded).1.v.raType = .fourStep ∧
+      (onCrExpiry cfg s).1.v.raType = .fourStep := by
+  obtain ⟨h1, h2⟩ := crFailure_counter cfg s decoded hp hn
+  have hsw : ∀ t : RaState, t.v.raType = .twoStep → switchSets cfg t = t := by
+    intro t h
+    unfold switchSets
+    dsimp only
+    split
+    · rfl
+    · simp [h]
+  have hend : ¬ (s.v.preambleTransmissionCounter + 1 = s.v.transMax + 1 ∧
+      (s.trig == .siRequest || !s.onSpCell) = true) := by
+    intro h
+    exact hgo ⟨by omega, by simpa using h.2⟩
+  rw [h1, h2, ite_eq_right hend]
+  unfold afterFailure
+  rw [hsw _ (by exact ht),
+    afterFailureCore_fallback _ _ _ m (by exact ht) (by exact hm) (by simp [hc])]
+  exact ⟨fallbackTo4Step_raType _ _, fallbackTo4Step_raType _ _⟩
+
 /-! ## Switch of RO type -/
 
 private theorem applyPrio4_roType (src : RaPrioSources) (v : RaVars) (a b : Bool) :
