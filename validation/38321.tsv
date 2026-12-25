@@ -9647,3 +9647,18 @@ link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.80-005	FiveGLean.TS38321.E
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.80-006	FiveGLean.TS38321.EnhancedSpCsiReportingPucchActivationDeactivation.subActivated	feb9aeed682f91e1	5eac6b5666f382ad	3fe527051e0d462f	(x.items[x.octetIndex i]?).map fun o => bitAt o.n k
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.81-001	FiveGLean.TS38321.mpePkBit	f26e7c428af123e4	ae5c1b63b9bc43d7	f9ce014f90d3acc7	if mpeReportingConfigured && fr2 then some
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.81-002	FiveGLean.TS38321.pkBit	65158827aab45627	21e6949d9a681e21	14882a068c6b4087	(backoffPkBit backoffChangesPcmax)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.82-001	FiveGLean.TS38321.phrOmit	b3071e6dbae6e2e8	c368ae7848f1d701	7e400cae30a83d8f	cells.filter (fun c => !c.otherMac || c.pcellOfOther)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.82-002	FiveGLean.TS38321.mpePkBit	f26e7c428af123e4	ae5c1b63b9bc43d7	f9ce014f90d3acc7	some (if pmprBelowPmpr00 then 0 else 1)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.82-003	FiveGLean.TS38321.pkBit	65158827aab45627	21e6949d9a681e21	14882a068c6b4087	(backoffPkBit backoffChangesPcmax)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.83-001	FiveGLean.TS38321.AggregatedSpPositioningSrsActivationDeactivation.activated	33e4c3db1697ee9d	2da546a3dbfb01d0	a4d0bcaaf0149983	| 1 => x.c1 == 1
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.83-002	FiveGLean.TS38321.AggregatedSpPositioningSrsActivationDeactivation.activated	588315164e460f2c	2da546a3dbfb01d0	a4d0bcaaf0149983	| 1 => x.c1 == 1
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.83-003	FiveGLean.TS38321.aggSpatialOctets	4d1b943b4547d68a	9513750b1189617c	17fcdfcae145ed37	if aggCValid l c then some (aggResourceOctetsPresent l c ty)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.84-001	FiveGLean.TS38321.truncateL1Report	0f42d7a63472fba4	990fd1209ad47472	e3575993f9f54f33	triggered := full.triggered.take (max n 1)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.86-001	FiveGLean.TS38321.bitRateIndex	aa323ccb4cecbd63	7ba4fd626fae3956	1149fbffbf7f39d3	levelIndex bitRateTable rate
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.87-001	FiveGLean.TS38321.spCliTarget	a7af826bba66a4b8	88d824a8aa47604c	a312de4080a0ca1b	kind := if isRssi x.spCliResourceSetId then .cliRssiMeas
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-001	FiveGLean.TS38321.OnDemandSsbActivationDeactivationOneOctet.activatedIf	18b21065d4b8b7f2	f5d5ae637bbb47e3	ff4419316a74d3ef	unlessIgnored (configured i) (x.activated i)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-001	FiveGLean.TS38321.OnDemandSsbActivationDeactivationFourOctets.activatedIf	18b21065d4b8b7f2	eb6ccebfc7cfcb12	dc0f4c94dde991f3	unlessIgnored (configured i) (x.activated i)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-002	FiveGLean.TS38321.OnDemandSsbActivationDeactivationOneOctet.configIndex	5e719f435e2d71a8	ed9c3e2605826095	6a7079f44e45a433	x.items[popcount x.c (i - 1)]?
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-002	FiveGLean.TS38321.OnDemandSsbActivationDeactivationFourOctets.configIndex	5e719f435e2d71a8	2d8026e7a1ae6daf	33b5513e7e95bc4b	x.items[(List.range i).countP x.activated]?
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-003	FiveGLean.TS38321.OnDemandSsbActivationDeactivationOneOctet.activated	9865d677128a2c90	ed51e10dfbb9a875	be5e074b5f53c533	1 ≤ i && i ≤ 7 && bitAt x.c (i - 1)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-003	FiveGLean.TS38321.OnDemandSsbActivationDeactivationFourOctets.activated	9865d677128a2c90	77e483c98d76cf5b	d626ec19933b4393	if 1 ≤ i ∧ i ≤ 7 then bitAt x.c7to1 (i - 1)
