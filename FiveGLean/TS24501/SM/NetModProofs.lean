@@ -637,4 +637,32 @@ theorem flow_b8_deletion (defQfi : Option Nat) (d : QosFlowDescription)
   · intro x hx h
     simp [deleteLocally, h] at hx
 
+open FiveGLean.TS24501.IE.Sm in
+/-- Case 5, old rule not the default one: no error is diagnosed, the new rule is stored and the old
+rule with the same precedence value is deleted. -/
+@[req "REQ-24501-6.3.2.4-011"]
+theorem case5_old_rule_deleted (s : StoredQos) (flows : Option (List QosFlowDescription))
+    (ambr : Option Nat) (o r : QosRule) (otherValid : Bool) (ho : o ∈ s.rules)
+    (hop : r.op = .create) (hq : o.qri ≠ r.qri) (hp : r.precedence?.isSome)
+    (hsame : o.precedence? = r.precedence?)
+    (hnd : ∀ x ∈ s.rules, x.qri ≠ r.qri → x.precedence? = r.precedence? → x.dqr = false) :
+    (ruleReaction s.rules otherValid r .a5).any Reac.isTerminal = false ∧
+    r ∈ (replaceStored s (some [r]) flows ambr).rules ∧
+    o ∉ (replaceStored s (some [r]) flows ambr).rules := by
+  have hd : o.dqr = false := hnd o ho hq hsame
+  have hq' : r.qri ≠ o.qri := Ne.symm hq
+  refine ⟨?_, ?_, ?_⟩
+  · have hc : (s.rules.filter fun x => x.qri != r.qri && x.precedence? == r.precedence?).any
+        (·.dqr) = false := by
+      rw [List.any_eq_false]
+      intro x hx
+      simp only [List.mem_filter, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hx
+      simp [hnd x hx.1 hx.2.1 hx.2.2]
+    simp only [ruleReaction, hc, Bool.false_eq_true, ite_false]
+    cases (s.rules.filter fun x => x.qri != r.qri && x.precedence? == r.precedence?).head? <;>
+      simp [Reac.isTerminal]
+  · simp [replaceStored, processSequentially, stepRules, hop, displaced]
+  · simp [replaceStored, processSequentially, stepRules, hop, displaced, hd, hq', hp, hsame]
+    exact fun h => hq (congrArg QosRule.qri h)
+
 end FiveGLean.TS24501.SM.NetMod

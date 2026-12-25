@@ -170,7 +170,7 @@ def flowErrs (c : QCtx) (defQfi : Option Nat) (cur : List QosFlowDescription)
 /-- The reaction to an error of a rule. `otherValid`: the IE contains at least one other valid
 QoS rule or flow description. The "otherwise" of each item is the rejection with the cause of the
 group (#83 semantic, #84 syntactical, #44, #45). -/
-@[req "REQ-24501-6.3.2.4-010" "REQ-24501-6.3.2.4-011" "REQ-24501-6.3.2.4-012"
+@[req "REQ-24501-6.3.2.4-010" "REQ-24501-6.3.2.4-012"
   "REQ-24501-6.3.2.4-013" "REQ-24501-6.3.2.4-014" "REQ-24501-6.3.2.4-015" "REQ-24501-6.3.2.4-017"
   "REQ-24501-6.3.2.4-018" "REQ-24501-6.3.2.4-023" "REQ-24501-6.3.2.4-025" "REQ-24501-6.3.2.4-026"
   "REQ-24501-6.3.2.4-027" "REQ-24501-6.3.2.4-028" "REQ-24501-6.3.2.4-032" "REQ-24501-6.3.2.4-033"
