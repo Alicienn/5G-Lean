@@ -78,6 +78,9 @@ def mayR (a : Act) : Reaction := Reaction.may a
   [sh .resetRegistrationAttempts, sh (.initialRegistration false), mayR (.initialRegistration true)]
 #guard deregNoSupi .emergencyRegistration == [mayR (.initialRegistration true)]
 #guard deregNoCell .cellFound == [sh .cellSelection, sh .enterNewSubstate]
+#guard deregNoCell .cellEvent == [sh .cellSelection]
+#guard deregPlmnSearch { newIsSnpn := true, cellLimited := true } .newNetworkSelected ==
+  [sh .resetRegistrationAttempts, sh (.initialRegistration false)]
 #guard deregInitialRegistrationNeeded true .barringAlleviated == [sh (.initialRegistration false)]
 #guard deregBehaviour .limitedService .threeGpp {} true .enterNormalServiceCell == [sh (.initialRegistration false)]
 
@@ -110,6 +113,7 @@ def mayR (a : Act) : Reaction := Reaction.may a
   .newNetworkSelected == [sh .resetRegistrationAttempts, sh .mobilityRegistration]
 #guard regPlmnSearch { newIsSnpn := true } .newNetworkSelected == [mayR .localDeregistration, sh (.initialRegistration false)]
 #guard regNoCell .cellFound == [sh .cellSelection, sh .enterNewSubstate]
+#guard regNoCell .cellEvent == [sh .cellSelection]
 #guard regUpdateNeeded {} .barringAlleviated == [sh .enterNewSubstate]
 #guard regBehaviour .updateNeeded .threeGpp {} .cellEvent == [sh .cellSelection]
 
@@ -117,7 +121,7 @@ def mayR (a : Act) : Reaction := Reaction.may a
 #guard regUpdateNeeded { updateStillNeeded := true, pendingDeregistration := some true } .barringAlleviated ==
   [sh .enterNewSubstate, sh .mobilityRegistration, sh (.deregistrationSignalling true)]
 #guard regPlmnSearch { newIsSnpn := true, cellLimited := true } .newNetworkSelected ==
-  [mayR .localDeregistration, sh (.initialRegistration false), mayR .localDeregistrationEmergencyRegistration]
+  [mayR .localDeregistration, sh (.initialRegistration false)]
 #guard regPlmnSearch { cellLimited := true } .newNetworkSelected ==
   [sh .resetRegistrationAttempts, sh .mobilityRegistration, mayR .localDeregistrationEmergencyRegistration]
 #guard returnSubstate { eCallOnly := true, t3444T3445Idle := true } == .eCallInactive

@@ -532,14 +532,14 @@ def deregAttempting (a : Access) (e : Env) : Ev → List Reaction
 
 /-- 5GMM-DEREGISTERED.PLMN-SEARCH: PLMN or SNPN selection; a new network resets
 the registration attempt counter and starts initial registration; if the cell of
-the new PLMN cannot provide normal service, initial registration for emergency
-services is an option. -/
+a new PLMN (not of a new SNPN) cannot provide normal service, initial
+registration for emergency services is an option. -/
 @[req "REQ-24501-5.2.2.3.4-001" "REQ-24501-5.2.2.3.4-002" "REQ-24501-5.2.2.3.4-003"]
 def deregPlmnSearch (e : Env) : Ev → List Reaction
   | .plmnOrSnpnSelectionNeeded => sh .plmnOrSnpnSelection
   | .newNetworkSelected =>
       sh .resetRegistrationAttempts ++ sh (.initialRegistration false)
-        ++ whenDo e.cellLimited (mayDo (.initialRegistration true))
+        ++ whenDo (!e.newIsSnpn && e.cellLimited) (mayDo (.initialRegistration true))
   | _ => []
 
 /-- 5GMM-DEREGISTERED.NO-SUPI: initial registration for emergency services is an
@@ -549,12 +549,11 @@ def deregNoSupi : Ev → List Reaction
   | .emergencyRegistration => mayDo (.initialRegistration true)
   | _ => []
 
-/-- 5GMM-DEREGISTERED.NO-CELL-AVAILABLE: cell selection; when a cell is found
-the substate is chosen by `returnSubstate`. -/
+/-- 5GMM-DEREGISTERED.NO-CELL-AVAILABLE: cell selection, whatever the event;
+when a cell is found the substate is chosen by `returnSubstate`. -/
 @[req "REQ-24501-5.2.2.3.6-001"]
-def deregNoCell : Ev → List Reaction
-  | .cellFound => sh .cellSelection ++ sh .enterNewSubstate
-  | _ => []
+def deregNoCell (ev : Ev) : List Reaction :=
+  sh .cellSelection ++ whenDo (ev == .cellFound) (sh .enterNewSubstate)
 
 /-- Events that make the UE leave 5GMM-DEREGISTERED.eCALL-INACTIVE. -/
 inductive EcallExit where
@@ -707,9 +706,9 @@ def regLimitedService (e : Env) : Ev → List Reaction
 /-- 5GMM-REGISTERED.PLMN-SEARCH: PLMN or SNPN selection; a new PLMN resets the
 registration attempt counter and starts mobility registration update; a new SNPN
 does so if the conditions of clause 5.2.3.2.5 hold, otherwise the UE may
-de-register locally and shall initiate an initial registration; for a cell that
-cannot provide normal service, local de-registration with emergency registration
-is an option. -/
+de-register locally and shall initiate an initial registration; for a cell of a
+new PLMN that cannot provide normal service, local de-registration with
+emergency registration is an option. -/
 @[req "REQ-24501-5.2.3.2.5-001" "REQ-24501-5.2.3.2.5-002" "REQ-24501-5.2.3.2.5-003"
   "REQ-24501-5.2.3.2.5-004"]
 def regPlmnSearch (e : Env) : Ev → List Reaction
@@ -719,14 +718,15 @@ def regPlmnSearch (e : Env) : Ev → List Reaction
           || ((e.credentialsHolderSupported || e.snpnsEquivalent) && e.snpnIdsGloballyUnique) then
         sh .resetRegistrationAttempts ++ sh .mobilityRegistration
       else mayDo .localDeregistration ++ sh (.initialRegistration false))
-        ++ whenDo e.cellLimited (mayDo .localDeregistrationEmergencyRegistration)
+        ++ whenDo (!e.newIsSnpn && e.cellLimited)
+          (mayDo .localDeregistrationEmergencyRegistration)
   | _ => []
 
-/-- 5GMM-REGISTERED.NO-CELL-AVAILABLE: cell selection when a cell is found. -/
+/-- 5GMM-REGISTERED.NO-CELL-AVAILABLE: cell selection, whatever the event; a new
+substate is chosen when a cell is found. -/
 @[req "REQ-24501-5.2.3.2.6-001"]
-def regNoCell : Ev → List Reaction
-  | .cellFound => sh .cellSelection ++ sh .enterNewSubstate
-  | _ => []
+def regNoCell (ev : Ev) : List Reaction :=
+  sh .cellSelection ++ whenDo (ev == .cellFound) (sh .enterNewSubstate)
 
 /-- 5GMM-REGISTERED.UPDATE-NEEDED: cell selection or reselection; the new
 substate is entered as soon as the lower layers indicate that the barring is
