@@ -443,9 +443,57 @@ theorem DF_taiPre (t : Tac) : DF (taiPre t) := by
   exact ⟨hexLabel_dotFree _ (by decide) _ _, hexLabel_dotFree _ (by decide) _ _, by decide, by decide⟩
 
 /-- The TAI FQDN `tac-lb<lb>.tac-hb<hb>.tac.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.3-002" "REQ-23003-19.4.2.3-003" "REQ-23003-19.4.2.3-004"]
 def taiFqdn : Codec (At Tac) :=
   plmnCodec taiPre taiParsePre taiParsePre_taiPre DF_taiPre s3gpp DF_s3gpp
+
+/-- A number below `16 ^ w` printed on `w + 1` hexadecimal digits starts with a
+`0`. -/
+theorem hexFixed_succ_of_lt (w n : Nat) (h : n < 16 ^ w) :
+    hexFixed (w + 1) n = '0' :: hexFixed w n := by
+  have key : ∀ (w n : Nat), n < 16 ^ w → toFixed 16 (w + 1) n = 0 :: toFixed 16 w n := by
+    intro w
+    induction w with
+    | zero =>
+      intro n hn
+      obtain rfl : n = 0 := by omega
+      rfl
+    | succ w ih =>
+      intro n hn
+      have hq : n / 16 < 16 ^ w := by
+        rw [Nat.pow_succ] at hn
+        omega
+      conv => lhs; unfold toFixed
+      rw [ih _ hq]
+      conv => rhs; unfold toFixed
+      rfl
+  unfold hexFixed
+  rw [key w n h]
+  rfl
+
+/-- The TAI FQDN is the Home Network Realm with `tac` added at the beginning and
+the TAC encoded as the sub-domain in front of it. -/
+@[req "REQ-23003-19.4.2.3-002"]
+theorem taiFqdn_subdomain (p : PlmnId) (t : Tac) :
+    taiFqdn.labels ⟨p, t⟩ = ("tac-lb".toList ++ hexFixed 2 t.lo.val) ::
+      ("tac-hb".toList ++ hexFixed 2 t.hi.val) :: "tac".toList :: homeRealm.labels p := rfl
+
+/-- `tac-lb<lb>.tac-hb<hb>.tac.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-19.4.2.3-003"]
+theorem taiFqdn_form (p : PlmnId) (t : Tac) :
+    taiFqdn.labels ⟨p, t⟩ = ["tac-lb".toList ++ hexFixed 2 t.lo.val,
+      "tac-hb".toList ++ hexFixed 2 t.hi.val, "tac".toList, "epc".toList,
+      "mnc".toList ++ p.mnc.toChars3, "mcc".toList ++ p.mcc.toChars,
+      "3gppnetwork".toList, "org".toList] := rfl
+
+/-- A TAC byte of one significant digit is written with a `0` on its left. -/
+@[req "REQ-23003-19.4.2.3-004"]
+theorem taiFqdn_pads (p : PlmnId) (t : Tac) :
+    (t.lo.val < 16 → (taiFqdn.labels ⟨p, t⟩)[0]? =
+        some ("tac-lb".toList ++ '0' :: hexFixed 1 t.lo.val)) ∧
+      (t.hi.val < 16 → (taiFqdn.labels ⟨p, t⟩)[1]? =
+        some ("tac-hb".toList ++ '0' :: hexFixed 1 t.hi.val)) := by
+  constructor <;> intro h <;>
+    rw [taiFqdn_form, ← hexFixed_succ_of_lt 1 _ (by simpa using h)] <;> rfl
 
 /-! ## Fields of the node identifiers -/
 
@@ -483,8 +531,6 @@ theorem mmeNodeParsePre_mmeNodePre (x : Mmegi × Mmec) (r : List Label) :
     parseHexLabelFin?_hexLabel _ _ _ h4, isLit_L]
 
 /-- MME node FQDN `mmec<MMEC>.mmegi<MMEGI>.mme.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.4-001" "REQ-23003-19.4.2.4-002" "REQ-23003-19.4.2.4-004"
-  "REQ-23003-19.4.2.4-005"]
 def mmeNodeFqdn : Codec (At (Mmegi × Mmec)) :=
   plmnCodec mmeNodePre mmeNodeParsePre mmeNodeParsePre_mmeNodePre
     (by intro x; simp only [mmeNodePre, DF_cons, DF_nil, and_true]
@@ -504,11 +550,47 @@ theorem mmePoolParsePre_mmePoolPre (g : Mmegi) (r : List Label) :
   simp [mmePoolPre, mmePoolParsePre, parseHexLabelFin?_hexLabel _ _ _ h4, isLit_L]
 
 /-- MME pool FQDN `mmegi<MMEGI>.mme.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.4-003"]
 def mmePoolFqdn : Codec (At Mmegi) :=
   plmnCodec mmePoolPre mmePoolParsePre mmePoolParsePre_mmePoolPre
     (by intro x; simp only [mmePoolPre, DF_cons, DF_nil, and_true]
         exact ⟨hexLabel_dotFree _ (by decide) _ _, by decide, by decide⟩) s3gpp DF_s3gpp
+
+/-- Both MME names are the Home Network Realm with `mme` added at the beginning,
+behind the MMEC and MMEGI labels. -/
+@[req "REQ-23003-19.4.2.4-001"]
+theorem mmeFqdn_subdomain (p : PlmnId) (g : Mmegi) (c : Mmec) :
+    (mmeNodeFqdn.labels ⟨p, g, c⟩).drop 2 = "mme".toList :: homeRealm.labels p ∧
+      (mmePoolFqdn.labels ⟨p, g⟩).drop 1 = "mme".toList :: homeRealm.labels p := ⟨rfl, rfl⟩
+
+/-- `mmec<MMEC>.mmegi<MMEGI>.mme.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-19.4.2.4-002"]
+theorem mmeNodeFqdn_form (p : PlmnId) (g : Mmegi) (c : Mmec) :
+    mmeNodeFqdn.labels ⟨p, g, c⟩ = ["mmec".toList ++ hexFixed 2 c.val,
+      "mmegi".toList ++ hexFixed 4 g.val, "mme".toList, "epc".toList,
+      "mnc".toList ++ p.mnc.toChars3, "mcc".toList ++ p.mcc.toChars,
+      "3gppnetwork".toList, "org".toList] := rfl
+
+/-- `mmegi<MMEGI>.mme.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-19.4.2.4-003"]
+theorem mmePoolFqdn_form (p : PlmnId) (g : Mmegi) :
+    mmePoolFqdn.labels ⟨p, g⟩ = ["mmegi".toList ++ hexFixed 4 g.val, "mme".toList,
+      "epc".toList, "mnc".toList ++ p.mnc.toChars3, "mcc".toList ++ p.mcc.toChars,
+      "3gppnetwork".toList, "org".toList] := rfl
+
+/-- An MMEC of one significant digit is written with a `0` on its left. -/
+@[req "REQ-23003-19.4.2.4-004"]
+theorem mmeNodeFqdn_pads_mmec (p : PlmnId) (g : Mmegi) (c : Mmec) (h : c.val < 16) :
+    (mmeNodeFqdn.labels ⟨p, g, c⟩)[0]? = some ("mmec".toList ++ '0' :: hexFixed 1 c.val) := by
+  rw [mmeNodeFqdn_form, ← hexFixed_succ_of_lt 1 _ (by simpa using h)]
+  rfl
+
+/-- An MMEGI of fewer than four significant digits is written with a `0` on its
+left. -/
+@[req "REQ-23003-19.4.2.4-005"]
+theorem mmeNodeFqdn_pads_mmegi (p : PlmnId) (g : Mmegi) (c : Mmec) (h : g.val < 16 ^ 3) :
+    (mmeNodeFqdn.labels ⟨p, g, c⟩)[1]? = some ("mmegi".toList ++ '0' :: hexFixed 3 g.val) := by
+  rw [mmeNodeFqdn_form, ← hexFixed_succ_of_lt 3 _ h]
+  rfl
 
 /-! ## 19.4.2.5 RAI FQDN -/
 
@@ -527,12 +609,18 @@ theorem raiParsePre_raiPre (x : Lac × Rac) (r : List Label) :
   simp [raiPre, raiParsePre, parseHexLabelFin?_hexLabel _ _ _ h4, isLit_L]
 
 /-- RAI FQDN `rac<RAC>.lac<LAC>.rac.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.5-001" "REQ-23003-19.4.2.5-002" "REQ-23003-19.4.2.5-003"]
+@[req "REQ-23003-19.4.2.5-002" "REQ-23003-19.4.2.5-003"]
 def raiFqdn : Codec (At (Lac × Rac)) :=
   plmnCodec raiPre raiParsePre raiParsePre_raiPre
     (by intro x; simp only [raiPre, DF_cons, DF_nil, and_true]
         exact ⟨hexLabel_dotFree _ (by decide) _ _, hexLabel_dotFree _ (by decide) _ _,
           by decide, by decide⟩) s3gpp DF_s3gpp
+
+/-- The RAI name is the Home Network Realm with `rac` added at the beginning,
+behind the RAC and LAC labels. -/
+@[req "REQ-23003-19.4.2.5-001"]
+theorem raiFqdn_subdomain (p : PlmnId) (l : Lac) (r : Rac) :
+    (raiFqdn.labels ⟨p, l, r⟩).drop 2 = "rac".toList :: homeRealm.labels p := rfl
 
 /-! ## 19.4.2.6 SGSN FQDN -/
 
@@ -1368,7 +1456,7 @@ def VL (ls : List Label) : Prop := ∀ l ∈ ls, isDnsLabel l = true
 
 /-- Each label of a valid FQDN consists of letters, digits and hyphens, and
 begins and ends with a letter or a digit. -/
-@[req "REQ-23003-19.2-002" "REQ-23003-19.2-003"]
+@[req "REQ-23003-19.2-002" "REQ-23003-19.2-003" "REQ-23003-19.4.2.1-002" "REQ-23003-19.4.2.1-003"]
 theorem VL.labels {ls : List Label} (h : VL ls) : ∀ l ∈ ls,
     (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
       ∃ a z, l.head? = some a ∧ l.getLast? = some z ∧
@@ -1514,7 +1602,6 @@ theorem ucmfFqdn_valid (p : PlmnId) : VL (ucmfFqdn.labels p) := by
 
 /-- The FQDN syntax of clause 19.4.2.1 (and the realm syntax of clauses 19.2 and
 19.8): a domain name whose labels are valid DNS labels. -/
-@[req "REQ-23003-19.4.2.1-002" "REQ-23003-19.4.2.1-003"]
 def ValidFqdn (ls : List Label) : Prop := ls ≠ [] ∧ VL ls
 
 /-- The Home Network Realm/Domain of any PLMN is a valid FQDN. -/

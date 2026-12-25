@@ -215,8 +215,16 @@ def username (r : RootNai) : List Char := r.method.rootDigit :: digitsToChars r.
 
 /-- The Root NAI `0<IMSI>@nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (EAP-AKA), `6<IMSI>@...`
 (EAP-AKA'), and the emergency variant `0<IMSI>@sos.nai.epc...` of clause 19.3.9. -/
-@[req "REQ-23003-19.3.2-001" "REQ-23003-19.3.9-001"]
+@[req "REQ-23003-19.3.2-001"]
 def toNai (r : RootNai) : Nai := ⟨r.username, naiRealm r.sos r.plmn⟩
+
+/-- The IMSI-based Emergency NAI is the Root NAI with the label `sos` put in
+front of the realm. -/
+@[req "REQ-23003-19.3.9-001"]
+theorem toNai_sos (m : EapMethod) (p : PlmnId) (msin : List Digit) :
+    (toNai ⟨m, true, p, msin⟩).user = (toNai ⟨m, false, p, msin⟩).user ∧
+      (toNai ⟨m, true, p, msin⟩).realm =
+        "sos".toList ++ '.' :: (toNai ⟨m, false, p, msin⟩).realm := ⟨rfl, rfl⟩
 
 /-- The realm part is the domain name of clause 19.2 made from the MCC and MNC of
 the IMSI, with the label `nai` in front. -/
@@ -597,8 +605,12 @@ structure AlternativeNai where
 
 namespace AlternativeNai
 
-@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006"]
 def toNai (a : AlternativeNai) : Nai := ⟨a.user, unreachableRealm⟩
+
+/-- The result is `<username>@unreachable.3gppnetwork.org`. -/
+@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006"]
+theorem toNai_form (a : AlternativeNai) :
+    a.toNai.user = a.user ∧ a.toNai.realm = "unreachable.3gppnetwork.org".toList := ⟨rfl, rfl⟩
 
 /-- The Alternative NAI shall contain a username part which is not derived from the IMSI. -/
 @[req "REQ-23003-19.3.7-003"]
@@ -682,9 +694,15 @@ def Nai.withHpa (n : Nai) : Nai := ⟨n.user ++ hpaSuffix, n.realm⟩
 
 /-- When the UE is configured to use AC11 to AC15 in the selected PLMN and is configured to
 apply NAI decoration for MPS, the username part is appended with `#hpa`. -/
-@[req "REQ-23003-19.3.10-001"]
 def hpaNai (ac11to15 mpsDecoration : Bool) (n : Nai) : Nai :=
   if ac11to15 && mpsDecoration then n.withHpa else n
+
+/-- With both configurations, `#hpa` is appended to the username part, the realm
+part being unchanged. -/
+@[req "REQ-23003-19.3.10-001"]
+theorem hpaNai_appends (n : Nai) :
+    (hpaNai true true n).user = n.user ++ "#hpa".toList ∧
+      (hpaNai true true n).realm = n.realm := ⟨rfl, rfl⟩
 
 theorem hpaNai_realm (a b : Bool) (n : Nai) : (hpaNai a b n).realm = n.realm := by
   unfold hpaNai; split <;> rfl
