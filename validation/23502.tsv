@@ -7304,3 +7304,28 @@ link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.7.2.3-001	FiveGLean.TS23502.
 link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.7.2.5-001	FiveGLean.TS23502.amfReleaseBindingKeepingUe	816cce2ca7934c2d	7b4e807281c11994	57cb5e25e9d5fed7	(releaseBinding bindings ue, service)
 link	23502-4594dc00-17dd79.a.k.f.c	wrong	REQ-23502-4.2.8-001	FiveGLean.TS23502.capMatchRequest	39d060d738b04b9b	a8ff2bd04ceaa218	ed6ae2a7de0603cb	The AMF may send the match request, but the function always sends it when information is needed, with no choice.
 link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.8-002	FiveGLean.TS23502.capMatchRequest	030c36c8057ae707	a8ff2bd04ceaa218	ed6ae2a7de0603cb	if needsInfoForImsVoice then some ⟨previous⟩ else none
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.2-001	FiveGLean.TS23502.nssaaMayTrigger	76f0bda6b4ef50c3	293b8e5345097521	9e3350c857b1e49b	requiresNssaa && (subscriptionChanged || aaaTriggered)
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.2-002	FiveGLean.TS23502.secondAccessNssaaSkipped	d0f4b49529cbd338	0bdeaa4b45b6b00b	aa6c09803e3e056f	context.find? fun r => r.1 == sn
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.2-003	FiveGLean.TS23502.secondAccessNssaaSkipped	679d1244871f061d	0bdeaa4b45b6b00b	aa6c09803e3e056f	| some r => policySkips r.2
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.2-009	FiveGLean.TS23502.nssaaDeregistration	1a75b3b77a6bbcf8	8c41d1b27d01c8b2	be932ddd2541124b	if allowedLeft.isEmpty && !defaultUsable then some rejected else none
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.3-002	FiveGLean.TS23502.amfForgetSliceStatus	be6986031db44e7a	3e417b5e334cf4aa	2e1fd0993027c307	if registered && !mappingOfAllowed.contains sn then revokeSlice results sn
+link	23502-4594dc00-17dd79.a.k.f.c	wrong	REQ-23502-4.2.9.4-001	FiveGLean.TS23502.ucuAfterRevocation	ef77d88fb8033886	e1cbc56ced1b2c6a	e8ed0daba34e326b	The request to register is included whenever the AMF needs to be re-allocated; the sentence only permits it and no choice of the AMF is represented.
+link	23502-4594dc00-17dd79.a.k.f.c	wrong	REQ-23502-4.2.9.4-002	FiveGLean.TS23502.revokedAllowedNssai	c1fbd598b7b4bd87	2ddb16518054b822	15228c5451519117	The new Allowed NSSAI with the Default S-NSSAIs is provided whenever one is usable; the sentence only permits it and no choice of the AMF is represented.
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.4-003	FiveGLean.TS23502.nssaaDeregistration	e0b4b65e9f6d27a7	8c41d1b27d01c8b2	be932ddd2541124b	if allowedLeft.isEmpty && !defaultUsable then some rejected else none
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.9.4-005	FiveGLean.TS23502.amfForgetSliceStatus	f414ed1e11d7dd34	3e417b5e334cf4aa	2e1fd0993027c307	if registered && !mappingOfAllowed.contains sn then revokeSlice results sn
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.10.2-004	FiveGLean.TS23502.dataBearer	25262adc9efdb9e7	78b4ba6195ccfa19	42fe0d6ee26af243	if n3Established then .userPlane
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.2-002	FiveGLean.TS23502.Nsac.ucuTiming	b291d1b26cb7c7c1	6b9c91a0e93b16cf	c47750a2152a5c0f	| true, .increase => .beforeUcu
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.2-003	FiveGLean.TS23502.Nsac.ucuTiming	5345b512c9c77bd3	6b9c91a0e93b16cf	c47750a2152a5c0f	| true, .decrease => .afterUcu
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.2-004	FiveGLean.TS23502.Nsac.ucuTiming	2e43862c9b663b5a	6b9c91a0e93b16cf	c47750a2152a5c0f	| false, _ => .afterUcu
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.2-005	FiveGLean.TS23502.Nsac.addEntry	39c1705f40cbd94d	549a2c7486172e53	f9638266f0c50bd7	e :: table
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.2-006	FiveGLean.TS23502.Nsac.amfRequest	551efa936184e14d	f438f9ad5a3391e2	72ec37160e02a55b	registeredElsewhere && provide
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.2-008	FiveGLean.TS23502.Nsac.response	0f452c167d7152ce	e4b7d984ac2d7897	c6ae0897ed8b466b	if incl then some (if count < maximum then .notReached else .maximumReached)
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.3-001	FiveGLean.TS23502.Nsac.eacStep	94afd469375bf31b	04eef94c5fb3b673	ed55deff1e78fb0f	if !st.active && activateAbove < count then
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.4-002	FiveGLean.TS23502.Nsac.sessionFlag	74105bd58601f21b	9c40307ef33c5d60	5fbe5e08a54a5e1b	| .establishmentStart | .maLegAdded => .increase
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.4-003	FiveGLean.TS23502.Nsac.sessionFlag	050dc586a87396ff	9c40307ef33c5d60	5fbe5e08a54a5e1b	| .releaseEnd | .maLegReleased
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.4-005	FiveGLean.TS23502.Nsac.sessionFlag	45000e93cfc021a2	9c40307ef33c5d60	5fbe5e08a54a5e1b	| .interAccessMobility => .update
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.4-004	FiveGLean.TS23502.Nsac.afterFailedEstablishment	6d91bdd5b8cc004a	bcd9036620585aef	0bb6c3f56924c553	(sessionFlag .establishmentFailed)
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.5.2.2-002	FiveGLean.TS23502.Nsac.distributeUes	f934e1acf9e8089d	ad1e7a161b07b615	7478eaa279cf0407	shares q.maxUes nsacfs
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.5.2.2-004	FiveGLean.TS23502.Nsac.distributeLbo	7572b5cc745325ed	fafa85d92374fd51	9c03346668a3ceab	shares q.maxLboSessions nsacfs
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.6-001	FiveGLean.TS23502.Nsac.updateLocalMaxima	35a06da381579364	96692ea91ef3467f	66373317a8fbb78f	{ n with maximum := policy n }
+link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.2.11.6-002	FiveGLean.TS23502.Nsac.updateLocalMaxima	726d7a42ceeb6a18	96692ea91ef3467f	66373317a8fbb78f	maximum := policy n
