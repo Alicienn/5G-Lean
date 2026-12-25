@@ -38,7 +38,6 @@ def ordered (cells : List Neighbour) : List Neighbour :=
 
 /-- Best cells first, without the source PCell and, for CHO with candidate
 SCGs, the source PSCell. -/
-@[req "REQ-38331-5.3.10.5-011" "REQ-38331-5.3.10.5-013" "REQ-38331-5.3.10.5-028"]
 def bestNeighbours (excluded : List Nat) (cells : List Neighbour) : List Neighbour :=
   ordered (cells.filter fun c => !excluded.contains c.pci)
 
@@ -47,6 +46,27 @@ theorem source_cells_excluded (ex : List Nat) (cs : List Neighbour) :
   intro c h
   have m := List.mem_mergeSort.mp h
   simpa using (List.mem_filter.mp m).2
+
+/-- The NR neighbour results of one frequency, best cells first. The source
+PCell (handover failure) or PCell (radio link failure) is left out, and, for a
+UE that supports the report for CHO with candidate SCGs and was configured with
+both execution conditions (`choWithScg`), the source PSCell (PSCell change) or
+PSCell (no change) as well. A cell is identified by its physical identity and
+its frequency. -/
+@[req "REQ-38331-5.3.10.5-011" "REQ-38331-5.3.10.5-013"]
+def neighbourResults (handoverFailure choWithScg pscellChange : Bool) (sourcePCell pCell : CellId)
+    (sourcePSCell pSCell : Option CellId) (frequency : Nat) (cells : List Neighbour) :
+    List Neighbour :=
+  let left := (if handoverFailure then sourcePCell else pCell) ::
+    (if choWithScg then (if pscellChange then sourcePSCell else pSCell).toList else [])
+  ordered (cells.filter fun c => !left.any fun x => x.pci == c.pci && x.frequency == frequency)
+
+/-- `measResultListEUTRA`: for each configured E-UTRA frequency with available
+measurements, its measured cells, highest RSRP first where RSRP is available
+and highest RSRQ first otherwise. -/
+@[req "REQ-38331-5.3.10.5-028"]
+def eutraResults (frequencies : List (Nat × List Neighbour)) : List (Nat × List Neighbour) :=
+  (frequencies.filter fun f => !f.2.isEmpty).map fun f => (f.1, ordered f.2)
 
 /-- What the serving results are taken from. -/
 structure ServingCtx where
@@ -104,10 +124,15 @@ def unmeasuredCandidates (measured ntnSupport : Bool) (candidates : List Nat) :
     List Neighbour :=
   if !measured && ntnSupport then candidates.map fun p => { pci := p } else []
 
-/-- Ordered by the best L1-RSRP of each LTM candidate. -/
+/-- The LTM candidate cells with L1-RSRP values, ordered by their best value, for
+a UE that supports the LTM report and was configured with LTM. -/
 @[req "REQ-38331-5.3.10.5-027"]
-def l1Neighbours (cells : List (Nat × List Int)) : List (Nat × List Int) :=
-  cells.mergeSort fun a b => (b.2.max?.getD (-1000)) ≤ (a.2.max?.getD (-1000))
+def l1Neighbours (ltmReport : Bool) (cells : List (Nat × List Int)) :
+    Option (List (Nat × List Int)) :=
+  if ltmReport then
+    some ((cells.filter fun c => !c.2.isEmpty).mergeSort fun a b =>
+      (b.2.max?.getD (-1000)) ≤ (a.2.max?.getD (-1000)))
+  else none
 
 /-! ## Conditional handover execution conditions -/
 
@@ -128,8 +153,6 @@ def earliest (conds : List Condition) : Option (String × Nat) :=
   (conds.filterMap fun c => c.fulfilledAt.map fun t => (c.event, t))
     |>.mergeSort (fun a b => a.2 ≤ b.2) |>.head?
 
-@[req "REQ-38331-5.3.10.5-015" "REQ-38331-5.3.10.5-016" "REQ-38331-5.3.10.5-017"
-  "REQ-38331-5.3.10.5-018"]
 def choResult (d2Support : Bool) (conds : List Condition) (distance : Option Nat) : ChoResult :=
   { config := conds.map (·.event),
     firstTriggered := (earliest conds).map (·.1),
@@ -139,6 +162,20 @@ def choResult (d2Support : Bool) (conds : List Condition) (distance : Option Nat
       | _ => none,
     distance2 :=
       if d2Support && conds.any (·.event == "condEventD2") then distance else none }
+
+/-- `choConfig` and the fields derived from it for one neighbour cell. They are
+set for a candidate cell with `reconfigurationWithSync` when the UE supports the
+report for conditional handover and only measurement based conditions concern
+the cell (`choReport`, `measurementOnly`), the report for time or location based
+conditions (`ntnReport`), or the report for CHO with candidate SCGs
+(`choScgReport`). -/
+@[req "REQ-38331-5.3.10.5-015" "REQ-38331-5.3.10.5-016" "REQ-38331-5.3.10.5-017"
+  "REQ-38331-5.3.10.5-018"]
+def neighbourChoResult (choReport ntnReport choScgReport candidate measurementOnly : Bool)
+    (conds : List Condition) (distance : Option Nat) : Option ChoResult :=
+  if candidate && ((choReport && measurementOnly) || ntnReport || choScgReport) then
+    some (choResult ntnReport conds distance)
+  else none
 
 @[req "REQ-38331-5.3.10.5-019"]
 def distanceFromReference1 (d2Support d2Configured : Bool) (distance : Nat) : Option Nat :=
@@ -172,14 +209,11 @@ structure ScgInfo where
 
 /-- `pCellId` and `psCellId` of an entry: those of the target candidate PCell
 and PSCell stored in its `condRRCReconfig`. -/
-@[req "REQ-38331-5.3.10.5-024" "REQ-38331-5.3.10.5-025"]
 def candidateIds (targetPCell targetPSCell : CellId) : Identity × Identity :=
   (identify targetPCell, identify targetPSCell)
 
 /-- Which of the two conditions was fulfilled first, and how long before the
 other one or before the failure. -/
-@[req "REQ-38331-5.3.10.5-020" "REQ-38331-5.3.10.5-021" "REQ-38331-5.3.10.5-022"
-  "REQ-38331-5.3.10.5-023"]
 def scgInfo (failure : Nat) (c : ScgCondition) : ScgInfo :=
   match c.choAt, c.cpacAt with
   | some a, some b =>
@@ -193,12 +227,40 @@ theorem both_or_failure_time (f : Nat) (c : ScgCondition) :
   obtain ⟨a, b⟩ := c
   cases a <;> cases b <;> simp [scgInfo]
 
-@[req "REQ-38331-5.3.10.5-026"]
 def fulfilledWhenChoOnly (laterChoOnly : Bool) (choFulfilled cpacFulfilled : Bool) :
     Option First :=
   if !laterChoOnly then none
   else if choFulfilled then some .cho
   else if cpacFulfilled then some .cpac else some .neither
+
+/-- The times of `cho-WithCandidateSCGInfoList`, one entry per `condReconfigList`
+entry with both execution conditions, for a UE that supports the report for CHO
+with candidate SCGs. -/
+@[req "REQ-38331-5.3.10.5-020" "REQ-38331-5.3.10.5-021" "REQ-38331-5.3.10.5-022"
+  "REQ-38331-5.3.10.5-023"]
+def choScgTiming (supported : Bool) (failure : Nat) (entries : List ScgCondition) :
+    List ScgInfo :=
+  if supported then entries.map (scgInfo failure) else []
+
+/-- The target cells of such an entry and what was fulfilled when a later
+configuration without `condExecutionCondPSCell` arrived for the same PCell. -/
+structure ScgTarget where
+  pCell : CellId
+  psCell : CellId
+  laterChoOnly : Bool := false
+  choFulfilled : Bool := false
+  cpacFulfilled : Bool := false
+
+/-- `pCellId`, `psCellId` and `fulfilledConfigWhenChoOnly` of each entry, for a
+UE that supports the report for CHO with candidate SCGs. -/
+@[req "REQ-38331-5.3.10.5-024" "REQ-38331-5.3.10.5-025" "REQ-38331-5.3.10.5-026"]
+def choScgCells (supported : Bool) (entries : List ScgTarget) :
+    List (Identity × Identity × Option First) :=
+  if supported then
+    entries.map fun e =>
+      let ids := candidateIds e.pCell e.psCell
+      (ids.1, ids.2, fulfilledWhenChoOnly e.laterChoOnly e.choFulfilled e.cpacFulfilled)
+  else []
 
 /-! ## Failure type, previous cell and times -/
 
@@ -213,25 +275,32 @@ inductive LastHo where
   | choWithCandidateScg
   deriving Repr, DecidableEq
 
+/-- What the last `reconfigurationWithSync` concerned, and the handover types
+for which the UE supports the radio link failure report. -/
 structure History where
   daps : Bool := false
   cho : Bool := false
   ltm : Bool := false
   choScg : Bool := false
+  supportsDaps : Bool := true
+  supportsCho : Bool := true
+  supportsLtm : Bool := true
+  supportsChoScg : Bool := true
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.3.10.5-037" "REQ-38331-5.3.10.5-038" "REQ-38331-5.3.10.5-039"]
 def lastHoType (h : History) : Option LastHo :=
-  if h.cho then some .cho else if h.ltm then some .ltm
-  else if h.choScg then some .choWithCandidateScg else none
+  if h.supportsCho && h.cho then some .cho else if h.supportsLtm && h.ltm then some .ltm
+  else if h.supportsChoScg && h.choScg then some .choWithCandidateScg else none
 
 @[req "REQ-38331-5.3.10.5-052" "REQ-38331-5.3.10.5-053" "REQ-38331-5.3.10.5-054"
   "REQ-38331-5.3.10.5-055"]
 def lastHoTypeAtRlf (h : History) : Option LastHo :=
-  if h.daps then some .daps else lastHoType h
+  if h.supportsDaps && h.daps then some .daps else lastHoType h
 
-theorem daps_first_at_rlf (h : History) (d : h.daps = true) : lastHoTypeAtRlf h = some .daps := by
-  simp [lastHoTypeAtRlf, d]
+theorem daps_first_at_rlf (h : History) (s : h.supportsDaps = true) (d : h.daps = true) :
+    lastHoTypeAtRlf h = some .daps := by
+  simp [lastHoTypeAtRlf, s, d]
 
 /-- The global identity and tracking area code of a previous cell. -/
 structure CgiTac where
@@ -245,6 +314,9 @@ inductive FailureType where
   deriving Repr, DecidableEq
 
 structure Daps where
+  /-- The UE supports the report for DAPS handover. -/
+  supported : Bool := true
+  /-- A DAPS bearer was configured while T304 was running. -/
   configured : Bool := false
   sourceRlfAt : Option Nat := none
   executedAt : Nat := 0
@@ -261,7 +333,7 @@ structure DapsFields where
 @[req "REQ-38331-5.3.10.5-030" "REQ-38331-5.3.10.5-031" "REQ-38331-5.3.10.5-032"
   "REQ-38331-5.3.10.5-033"]
 def handoverFailureDaps (d : Daps) : DapsFields :=
-  if d.configured then
+  if d.supported && d.configured then
     { connectionFailureType := .hof, lastHoType := some .daps,
       timeConnSourceDapsFailure := d.sourceRlfAt.map (· - d.executedAt),
       rlfCause := d.sourceRlfAt.map fun _ => LinkFail.rlfCause d.sourceTrigger }
@@ -276,8 +348,8 @@ structure Cho where
   targetConfigAt : Nat := 0
   lastConfigAt : Nat := 0
   candidates : List CellId := []
-  /-- The physical identities of the measured neighbours. -/
-  measured : List Nat := []
+  /-- The physical identity and frequency of each measured neighbour. -/
+  measured : List (Nat × Nat) := []
   deriving Repr, DecidableEq
 
 /-- Time between receiving the relevant conditional configuration and executing
@@ -292,11 +364,12 @@ def timeSinceChoReconfig (c : Cho) : Option Nat :=
 @[req "REQ-38331-5.3.10.5-036" "REQ-38331-5.3.10.5-060"]
 def choCandidates (c : Cho) : List Identity :=
   if c.available then
-    (c.candidates.filter fun p => !c.measured.contains p.pci).map identify
+    (c.candidates.filter fun p => !c.measured.contains (p.pci, p.frequency)).map identify
   else []
 
 theorem candidates_not_repeated (c : Cho) :
-    ∀ i ∈ choCandidates c, ∃ p ∈ c.candidates, p.pci ∉ c.measured ∧ i = identify p := by
+    ∀ i ∈ choCandidates c, ∃ p ∈ c.candidates, (p.pci, p.frequency) ∉ c.measured ∧
+      i = identify p := by
   intro i h
   unfold choCandidates at h
   split at h
@@ -319,8 +392,7 @@ structure HofFields where
   timeConnFailure : Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.10.5-040" "REQ-38331-5.3.10.5-041" "REQ-38331-5.3.10.5-042"
-  "REQ-38331-5.3.10.5-043"]
+@[req "REQ-38331-5.3.10.5-040" "REQ-38331-5.3.10.5-041" "REQ-38331-5.3.10.5-042"]
 def handoverFailure (h : Hof) : HofFields :=
   { connectionFailureType := .hof, failedPCell := identify h.target, previous := h.previous,
     timeConnFailure := h.failedAt - h.appliedAt }
@@ -351,6 +423,11 @@ def mobilityFailure (m : Mobility) : MobilityReport :=
     eutraFailedPCell := if m.toEutra && m.eutraReport then some (identify m.target) else none,
     previous := m.previous, timeConnFailure := m.failedAt - m.initiatedAt,
     voiceFallbackHo := m.voiceFallbackReport && m.voiceFallbackIndication }
+
+/-- A mobility from NR failure is reported as a handover failure. -/
+@[req "REQ-38331-5.3.10.5-043"]
+theorem mobility_failure_type (m : Mobility) : (mobilityFailure m).connectionFailureType = .hof :=
+  rfl
 
 /-- What kind of handover the last `reconfigurationWithSync` was. -/
 inductive SyncKind where
@@ -450,11 +527,16 @@ structure Details where
   intraRat : Bool := true
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.10.5-061"]
 def includesRaInfo (d : Details) : Bool :=
   if d.handover then d.intraRat && d.randomAccessTriggered
   else d.cause == .randomAccessProblem || d.cause == .beamFailureRecoveryFailure
     || (d.cause == .lbtFailure && d.duringRandomAccess)
+
+/-- `ra-InformationCommon`: the random access information of clause 5.7.10.5
+(`information`) is included for a random access related failure. -/
+@[req "REQ-38331-5.3.10.5-061"]
+def raInformationCommon {α : Type} (d : Details) (information : α) : Option α :=
+  if includesRaInfo d then some information else none
 
 @[req "REQ-38331-5.3.10.5-062"]
 def lbtBwp (d : Details) (locationAndBandwidth subcarrierSpacing : Nat) : Option (Nat × Nat) :=
