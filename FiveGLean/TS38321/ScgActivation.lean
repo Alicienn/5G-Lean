@@ -71,7 +71,6 @@ inductive ScgAction where
 
 /-- On SCG activation, request a Random Access procedure (clause 5.1.1) when the PSCell beam
 failure counter reached the maximum or the PTAG time alignment timer is not running. -/
-@[req "REQ-38321-5.29-003"]
 def scgActivateRaAction (bfiAtMax ptagTatRunning : Bool) : List ScgAction :=
   if bfiAtMax || !ptagTatRunning then [.indicateRaNeeded] else []
 
@@ -166,8 +165,10 @@ theorem scgStep_activate_permits (s : ScgState) (b t : Bool) (op : ScgOp) :
     scgPermitted (scgStep s (.activated b t)).1 op = true := by
   cases op <;> rfl
 
-/-- Random Access is requested exactly when the beam failure counter of the PSCell reached the
-maximum or the PTAG time alignment timer is not running. -/
+/-- When upper layers indicate that the SCG is activated, the MAC entity indicates to upper
+layers that a Random Access procedure is needed exactly when the beam failure counter of the
+PSCell reached the maximum or the PTAG time alignment timer is not running (clause 5.29). -/
+@[req "REQ-38321-5.29-003"]
 theorem scgStep_activate_ra_iff (s : ScgState) (b t : Bool) :
     ScgAction.indicateRaNeeded ∈ (scgStep s (.activated b t)).2 ↔ (b = true ∨ t = false) := by
   cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
