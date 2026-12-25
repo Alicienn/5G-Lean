@@ -5207,3 +5207,21 @@ link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-027	FiveGLean.TS29500.cust
 link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.2-028	FiveGLean.TS29500.updateNegotiated	3f919f364a21968a	311867fd2198cd12	b5550f9dcf36caab	new.getD current
 link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.4-004	FiveGLean.TS29500.sendableParams	4501723dce0f193d	0588edb286c65674	aee7af9150448e73	| some f => params.filter (fun p => p.feature.all f.contains)
 link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.6.4-005	FiveGLean.TS29500.getFeatures	1aabdf858a9a49fa	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none
+batch	29500-2b2d67c1-c0e106.a.k.f.c	aud-2b2d67c1	2026-12-25
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.6.4-006	FiveGLean.TS29500.keepMatching	cbebbca722cd0958	566881f33e90a44b	513dd1049ecd3793	results.filter fun r => params.all fun (p, holds) => !responseMayIgnore known p || holds r
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.1-002	FiveGLean.TS29500.viaSepp	273c0768436b9e3c	1af7ce3b5266857d	4e6775eac211fa8f	own != target
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.2-001	FiveGLean.TS29500.tlsRequired	e0bea545240933ee	2dd7f1a288160648	66fdd316c9c5c5f3	def tlsRequired (protectedOtherwise : Bool) : Bool := !protectedOtherwise
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.3-009	FiveGLean.TS29500.authorizationHeader	11be897df098d336	8673254fba396518	501715909c260c5b	if useOAuth then token.map (fun t => ("Authorization", "Bearer " ++ t)) else none
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.3-011	FiveGLean.TS29500.authorize	acbe8d8f2e1126d7	e8483594b016ba93	ecdaa3a741aec833	| none => if requireToken then .reject 401 none none [] [] else .allow
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.3-016	FiveGLean.TS29500.authorize	0745fcb8fe59ac88	e8483594b016ba93	ecdaa3a741aec833	.reject 401 (some "invalid_token") (some "ACCESS_TOKEN_CLAIM_MISSING") [] t.missingClaims
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.3-017	FiveGLean.TS29500.authorize	b5d417399970a2ed	e8483594b016ba93	ecdaa3a741aec833	.reject 403 (some "invalid_token") (some "ACCESS_TOKEN_CLAIM_MISMATCH") []
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.3-023	FiveGLean.TS29500.mayRetryWith	70de2ca8cfb93824	22e35aa1326aabf3	2c299ab948bd6e1b	| some t => !used.contains t
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.3-024	FiveGLean.TS29500.mayRetryWith	8aaf5922d9bbc974	22e35aa1326aabf3	2c299ab948bd6e1b	| some t => !used.contains t
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.5.1-004	FiveGLean.TS29500.checkCca	eeefa21dc249728f	6de296c7cbf0b11a	1d4b36d5dfb818c3	if !c.verified then some (403, "CCA_VERIFICATION_FAILURE")
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.5.1-005	FiveGLean.TS29500.checkCcaHeaders	67582066e250064a	a731f6b1e35db72d	e602576d10f6b1cb	match checkCca h.clientCredentials tokenSubject with
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.5.2-005	FiveGLean.TS29500.checkCcaHeaders	9b52a42a561d9019	a731f6b1e35db72d	e602576d10f6b1cb	match checkCca h.clientCredentials tokenSubject with
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.5.2-006	FiveGLean.TS29500.checkCcaHeaders	1ee0aedaf46a1c11	a731f6b1e35db72d	e602576d10f6b1cb	if !s.verified then some (403, "SOURCE_NF_CCA_VERIFICATION_FAILURE")
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.5.2-007	FiveGLean.TS29500.checkCcaHeaders	32efad058972d1c4	a731f6b1e35db72d	e602576d10f6b1cb	match checkCca h.clientCredentials tokenSubject with
+link	29500-2b2d67c1-c0e106.a.k.f.c	hollow	REQ-29500-6.7.5.2-008	FiveGLean.TS29500.checkCcaHeaders_source_mismatch	3803b1c682dd643b	4debda28751605c6	759d7f281d663e6f	covers only a token without a subject claim (tokenSubject is fixed to none); says nothing for a token that names its subject
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.7.5.2-011	FiveGLean.TS29500.dccfAuthorized	c0447afcd50ee237	5c798ceaf88f06c8	17cdef008997fe1b	h.sourceNfClientCredentials.isSome && decide (200 ≤ status) && decide (status < 300)
+link	29500-2b2d67c1-c0e106.a.k.f.c	ok	REQ-29500-6.8.1-002	FiveGLean.TS29500.serveFirst	56a6fc31153a4202	5eaf3d10ccfc9c2f	9d32938eef73a6b7	decide ((requestPriority a).val ≤ (requestPriority b).val)
