@@ -4025,3 +4025,28 @@ link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.3-002	FiveGLean.TS29500.re
 link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-001	FiveGLean.TS29500.redirect307	b95a01b7722ee5dc	0b3984d3e6538bf0	522f08ec175f6e5b	if load < ownLoad then some { status := 307, location := some uri }
 link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-002	FiveGLean.TS29500.redirect307	75eb3e03fe1e834c	0b3984d3e6538bf0	522f08ec175f6e5b	| some (uri, some load) => if load < ownLoad
 link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-003	FiveGLean.TS29500.redirect307	bade16ad54988954	0b3984d3e6538bf0	522f08ec175f6e5b	{ status := 307, location := some uri }
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-004	FiveGLean.TS29500.redirect307	11c914a5d8cbe3d6	0b3984d3e6538bf0	522f08ec175f6e5b	if load < ownLoad then some { status := 307, location := some uri }
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.2.4-005	FiveGLean.TS29500.redirectLoop	babb5f76b4393f8b	27b5439471346fb4	94906e5f13bf005b	visited.contains next
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-002	FiveGLean.TS29500.shouldSendOci	ef17a340ef126995	e0b2e743b47da2ae	2ab251ecd4bd3ba3	supported && decide (threshold ≤ level)
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-003	FiveGLean.TS29500.shed_towards_overloaded	5fe0eb44230214f7	0d7c8ca61c41ea23	4cae43d0e5161c33	(shed metric s sc l).length = lossCount metric (l.filter (coveredByOci s sc)).length
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-004	FiveGLean.TS29500.piggybackOci_spec	9a1b73b042576e02	9cacaf2ecdf844d4	2b71c90771d48a5b	piggybackOci h true s f (some (ts, v, m))
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-005	FiveGLean.TS29500.relayOci_spec	2ac7f8d925afa009	f7b4bc7e7d187d85	2867dddfdf621fef	∀ e ∈ (relayOci r hop l).1, isHopScope e.scope = false
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-006	FiveGLean.TS29500.forwardOci	40c219f9a6b3371e	22cdbdf0a599343d	a47e874eb19a1f07	received.filter (fun e => !isHopScope e.scope)
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-007	FiveGLean.TS29500.shed_service_requests	aa5261e0e636e5fa	62858079f5f33358	947cf3f24d4635af	∀ m ∈ shed metric .producer sc l, m.isRequest = true ∧ m.isNotification = false
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-008	FiveGLean.TS29500.shed_notification_requests	958f5c5b75dbf92a	c1fab36f0e51ada4	1f5bd1b17fb2c6ab	∀ m ∈ shed metric .consumer sc l, m.isNotification = true
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-009	FiveGLean.TS29500.seppAdvertisesTo	8c8e3c6ba31d19db	1d2c3671f89b7640	710e958e560f6a83	(if p.toLocalHop then [localHop] else []) ++ (if p.toPeerSepp then [peerSepp] else [])
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.1-010	FiveGLean.TS29500.insertSeppHeader_outer	bee08f5c6126cfb2	4b13ef05cfedb64b	ac09901910371b2f	(n, v) ∈ (insertSeppHeader m n v).outer
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.2-001	FiveGLean.TS29500.attachOci	bed2a5a7b7b6dce3	4f593ed3e36b6584	efd6270a670883a3	generated.map (fun e => ("3gpp-Sbi-Oci", e.print))
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.2-004	FiveGLean.TS29500.attachOci	675a350d752039c9	4f593ed3e36b6584	efd6270a670883a3	(_peerSupportsOlcH : Bool)
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.2-002	FiveGLean.TS29500.overloadOciHeaders	6d5acf223054be3a	ff37435a3e41ccf4	cc1b79b206dad9b7	if shouldSendOci supported level threshold then attachOci current false else []
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.2-003	FiveGLean.TS29500.piggyback_spec	54a973d966edd2e6	478abefd9f251674	1db124f4ccc51047	{ m with headers := m.headers ++ h } ∈ piggyback l r h
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.3-001	FiveGLean.TS29500.timelyConveyance	902806460d3165f5	c608630b1f095b27	bfa9bdefb60fccaf	decide (conveyedAt ≤ changedAt + maxDelay)
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.3-003	FiveGLean.TS29500.conveyOnChange_iff	5dc498fe7e04cd8f	b6d36c325cbd6895	15965fe239c30bb7	conveyOnChange last v = false ↔ last = some v
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.3-004	FiveGLean.TS29500.conveyPeriodically_iff	94199cc8fe595be8	db25b77cd4642ede	ca8ee69e14155133	conveyPeriodically p last now = true ↔ last + p ≤ now
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.3-005	FiveGLean.TS29500.OciConveyance.send	ecae165b4e12e953	60726a972406385e	ff1e8acbd237aeab	(c.refreshValidity && decide (validity ≤ sinceLast + 1))
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.3-006	FiveGLean.TS29500.OciConveyance.send	0d6268e1d70b2c7b	60726a972406385e	ff1e8acbd237aeab	(c.onChange && changed) || c.periodic.any
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.4.1-001	FiveGLean.TS29500.maxOwnOciPerMessage	26d7ecbce6badece	54d579291d10c040	e87ce3c13d9fb1af	| .producer, .serviceResponse | .producer, .notificationRequest => none
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.4.1-002	FiveGLean.TS29500.producerOciScope	2146d7a2fd7018e4	88f353acf2a11ec0	703e4dde6081ac8f	producerReportScopes s
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.4.1-003	FiveGLean.TS29500.producerOciScope	706788dcd425f796	88f353acf2a11ec0	703e4dde6081ac8f	producerReportScopes s
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.4.1-007	FiveGLean.TS29500.storeOci_keeps_other	25cace47800d7ea2	c97e6b2ff89426a7	62248dde6585984b	(h : x.sameKey r = false) : x ∈ storeOci now s r
+link	29500-4a2342a6-e2f518.a.k.f.c	ok	REQ-29500-6.4.3.4.1-008	FiveGLean.TS29500.storeOci_latter	4c0b1c1eb6acf78f	d46e6e5b48c74cd6	9a242d2f26dceed7	storeOci now s r = { r with receivedAt := now } :: s
