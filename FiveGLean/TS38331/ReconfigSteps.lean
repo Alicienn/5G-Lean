@@ -12,6 +12,8 @@ import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.RlfReport
 import FiveGLean.TS38331.SubsequentCpac
 import FiveGLean.TS38331.KeyUpdate
+import FiveGLean.TS38331.MobilityFromNr
+import FiveGLean.TS38331.IdleMeas
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -335,5 +337,24 @@ def snSrbProtection (st : SubsequentCpac.Stored) (newCounter : Bool) (srbs : Lis
   else []
 
 #guard snSrbProtection .mcg true [1, 3] = [.integrity 3, .ciphering 3]
+
+/-- On `RRCRelease` a running T316 is stopped: with fast MCG recovery reporting
+its elapsed time and the PSCell, by global identity if available and else by
+physical identity and frequency, go to `VarRLF-Report`. -/
+@[req "REQ-38331-5.3.8.3-006" "REQ-38331-5.3.8.3-007"]
+def releaseStopsT316 (s : MobNr.State) : MobNr.State := MobNr.stopT316 s
+
+theorem release_records_t316 (s : MobNr.State) (elapsed : Nat) (h : s.t316 = some elapsed)
+    (k : s.supportsFastMcgReport = true) :
+    ((releaseStopsT316 s).rlfReport.map fun r => (r.elapsedT316, r.pscell)) =
+      some (some elapsed,
+        some (MobNr.psCellId s.pscellCgi s.pscellPci s.pscellFrequency)) := by
+  simp [releaseStopsT316, MobNr.stopT316, h, k]
+
+/-- On `RRCRelease` with `measIdleConfig`, a running T331 is stopped and the
+actions of 5.7.8.3 release `VarMeasIdleConfig`. -/
+@[req "REQ-38331-5.3.8.3-022"]
+def releaseIdleConfig {α : Type} (t331Running : Bool) (config : Option α) : Option α :=
+  IdleMeas.configAfterT331 t331Running config
 
 end FiveGLean.TS38331.ReconfigSteps

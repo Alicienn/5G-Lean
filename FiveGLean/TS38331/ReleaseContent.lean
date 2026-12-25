@@ -53,8 +53,7 @@ def inactivityTimers (t : Timers) : List Act :=
 
 /-- A running T316 is stopped; its elapsed time and the PSCell are recorded for
 the fast recovery report, or the report is cleared. -/
-@[req "REQ-38331-5.3.8.3-005" "REQ-38331-5.3.8.3-006" "REQ-38331-5.3.8.3-007"
-  "REQ-38331-5.3.8.3-008"]
+@[req "REQ-38331-5.3.8.3-005" "REQ-38331-5.3.8.3-008"]
 def fastRecovery (t : Timers) : List Act :=
   when_ t.t316 (.stop "T316" ::
     (if t.fastMcgReporting then
@@ -121,8 +120,7 @@ def idleFields : List String :=
   ["measIdleCarrierListNR", "measIdleCarrierListEUTRA", "validityAreaList",
     "measReselectionCarrierListNR", "measReselectionValidityDuration", "measIdleValidityDuration"]
 
-@[req "REQ-38331-5.3.8.3-021" "REQ-38331-5.3.8.3-022" "REQ-38331-5.3.8.3-023"
-  "REQ-38331-5.3.8.3-024"]
+@[req "REQ-38331-5.3.8.3-021" "REQ-38331-5.3.8.3-023" "REQ-38331-5.3.8.3-024"]
 def idleMeasurements (c : IdleConfig) : List Act :=
   when_ c.t331Running [.stop "T331", .apply "5.7.8.3"]
     ++ when_ c.setup ([.store "measIdleDuration", .startFor "T331" c.measIdleDuration]
@@ -657,7 +655,7 @@ theorem leaves_connected_once (m : Release) : (actions m).countP Act.isExit = 1 
     omega
 
 /-- Without activated security every field but the timers is ignored. -/
-@[req "REQ-38331-5.3.8.3-012" "REQ-38331-5.3.8.3-013"]
+@[req "REQ-38331-5.3.8.3-013"]
 theorem unprotected_ignores_content (m : Release) (h : m.securityActivated = false) :
     actions m = timerActions m.timers ++ [.goIdle "other"] := by
   simp [actions, h, unprotected]
