@@ -390,8 +390,6 @@ theorem phrGen_fields_tci (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServ
 /-- In the remaining case, with UL resources on the cell: `P_CMAX`, the MPE value on FR2, the
 `MPE_i` and `Resource_i` values with `mpe-Reporting-FR2-r17`, and the DPC value on FR1 when the
 power class change reporting is triggered. -/
-@[req "REQ-38321-5.4.6-025" "REQ-38321-5.4.6-026" "REQ-38321-5.4.6-027"
-  "REQ-38321-5.4.6-028"]
 theorem phrGen_fields_standard (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
     (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
     (ha : c.assumedPusch = false)
@@ -415,7 +413,6 @@ theorem phrGen_fields_standard (c : PhrConfig) (p : PhrCellCtx) (cells : List Ph
 
 /-- In the same case the DPC value of an FR1 cell associated with this MAC entity is requested
 when the reporting is configured and triggered. -/
-@[req "REQ-38321-5.4.6-029"]
 theorem phrGen_fields_dpc (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
     (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
     (ha : c.assumedPusch = false)
