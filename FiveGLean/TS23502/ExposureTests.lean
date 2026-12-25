@@ -35,6 +35,9 @@ open FiveGLean.TS23502
 #guard !Provisioning.validGroupParameterRequest true (some 1) none (some 2)
 #guard Provisioning.usableBy .movingTrajectory == [.amf]
 #guard Provisioning.extendedBuffer true false true true (some 3) == some (.nef, 3)
+#guard Provisioning.maxResponseGuides true true (some 10) (· + 1) (· + 2) 0 0 == (11, 12)
+#guard Provisioning.maxResponseGuides true false (some 10) (· + 1) (· + 2) 3 0 == (3, 12)
+#guard Provisioning.maxResponseGuides false true (some 10) (· + 1) (· + 2) 3 4 == (3, 4)
 #guard TimeSync.sendToRan .other ⟨true, none, none, none, false⟩ == none
 #guard UeIdExposure.verify 33600000000 33600000000
 #guard !UeIdExposure.validUeIdRequest ⟨none, some 1, none, none, none, none, none, none⟩
