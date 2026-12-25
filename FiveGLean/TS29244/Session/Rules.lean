@@ -31,7 +31,6 @@ structure MessageInfo where
   deriving DecidableEq, Repr
 
 /-- Session Establishment Request. -/
-@[req "REQ-29244-7.5.2.1-001"]
 def establishmentRequest : MessageInfo := ⟨50, .cp, ⟨true, true, true, true, true⟩⟩
 
 /-- Session Establishment Response. -/
@@ -64,7 +63,6 @@ def sessionHeaderValid (seid : Option Nat) : Bool := seid.isSome
 /-! ## Flags set by the sender -/
 
 /-- RESTI is set when re-establishing with UP allocated F-TEID or address. -/
-@[req "REQ-29244-7.5.2.1-034"]
 def restiFlag (reestablishing upAllocatesFTeidOrAddress : Bool) : Bool := reestablishing && upAllocatesFTeidOrAddress
 
 /-- SUMPC is set to stop the measurement of charging URRs (ASPOC set). -/
@@ -74,11 +72,9 @@ def sumpcFlag (stopChargingUsage : Bool) : Bool := stopChargingUsage
 def rumucFlag (resumeChargingUsage : Bool) : Bool := resumeChargingUsage
 
 /-- HRSBOM is set by a V-SMF towards the local PSA. -/
-@[req "REQ-29244-7.5.2.1-036" "REQ-29244-7.5.4.1-047"]
 def hrsbomFlag (vSmfSupportsHrSbo pduSessionInHrSbo : Bool) : Bool := vSmfSupportsHrSbo && pduSessionInHrSbo
 
 /-- EPRI excludes the session from restoration after an SMF failure. -/
-@[req "REQ-29244-7.5.2.1-037"]
 def epriFlag (ssetOrMpasSupported excludeFromRestoration : Bool) : Bool := ssetOrMpasSupported && excludeFromRestoration
 
 /-- PLLSSM asks the MB-UPF for a lower layer SSM and C-TEID. -/
@@ -163,7 +159,6 @@ def chooseFTeidFlag (cpWantsUpToAllocate : Bool) : Bool := cpWantsUpToAllocate
 def chooseIngressTunnelFlag (cpWantsUpToAllocate : Bool) : Bool := cpWantsUpToAllocate
 
 /-- CHV4/CHV6 ask the UP function to assign the UE address or prefix. -/
-@[req "REQ-29244-7.5.2.2-045" "REQ-29244-7.5.2.7-009"]
 def chooseUeIpFlag (upSupportsAllocation cpWantsUpToAllocate : Bool) : Bool := upSupportsAllocation && cpWantsUpToAllocate
 
 /-! ## Permitted and conditional inclusions -/
@@ -184,7 +179,6 @@ def protocolDescriptionRetrievalAllowed (endToEndEncrypted : Bool) : Bool := end
 def bidirectionalFilterRequired (bidirectionalEthernetFilter : Bool) : Bool := bidirectionalEthernetFilter
 
 /-- For IPv4 or IPv6 Ethertypes the IE describes the IP packet filter set. -/
-@[req "REQ-29244-7.5.2.2-104"]
 def ipFilterSetInEthernetFilter (filteringRequired ipPayload : Bool) : Bool := filteringRequired && ipPayload
 
 /-- The IE may be present in the latter steering case. -/
@@ -266,7 +260,6 @@ def updatedPdrFTeidAnswered (allocated hasFTeid : Bool) : Bool := !allocated || 
 def bridgeInfoAnswered (requested hasPort hasNodeId : Bool) : Bool := !requested || (hasPort && hasNodeId)
 
 /-- With distinct pool identities the IPv4 one precedes the IPv6 one. -/
-@[req "REQ-29244-7.5.2.2-028"]
 def poolIdentities (v4 v6 : List UInt8) : List (List UInt8) := [v4, v6]
 
 /-- The order of the address IEs gives the priority: primary first, then secondary. -/
@@ -301,10 +294,6 @@ def traceDeactivated (info : List UInt8) : Bool := info.isEmpty
 
 /-- Trace and UE level measurement set the Trace Information per clause 5.15A.2. -/
 def traceWithMeasurement (trace ueMeasurement : Bool) : Bool := trace && ueMeasurement
-
-/-- Duplicated packets use the forwarding parameters except for the redundant transmission ones. -/
-@[req "REQ-29244-7.5.2.3-015"]
-def duplicateParameters {α : Type} (forwarding : α) (redundant : Option α) : α := redundant.getD forwarding
 
 /-- With the TLMIP marking the Transport Level Marking IE is absent. -/
 @[req "REQ-29244-7.5.2.3-028"]

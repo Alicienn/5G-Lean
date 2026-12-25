@@ -989,7 +989,6 @@ def checkUeIpUsageNetworkInstance (u : UeIpUsageInfo) : CheckResult :=
   | some ni => if ni.isEmpty then .err (.invalidValue ieTypeNetworkInstance) else .ok
 
 /-- Check optional UE IP Address Pool Id field (IE 177). -/
-@[req "REQ-29244-7.4.4.3.1-010"]
 def checkUeIpUsagePoolId (ctx : SenderContext) (u : UeIpUsageInfo) : CheckResult :=
   match u.poolId with
   | none => .ok
@@ -1786,7 +1785,6 @@ def checkAssocReleaseResp (resp : AssocReleaseResponse) : CheckResult :=
   seqCheck (checkReleaseRespNodeId resp) (checkReleaseRespCause resp)
 
 /-- Check that a PFCP Version Not Supported Response contains only the PFCP header (empty body). -/
-@[req "REQ-29244-7.4.4.7-001"]
 def checkVersionNotSupportedBody (resp : VersionNotSupportedResp) : CheckResult :=
   if resp.body.isEmpty then .ok
   else .err (.invalidLength 0)
@@ -1867,7 +1865,6 @@ def applyOpConfigCapsReplace (current : List OperatorUpfCapability)
   | some caps => caps
 
 /-- Replace stored Operator Configurable UPF Capabilities when the IE is present (Update Response). -/
-@[req "REQ-29244-7.4.4.4-010"]
 def applyUpdateRespOpConfigCaps (current : List OperatorUpfCapability)
     (incoming : Option (List OperatorUpfCapability)) : List OperatorUpfCapability :=
   match incoming with

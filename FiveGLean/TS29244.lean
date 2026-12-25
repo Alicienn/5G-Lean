@@ -39,6 +39,8 @@ import FiveGLean.TS29244.ServiceFunctions
 import FiveGLean.TS29244.Ethernet
 import FiveGLean.TS29244.Provisioning
 import FiveGLean.TS29244.SessionSetMod
+import FiveGLean.TS29244.SessionSending
+import FiveGLean.TS29244.SessionSendingTests
 import FiveGLean.TS29244.ErrorHandling
 import FiveGLean.TS29244.Transport
 import FiveGLean.TS29244.Atsss
