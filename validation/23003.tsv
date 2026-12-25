@@ -1954,3 +1954,29 @@ link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-008	FiveGLean.TS23003.Mis
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-27.2.2-009	FiveGLean.TS23003.Misc20to27.V2x.fqdn	285198068381d7ce	8bd80be60846fc7f	05cf94bf01c0f5af	shape.text p
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-28.2-001	FiveGLean.TS23003.homeNetworkDomain	0b691dd9256e8460	3a536a31cd621316	8d5380f69c640673	"5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList
 link	23003-4a2342a6-15772f.a.k.f.c	ok	REQ-23003-28.2-002	FiveGLean.TS23003.Mnc.padded	4a6718826420dcaf	3520c6b05dfe6a56	068b6dea9a8b32c7	| two a b => [0, a, b]
+batch	23003-4a2342a6-9a5cbd.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-9a5cbd.a.k.f.c	hollow	REQ-23003-28.2-003	FiveGLean.TS23003.snpnHomeNetworkDomainFor	39752badcf0f9330	e72027c6200877c2	f7c116309a04655b	the pre-configured domain is any character list, so the required RFC 1035 and RFC 1123 format is never imposed on it
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.2-004	FiveGLean.TS23003.Nid.toChars	476e6a92966f32ef	8b991f5f16a54497	c09299671dc94e5b	hexFixed 1 n.mode.val ++ hexFixed 10 n.value.val
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.2-004	FiveGLean.TS23003.snpnHomeNetworkDomain	476e6a92966f32ef	a5d43ebcdbc12fdd	7be1ff2f25c67a47	"5gc.nid".toList ++ s.nid.toChars ++ ".".toList ++ s.plmn.labels
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-001	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	74e0b8c0a143198e	beaceddd3bbc93fc	8e938dd43e57441d	inductive Kind where
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-002	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	76ba54d62288d671	beaceddd3bbc93fc	8e938dd43e57441d	| operatorId (p : PlmnId)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-003	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	c552060ef1728f7a	beaceddd3bbc93fc	8e938dd43e57441d	| tai16 (t : PlmnTac 16)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-004	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	461e2a95266ee9ca	beaceddd3bbc93fc	8e938dd43e57441d	| configured (name : Labels)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-005	FiveGLean.TS23003.Fqdn5Gc.N3iwf.Kind	d852a136a1e295ce	beaceddd3bbc93fc	8e938dd43e57441d	| snpnId (x : SnpnCountry)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-006	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryNaptr	b0c23b36f8795640	2c3852d42971303f	0a49040a0c6dda13	provision (visitedCountryFqdn c)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-007	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryNaptr	7e55c8010041b1e0	2c3852d42971303f	0a49040a0c6dda13	plmns.map operatorIdFqdn
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-009	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnOnboardingNaptr	de2b3253c7c4d0d0	afd1ed447b3ccd40	8363ea1d2bec200f	snpns.map fun s => snpnIdOnboardingFqdn ⟨s, c⟩
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-012	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnOnboardingNaptr	c163ccbca96d0675	afd1ed447b3ccd40	8363ea1d2bec200f	provision (visitedSnpnOnboardingFqdn c)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-013	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedSnpnOnboardingNaptr	1a00ae55e9748b89	afd1ed447b3ccd40	8363ea1d2bec200f	snpns.map fun s => snpnIdOnboardingFqdn ⟨s, c⟩
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-010	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryOnboardingNaptr	de8712f10f46e6da	b6f2ac51ae8e3687	7d3512923cff758f	provision (visitedCountryOnboardingFqdn c)
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.1-011	FiveGLean.TS23003.Fqdn5Gc.N3iwf.visitedCountryOnboardingNaptr	b3edaf2f6881cc6a	b6f2ac51ae8e3687	7d3512923cff758f	plmns.map operatorIdOnboardingFqdn
+link	23003-4a2342a6-9a5cbd.a.k.f.c	hollow	REQ-23003-28.3.2.2.2-001	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn	26ca6c5ccadb0250	b0bb837168e3e535	1f9c6451a36ba16b	a builder alone states no uniqueness: nothing says two PLMNs give different names
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-005	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn	baa0f54b4423cc19	b0bb837168e3e535	1f9c6451a36ba16b	operatorId.print [] p
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-007	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn	4e581fe0b3e958ae	b0bb837168e3e535	1f9c6451a36ba16b	operatorId.print [] p
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-008	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn	56681a7f216b36e3	b0bb837168e3e535	1f9c6451a36ba16b	operatorId.print [] p
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-009	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn	16491653d35cb5fd	b0bb837168e3e535	1f9c6451a36ba16b	operatorId.print [] p
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-010	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn	5a8c169fc3f617d7	b0bb837168e3e535	1f9c6451a36ba16b	operatorId.print [] p
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-002	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn_labels	6e1c81c1b3d51699	fba8ac4c0b80be2c	98afab72163eb353	lit "pub", lit "3gppnetwork",
+link	23003-4a2342a6-9a5cbd.a.k.f.c	hollow	REQ-23003-28.3.2.2.2-003	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn_labels	1031f799fce22b57	fba8ac4c0b80be2c	98afab72163eb353	the theorem gives the two labels but never says they identify the PLMN uniquely; 12 and 012 give the same label
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-004	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdn_labels	08db78a091baf90f	fba8ac4c0b80be2c	98afab72163eb353	[lit "n3iwf", lit "5gc", mncLabel p.mnc
+link	23003-4a2342a6-9a5cbd.a.k.f.c	ok	REQ-23003-28.3.2.2.2-006	FiveGLean.TS23003.Fqdn5Gc.N3iwf.operatorIdFqdnRoaming	8cc4c467ab34558b	397f224105f080ae	73977c0b4bdf390f	operatorIdFqdn (if useVplmn then vplmn else hplmn)
