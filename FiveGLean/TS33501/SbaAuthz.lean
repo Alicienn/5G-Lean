@@ -1090,7 +1090,7 @@ theorem interPlmn_issued_by_home (v : Nrf) (nrfs : List Nrf) (now l : Nat)
 
 /-- A refusal of the home NRF reaches the consumer, through the visited NRF, as
 an OAuth 2.0 error. -/
-@[req "REQ-33501-13.4.1.2.2-013"]
+@[req "REQ-33501-13.4.1.2.2-007" "REQ-33501-13.4.1.2.2-013"]
 theorem interPlmn_refusal_relayed (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String)
     (hv : matchesCertificate cert q = true) (hp : q.producerPlmn = some p)
@@ -1099,10 +1099,24 @@ theorem interPlmn_refusal_relayed (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     interPlmnToken v nrfs now l cert q = .error "unauthorized_client" := by
   simp [interPlmnToken, verifiedIdentity, hv, hp, hl, nrfGrant, ha]
 
+/-- When the consumer is authorized, the home NRF generates and signs a token with the claims of
+the request, and it is sent back to the visited NRF. -/
+@[req "REQ-33501-13.4.1.2.2-005" "REQ-33501-13.4.1.2.2-012"]
+theorem authorized_consumer_gets_signed_token_from_home_nrf (v : Nrf) (nrfs : List Nrf)
+    (now l : Nat) (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String)
+    (parameters : matchesCertificate cert q = true) (homePlmn : q.producerPlmn = some p)
+    (found : localNrf nrfs p = some home)
+    (authorized : nrfAuthorize home.producers home.policy q = true) :
+    ∃ token : AccessToken,
+      interPlmnToken v nrfs now l cert q = .token (protectToken home.protector token) ∧
+        token.issuer = home.id ∧ token.subject = q.consumerId ∧
+        token.audienceType = q.producerType ∧ token.scope = q.scope := by
+  simp [interPlmnToken, verifiedIdentity, parameters, homePlmn, found, nrfGrant, authorized]
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- The producer's NRF signs a token with both PLMN IDs, the slice list and the
 NF sets of the request; it issues none without authorization. -/
-@[req "REQ-33501-13.4.1.2.2-005" "REQ-33501-13.4.1.2.2-006" "REQ-33501-13.4.1.2.2-007"
-  "REQ-33501-13.4.1.2.2-012"]
+@[req "REQ-33501-13.4.1.2.2-006"]
 theorem home_grant (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (home : Nrf) (p : String) (hv : matchesCertificate cert q = true)
     (hp : q.producerPlmn = some p) (hl : localNrf nrfs p = some home) :
@@ -1157,9 +1171,29 @@ def requestRoamingInstanceToken (nrfs : List Nrf) (now lifetime : Nat) (cert : N
   (localNrf nrfs requesterPlmn).map fun v => interPlmnToken v nrfs now lifetime cert
     (consumerRoamingInstanceRequest me producerType service producer targetPlmn requesterPlmn)
 
+/-- Once the visited NRF has verified the input parameters of a request for a specific producer,
+the request goes unchanged to the NRF of the home PLMN, which decides it. -/
+@[req "REQ-33501-13.4.1.2.2-020"]
+theorem verified_instance_request_goes_to_home_nrf (v : Nrf) (nrfs : List Nrf) (now l : Nat)
+    (cert identity : NfCertificate) (q : TokenRequest) (producer homePlmn visitedPlmn : String)
+    (home : Nrf)
+    (verified : verifiedIdentity cert (v.profile q.consumerId)
+      (roamingInstanceRequest q producer homePlmn visitedPlmn) = some identity)
+    (found : localNrf nrfs homePlmn = some home) :
+    interPlmnToken v nrfs now l cert (roamingInstanceRequest q producer homePlmn visitedPlmn) =
+      match nrfGrant home.id now l (nrfAuthorize home.producers home.policy) identity
+          (roamingInstanceRequest q producer homePlmn visitedPlmn) with
+      | some token => .token (protectToken home.protector token)
+      | none => .error "unauthorized_client" := by
+  have consumer : (roamingInstanceRequest q producer homePlmn visitedPlmn).consumerId =
+      q.consumerId := rfl
+  have target : (roamingInstanceRequest q producer homePlmn visitedPlmn).producerPlmn =
+      some homePlmn := rfl
+  simp only [interPlmnToken, consumer, verified, target, Option.bind_some, found]
+
 /-- For a specific producer the home NRF decides, and the token names that
 producer and both PLMNs. -/
-@[req "REQ-33501-13.4.1.2.2-020" "REQ-33501-13.4.1.2.2-022"]
+@[req "REQ-33501-13.4.1.2.2-022"]
 theorem roaming_instance_token (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (x t r : String) (s : SignedToken)
     (h : interPlmnToken v nrfs now l cert (roamingInstanceRequest q x t r) = .token s) :
