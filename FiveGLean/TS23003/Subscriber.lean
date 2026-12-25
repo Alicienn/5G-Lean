@@ -403,7 +403,15 @@ not `12`. A routing indicator is its digit list, so equality compares digits. -/
 theorem ri_leading_zero_meaningful :
     (⟨[0, 1, 2], by decide⟩ : RoutingIndicator) ≠ ⟨[1, 2], by decide⟩ := by decide
 
+/-- Clause 2.2B: every decimal digit present in the routing indicator is meaningful. Two
+strings that read as the same routing indicator are the same string, so reading drops no
+digit, leading zeros included. -/
 @[req "REQ-23003-2.2B-002"]
+theorem ri_every_digit_meaningful {cs ds : List Char} {ri : RoutingIndicator}
+    (hc : DigitString.parse? 1 4 cs = some ri) (hd : DigitString.parse? 1 4 ds = some ri) :
+    cs = ds :=
+  (DigitString.toChars_of_parse? hc).symm.trans (DigitString.toChars_of_parse? hd)
+
 theorem ri_digits_injective (a b : RoutingIndicator) (h : a.toChars = b.toChars) : a = b := by
   have := DigitString.parse?_toChars a
   rw [h, DigitString.parse?_toChars] at this

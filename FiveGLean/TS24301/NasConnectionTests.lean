@@ -9,7 +9,7 @@ Executable tests for the NAS signalling connection.
 
 namespace FiveGLean.TS24301.Conn
 
-#guard routing { n26Required := true, has5gGuti := true, interSystemFromN1 := true } = .mappedGummeiFrom5gs
+#guard routing { n26Required := true, has5gGuti := true, interSystemFromN1 := true } = .nativeGummeiMappedFrom5gs
 #guard routing { n26Required := true, has5gGuti := true, wasRegisteredInN1 := true,
                   message := .tauRequest } = .none
 #guard routing { tin := .ptmsi, validPtmsiRai := true } = .mappedGummeiFromPtmsi
@@ -41,5 +41,18 @@ namespace FiveGLean.TS24301.Conn
 #guard sentOnResume { message := .extendedServiceRequest, packetViaS1 := true,
                       nasMessageContainer := true } = none
 #guard (onFallback .connected (some .tauRequest)).send = none
+#guard mayStopForMoRequest .a1 .moSms false true = { stopT3440 := true, localRelease := true }
+#guard mayStopForMoRequest .a1 .moSms true true = {}
+
+#guard mayStopForException .h true true true = { stopT3440 := true, localRelease := true }
+#guard mayStopForException .h true true false = {}
+#guard mayStopForException .a true true true = {}
+#guard suspend true {} = { mode := .idleSuspended }
+#guard suspend false {} = {}
+#guard updateSuspendIndication true false .idleSuspended = .idle
+#guard updateSuspendIndication false false .idleSuspended = .idleSuspended
+#guard triggerWhileSuspended .idle .detach false = none
+#guard triggerWhileSuspended .idleSuspended .detach true = some .leaveSuspendAndUpdate
+#guard onResumeFailure true true = { mode := .idleSuspended, restartOngoingProcedure := true }
 
 end FiveGLean.TS24301.Conn

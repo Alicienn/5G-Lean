@@ -204,10 +204,12 @@ theorem retrieved_becomes_current (s : StoredContext) (h : s.valid = true) :
     (meRetrieve none (some s)).1 = some s.ctx := by
   simp [meRetrieve, h, Option.filter]
 
-/-- NAS keys of the retrieved context are derived from its K_AMF. -/
+/-- NAS keys of the retrieved context are derived from its K_AMF, for the algorithms the
+context holds. A partial context holds no algorithms and gives no keys. -/
 @[req "REQ-33501-6.8.1.1.2.1-003"]
-def nasKeysAfterRetrieve (c : SecCtx) (integrity ciphering : UInt8) : Octets × Octets :=
-  amfNasKeys c.kamf integrity ciphering
+def nasKeysAfterRetrieve (c : SecCtx) : Option (Octets × Octets) :=
+  c.algs.map fun algs =>
+    amfNasKeys c.kamf (UInt8.ofNat algs.integrity.val) (UInt8.ofNat algs.ciphering.val)
 
 /-- The current 5G NAS security context of the ME with its NAS keys. -/
 structure CurrentNasSecurityContext where
@@ -216,13 +218,12 @@ structure CurrentNasSecurityContext where
   kNasEnc : Octets
   deriving DecidableEq, Repr
 
-/-- The retrieved native context, with the K_NASint and K_NASenc derived from its K_AMF,
-becomes the current one. -/
+/-- The retrieved native context, with the K_NASint and K_NASenc derived from its K_AMF for
+its own algorithms, becomes the current one. -/
 @[req "REQ-33501-6.8.1.1.2.1-004"]
-def meMakeRetrievedCurrent (retrieved : SecCtx) (integrity ciphering : UInt8) :
-    CurrentNasSecurityContext :=
-  let keys := amfNasKeys retrieved.kamf integrity ciphering
-  { context := retrieved, kNasInt := keys.1, kNasEnc := keys.2 }
+def meMakeRetrievedCurrent (retrieved : SecCtx) : Option CurrentNasSecurityContext :=
+  (nasKeysAfterRetrieve retrieved).map fun keys =>
+    { context := retrieved, kNasInt := keys.1, kNasEnc := keys.2 }
 
 /-- A failed attempt to leave RM-DEREGISTERED stores the updated context again,
 valid. -/
@@ -376,15 +377,17 @@ structure ProtectedInitialNas where
   deriving DecidableEq, Repr
 
 /-- The initial NAS message the ME protects with its current full native 5G NAS security
-context: the MAC is computed over the message with the K_NASint of the context, the NAS
-connection identifier of this access as BEARER, direction uplink and the uplink NAS COUNT
-that the ME keeps for this access (`uplinkCount a`). -/
+context: the MAC is computed over the message with the integrity algorithm and the K_NASint
+of the context, the NAS connection identifier of this access as BEARER, direction uplink and
+the uplink NAS COUNT that the ME keeps for this access (`uplinkCount a`). A partial context
+holds no algorithms and protects nothing. -/
 @[req "REQ-33501-6.8.1.2.1-001" "REQ-33501-6.8.1.2.1-004" "REQ-33501-6.8.1.1.2.4-001"]
 def protectInitialNas (A : Algorithms) (mac : NasAlgInput → Octets → BitVec 32)
-    (current : SecCtx) (algs : Algs) (uplinkCount : Access → NasCount) (a : Access)
-    (message : Octets) : ProtectedInitialNas :=
-  { ksi := current.ksi, message,
-    mac := mac (nasMacInput A algs current.kamf a .uplink (uplinkCount a)) message }
+    (current : SecCtx) (uplinkCount : Access → NasCount) (a : Access)
+    (message : Octets) : Option ProtectedInitialNas :=
+  current.algs.map fun algs =>
+    { ksi := current.ksi, message,
+      mac := mac (nasMacInput A algs current.kamf a .uplink (uplinkCount a)) message }
 
 /-- A Registration Request as the UE sends it: its octets in clear and their MAC. -/
 structure SentRegistrationRequest where
