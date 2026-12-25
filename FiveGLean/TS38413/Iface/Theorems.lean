@@ -145,6 +145,41 @@ theorem dl_nas_after_reroute (cfg : GnbCfg) (st : GnbState) (msg m : NgMsg) (a r
   simp only [Gnb.onSendRerouted, Gnb.onDlNas, hup, hr, ha, hm, hp, hv, hfree]
   simp [hres, hfirst, Gnb.eff]
 
+/-! ## Masked IMEISV -/
+
+/-- A DOWNLINK NAS TRANSPORT that passes the AP ID checks and carries a supported Masked IMEISV
+keeps it in the UE context and hands it to the function that determines the characteristics of
+the UE for subsequent handling. -/
+@[req "REQ-38413-8.6.2.2-025"]
+theorem masked_imeisv_used (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (a r : Nat) (pdu v : Val)
+    (hup : st.phase = .up) (ha : m.amfUeId = some a) (hm : m.ranUeId = some r)
+    (hp : m.find? idNASPDU = some pdu) (hv : nssaiViolation m = false)
+    (hap : (apReceive st.conns 0 (apErrorCause st.conns r)
+      (if st.conns.any (fun c => c.loc == some r && c.rem.isNone) then .firstReturned r a
+       else .other r a false)).errorIndication = none)
+    (hmask : m.find? idMaskedIMEISV = some v) (hs : cfg.supports idMaskedIMEISV = true) :
+    Gnb.eff (.useIe m.ep idMaskedIMEISV v) ∈ (Gnb.onDlNas cfg st m).2 ∧
+      (Gnb.applyDl cfg m ((st.ues.lookup r).getD {})).masked = some v := by
+  refine ⟨?_, by simp [Gnb.applyDl, hmask, hs]⟩
+  obtain ⟨i, hi, hiv⟩ := Option.map_eq_some_iff.1 hmask
+  have hmem := List.mem_of_find?_eq_some hi
+  have hid : i.id = idMaskedIMEISV := by simpa using List.find?_some hi
+  have hne : (idMaskedIMEISV != idCEmodeBrestricted) = true := by decide
+  have huse : ∀ x : NgMsg, x.ep = m.ep → i ∈ x.ies →
+      Gnb.eff (.useIe m.ep idMaskedIMEISV v) ∈ Gnb.uses cfg x Gnb.dlAlways Gnb.dlCond := by
+    intro x hx hix
+    refine List.mem_map.2 ⟨i, List.mem_filter.2 ⟨hix, ?_⟩, by rw [hx, hid, hiv]⟩
+    have hc : Gnb.dlCond.contains idMaskedIMEISV = true := by decide
+    rw [hid, hc, hs]
+    simp
+  simp only [Gnb.onDlNas, hup, ha, hm, hp, hv, hap, bne_self_eq_false, Bool.false_eq_true,
+    ↓reduceIte]
+  refine List.mem_append_right _ (huse _ ?_ ?_)
+  · split <;> rfl
+  · split
+    · exact hmem
+    · exact List.mem_filter.2 ⟨hmem, by rw [hid]; exact hne⟩
+
 /-! ## NG Setup precedes UE-associated procedures -/
 
 /-- No INITIAL UE MESSAGE before the NG Setup is done. -/
