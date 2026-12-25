@@ -8889,3 +8889,29 @@ link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.9-024	FiveGLean.TS38321.scellH
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.9-027	FiveGLean.TS38321.scellCsiLogging	5f2ecfa02c76f181	74079cbf81909019	9ba8abd8619d2a13	activated && csiLoggingConfigured
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.9-031	FiveGLean.TS38321.scellMonitorsPdcchForScell	2cc7288a18c2ef40	7b12166f1a257312	a47c74f493aae6b7	s.activated && schedulingCellMonitors
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.9-033	FiveGLean.TS38321.scellMonitorsMultiCellDci	9776c967b492b5f1	6c1b19dd3c95a339	b6a9b1e94c08cf4b	activated || !(scheduledInSet && sameSearchSpaceId)
+batch	38321-ec1b10cb-dcfcfb.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.9-035	FiveGLean.TS38321.scellHandle	a258654bb1bfa5c5	e80f98084aef41f8	d6888916ee4b1ad7	| .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.9-036	FiveGLean.TS38321.harqFeedbackSuppressedByInterruption	9b32c1077efd2110	d298d6f7dfef37c9	a823517fe8dc2e13	!macPduContainsScellActDeactCe && harqFeedbackImpactedByScellInterruption
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.10-007	FiveGLean.TS38321.survivalTime_activation_indicated	eae6a9514670aec9	39d03d3677353aa5	0433016f1831a197	= some (.allRlcDuplication d)
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.11-002	FiveGLean.TS38321.addScell_initializes_harqEntity	d4135f541ea6fdca	3d84506ead2cb00c	4706433845e031c7	reconfEffect (.addScell id) = .initializeHarqEntity id
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.11-003	FiveGLean.TS38321.removeScell_removes_harqEntity	ad2c23ae943ce0ab	48dc0fb6a537ff56	775f7ee99da91c33	reconfEffect (.removeScell id) = .removeHarqEntity id
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-002	FiveGLean.TS38321.reset_rrcResumeOrSetup	750360e2541bf27b	5ec303c8eee057c3	6c386b9baa8f8d53	ResetAction.stopMbsMulticastDrxTimers
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-003	FiveGLean.TS38321.reset_rrcResumeOrSetup	ee28df5302e8c19e	5ec303c8eee057c3	6c386b9baa8f8d53	.flushMbsMulticastSoftBuffers
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-005	FiveGLean.TS38321.reset_initializes_bj	35552a4689ce25cd	0b41830dce063b4f	e10373bd81c1e793	ResetAction.initBjZero ∈ resetActions k m
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-006	FiveGLean.TS38321.reset_initializes_bj	5091885d304dddc4	0b41830dce063b4f	e10373bd81c1e793	m = true → ResetAction.initSBjZero ∈ resetActions k m
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-007	FiveGLean.TS38321.reset_timers_scgDeactivation_bfd	77f191935ea1399c	27079003185e6167	25f9ca99cb98b1a3	resetActions (.scgDeactivation true) m
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-008	FiveGLean.TS38321.reset_timers_reconfWithSync	5e35d844bdf144f7	78d8c5ebc7e359b0	db47648daa7ce32f	ResetAction.stopTimersExcept ["MBS broadcast DRX timers", "ltm-TimeAlignmentTimer",
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-009	FiveGLean.TS38321.reset_timers_reconfWithSync	801c44a8d748545b	78d8c5ebc7e359b0	db47648daa7ce32f	ResetAction.considerTatExpired ["timeAlignmentTimer"]
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-010	FiveGLean.TS38321.reset_timers_other	b23dc2ccba38a1d9	6b671c1594ed826d	077f355205da8beb	ResetAction.stopTimersExcept ["MBS broadcast DRX timers"]
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-011	FiveGLean.TS38321.reset_timers_other	022e875084342610	6b671c1594ed826d	077f355205da8beb	"cg-SDT-TimeAlignmentTimer"] ∈ resetActions k m
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-012	FiveGLean.TS38321.reset_sets_ndis	dc6e273f8d79590a	b18af56992491973	405cc247817d36c7	ResetAction.setUlNdiZero ∈ resetActions k m
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-013	FiveGLean.TS38321.reset_sets_ndis	7544c35dd50946e9	b18af56992491973	405cc247817d36c7	m = true → ResetAction.setSidelinkNdiZero
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-014	FiveGLean.TS38321.reset_random_access	1a5d3b733e01d19e	3bf3cfb1078859e1	b663f330743412c7	ResetAction.stopRandomAccess
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-015	FiveGLean.TS38321.reset_random_access	6c5f722059134b79	3bf3cfb1078859e1	b663f330743412c7	.discardCfraResources true
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-016	FiveGLean.TS38321.reset_random_access	f88db6ec411f4bc5	3bf3cfb1078859e1	b663f330743412c7	.flushMsg3Buffer
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-017	FiveGLean.TS38321.reset_random_access	ba7ced9c482c1864	3bf3cfb1078859e1	b663f330743412c7	.flushMsgABuffer
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-018	FiveGLean.TS38321.reset_cancels_sr_bsr_dsr_phr	9cfd4bc6fd727590	0635b5310f12a0ca	dab57f309bb8e20f	Cancellable.schedulingRequest
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-019	FiveGLean.TS38321.reset_cancels_sr_bsr_dsr_phr	0df5496f367ceafc	0635b5310f12a0ca	dab57f309bb8e20f	.bufferStatusReporting
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-020	FiveGLean.TS38321.reset_cancels_sr_bsr_dsr_phr	dd07d7f8fe731190	0635b5310f12a0ca	dab57f309bb8e20f	.delayStatusReporting
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-021	FiveGLean.TS38321.reset_cancels_sr_bsr_dsr_phr	ca87a9f8020a6759	0635b5310f12a0ca	dab57f309bb8e20f	.powerHeadroomReporting
+link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.12-022	FiveGLean.TS38321.reset_cancels_lbt_bfr_slBsr	5af4b07ec1fc2a7a	009a5ff67dd86bb1	22b0930f7b59a38f	Cancellable.consistentLbtFailure
