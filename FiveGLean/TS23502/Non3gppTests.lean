@@ -27,6 +27,7 @@ open FiveGLean.TS23502
 #guard (Untrusted.serviceRequestScope .idle [1, 2] [2, 3]).userPlane == [2]
 #guard Untrusted.afterChildSas [⟨1, [1], none, true, 9⟩] [] [0] == []
 #guard Trusted.layer2Step .ethernet false == false
+#guard Trusted.layer2Step .other false == false
 #guard Trusted.aggregationAllowed [⟨1, false, none, none, none, none, false⟩,
   ⟨2, false, none, none, some 3, none, false⟩] == false
 #guard (Trusted.selectNextTnan ⟨some ⟨1, none⟩, []⟩).1 == some ⟨1, none⟩

@@ -37,16 +37,19 @@ inductive AccessLink where
   | ieee80211
   | ppp
   | ethernet
+  /-- Any other type of non-3GPP access. -/
+  | other
   deriving DecidableEq, Repr
 
-/-- Whether the layer-2 connection step is run: Ethernet and other access may do
-without it. -/
+/-- Whether the layer-2 connection step is run: types of access other than IEEE 802.11 and PPP,
+Ethernet for example, may do without it. -/
 @[req "REQ-23502-4.12.8-003"]
 def layer2Step (link : AccessLink) (needed : Bool) : Bool :=
   match link with
   | .ieee80211 => true
   | .ppp => true
   | .ethernet => needed
+  | .other => needed
 
 /-- Username part of the NAI of the UE. -/
 structure NaiUsername where

@@ -38,8 +38,15 @@ open FiveGLean.TS23502
 #guard EpsN26Handover.storeRateStatus [] 4 true none (some 9) == [(4, 9)]
 #guard EpsN26Handover.erabsToEstablish [5] [6] == [5]
 #guard (EpsN26Handover.eventsToReport [1] [2]).isNone
-#guard (EpsN26Handover.relocateToReselected 1 (fun _ => true) 3 4
+#guard (EpsN26Handover.relocateToReselected true 1 (fun _ => true) 3 4
   ⟨7, 0, [], 0, 0, 0, 0, [], []⟩).isNone
+#guard (EpsN26Handover.relocateToReselected true 1 (fun _ => false) 3 4
+  ⟨7, 0, [], 0, 0, 0, 0, [], []⟩).isSome
+#guard (EpsN26Handover.relocateToReselected false 1 (fun _ => false) 3 4
+  ⟨7, 0, [], 0, 0, 0, 0, [], []⟩).isNone
+#guard (EpsN26Idle.transferFromOldAmf true 1 (fun _ => true) (some 7) (fun _ => 2)).isSome
+#guard (EpsN26Idle.transferFromOldAmf true 2 (fun _ => true) (some 7) (fun _ => 2)).isNone
+#guard (EpsN26Idle.transferFromOldAmf true 1 (fun _ => false) (some 7) (fun _ => 2)).isNone
 #guard EpsN26Handover.flowsToRemoveAfterHandover true [1, 2] [1] == some [2]
 #guard EpsN26Handover.initiateCancel false false .timerExpiry == some (.timerExpiry, .mme)
 #guard (EpsN26Handover.onRelocationCancel false [⟨1, true⟩, ⟨2, false⟩] [8]).1 == [⟨2, false⟩]
