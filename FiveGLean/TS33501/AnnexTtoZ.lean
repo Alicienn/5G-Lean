@@ -833,11 +833,18 @@ def aun3Select (bySupi : Aun3Supi → Bool → SnpnMethod) (byRealm : String →
 
 /-- On the Get request the UDM first has the SIDF map the SUCI to the SUPI, then selects the
 method from that SUPI and the AUN3 device indicator. -/
-@[req "REQ-33501-Z.2-001" "REQ-33501-7.2.1-132"]
+@[req "REQ-33501-Z.2-001"]
 def udmAun3Select (sidf : String → Option Aun3Supi) (bySupi : Aun3Supi → Bool → SnpnMethod)
     (byRealm : String → Bool → SnpnMethod) (suci : String) (aun3Indicator : Bool) :
     Option (Aun3Supi × SnpnMethod) :=
   (sidf suci).map fun supi => (supi, aun3Select bySupi byRealm supi aun3Indicator)
+
+/-- For an AUN3 device behind a 5G-RG, the UDM has the SIDF map the SUCI to the SUPI and, on the
+AUN3 device indicator, selects EAP-AKA' for that SUPI. -/
+@[req "REQ-33501-7.2.1-132"]
+def udmAun3SelectBehindRg (sidf : String → Option Aun3Supi) (suci : String)
+    (aun3Indicator : Bool) : Option (Aun3Supi × SnpnMethod) :=
+  if aun3Indicator then (sidf suci).map fun supi => (supi, .eapAkaPrime) else none
 
 /-- The Nudm_UEAuthentication_Get Response for an AUN3 device. -/
 inductive Aun3Response where

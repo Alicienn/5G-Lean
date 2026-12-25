@@ -1226,13 +1226,21 @@ theorem fnrg_auth_request_path (c : FnRgCase) :
 
 /-- With the indication set, the AUSF does not authenticate and the AMF uses NULL
 ciphering and integrity. -/
-@[req "REQ-33501-7.2.1-117" "REQ-33501-7.2.1-118" "REQ-33501-7.2.1-119"]
+@[req "REQ-33501-7.2.1-117" "REQ-33501-7.2.1-118"]
 theorem fnrg_no_home_authentication (c : FnRgCase) (h : c.noAuth = true) :
     ⟨.udm, c.selectAusf (fnRgSuci c.supi), .sba, .udmResponse false false none⟩ ∈ fnRgTrace c ∧
       ⟨c.selectAusf (fnRgSuci c.supi), .amf, .sba, .authResponse false⟩ ∈ fnRgTrace c ∧
       ⟨.amf, .wagf, .n2, .smc 2 false true⟩ ∈ fnRgTrace c ∧
       ∀ s ∈ fnRgTrace c, s.msg ≠ .authentication := by
   refine ⟨by simp [fnRgTrace, h], by simp [fnRgTrace, h], by simp [fnRgTrace, h], ?_⟩
+  simp [fnRgTrace, h]
+
+/-- Without home authentication, the Security Mode Command between the AMF and the W-AGF selects
+NULL encryption and NULL integrity protection. -/
+@[req "REQ-33501-7.2.1-119"]
+theorem fnrg_smc_null_algorithms (c : FnRgCase) (h : c.noAuth = true) :
+    ⟨.amf, .wagf, .n2, .smc (connection := 2) (eapSuccess := false) (nullAlgorithms := true)⟩ ∈
+      fnRgTrace c := by
   simp [fnRgTrace, h]
 
 /-- The 5G-GUTI the W-AGF keeps from the Registration Accept. -/
@@ -1285,10 +1293,16 @@ def ausfVerifiesAkaPrimeResponse (mac : Octets → Octets → Octets)
 /-- With the MSK indicator the AUSF takes the MSK out of the master key MK of RFC 5448 (bits
 640 to 1151) and no K_AUSF; without it, K_AUSF from the EMSK (bits 1152 to 1663) and no
 MSK is kept. -/
-@[req "REQ-33501-7.2.1-145"]
 def aun3AusfKeys (mskIndicator : Bool) (mk : Octets) : Option Octets × Option Octets :=
   if mskIndicator then (some ((mk.drop 80).take 64), none)
   else (none, some (((mk.drop 144).take 64).take 32))
+
+/-- If the authentication is successful and the UDM sent the MSK indicator, the AUSF generates the
+MSK (bits 640 to 1151 of the RFC 5448 master key) and no K_AUSF. The pair is (MSK, K_AUSF). -/
+@[req "REQ-33501-7.2.1-145"]
+def aun3MskOnSuccess (successful mskIndicator : Bool) (mk : Octets) :
+    Option (Octets × Option Octets) :=
+  if successful && mskIndicator then some ((mk.drop 80).take 64, none) else none
 
 /-- The final Nausf_UEAuthentication_Authenticate Response for an AUN3 device. -/
 structure AusfFinalResponse where
@@ -1300,9 +1314,18 @@ structure AusfFinalResponse where
 
 /-- The AUSF sends EAP-Success and the SUPI, with the MSK for a device without 5G key
 hierarchy, else with the anchor key. -/
-@[req "REQ-33501-7.2.1-146" "REQ-33501-7.2.1-153"]
 def ausfAun3Final (mskIndicator : Bool) (msk kseaf supi : Octets) : AusfFinalResponse :=
   if mskIndicator then ⟨true, some msk, none, supi⟩ else ⟨true, none, some kseaf, supi⟩
+
+/-- The final response carries EAP-Success and the SUPI, with the MSK when the MSK indicator is set
+and with the anchor key otherwise. -/
+@[req "REQ-33501-7.2.1-146" "REQ-33501-7.2.1-153"]
+theorem aun3_final_response_contents (msk kseaf supi : Octets) :
+    ausfAun3Final true msk kseaf supi =
+        { eapSuccess := true, msk := some msk, anchorKey := none, supi := supi } ∧
+      ausfAun3Final false msk kseaf supi =
+        { eapSuccess := true, msk := none, anchorKey := some kseaf, supi := supi } :=
+  ⟨rfl, rfl⟩
 
 /-- When the authentication succeeds, the AUSF takes K_AUSF from the EMSK as in clause
 6.1.3.1: its most significant 256 bits. -/
