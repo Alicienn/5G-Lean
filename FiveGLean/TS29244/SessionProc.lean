@@ -1659,6 +1659,39 @@ def handleUpSessionEstReq (s : SessionProcState) (validateRule : PfcpRule → Bo
             offendingRuleId := some k
             failedRuleIds := [k] })
 
+/-- When both functions support PSUCC and a partial acceptance is possible (some operations
+remain and the resulting rules are consistent), the failing rules are left out and the other
+operations are applied. -/
+@[req "REQ-29244-5.2.9-002"]
+theorem admitOps_partly_of_possible (rules : List PfcpRule) (ops : List RuleUpdateOp)
+    (invalid : List RuleKey) (k : RuleKey) (rest : List RuleKey)
+    (hf : settle rules ops invalid = k :: rest)
+    (hk : (keptOps ops (k :: rest)).isEmpty = false)
+    (hc : rulesConsistent (mirrorOps rules ops (k :: rest)) = true) :
+    admitOps true rules ops invalid =
+      .partly (mirrorOps rules ops (k :: rest)) (k :: rest) := by
+  unfold admitOps
+  dsimp only
+  rw [hf]
+  simp [hk, hc]
+
+/-- A partially accepted establishment request is answered with the cause "Request partially
+accepted", which is only possible when both functions support PSUCC. -/
+@[req "REQ-29244-8.2.1-004"]
+theorem session_est_partly_cause (s : SessionProcState) (val : PfcpRule → Bool)
+    (req : SessionEstReqMsg) (a : SessionAssocRecord) (rules : List PfcpRule)
+    (failed : List RuleKey) (ha : assocLookup s.associations req.nodeId = some a)
+    (h : admitOps (psuccWith s req.nodeId) [] (req.rules.map .create)
+      ((req.rules.filter (fun r => !val r)).map PfcpRule.key) = .partly rules failed) :
+    (handleUpSessionEstReq s val req).2.cause = .requestPartiallyAccepted ∧
+      psuccWith s req.nodeId = true := by
+  refine ⟨?_, (admitOps_partly h).1⟩
+  unfold handleUpSessionEstReq
+  dsimp only
+  rw [ha]
+  dsimp only
+  rw [h]
+
 /-- Whether the CP function takes a response with this cause as the success of its request. -/
 def cpAcceptsCause (s : SessionProcState) (peer : NodeId) : PfcpSessCause → Bool
   | .requestAccepted => true
@@ -2570,6 +2603,16 @@ theorem admitOps_refused_of_invalid (rules : List PfcpRule) (ops : List RuleUpda
   dsimp only
   rw [← ht]
   simp
+
+/-- Unless the CP function and the UP function both support PSUCC, one rule that cannot be
+stored refuses the request, whether it establishes or modifies a session. -/
+@[req "REQ-29244-5.2.9-005"]
+theorem request_refused_without_psucc (s : SessionProcState) (peer : NodeId)
+    (rules : List PfcpRule) (ops : List RuleUpdateOp) (k : RuleKey) (rest : List RuleKey)
+    (h : psuccWith s peer = false) :
+    ∃ k', admitOps (psuccWith s peer) rules ops (k :: rest) = .refused k' := by
+  rw [h]
+  exact admitOps_refused_of_invalid rules ops k rest
 
 /-- UP Session Establishment creates no session context and leaves the state unchanged when
 a rule cannot be stored and Partial Success is not in use. -/

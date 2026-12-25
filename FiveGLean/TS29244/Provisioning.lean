@@ -31,9 +31,41 @@ structure Pdi where
 abbrev Endpoints := List (Nat × List PdiParam)
 
 /-- Traffic Endpoint identifiers are unique within a session. -/
-@[req "REQ-29244-5.2.1A.2-002"]
 def Endpoints.valid (e : Endpoints) : Bool :=
   decide (e.map (·.1)).Nodup
+
+/-- An identifier greater than every Traffic Endpoint identifier of the session. -/
+def Endpoints.freshId (e : Endpoints) : Nat :=
+  (e.map (·.1)).foldr max 0 + 1
+
+/-- The CP function creates a Traffic Endpoint in a session, under an identifier that no other
+Traffic Endpoint of the session has. -/
+def Endpoints.create (e : Endpoints) (params : List PdiParam) : Endpoints :=
+  e ++ [(e.freshId, params)]
+
+theorem Endpoints.le_foldr_max (l : List Nat) (n : Nat) (h : n ∈ l) : n ≤ l.foldr max 0 := by
+  induction l with
+  | nil => cases h
+  | cons x xs ih =>
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.le_max_left _ _
+    · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
+
+/-- Creating a Traffic Endpoint keeps the identifiers unique within the session. -/
+@[req "REQ-29244-5.2.1A.2-002"]
+theorem Endpoints.create_valid (e : Endpoints) (params : List PdiParam)
+    (h : e.valid = true) : (e.create params).valid = true := by
+  have hfresh : e.freshId ∉ e.map (·.1) := by
+    intro hm
+    have hle := Endpoints.le_foldr_max _ _ hm
+    unfold Endpoints.freshId at hle
+    omega
+  simp only [Endpoints.valid, decide_eq_true_eq] at h ⊢
+  simp only [Endpoints.create, List.map_append, List.map_cons, List.map_nil]
+  refine List.nodup_append.mpr ⟨h, by simp, ?_⟩
+  intro a ha b hb hab
+  rw [List.mem_singleton] at hb
+  exact hfresh (hb ▸ hab ▸ ha)
 
 /-- Parameters a PDI matches: its own plus those of the referenced endpoints. -/
 @[req "REQ-29244-5.2.1A.1-006"]
@@ -306,11 +338,27 @@ theorem updateMarAccess_urrs (a : MarAccess) (ids : List Nat) :
 
 /-- A Weight is given for load sharing only, a Priority for active-standby and priority-based
 steering, and a primary or secondary access for redundant steering only. -/
-@[req "REQ-29244-5.2.7.1-025" "REQ-29244-5.2.7.1-026" "REQ-29244-5.2.7.1-009"]
+@[req "REQ-29244-5.2.7.1-009"]
 def MarAccess.validFor (mode : SteeringMode) (a : MarAccess) : Bool :=
   (a.weight.isSome == (mode == .loadBalancing)) &&
     (a.priority.isSome == (mode == .activeStandby || mode == .priorityBased)) &&
     (a.redundantRole.isNone || mode == .redundant)
+
+/-- The access specific forwarding action information the CP function provisions: a Weight for
+load sharing, a Priority for active-standby and priority-based steering, and the primary or
+secondary role for redundant steering. -/
+@[req "REQ-29244-5.2.7.1-025" "REQ-29244-5.2.7.1-026"]
+def MarAccess.provision (mode : SteeringMode) (far weight priority : Nat)
+    (role : Option RedundantRole) : MarAccess :=
+  { far := far
+    weight := if mode == .loadBalancing then some weight else none
+    priority := if mode == .activeStandby || mode == .priorityBased then some priority else none
+    redundantRole := if mode == .redundant then role else none }
+
+theorem MarAccess.provision_validFor (mode : SteeringMode) (far weight priority : Nat)
+    (role : Option RedundantRole) :
+    (MarAccess.provision mode far weight priority role).validFor mode = true := by
+  cases mode <;> simp [MarAccess.provision, MarAccess.validFor]
 
 /-- Conditions on the optional parameters of a MAR. -/
 def Mar.thresholdsValid (m : Mar) : Bool :=
@@ -360,10 +408,26 @@ structure MaPdr where
 /-- In a UP function that is PDU Session Anchor and supports ATSSS, every downlink PDR of a
 session for an MA PDU session has one and only one MAR if its traffic is non-GBR, or GBR with the
 Redundant Steering Mode. -/
-@[req "REQ-29244-5.2.7.1-002" "REQ-29244-5.2.7.1-003"]
 def marsProvisioned (isMaPdu psaAtsss : Bool) (pdrs : List MaPdr) : Bool :=
   !(isMaPdu && psaAtsss) ||
     pdrs.all fun p => !(p.downlink && (!p.gbr || p.redundantSteering)) || p.mars.length == 1
+
+/-- The CP function provisions the MAR `mar` in the PDRs of a session: in a UP function that is
+PDU Session Anchor and supports ATSSS, each downlink PDR of an MA PDU session gets exactly this
+MAR if its traffic is non-GBR, or GBR with the Redundant Steering Mode. -/
+def provisionMars (isMaPdu psaAtsss : Bool) (mar : Nat) (pdrs : List MaPdr) : List MaPdr :=
+  pdrs.map fun p =>
+    if isMaPdu && psaAtsss && p.downlink && (!p.gbr || p.redundantSteering) then
+      { p with mars := [mar] }
+    else p
+
+@[req "REQ-29244-5.2.7.1-002" "REQ-29244-5.2.7.1-003"]
+theorem provisionMars_provisioned (isMaPdu psaAtsss : Bool) (mar : Nat) (pdrs : List MaPdr) :
+    marsProvisioned isMaPdu psaAtsss (provisionMars isMaPdu psaAtsss mar pdrs) = true := by
+  cases isMaPdu <;> cases psaAtsss <;> simp [marsProvisioned, provisionMars]
+  intro p _
+  cases hd : p.downlink <;> cases hg : p.gbr <;> cases hr : p.redundantSteering <;>
+    simp [hd, hg, hr]
 
 /-- The two accesses may be on 5GC only or on 5GC and EPC. -/
 inductive AccessCombination where
@@ -458,7 +522,6 @@ inductive Outcome where
 
 /-- With PSUCC on both sides the request is partially accepted when that is possible, and the
 failing rules are reported; otherwise it is rejected. -/
-@[req "REQ-29244-5.2.9-002" "REQ-29244-5.2.9-005" "REQ-29244-8.2.1-004"]
 def outcome (cpPsucc upPsucc possible : Bool) (failed : List Nat) : Outcome :=
   if failed.isEmpty then .accepted
   else if cpPsucc && upPsucc && possible then .partiallyAccepted failed

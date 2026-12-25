@@ -1871,24 +1871,30 @@ def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
   marAssociationValid s
 
 /-- The CP function provisions one PDR with its FAR in a session, beside the sessions
-`others`. It provisions nothing when the PDR would not have exactly one FAR, would repeat the
+`others`. It provisions nothing when the PDR does not allow to identify the session (catch-all
+PDRs apart), when a MAR would be associated outside a downlink PDR of a Multi-Access PDU
+session, or when the PDR would not have exactly one FAR, would repeat the
 match fields of a PDR of the session, or would overlap a PDR of another session outside the
 exceptions of `interSessionNonOverlap`. -/
 @[req "REQ-29244-5.2.3.1-001" "REQ-29244-5.2.1-018" "REQ-29244-5.2.1-021"]
-def provisionPdr (others : List ForwardingSession) (s : ForwardingSession) (p : Pdr) (f : Far) :
-    Option ForwardingSession :=
+def provisionPdr (pdiOpt : Bool) (others : List ForwardingSession) (s : ForwardingSession)
+    (p : Pdr) (f : Far) : Option ForwardingSession :=
   let s' := { s with
     pdrs := s.pdrs ++ [{ p with farId := some f.farId }]
     fars := if s.fars.contains f then s.fars else s.fars ++ [f] }
-  if pdrHasUniqueFar s' && noDuplicatePdrMatchFields s'.pdrs &&
+  if (p.isCatchAll || p.pdi.identifiesSession pdiOpt) && marAssociationValid s' &&
+      pdrHasUniqueFar s' && noDuplicatePdrMatchFields s'.pdrs &&
       others.all (interSessionNonOverlap s') then some s'
   else none
 
-/-- A provisioned session keeps one FAR per PDR, no repeated match fields and no overlap with
+/-- A provisioned PDR identifies its session, MARs stay on downlink PDRs of Multi-Access
+sessions, and the session keeps one FAR per PDR, no repeated match fields and no overlap with
 the other sessions. -/
-theorem provisionPdr_sound (others : List ForwardingSession) (s s' : ForwardingSession) (p : Pdr)
-    (f : Far) (h : provisionPdr others s p f = some s') :
-    pdrHasUniqueFar s' = true ∧ noDuplicatePdrMatchFields s'.pdrs = true ∧
+theorem provisionPdr_sound (pdiOpt : Bool) (others : List ForwardingSession)
+    (s s' : ForwardingSession) (p : Pdr) (f : Far)
+    (h : provisionPdr pdiOpt others s p f = some s') :
+    (p.isCatchAll || p.pdi.identifiesSession pdiOpt) = true ∧ marAssociationValid s' = true ∧
+      pdrHasUniqueFar s' = true ∧ noDuplicatePdrMatchFields s'.pdrs = true ∧
       ∀ o ∈ others, interSessionNonOverlap s' o = true := by
   unfold provisionPdr at h
   dsimp only at h
@@ -1899,7 +1905,7 @@ theorem provisionPdr_sound (others : List ForwardingSession) (s s' : ForwardingS
       simp only [Option.some.injEq] at h
       subst h
       simp only [Bool.and_eq_true, List.all_eq_true] at hc
-      exact ⟨hc.1.1, hc.1.2, hc.2⟩
+      exact ⟨hc.1.1.1.1, hc.1.1.1.2, hc.1.1.2, hc.1.2, hc.2⟩
 
 /-! ## PDR lookup and packet processing pipeline (clause 5.2.1) -/
 
