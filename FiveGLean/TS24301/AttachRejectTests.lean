@@ -135,6 +135,10 @@ open AttachAbnormal
 #guard attachStartedOriginatingBarred false true false false == none
 #guard caseAaRetry 1 2 5 30 60 == ⟨some (.t3411 30), 2, 2⟩
 #guard caseAaRetry 2 2 3 30 60 == ⟨some (.t3402 60), 3, 5⟩
+#guard caseAa true true false true true 1 2 5 30 60 == some ⟨some (.t3411 30), 2, 2⟩
+#guard caseAa true false false true true 1 2 5 30 60 == none
+#guard attachStartedDespiteBarring true .originatingSignallingByAccessClass .acdcApplicable
+#guard !attachStartedDespiteBarring true .acdcCategory .acdcApplicable
 #guard mayCounterTo5ForCause19 19 false 30
 #guard !mayCounterTo5ForCause19 19 false 54
 #guard !mayCounterTo5ForCause19 22 false 30

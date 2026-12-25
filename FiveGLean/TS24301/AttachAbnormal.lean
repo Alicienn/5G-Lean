@@ -34,9 +34,35 @@ def attachStartedOriginatingBarred (barredForOriginatingSignalling wbS1 nbS1 exc
 /-- ACDC: the attach starts when access class barring applies and ACDC is applicable, when a
 request with a higher category than the barred one arrives, or when a categorized request follows a
 barred uncategorized one. -/
-@[req "REQ-24301-5.5.1.2.6-004" "REQ-24301-5.5.1.2.6-005" "REQ-24301-5.5.1.2.6-006"]
+@[req "REQ-24301-5.5.1.2.6-006"]
 def attachStartedAcdc (ueAcdc acdcApplicable higherCategory categorizedAfterUncategorized : Bool) : Bool :=
   ueAcdc && (acdcApplicable || higherCategory || categorizedAfterUncategorized)
+
+/-- What bars the access that ACDC can lift. -/
+inductive AcdcBarring where
+  | originatingSignallingByAccessClass
+  | acdcCategory
+  | uncategorizedByAcdc
+  deriving DecidableEq, Repr
+
+/-- What the request from the upper layers is, relative to the barring. -/
+inductive AcdcRequest where
+  | acdcApplicable
+  | higherCategory
+  | categorized
+  deriving DecidableEq, Repr
+
+/-- A UE supporting ACDC starts the attach although access is barred: under access class barring
+for "originating signalling" for a request ACDC is applicable to, and under a barred ACDC category
+for a request of a higher category. -/
+@[req "REQ-24301-5.5.1.2.6-004" "REQ-24301-5.5.1.2.6-005"]
+def attachStartedDespiteBarring (ueAcdc : Bool) (barring : AcdcBarring) (request : AcdcRequest) :
+    Bool :=
+  match barring, request with
+  | .originatingSignallingByAccessClass, .acdcApplicable => ueAcdc
+  | .acdcCategory, .higherCategory => ueAcdc
+  | .uncategorizedByAcdc, .categorized => ueAcdc
+  | _, _ => false
 
 /-- The timer started after a failed attempt of case aa, with its duration. -/
 inductive RetryTimer where
@@ -53,13 +79,25 @@ structure CaseAaOutcome where
   deriving DecidableEq, Repr
 
 /-- Case aa: the implementation specific counter is incremented first. -/
-@[req "REQ-24301-5.5.1.2.6-007" "REQ-24301-5.5.1.2.6-008" "REQ-24301-5.5.1.2.6-009"]
 def caseAaRetry (implCounter attachCounter maxMinRetry minRetryTimer maxRetryTimer : Nat) :
     CaseAaOutcome :=
   let n := implCounter + 1
   if n < maxMinRetry then ⟨some (.t3411 minRetryTimer), n, attachCounter⟩
   else if n == maxMinRetry then ⟨some (.t3402 maxRetryTimer), n, 5⟩
   else ⟨none, n, attachCounter⟩
+
+/-- Case aa applies to a failure to establish the RRC connection of a UE in its home country or an
+EHPLMN, for a request that is not for emergency services, when the UE supports CustomLLFailureRetry
+and the leaf is present. Only then are the retry counter and timers of this case used. -/
+@[req "REQ-24301-5.5.1.2.6-007" "REQ-24301-5.5.1.2.6-008" "REQ-24301-5.5.1.2.6-009"]
+def caseAa (rrcEstablishmentFailed inHomeCountryOrEhplmn forEmergencyServices
+    supportsCustomLLFailureRetry leafPresent : Bool)
+    (implCounter attachCounter maxMinRetry minRetryTimer maxRetryTimer : Nat) :
+    Option CaseAaOutcome :=
+  if rrcEstablishmentFailed && inHomeCountryOrEhplmn && !forEmergencyServices &&
+      supportsCustomLLFailureRetry && leafPresent then
+    some (caseAaRetry implCounter attachCounter maxMinRetry minRetryTimer maxRetryTimer)
+  else none
 
 /-- EMM cause #19: the attach counter may be set to 5 for a UE without low priority configuration
 when the ESM cause is not #54. -/
