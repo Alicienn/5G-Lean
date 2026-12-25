@@ -237,4 +237,9 @@ the AMF does not register with the UDM. -/
 #guard (buildRegAnParamsMbsr .initial (.suci 0) { sampleUeInp with isMbsrNode := true }
   true).mbsrIndication
 
+-- The PEI is in an Emergency Registration Request only when the UE chooses to include it.
+#guard ueEmergencyPeiChoice .emergency (some 7) true == some 7
+#guard ueEmergencyPeiChoice .emergency (some 7) false == none
+#guard ueEmergencyPeiChoice .initial (some 7) true == none
+
 end FiveGLean.TS23502
