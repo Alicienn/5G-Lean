@@ -51,11 +51,14 @@ private def afSubscription : AfEventSubscription :=
 
 #guard afNotificationReceiver none .early == none
 #guard (afNotificationReceiver (some afSubscription) .early) == some .nef
-#guard (afEarlyNotification afSubscription (.targetDnai 10) true 90).map (·.2.targetAfId) ==
-  some (some 90)
-#guard (afEarlyNotification afSubscription (.targetDnai 9) true 90).map (·.2.targetAfId) ==
+#guard (afEarlyNotification afSubscription (.targetDnai 10) true (some 90)).map
+  (·.2.targetAfId) == some (some 90)
+#guard (afEarlyNotification afSubscription (.targetDnai 10) true none).map (·.2.targetAfId) ==
   some none
-#guard afLateNotification afSubscription (.servingPlmnChange 1 2 3) false true 90 == none
+#guard (afEarlyNotification afSubscription (.targetDnai 9) true (some 90)).map
+  (·.2.targetAfId) == some none
+#guard afLateNotification afSubscription (.servingPlmnChange 1 2 3) false true (some 90) ==
+  none
 #guard afCandidateDnais [9, 10, 12] (fun d => 20 - d) 2 == [12, 10]
 #guard (afEarlyReply true false { accepted := true }).accepted == false
 #guard afBufferingAfterReply true { accepted := true, bufferingNoLongerNeeded := true } == false

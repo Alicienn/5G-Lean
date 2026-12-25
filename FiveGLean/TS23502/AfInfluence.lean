@@ -586,19 +586,20 @@ def afTargetAfId (s : AfEventSubscription) (dnai targetAf : Nat) : Option Nat :=
   if s.sourceAfDnais.contains dnai then none else some targetAf
 
 /-- The early notification, sent to the NEF or to the AF as subscribed: the target DNAI, the
-candidate DNAIs or EAS rediscovery, the EAS IP replacement capability of the 5GC, and the target
-AF ID when the source AF does not support the target DNAI. -/
+candidate DNAIs or EAS rediscovery, the EAS IP replacement capability of the 5GC, and, when the
+source AF does not support the target DNAI, the target AF ID if the SMF provides it
+(`targetAf`). -/
 @[req "REQ-23502-4.3.6.3-002" "REQ-23502-4.3.6.3-003"
   "REQ-23502-4.3.6.3-006" "REQ-23502-4.3.6.3-007"]
 def afEarlyNotification (s : AfEventSubscription) (info : AfEarlyInfo)
-    (easIpReplacementSupported : Bool) (targetAf : Nat) :
+    (easIpReplacementSupported : Bool) (targetAf : Option Nat) :
     Option (AfNotifyReceiver × AfEventNotification AfEarlyInfo) :=
   (afNotificationReceiver (some s) .early).map fun receiver =>
     (receiver,
       { info := info
         supportsEasIpReplacement := easIpReplacementSupported
         targetAfId := match info with
-          | .targetDnai d => afTargetAfId s d targetAf
+          | .targetDnai d => targetAf.bind (afTargetAfId s d)
           | _ => none })
 
 /-- The late notification: as the early one, but with the new serving PLMN, HPLMN DNN and
@@ -606,7 +607,7 @@ S-NSSAI instead of candidates, and only when local traffic offload is allowed th
 @[req "REQ-23502-4.3.6.3-019" "REQ-23502-4.3.6.3-020"
   "REQ-23502-4.3.6.3-022" "REQ-23502-4.3.6.3-023"]
 def afLateNotification (s : AfEventSubscription) (info : AfLateInfo) (offloadAllowed : Bool)
-    (easIpReplacementSupported : Bool) (targetAf : Nat) :
+    (easIpReplacementSupported : Bool) (targetAf : Option Nat) :
     Option (AfNotifyReceiver × AfEventNotification AfLateInfo) :=
   let allowed := match info with
     | .servingPlmnChange .. => offloadAllowed
@@ -617,7 +618,7 @@ def afLateNotification (s : AfEventSubscription) (info : AfLateInfo) (offloadAll
         { info := info
           supportsEasIpReplacement := easIpReplacementSupported
           targetAfId := match info with
-            | .targetDnai d => afTargetAfId s d targetAf
+            | .targetDnai d => targetAf.bind (afTargetAfId s d)
             | _ => none })
   else none
 
