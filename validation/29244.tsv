@@ -7831,3 +7831,29 @@ link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.21-011	FiveGLean.TS29244.Ie.
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.21-012	FiveGLean.TS29244.Ie.reportType_several_bits	ebfffd18a6f65088	f04e7fc86dc0ab88	2562807b1e810847	reportType.wf [some (.bytes [0x7F])] = true
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.23-001	FiveGLean.TS29244.Ie.forwardingPolicy	a9ec915fa410d6ea	aaeb2bf0a8c588c3	fe9645975cc186b7	{ type := 41, layout := [sized 1] }
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.23-002	FiveGLean.TS29244.Ie.forwardingPolicy	2495026eed548eab	aaeb2bf0a8c588c3	fe9645975cc186b7	layout := [sized 1]
+batch	29244-1b252c14-9711cd.a.k.f.c	aud-1b252c14	2026-12-25
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.23-003	FiveGLean.TS29244.Ie.forwardingPolicy	2c8d603bbeb36395	aaeb2bf0a8c588c3	fe9645975cc186b7	{ type := 41, layout := [sized 1] }
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.24-001	FiveGLean.TS29244.Ie.destinationInterface	43273e6f5ecf2aa9	0f7a09ff30260061	2c9e24da3969650f	{ type := 42, layout := [flags 0x0F] }
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-018	FiveGLean.TS29244.Ie.applyActionExclusive	4d93cd73a38e368f	b220c48c589b4e5a	469daa4b80e477c3	ApplyAction.fssm.isSet vs || ApplyAction.mbsu.isSet vs].filter id).length == 1
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-019	FiveGLean.TS29244.Ie.applyActionExclusive	5eac335a09541abd	b220c48c589b4e5a	469daa4b80e477c3	ApplyAction.fssm.isSet vs || ApplyAction.mbsu.isSet vs
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-020	FiveGLean.TS29244.Ie.applyActionDependencies	fc4bf1ae5f21a048	10037397ed7362bb	ce01e8827b9e0eb7	(!ApplyAction.nocp.isSet vs || ApplyAction.buff.isSet vs) &&
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-022	FiveGLean.TS29244.Ie.applyActionDependencies	cceb9eb996d5302d	10037397ed7362bb	ce01e8827b9e0eb7	(!ApplyAction.dfrt.isSet vs || ApplyAction.forw.isSet vs)
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-021	FiveGLean.TS29244.Ie.applyAction_permitted	38902af8abe48da0	c155d1621adf06a0	091d406f1c712087	[[0x11], [0x12], [0x1C], [0x02, 0x01], [0x01, 0x04], [0x04, 0x04]].all
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-023	FiveGLean.TS29244.Ie.applyAction_permitted	3c0d96ceb017362a	c155d1621adf06a0	091d406f1c712087	[[0x11], [0x12], [0x1C], [0x02, 0x01], [0x01, 0x04], [0x04, 0x04]].all
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.26-024	FiveGLean.TS29244.Ie.applyAction_permitted	3fc98dac1846443a	c155d1621adf06a0	091d406f1c712087	[[0x11], [0x12], [0x1C], [0x02, 0x01], [0x01, 0x04], [0x04, 0x04]].all
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-001	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_paging	6633ed1b6be64e76	529bd0bdfeaf66af	961a3999d8d4f44b	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-002	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_paging	10b16745e1d4baa1	529bd0bdfeaf66af	961a3999d8d4f44b	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-003	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_paging	82414f1feb3a635f	529bd0bdfeaf66af	961a3999d8d4f44b	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-005	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_qfi	9a9b0ab389a20bf2	d3fb288a9c32de1c	2c9644e7cc180133	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-006	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_qfi	a5c47ee5a6704e76	d3fb288a9c32de1c	2c9644e7cc180133	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-007	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_qfi	78ba82659fc553c5	d3fb288a9c32de1c	2c9644e7cc180133	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-008	FiveGLean.TS29244.Ie.downlinkDataServiceInformation	23c4a7098e72c808	4191275af71a23d9	13177417f53b9113	(flags 0x3F).ifBit 0 2
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-012	FiveGLean.TS29244.Ie.downlinkDataServiceInformation	553d9999e15b4809	4191275af71a23d9	13177417f53b9113	(uint 2).ifBit 0 3
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-009	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_packetSize	7c2d85c107944bc5	10d2d518ec685aa0	67e96464dc441923	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-010	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_packetSize	ebcf00e4b17ffdb4	10d2d518ec685aa0	67e96464dc441923	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.27-011	FiveGLean.TS29244.Ie.downlinkDataServiceInformation_packetSize	d60aac3cf99b0617	10d2d518ec685aa0	67e96464dc441923	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.28-002	FiveGLean.TS29244.Ie.applyDelayValue	36279d7c9ff87461	2c9891291b92d741	a4340e249c5d2033	if v == 0 then none else some (notificationDelayMs v)
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.29-001	FiveGLean.TS29244.Ie.timerOfOctet	18a709539f78469e	543f7141e3a31c61	805e99a58bc7e24b	| 4 => 36000 | _ => 60))
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.29-002	FiveGLean.TS29244.Ie.timerOfOctet	26d07ee05570e4aa	543f7141e3a31c61	805e99a58bc7e24b	if o % 256 == 0 then .stopped
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.30-001	FiveGLean.TS29244.Ie.dlBufferingSuggestedPacketCount	745c77b322cf5bb5	304ca4749bd9e3ce	eef70a55e158fdeb	valid := fun vs => (bytesAt vs 0).length == 1 || (bytesAt vs 0).length == 2 }
+link	29244-1b252c14-9711cd.a.k.f.c	ok	REQ-29244-8.2.31-010	FiveGLean.TS29244.Ie.pfcpsmReqFlags	384d93240c6cf5dc	98826974e10d37aa	f645c894b412648f	!(Flag.isSet ⟨0, 4⟩ vs && Flag.isSet ⟨0, 5⟩ vs)
