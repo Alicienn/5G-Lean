@@ -138,16 +138,25 @@ theorem sepp_and_scp_authentication_method (coLocated : Bool) :
         .implicit := by
   cases coLocated <;> decide
 
+/-- Between an SCP and a network function that are not co-located: the authentication of the
+transport layer protection when it is used, else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.6-002" "REQ-33501-13.3.6-003"]
-theorem scp_nf_auth (t : Bool) :
-    peerAuth .scpNf true false = .transportLayer ∧ peerAuth .scpNf false false = .implicit ∧
-      peerAuth .scpNf t true = .implicit := by
-  cases t <;> decide
+theorem scp_and_nf_authentication_method :
+    peerAuth (pair := .scpNf) (transportProtection := true) (coLocated := false) =
+        .transportLayer ∧
+      peerAuth (pair := .scpNf) (transportProtection := false) (coLocated := false) =
+        .implicit := by
+  decide
 
+/-- Between two SCPs: the authentication of the transport layer protection when it is used,
+else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.7-002" "REQ-33501-13.3.7-003"]
-theorem scp_scp_auth (c : Bool) :
-    peerAuth .scpScp true c = .transportLayer ∧ peerAuth .scpScp false c = .implicit := by
-  cases c <;> decide
+theorem two_scps_authentication_method (coLocated : Bool) :
+    peerAuth (pair := .scpScp) (transportProtection := true) (coLocated := coLocated) =
+        .transportLayer ∧
+      peerAuth (pair := .scpScp) (transportProtection := false) (coLocated := coLocated) =
+        .implicit := by
+  cases coLocated <;> decide
 
 /-- Token based authorization requires transport layer protection. -/
 @[req "REQ-33501-13.3.2.1-004"]
@@ -192,11 +201,35 @@ def receiveFromPeer {α β : Type} (peerAuthenticated sendsError : Bool) (proces
     (message : α) : Handled β :=
   if peerAuthenticated then .processed (process message) else .rejected sendsError
 
-/-- A SEPP forwards a message of or for a network function or SCP only after
-mutual authentication with it. -/
+/-- Which of the SEPP and an SCP has authenticated the other. -/
+structure SeppScpAuthentication where
+  seppAuthenticatedScp : Bool
+  scpAuthenticatedSepp : Bool
+
+/-- The two ways a request goes between an SCP and the SEPP. -/
+inductive RequestDirection where
+  | incoming
+  | outgoing
+  deriving DecidableEq, Repr
+
+/-- A request is forwarded between the SCP and the SEPP, either way, once the two have
+authenticated each other. -/
+def forwardBetweenScpAndSepp {α : Type} (auth : SeppScpAuthentication)
+    (direction : RequestDirection) (request : α) : Option (RequestDirection × α) :=
+  if auth.seppAuthenticatedScp && auth.scpAuthenticatedSepp then some (direction, request)
+  else none
+
+/-- The SCP and the SEPP have mutually authenticated whenever an incoming or an outgoing request
+is forwarded. -/
 @[req "REQ-33501-13.3.4-004"]
-def forwardIfAuthenticated {α : Type} (authenticated : Bool) (message : α) : Option α :=
-  if authenticated then some message else none
+theorem scp_and_sepp_forward_only_after_mutual_authentication {α : Type}
+    (auth : SeppScpAuthentication) (request : α) :
+    ∀ direction ∈ [RequestDirection.incoming, .outgoing],
+      ((forwardBetweenScpAndSepp auth direction request).isSome = true ↔
+        auth.seppAuthenticatedScp = true ∧ auth.scpAuthenticatedSepp = true) := by
+  intro direction _
+  obtain ⟨a, b⟩ := auth
+  cases a <;> cases b <;> simp [forwardBetweenScpAndSepp]
 
 /-- Which of the SEPP and a network function has authenticated the other. -/
 structure SeppNfAuthentication where
@@ -620,7 +653,6 @@ def profileIdentity (p : NfProfile) : NfCertificate := ⟨p.instanceId, p.nfType
 
 /-- The parameters are verified against the certificate, or else the NF profile
 of the consumer. If neither matches the request goes no further. -/
-@[req "REQ-33501-13.4.1.1.2-007"]
 def verifiedIdentity (cert : NfCertificate) (profile : Option NfProfile) (q : TokenRequest) :
     Option NfCertificate :=
   if matchesCertificate cert q then some cert
@@ -628,7 +660,7 @@ def verifiedIdentity (cert : NfCertificate) (profile : Option NfProfile) (q : To
 
 /-- The NRF accepts the parameters of a request only when the NF instance ID, the NF type and, if
 given, the PLMN ID match those of the consumer's certificate or those of its NF profile. -/
-@[req "REQ-33501-13.4.1.1.2-022"]
+@[req "REQ-33501-13.4.1.1.2-007" "REQ-33501-13.4.1.1.2-022"]
 theorem verified_parameters_match_certificate_or_profile (cert identity : NfCertificate)
     (profile : Option NfProfile) (q : TokenRequest)
     (verified : verifiedIdentity cert profile q = some identity) :
