@@ -3,6 +3,8 @@ self	29244-16c1aef1-89d180.a.k.f.c	REQ-29244-6.2.7.3.2-002	FiveGLean.TS29244.han
 self	29244-16c1aef1-89d180.a.k.f.c	REQ-29244-6.2.7.3.2-003	FiveGLean.TS29244.handleCpAssocUpdateReq
 self	29244-16c1aef1-89d180.a.k.f.c	REQ-29244-6.2.7.3.2-010	FiveGLean.TS29244.handleCpAssocUpdateReq
 self	29244-16c1aef1-b77729.a.k.f.c	REQ-29244-5.18.1-004	FiveGLean.TS29244.AssocMsg.recvAssocUpdateRequest
+self	29244-1b252c14-569728.a.k.f.c	REQ-29244-7.4.4.3-009	FiveGLean.TS29244.AssocMsg.checkUpdateReqAltSmfAddrs
+self	29244-1b252c14-569728.a.k.f.c	REQ-29244-7.4.4.3-010	FiveGLean.TS29244.AssocMsg.checkUpdateReqAltSmfAddrs
 self	29244-2348ead8-617fbc	REQ-29244-5.11.2-007	FiveGLean.TS29244.Functions.updateSessionInactivityTimer
 self	29244-2348ead8-617fbc	REQ-29244-5.13.1-006	FiveGLean.TS29244.Ethernet.Filter.matches
 self	29244-2348ead8-617fbc	REQ-29244-5.13.1-007	FiveGLean.TS29244.Ethernet.Filter.matches

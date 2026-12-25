@@ -1578,25 +1578,26 @@ def checkUpdateReqFlags (ctx : SenderContext) (req : AssocUpdateRequest) : Check
     else if fl.parps && !ctx.bothSupportEpfar then .err (.unexpectedIe ieTypePfcpAuReqFlags)
     else .ok
 
-/-- Check optional Alternative SMF IP Address list in Association Update Request. -/
+/-- Check optional Alternative SMF IP Address list in Association Update Request. The CP Function
+Features IE is optional in this message and the features advertised earlier are not stored in this
+model, so only a CP Function Features IE that is present without SSET and MPAS forbids the list. -/
 @[req "REQ-29244-7.4.4.3-008" "REQ-29244-7.4.4.3-009" "REQ-29244-7.4.4.3-010"]
 def checkUpdateReqAltSmfAddrs (req : AssocUpdateRequest) : CheckResult :=
   if req.altSmfAddrs.isEmpty then .ok
   else
-    let advertises := match req.cpFeatures with
-      | some f => f.sset || f.mpas
-      | none => false
+    let advertises := req.cpFeatures.all fun f => f.sset || f.mpas
     if !advertises then .err (.unexpectedIe ieTypeAlternativeSmfIp)
     else if req.altSmfAddrs.any (fun a => !a.valid) then .err (.invalidValue ieTypeAlternativeSmfIp)
     else .ok
 
-/-- Check optional SMF Set ID in Association Update Request. -/
+/-- Check optional SMF Set ID in Association Update Request. As for the alternative addresses,
+only a CP Function Features IE that is present without MPAS forbids it. -/
 @[req "REQ-29244-7.4.4.3-011"]
 def checkUpdateReqSmfSetId (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   match req.smfSetId with
   | none => .ok
   | some fqdn =>
-    let mpas := match req.cpFeatures with | some f => f.mpas | none => false
+    let mpas := req.cpFeatures.all (·.mpas)
     if ctx.role != .cp || !mpas || !ctx.smfSetIdChanged then .err (.unexpectedIe ieTypeSmfSetId)
     else if fqdn.isEmpty then .err (.invalidValue ieTypeSmfSetId)
     else .ok
@@ -1984,12 +1985,8 @@ def discardUnexpectedSetupReq (ctx : SenderContext) (req : AssocSetupRequest) :
 /-- The Association Update Request without the IEs its sender was not expected to include. -/
 def discardUnexpectedUpdateReq (ctx : SenderContext) (req : AssocUpdateRequest) :
     AssocUpdateRequest :=
-  let advertisesSet := match req.cpFeatures with
-    | some f => f.sset || f.mpas
-    | none => false
-  let mpas := match req.cpFeatures with
-    | some f => f.mpas
-    | none => false
+  let advertisesSet := req.cpFeatures.all fun f => f.sset || f.mpas
+  let mpas := req.cpFeatures.all (·.mpas)
   { req with
     upFeatures := if ctx.role == .up then req.upFeatures else none
     cpFeatures := if ctx.role == .cp then req.cpFeatures else none

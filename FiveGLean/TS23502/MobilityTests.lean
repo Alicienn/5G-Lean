@@ -28,8 +28,12 @@ open FiveGLean.TS23502
   .untrustedNon3gpp (· != 2)).establishmentFlows == [1]
 #guard !AccessHandover.mayMove ⟨1, .threeGpp, [], [], true, true, true⟩ .untrustedNon3gpp
 
-#guard Handover.handoverTargetsAllowed .service true == [.ngRan, .eutra5gc]
-#guard Handover.handoverTargetsAllowed .service false == [.ngRan]
+#guard Handover.handoverTargetsAllowed true == [.ngRan, .eutra5gc]
+#guard Handover.handoverTargetsAllowed false == [.ngRan]
+-- New CN Tunnel Info is asked for only when it may differ for the target, and only by choice.
+#guard Handover.mayAskCnTunnel true true 7 == some ⟨7⟩
+#guard Handover.mayAskCnTunnel true false 7 == none
+#guard Handover.mayAskCnTunnel false true 7 == none
 #guard Handover.proceduresFor 4 4 true == [.n2]
 #guard Handover.proceduresFor 4 5 true == [.xn, .n2]
 #guard Handover.reattemptAfterHandover ⟨7, true⟩ .completed true == some 7
