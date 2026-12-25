@@ -551,7 +551,6 @@ theorem rtpInfo_rtcpPacketType {vs : Env} {v : Option Val} (h : wfFrom [] rtpInf
   simpa [Slot.ifBit, Slot.when, uint, sized] using this
 
 /-- Sender rule: RHIDMPI is set when MIDPI is set and RPTPI is not. -/
-@[req "REQ-29244-8.2.5-032"]
 def rtpSenderFlagsOk (vs : Env) : Bool := !(bitAt vs 0 3 && !bitAt vs 0 5) || bitAt vs 0 4
 
 /-- Spare bits 6 to 8 of an instance are cleared by the receiver. -/
@@ -576,7 +575,6 @@ def rtpRangesOk (vs : Env) : Bool :=
   decide (numAt vs 5 < 256)
 
 /-- A present RTP SDES Header Extension ID for MID is a value from 1 to 255. -/
-@[req "REQ-29244-8.2.5-039"]
 def midExtensionIdOk (vs : Env) : Bool :=
   !bitAt vs 0 4 || decide (1 ≤ numAt vs 4 ∧ numAt vs 4 ≤ 255)
 
@@ -588,15 +586,14 @@ inductive RtpScope where
   deriving DecidableEq, Repr
 
 /-- Mandatory and optional components of an instance, per scope. -/
-@[req "REQ-29244-8.2.5-041" "REQ-29244-8.2.5-042" "REQ-29244-8.2.5-043"]
 def rtpBothOk (scope : RtpScope) (vs : Env) : Bool :=
   scope != .rtpAndRtcp || (bitAt vs 0 1 || (bitAt vs 0 3 && bitAt vs 0 4))
 
-@[req "REQ-29244-8.2.5-044" "REQ-29244-8.2.5-045" "REQ-29244-8.2.5-046"]
+/-- An RTCP-only instance has the packet type and an identification. -/
 def rtcpOnlyOk (scope : RtpScope) (vs : Env) : Bool :=
   scope != .rtcpOnly || (bitAt vs 0 5 && (bitAt vs 0 1 || bitAt vs 0 3))
 
-@[req "REQ-29244-8.2.5-047" "REQ-29244-8.2.5-048"]
+/-- An RTP-only instance has the payload type and no RTCP packet type. -/
 def rtpOnlyOk (scope : RtpScope) (vs : Env) : Bool :=
   scope != .rtpOnly || (bitAt vs 0 2 && !bitAt vs 0 5)
 

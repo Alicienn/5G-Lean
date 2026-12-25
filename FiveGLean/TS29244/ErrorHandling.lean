@@ -428,12 +428,12 @@ theorem absent_mandatory_ie_diagnosed (p : Parsed) (t : Table) (i : Iface)
   simp [checkedReceive, receive, fault, hm, hh, hv, hl, hk, he, hr, hb]
 
 /-- A Response with a semantically invalid mandatory or verifiable conditional IE: the upper
-layer is told that a message with this sequence number was received and the error is logged.
+layer is told that a message with this sequence number was received and the error is logged,
+whether or not the cause of the response rejects the request.
 The result is the notified sequence number and the new error count. -/
 @[req "REQ-29244-7.6.8-002"]
 def incorrectResponseOutcome (p : Parsed) (sequence errors : Nat) : Option Nat × Nat :=
-  if !p.isRequest && p.incorrectIe.isSome && receive p != .process then
-    (some sequence, logged errors (receive p))
+  if !p.isRequest && p.incorrectIe.isSome then (some sequence, errors + 1)
   else (none, errors)
 
 end FiveGLean.TS29244.ErrorHandling
