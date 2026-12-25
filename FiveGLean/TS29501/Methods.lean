@@ -124,7 +124,6 @@ structure Exchange where
   deriving DecidableEq, Repr
 
 /-- The exchange follows the success rules of its operation. -/
-@[req "REQ-29501-4.6.1.1.2.1-003"]
 def successConforms (x : Exchange) : Bool :=
   x.op.successStatuses.contains x.status &&
   (!x.op.requestBodyEmpty || x.requestEmpty) &&

@@ -55,8 +55,26 @@ def authority (u : ApiUri) : String :=
 def slashJoin (segs : List String) : String := segs.foldl (fun acc s => acc ++ "/" ++ s) ""
 
 /-- `apiRoot`: scheme, `://`, authority and the optional deployment-specific prefix. -/
-@[req "REQ-29501-4.4.1-002" "REQ-29501-4.4.1-003" "REQ-29501-4.4.1-008" "REQ-29501-4.4.1-009"]
+@[req "REQ-29501-4.4.1-002" "REQ-29501-4.4.1-008"]
 def apiRoot (u : ApiUri) : String := u.scheme.text ++ "://" ++ authority u ++ slashJoin u.prefixSegs
+
+/-- The scheme of an `apiRoot` is "http" or "https". -/
+@[req "REQ-29501-4.4.1-003"]
+theorem apiRoot_scheme (u : ApiUri) :
+    (u.scheme.text = "http" ∨ u.scheme.text = "https") ∧
+    ∃ rest, apiRoot u = u.scheme.text ++ rest := by
+  refine ⟨by cases u.scheme <;> simp [Scheme.text], ?_⟩
+  exact ⟨"://" ++ authority u ++ slashJoin u.prefixSegs, by simp [apiRoot, String.append_assoc]⟩
+
+/-- The authority of an `apiRoot` is the host, followed by `:` and the port when there is one. -/
+@[req "REQ-29501-4.4.1-009"]
+theorem apiRoot_authority (u : ApiUri) :
+    (u.port = none →
+      apiRoot u = u.scheme.text ++ "://" ++ u.host ++ slashJoin u.prefixSegs) ∧
+    (∀ p, u.port = some p →
+      apiRoot u = u.scheme.text ++ "://" ++ u.host ++ ":" ++ toString p ++
+        slashJoin u.prefixSegs) := by
+  refine ⟨fun h => ?_, fun p h => ?_⟩ <;> simp [apiRoot, authority, h, String.append_assoc]
 
 /-- The API URI: `apiRoot`, `apiName` and `apiVersion` (the letter `v` and the MAJOR version). -/
 @[req "REQ-29501-4.4.1-006"]
