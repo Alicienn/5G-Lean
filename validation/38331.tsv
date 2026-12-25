@@ -13704,3 +13704,5 @@ link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-183	FiveGLean.TS38331.Ua
 link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-194	FiveGLean.TS38331.UaiPrefs.stopDataCollection	badce57406c04eab	e96d699190299bb0	8c4ce7fcaf0009cb	{ stop := (cells.filter fun c => !c.stop.isEmpty).map fun c => (c.index, c.stop) }
 link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-195	FiveGLean.TS38331.UaiPrefs.stopDataCollection	e31850667edd800e	e96d699190299bb0	8c4ce7fcaf0009cb	{ stop := (cells.filter fun c => !c.stop.isEmpty).map fun c => (c.index, c.stop) }
 link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-196	FiveGLean.TS38331.UaiPrefs.lowPowerState	660d36fba388a32c	5b64f2d4f5a38002	996ea36cb3693a07	if initiated && entered then some true else none
+link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-197	FiveGLean.TS38331.UaiPrefs.memoryStatus	c58f480b1b5f22f7	4c95adba04b8ce56	ceba4642528bffa3	else if full then some .full
+link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-198	FiveGLean.TS38331.UaiPrefs.memoryStatus	ea81953589c2c4e8	4c95adba04b8ce56	ceba4642528bffa3	else if threshold.any (· ≤ amount) then some .aboveThreshold else none
