@@ -280,7 +280,7 @@ def onAccept (cfg : Config) (s : AmfReg) (v : AcceptView) (ies : Bytes) (newGuti
 /-- The decision to reject. A UE that does not support CAG is never rejected with
 cause #76 (case j): cause #76 means a CAG restriction, so the substitution does not
 depend on a flag of the caller. -/
-@[req "REQ-24501-5.5.1.2.8-017"]
+@[req "REQ-24501-5.5.1.2.5-001" "REQ-24501-5.5.1.2.8-017"]
 def onDecideReject (cfg : Config) (s : AmfReg) (cause : Nat) :
     AmfReg × List (TimerCmd AmfTimer) × List Out :=
   match s.phase with
