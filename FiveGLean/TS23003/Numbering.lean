@@ -106,9 +106,19 @@ routeing information, if required, is contained in the first digits of the
 subscriber number. -/
 def globalTitle (m : Msisdn) : List Digit := m.digits
 
-@[req "REQ-23003-3.3-002"]
 theorem routeingPrefix_isPrefix (m : Msisdn) : m.routeingPrefix <+: m.globalTitle := by
   simp [routeingPrefix, globalTitle, E164.digits]
+
+/-- Clause 3.3: MSISDNs should be composed so that SCCP can route on them as global
+titles to the home location register: the country code and national destination
+code, followed if need be by the first `snDigits` digits of the subscriber number,
+determine the HLR. `homes` pairs each allocated MSISDN with its HLR. A
+recommendation, hence a predicate. -/
+@[req "REQ-23003-3.3-002"]
+def GlobalTitleRoutesToHlr {H : Type} (snDigits : Nat) (homes : List (Msisdn × H)) : Prop :=
+  ∀ a ∈ homes, ∀ b ∈ homes,
+    a.1.globalTitle.take (a.1.routeingPrefix.length + snDigits) =
+      b.1.globalTitle.take (b.1.routeingPrefix.length + snDigits) → a.2 = b.2
 
 /-- Clause 3.3 and clause 3.2: the standard ISDN/PSTN charging analyses only
 the routeing prefix, which is a prefix of the number itself. -/
@@ -238,12 +248,6 @@ theorem changeImsi_numbers {I : Type} (r : SubscriberRecord I) (i : I) :
 theorem changeNumbers_imsi {I : Type} (r : SubscriberRecord I) (n : MsNumbers) :
     (r.changeNumbers n).imsi = r.imsi := rfl
 
-/-- Clause 3.2: the E.164 numbers of an MS comply with the numbering plan of the
-home country of the MS (here: they all have the home country code). -/
-@[req "REQ-23003-3.2-002"]
-def MsNumbers.CompliesWithHome (n : MsNumbers) (homeCc : List Digit) : Prop :=
-  ∀ m ∈ n.msisdns, m.cc = homeCc
-
 /-- Clause 3.2: each national numbering plan administrator develops its own
 plan. A national plan is a set of MSISDNs under a country code; plans of
 different countries are disjoint, hence independent. -/
@@ -251,6 +255,13 @@ structure NationalPlan where
   cc : List Digit
   allocated : Msisdn → Prop
   inCountry : ∀ m, allocated m → m.cc = cc
+
+/-- Clause 3.2: the E.164 numbers of an MS should comply with the numbering plan of
+the home country of the MS: each of them is one that this plan allocates. A
+recommendation, hence a predicate. -/
+@[req "REQ-23003-3.2-002"]
+def MsNumbers.CompliesWithHome (n : MsNumbers) (home : NationalPlan) : Prop :=
+  ∀ m ∈ n.msisdns, home.allocated m
 
 @[req "REQ-23003-3.2-004"]
 theorem NationalPlan.disjoint (p q : NationalPlan) (h : p.cc ≠ q.cc) (m : Msisdn)

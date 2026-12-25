@@ -186,12 +186,17 @@ structure TemporaryIdentities where
 theorem TmsiKind.allocator_injective : Function.Injective TmsiKind.allocator := by
   intro a b h; cases a <;> cases b <;> simp_all [TmsiKind.allocator]
 
-/-- Clause 2.1: the LMSI may be allocated by the VLR at location updating and
-is sent to the HLR together with the IMSI. -/
-@[req "REQ-23003-2.1-004"]
+/-- What the VLR sends to the HLR at location updating. -/
 structure LocationUpdateToHlr where
   imsi : Imsi
   lmsi : Option (Fin (2 ^ 32))
+
+/-- Clause 2.1: the LMSI may be allocated by the VLR at location updating and
+is then sent to the HLR together with the IMSI. -/
+@[req "REQ-23003-2.1-004"]
+def locationUpdateToHlr (imsi : Imsi) (allocated : Option (Fin (2 ^ 32))) :
+    LocationUpdateToHlr :=
+  { imsi := imsi, lmsi := allocated }
 
 /-! ## NAI-shaped identifiers -/
 
@@ -556,7 +561,6 @@ theorem supiType_ofSupi (ri : RoutingIndicator) (s : Supi) : (ofSupi ri s).supiT
   cases s <;> rfl
 
 /-- The null-scheme SUCI of a GLI or a GCI uses the null scheme. -/
-@[req "REQ-23003-2.2B-004"]
 theorem ofSupi_gli_scheme (ri : RoutingIndicator) (n : Nai) :
     (ofSupi ri (.gli n)).scheme = 0 ∧ (ofSupi ri (.gci n)).scheme = 0 := ⟨rfl, rfl⟩
 
