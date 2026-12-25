@@ -75,6 +75,10 @@ def testSgActive : ServiceGapContext :=
 #guard (anRelease testContext .userInactivity).2.preserveGbr
 #guard !(anRelease testContext .ranLinkFailure).2.preserveGbr
 
+-- Clause 4.2.6 only gives examples of causes for each initiator.
+#guard (anReleaseExampleCauses .ran).contains .mobilityRestriction
+#guard anReleaseExampleCauses .amf == [.unspecifiedFailure]
+
 /-! ## Clause 4.2.2.3.2: UE-initiated Deregistration paths -/
 
 -- Normal 3GPP deregistration leaves non-3GPP registered and emits Accept + N2 Release + SMF/UPF.

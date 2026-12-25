@@ -81,15 +81,16 @@ structure AnNodeBinding where
   tnla : TnlaId
   deriving DecidableEq, Repr
 
-/-- The AMF may modify the UE's binding toward another 5G-AN node, such as an N3IWF, to the
-association `modifyTo`; `none`: it decides not to. Bindings toward other nodes stay. -/
+/-- When the AMF is changed, the AMF may modify the UE's binding that the old AMF has toward
+another 5G-AN node, such as an N3IWF, to the association `modifyTo`; `none`: it decides not to.
+Without an AMF change nothing is modified. Bindings toward other nodes stay. -/
 @[req "REQ-23502-4.2.7.2.1-002"]
 def amfRebindTowardAnNode (bindings : List AnNodeBinding) (ue : UeId) (node : FiveGAnNodeKind)
-    (modifyTo : Option TnlaId) : List AnNodeBinding :=
-  match modifyTo with
-  | none => bindings
-  | some t =>
+    (amfChanged : Bool) (modifyTo : Option TnlaId) : List AnNodeBinding :=
+  match amfChanged, modifyTo with
+  | true, some t =>
     bindings.map fun b => if b.ue == ue && b.node == node then { b with tnla := t } else b
+  | _, _ => bindings
 
 /-- Execute a re-bind using the selected clause 4.2.7.2.4 mechanism, returning
 both the updated binding table and the corresponding signalling action. -/
@@ -120,9 +121,9 @@ theorem bindUE_unique (bs : List Binding) (u : UeId) (t : TnlaId) :
 
 /-- Modifying the binding toward one 5G-AN node neither adds nor drops a binding. -/
 theorem amfRebindTowardAnNode_length (bs : List AnNodeBinding) (ue : UeId)
-    (node : FiveGAnNodeKind) (modifyTo : Option TnlaId) :
-    (amfRebindTowardAnNode bs ue node modifyTo).length = bs.length := by
-  cases modifyTo <;> simp [amfRebindTowardAnNode]
+    (node : FiveGAnNodeKind) (amfChanged : Bool) (modifyTo : Option TnlaId) :
+    (amfRebindTowardAnNode bs ue node amfChanged modifyTo).length = bs.length := by
+  cases amfChanged <;> cases modifyTo <;> simp [amfRebindTowardAnNode]
 
 /-- Every clause 4.2.7.2.4 re-bind mechanism installs the requested TNLA for
 the UE while emitting the matching signalling action. -/

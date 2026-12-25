@@ -87,16 +87,16 @@ inductive AnReleaseNode where
   | amf
   deriving DecidableEq, Repr
 
-/-- Which nodes may initiate an AN release for a cause. The listed radio and network causes are
-initiated by the (R)AN, an unspecified failure by the (R)AN or the AMF, and the lists are not
-closed, so that the other causes are open to both. -/
+/-- The causes that the clause gives as examples for each node initiating an AN release. Neither
+list is closed: a cause missing from a list is not forbidden to that node, so this is not a
+filter. -/
 @[req "REQ-23502-4.2.6-001" "REQ-23502-4.2.6-002" "REQ-23502-4.2.6-003"]
-def anReleaseInitiators : AnReleaseCause → List AnReleaseNode
-  | .omIntervention | .ranLinkFailure | .userInactivity | .interSystemRedirection
-  | .ueRedirection | .imsVoiceQosFlowRequest | .ueSignallingRelease | .mobilityRestriction
-  | .asRai | .satelliteOutOfPlmnArea => [.ran]
-  | .unspecifiedFailure | .mbsrNotAuthorized | .deregistration | .replacementSignalling
-  | .other => [.ran, .amf]
+def anReleaseExampleCauses : AnReleaseNode → List AnReleaseCause
+  | .ran =>
+    [.omIntervention, .unspecifiedFailure, .ranLinkFailure, .userInactivity,
+     .interSystemRedirection, .imsVoiceQosFlowRequest, .ueSignallingRelease,
+     .mobilityRestriction, .asRai, .satelliteOutOfPlmnArea]
+  | .amf => [.unspecifiedFailure]
 
 /-- Check whether an AN release cause requires the SMF to preserve GBR QoS Flows. -/
 def preservesGbrCause : AnReleaseCause → Bool
