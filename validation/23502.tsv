@@ -7708,3 +7708,28 @@ link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-017	FiveGLean.TS23502.
 link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-029	FiveGLean.TS23502.pduEstSmfDecision	84bdd96c53f4d13b	f99b11c76c917c4d	92a6d974c54a25eb	if usesMode then byMode mode else withoutMode
 link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-035	FiveGLean.TS23502.pduEstAmfMayProvideDisasterRoaming	7a3cd34fef219a00	76619e935a571478	69aec3a951daa087	disasterRoaming := provides && amf.disasterRoaming
 link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-036	FiveGLean.TS23502.pduEstUdmGetSmData	2749ee36d61f302b	bf74a15de12d9b1b	0778849df1bb27d7	if queryUdr then (supi, dnn, hplmnSNssai, servingPlmn) :: udm.udrQueried
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-037	FiveGLean.TS23502.pduEstUdmMayProvideUsagePolicy	1adac897738facb3	6b47b8c01d2472c4	cc1ae3f33a74c09b	pduEstUdmSliceUsagePolicy isRoaming usageControl dedicatedToSingleAf
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-038	FiveGLean.TS23502.pduEstSmfRetrievalDecision	339c05ef430add67	2f4ca7695959afae	8d8ed426b4533bab	if !explicitlySubscribed && usesLocalConfig then false
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-040	FiveGLean.TS23502.pduEstSmfRedundancyDecision	5bdb209d106ded75	ca2532cc798ac459	c3fad68367fa3a13	else if acceptWithoutRedundancy then .accept {}
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-045	FiveGLean.TS23502.pduEstSmfMayEstablishPolicy	79fe510d9d7a3852	a453c6c4ea34ac7e	49d4651f524fe8c3	if performs then some (pcfAnswer req).pccRules else none
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-046	FiveGLean.TS23502.pduEstSmfPcfReq	6086bef7e0a4c22e	3ea1c9ba0625847d	32425b952d672daf	dataOffStatus := n11.ueReq.pco.psDataOff
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-047	FiveGLean.TS23502.pduEstSmfPcfReq	1b3529bd7c272256	3ea1c9ba0625847d	32425b952d672daf	srtpMuxFilterSupport := n11.ueReq.srtpMuxFilterSupport
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-049	FiveGLean.TS23502.pduEstSmfPcfReq	e21fe7a4da51ef60	3ea1c9ba0625847d	32425b952d672daf	altSNssai := n11.slices.alternative
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-048	FiveGLean.TS23502.pduEstPcfReqOnSnpn	f90ac40af156b3ee	ed0eb382d3945226	f6ac0059d59e7b53	{ req with gpsi := gpsi, pvsAddresses := pvsAddresses
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-051	FiveGLean.TS23502.pduEstPcfUrspNotify	cfe35d2b8e3d4e39	2de055d00f5442d7	34114c1d0afc5fab	req.urspReport.map fun r =>
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-052	FiveGLean.TS23502.pduEstPcfMayProvideBridgeTrigger	80a3ab3c94e60df1	535ce0ea949f8b78	b45948e9c8ffd833	localConfig dnn snssai && provides
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-053	FiveGLean.TS23502.pduEstPcfMayProvideUsagePolicy	402157a78dca9d97	ff452ae384556261	449f78abc9fe0423	pduEstPcfSliceUsagePolicy roamMode sliceUsageControl onDemand inactivityTimer
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-058	FiveGLean.TS23502.pduEstSmfPolicyModification	a0aadbfdba2fef94	b98b1385283b8c67	54eafbd96619f5eb	if performs && !report.isEmpty then some
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-059	FiveGLean.TS23502.pduEstSmfMayIncludeUrspReport	e2da2eb77b1d4dd3	d0433f0dfc9e16f9	2912f621fd024d97	pduEstPcfModifyUrspReport pcrtSubscribed urspReport
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-061	FiveGLean.TS23502.pduEstPcfProvidePolicy	456aa2783a603f22	d3d8b1f7f7ed96b4	c71061d29f204847	pccRules := pccRules.getD held.pccRules
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-064	FiveGLean.TS23502.pduEstSmfN4L4sRequest	54777af15db06c82	05e66f6e5b4817aa	18d9d1ddf14793ab	{ req with l4sEcnMarkingQfis := flows }
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-065	FiveGLean.TS23502.pduEstSmfN4EventExposureRequest	fbb83e5fb0bb1043	45971a8e8a85f590	b35178467e6c728f	if psaUpf.supportsEventExposure then
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-067	FiveGLean.TS23502.pduEstSmfN4NodeIdInfo	b4ce45a82f94d34b	a10fd8e8e2ed509e	d275a2e4c91bb31b	if provides then { req with dnn := some dnn
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-069	FiveGLean.TS23502.pduEstAmfForwardToRan	80b0948dcfe02768	53e4a854f976d526	43bdad0755842fcb	{ n2SmInfo := transfer.n2
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-086	FiveGLean.TS23502.pduEstAmfForwardToRan	9110eb983d84f8b8	53e4a854f976d526	43bdad0755842fcb	nasToUe := transfer.n1
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-070	FiveGLean.TS23502.pduEstCnTunnelAddresses	784626c82cff2fb8	2c9ae4d92205624a	73f3f62361eca117	(tunnels.filter (·.pduId == pduId)).map (·.coreAddress)
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-077	FiveGLean.TS23502.pduEstSmfDetermineUpPolicy	efab286289c04644	0e838ec7ace6fb8d	2976c7de17c22d0f	subscribed.getD localForDnnSlice
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-088	FiveGLean.TS23502.pduEstN1MayProvideUlDescs	3b0df40dd14452b9	ce69024efce53e8f	3faa157ec1af77eb	if provides then pduEstN1UlProtocolDescs rules else []
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-092	FiveGLean.TS23502.pduEstSmfHcContext	44970c4edb3478df	75aaaec7f4be060a	bf07c3ea93016c13	{ params := p, acknowledged := acknowledges }
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-107	FiveGLean.TS23502.pduEstAmfProvideTuning	d78e4ae1f4e46131	5391aaec13fcd2ce	6f9c091e98083f2f	if derives && !relevant.isEmpty then
+link	23502-4594dc00-20479c.a.k.f.c	ok	REQ-23502-4.3.2.2.1-114	FiveGLean.TS23502.pduEst_rejected_qfis_released	c4aa56f1148cb796	c37d26bc60fce40a	1fbcc2d9978851cb	qp.qfi ∉ ran.rejectedQfis
