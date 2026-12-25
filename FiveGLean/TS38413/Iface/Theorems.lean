@@ -586,4 +586,39 @@ theorem extended_ran_node_name_used (dec : OpenDec) (m : NgMsg) (old : RanInfo) 
     Amf.RanInfo.displayName (Amf.ranInfoOf dec m old) = some n := by
   simp [Amf.ranInfoOf, Amf.RanInfo.displayName, h]
 
+/-! ## WAB-gNB support -/
+
+/-- When the AMF accepts an NG SETUP REQUEST with the Additional ULI, it stores the information,
+considers that the node supports the WAB-gNB functionality and, if it supports the IE, passes
+the information on for determining the location of the served UEs. -/
+@[req "REQ-38413-8.7.1.2-020"]
+theorem additional_uli_stored_and_wab_gnb (cfg : AmfCfg) (st : AmfState) (m : NgMsg)
+    (ta v : Val) (hta : m.find? idSupportedTAList = some ta)
+    (hnet : (broadcastNetworksOf cfg.decodeOpen ta).any (Amf.identifiesNetwork cfg) = true)
+    (hrat : (Amf.ratsOf m).any cfg.ratSupported = true) (hacc : cfg.accept = true)
+    (hu : m.find? idAdditionalULI = some v) :
+    (Amf.onSetupRequest cfg st m).1.ran.additionalUli = some v ∧
+      Amf.RanInfo.supportsWabGnb (Amf.onSetupRequest cfg st m).1.ran = true ∧
+      (cfg.supports idAdditionalULI = true →
+        Amf.eff (.useIe m.ep idAdditionalULI v) ∈ (Amf.onSetupRequest cfg st m).2) := by
+  have hran : (Amf.onSetupRequest cfg st m).1.ran = Amf.ranInfoOf cfg.decodeOpen m {} := by
+    simp only [Amf.onSetupRequest, hta, hnet, hrat, hacc, Bool.not_true, Bool.false_eq_true,
+      ite_false]
+    split <;> rfl
+  have huli : (Amf.ranInfoOf cfg.decodeOpen m {}).additionalUli = some v := by
+    simp [Amf.ranInfoOf, hu]
+  refine ⟨hran ▸ huli, by simp [Amf.RanInfo.supportsWabGnb, hran, huli], fun hs => ?_⟩
+  obtain ⟨i, hi, hiv⟩ := Option.map_eq_some_iff.1 hu
+  have hid : i.id = idAdditionalULI := by simpa using List.find?_some hi
+  have huse : Amf.eff (.useIe m.ep idAdditionalULI v) ∈
+      Amf.uses cfg m Amf.ranAlways Amf.ranCond := by
+    refine List.mem_map.2 ⟨i, List.mem_filter.2 ⟨List.mem_of_find?_eq_some hi, ?_⟩, ?_⟩
+    · have hc : Amf.ranCond.contains idAdditionalULI = true := by decide
+      rw [hid, hc, hs]
+      simp
+    · rw [hid, hiv]
+  simp only [Amf.onSetupRequest, hta, hnet, hrat, hacc, Bool.not_true, Bool.false_eq_true,
+    ite_false]
+  exact List.mem_append_right _ huse
+
 end FiveGLean.TS38413.Iface

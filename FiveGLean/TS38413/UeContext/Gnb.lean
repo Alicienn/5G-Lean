@@ -158,7 +158,7 @@ def pagingCapOwedKey : Key := nodeK "paging-capability-owed"
 /-- Accept an INITIAL CONTEXT SETUP REQUEST. What the node already holds in the UE context (for
 example from a CONNECTION ESTABLISHMENT INDICATION) is kept and consulted. -/
 @[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-004" "REQ-38413-8.3.1.2-012"
-  "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-018"
+  "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-018"
   "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-030"
   "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-050" "REQ-38413-8.3.1.2-060"
   "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063"

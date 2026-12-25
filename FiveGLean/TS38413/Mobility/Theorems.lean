@@ -504,4 +504,63 @@ theorem gnb_srcIds_invariant (A R : Nat) (ord : ExpiryOrder GTimer)
 
 end Machines
 
+/-! ## NGAP IE Support Information of the target -/
+
+/-- When the target accepts a HANDOVER REQUEST that asks for NGAP IE support information, it
+sends the information of `supportInfoOf` with the HANDOVER REQUEST ACKNOWLEDGE. -/
+@[req "REQ-38413-8.4.2.2-111"]
+theorem tgtAllocation_accept_reports_ie_support (cfg : Cfg) (s : GnbState) (res : AllocResult)
+    (a : Nat) (ids : List Nat) (noPdu : Bool) (req : NgMsg)
+    (hs : s.tgt = .allocating a ids noPdu req) (hreq : supportInfoOf cfg req ≠ [])
+    (hacc : (tgtAllocation cfg s res).1.tgt ≠ .idle) :
+    ∃ adm fail container extra, (tgtAllocation cfg s res).2.2 =
+      [.inl (mkHandoverRequestAcknowledge a res.ran adm fail container extra),
+       .inr (.supportInfo (supportInfoOf cfg req))] := by
+  unfold tgtAllocation at hacc ⊢
+  simp only [hs] at hacc ⊢
+  cases ho : res.outcome with
+  | failure cause cont =>
+    simp only [ho] at hacc
+    exact absurd rfl hacc
+  | done results container extra =>
+    simp only [ho] at hacc ⊢
+    split at hacc
+    · exact absurd rfl hacc
+    · rename_i h
+      rw [ite_eq_right h]
+      exact ⟨_, _, _, _, rfl⟩
+
+/-- When the target does not accept a HANDOVER REQUEST that asks for NGAP IE support
+information, whether on arrival or after admission control, it sends the information of
+`supportInfoOf` with the HANDOVER FAILURE. -/
+@[req "REQ-38413-8.4.2.3-002"]
+theorem tgt_reject_reports_ie_support (cfg : Cfg) :
+    (∀ (s : GnbState) (res : AllocResult) (a : Nat) (ids : List Nat) (noPdu : Bool) (req : NgMsg),
+      s.tgt = .allocating a ids noPdu req → supportInfoOf cfg req ≠ [] →
+      (tgtAllocation cfg s res).1.tgt = .idle →
+      ∃ cause container, (tgtAllocation cfg s res).2.2 =
+        [.inl (mkHandoverFailure a cause container),
+         .inr (.supportInfo (supportInfoOf cfg req))]) ∧
+    (∀ (s : GnbState) (m : NgMsg) (a : Nat) (r : FailReason),
+      s.tgt = .idle → m.amfUeId = some a → rejectReason? cfg m = some r →
+      supportInfoOf cfg m ≠ [] →
+      (tgtRequest cfg s m).2.2 =
+        [.inl (mkHandoverFailure a (cfg.cause r) none), .inr (.requestRejected r),
+         .inr (.supportInfo (supportInfoOf cfg m))]) := by
+  refine ⟨fun s res a ids noPdu req hs hreq hrej => ?_, fun s m a r hs ha hr hreq => ?_⟩
+  · unfold tgtAllocation at hrej ⊢
+    simp only [hs] at hrej ⊢
+    cases ho : res.outcome with
+    | failure cause cont => exact ⟨cause, cont, rfl⟩
+    | done results container extra =>
+      simp only [ho] at hrej ⊢
+      split at hrej
+      · rename_i h
+        rw [ite_eq_left h]
+        exact ⟨_, _, rfl⟩
+      · exact TgtSt.noConfusion hrej
+  · unfold tgtRequest
+    simp only [hs, ha, hr]
+    rfl
+
 end FiveGLean.TS38413.Mobility

@@ -314,7 +314,6 @@ def ieIdList : Val → List Nat
 /-- The NGAP IE Support Information of the target: for each requested IE ID, whether the
 functionality is supported on the interface instance and whether the IE was present in the
 HANDOVER REQUEST. -/
-@[req "REQ-38413-8.4.2.3-002" "REQ-38413-8.4.2.2-111"]
 def supportInfoOf (cfg : Cfg) (m : NgMsg) : List (Nat × Bool × Bool) :=
   match findRule? "hoNgapIeSupportReq" with
   | some r =>
