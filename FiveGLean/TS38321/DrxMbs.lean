@@ -403,7 +403,7 @@ theorem mbs_onDuration_after_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s 
 
 /-- A new multicast or broadcast transmission signalled by a PDCCH while the context is in Active
 Time starts or restarts `drx-InactivityTimerPTM` in the first symbol after the PDCCH reception. -/
-@[req "REQ-38321-5.7-018" "REQ-38321-5.7-058"]
+@[req "REQ-38321-5.7-058"]
 theorem mbs_mcNew_starts_inactivity (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (h : mbsActiveTime c ctx.timers = true) :
     (mbsHandle c ctx s (.input .firstSymbolAfterPdcchNewMcTx)).2.1 = [.start .inactivityPtm c.inactivityTicks] := by
