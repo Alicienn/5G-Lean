@@ -83,3 +83,11 @@ Still not required by the clause (unchanged):
   "select a proper SCG", "assign proper RNA(s)") is the `consider` directive of the node.
 - F14, the "consider ... and behave as specified in TS 23.501" part of the AMF and of the node is a
   directive for the environment.
+
+## Sentences the rule tables do not cover in full (not linked)
+
+- 8.4.2.2-056 and 8.4.4.2-046 (CN MT Communication Handling): the rules `hoCnMtComm` and
+  `psCnMtComm` report the IE to the node, but the request for CN based MT communication handling
+  that the node may then make is not modelled.
+- 8.4.2.2-100 (active MBS session list): the rule `hoMbsActive` passes the list on, but nothing
+  identifies the joined MBS sessions to be considered inactive.
