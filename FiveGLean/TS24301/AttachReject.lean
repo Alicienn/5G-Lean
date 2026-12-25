@@ -127,7 +127,6 @@ inductive SfListUpdate where
   deriving DecidableEq, Repr
 
 /-- S&F satellite operation parameters: a wait time, a monitoring list update, or both. -/
-@[req "REQ-24301-5.5.1.2.5-016"]
 structure SfRejectParams where
   waitTime : Option Nat := none
   listUpdate : Option SfListUpdate := none
@@ -181,7 +180,7 @@ def mmeCongestionReject (nasCongestion nbS1 operatorBarring serviceGap assignsRe
   else none
 
 /-- Network side: congestion control, NB-S1 operator determined barring and the service gap
-timer give #22 (with T3346); CIoT incompatibility gives #15; core network redirection gives #31. -/
+timer give #22 (with T3346); core network redirection gives #31. -/
 @[req "REQ-24301-5.5.1.2.5-011"]
 def mmeAttachRejectCause (congestion nbBarring serviceGap redirection : Bool) : Option Nat :=
   if congestion || nbBarring || serviceGap then some 22
@@ -189,6 +188,13 @@ def mmeAttachRejectCause (congestion nbBarring serviceGap redirection : Bool) : 
 
 @[req "REQ-24301-5.5.1.2.5-010"]
 def mmeMayAddExtendedCiot (ciotIncompatible : Bool) (cause : Nat) : Bool := ciotIncompatible && cause == 15
+
+/-- The S&F satellite operation parameters IE that the MME may include: a wait time duration, a
+monitoring list or the deletion of the previous one, or both. No IE with neither to provide. -/
+@[req "REQ-24301-5.5.1.2.5-016"]
+def mmeSfRejectIe (waitTime : Option Nat) (listUpdate : Option SfListUpdate) :
+    Option SfRejectParams :=
+  if waitTime.isNone && listUpdate.isNone then none else some { waitTime, listUpdate }
 
 /-- An S&F capable UE rejected for lack of a feeder link gets #83 and optionally the S&F
 parameters. -/
