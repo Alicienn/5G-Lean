@@ -497,7 +497,7 @@ def deactivation (sync : Bool) : List Step :=
   .deactivateScg :: when_ sync [.releaseSuccessPsCellConfig] ++ [.procedureEnds]
 
 /-- The SCG without `scg-State` in (NG)EN-DC. -/
-@[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-126" "REQ-38331-5.3.5.3-127"]
+@[req "REQ-38331-5.3.5.3-126" "REQ-38331-5.3.5.3-127"]
 def activationEnDc (c : Ctx) (m : Message) : List Step :=
   match c.path, c.scgState with
   | .eutra _ _, false =>
@@ -508,8 +508,7 @@ def activationEnDc (c : Ctx) (m : Message) : List Step :=
   | _, _ => []
 
 /-- The SCG without `scg-State` for an `nr-SCG` received on SRB1 (NR-DC). -/
-@[req "REQ-38331-5.3.5.3-136" "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-138"
-  "REQ-38331-5.3.5.3-139"]
+@[req "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-139"]
 def activationNrDc (c : Ctx) (m : Message) : List Step :=
   if c.path = .nrScg ∧ c.scgState = false then
     .activateScg ::
@@ -521,7 +520,7 @@ def activationNrDc (c : Ctx) (m : Message) : List Step :=
   else []
 
 /-- A reconfiguration with sync of the SCG over SRB3. -/
-@[req "REQ-38331-5.3.5.3-143" "REQ-38331-5.3.5.3-144" "REQ-38331-5.3.5.3-145"]
+@[req "REQ-38331-5.3.5.3-143" "REQ-38331-5.3.5.3-145"]
 def scgOverSrb3 (c : Ctx) (m : Message) : List Step :=
   if c.path = .srb3Transfer true ∧ c.scgState = false then
     if scgSync m then
@@ -564,8 +563,7 @@ def submission (c : Ctx) (m : Message) : List Step :=
 /-- With `scg-State` in (NG)EN-DC the SCG is deactivated and the procedure
 ends, for a message received from E-UTRA or over SRB3 within
 `DLInformationTransferMRDC`. -/
-@[req "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-129" "REQ-38331-5.3.5.3-132"
-  "REQ-38331-5.3.5.3-133"]
+@[req "REQ-38331-5.3.5.3-129" "REQ-38331-5.3.5.3-133"]
 theorem deactivation_without_random_access (c : Ctx) (m : Message) (h : c.scgState = true) :
     (∀ inResume cpc, c.path = .eutra inResume cpc →
       (submission c m).tail = [.deactivateScg, .procedureEnds]) ∧
@@ -592,8 +590,7 @@ theorem en_dc_srb3 (c : Ctx) (m : Message) :
 it submits on SRB1 within `ULInformationTransferMRDC`; with `scg-State` the SCG
 is deactivated, the source PSCell configuration of the success report goes
 after a sync, and the procedure ends. -/
-@[req "REQ-38331-5.3.5.3-135" "REQ-38331-5.3.5.3-140" "REQ-38331-5.3.5.3-141"
-  "REQ-38331-5.3.5.3-142"]
+@[req "REQ-38331-5.3.5.3-135" "REQ-38331-5.3.5.3-141" "REQ-38331-5.3.5.3-142"]
 theorem nr_scg_execution (c : Ctx) (m : Message) (p : c.path = .nrScg) :
     ((c.appliedCond.isSome = true ∧ c.condInNrScg = true) ∨
         (c.appliedLtm.isSome = true ∧ c.ltmInNrScg = true) →
@@ -612,8 +609,7 @@ theorem nr_scg_execution (c : Ctx) (m : Message) (p : c.path = .nrScg) :
     rw [List.getLast?_append]
     cases scgSync m <;> rfl
 
-@[req "REQ-38331-5.3.5.3-146" "REQ-38331-5.3.5.3-147" "REQ-38331-5.3.5.3-148"
-  "REQ-38331-5.3.5.3-149"]
+@[req "REQ-38331-5.3.5.3-147" "REQ-38331-5.3.5.3-148"]
 theorem srb3_transfer_deactivation (c : Ctx) (m : Message) :
     (c.path = .srb3Transfer true → c.scgState = true → submission c m = deactivation (scgSync m)) ∧
     (c.path = .srb3Transfer false → m.mrdc = none → c.scgState = true →
@@ -622,7 +618,7 @@ theorem srb3_transfer_deactivation (c : Ctx) (m : Message) :
   · simp [submission, p, s]
   · simp [submission, p, k, s, when_]
 
-@[req "REQ-38331-5.3.5.3-150" "REQ-38331-5.3.5.3-151" "REQ-38331-5.3.5.3-153"]
+@[req "REQ-38331-5.3.5.3-150" "REQ-38331-5.3.5.3-153"]
 theorem srb3_submissions (c : Ctx) (m : Message) :
     (c.path = .srb3Transfer false → .submit .srb1 ∈ submission c m) ∧
     (c.path = .srb3 → .submit .srb3 ∈ submission c m ∧
@@ -637,8 +633,7 @@ theorem srb3_reports_pscell (c : Ctx) (m : Message) (d : Config) (r : Stored)
     .successPsCellInfo ∈ content c m d := by
   simp [content, p, announce, h, n, opt]
 
-@[req "REQ-38331-5.3.5.3-154" "REQ-38331-5.3.5.3-155" "REQ-38331-5.3.5.3-156"
-  "REQ-38331-5.3.5.3-157"]
+@[req "REQ-38331-5.3.5.3-156" "REQ-38331-5.3.5.3-157"]
 theorem srb1_submission (c : Ctx) (m : Message) (p : c.path = .srb1) :
     .submit .srb1 ∈ submission c m ∧
     (c.nrDc = true → m.mrdc = none → c.scgState = true → .deactivateScg ∈ submission c m) ∧
@@ -664,7 +659,7 @@ theorem first_after_reestablishment (c : Ctx) (m : Message) (p : c.path = .srb1)
 unless the message comes from a conditional or LTM execution upon cell selection
 while T311 ran, and also whenever it was not received while T316 ran; received
 while T316 ran, the configurations are released. -/
-@[req "REQ-38331-5.3.5.3-096" "REQ-38331-5.3.5.3-097" "REQ-38331-5.3.5.3-099"]
+@[req "REQ-38331-5.3.5.3-097" "REQ-38331-5.3.5.3-099"]
 def successHandover (c : Ctx) (m : Message) : List Step :=
   if mcgSync m then
     when_ (c.successHoConfigured &&
@@ -744,10 +739,12 @@ def objectOrphan (used : List Nat) (v : MeasCfg.VarMeas) (o : Nat) : Bool :=
     v.measIds.all fun m => m.obj != o || (isCondReport v m.report && !used.contains m.id)
 
 /-- Removal of what only served the conditional triggers: the identities, their
-report configurations and their objects. -/
+report configurations and their objects. A report configuration that no identity
+refers to stays. -/
 def pruneMeas (used : List Nat) (v : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   { v.dropWhere (fun m => isCondReport v m.report && !used.contains m.id) with
-    reports := v.reports.filter fun r => !(r.type == .condTrigger && !reportUsed used v r.id)
+    reports := v.reports.filter fun r => !(r.type == .condTrigger &&
+      v.measIds.any (·.report == r.id) && !reportUsed used v r.id)
     objects := v.objects.filter fun o => !objectOrphan used v o.id }
 
 /-- Identities that are used, or not conditional, stay. -/
@@ -840,7 +837,7 @@ def assistanceFor (scg sync recent : Bool) (prohibit leaveOrWait : Option Nat) :
       ++ (leaveOrWait.map (.leaveOrWaitTimer scg)).toList
   else []
 
-@[req "REQ-38331-5.3.5.3-185" "REQ-38331-5.3.5.3-186" "REQ-38331-5.3.5.3-187"]
+@[req "REQ-38331-5.3.5.3-185" "REQ-38331-5.3.5.3-186"]
 def resendAssistance (s : SyncSuccess) (r : Recent) : List Resend :=
   assistanceFor false s.mcg r.assistanceMcg r.prohibitValue r.leaveOrWaitValue
   ++ assistanceFor true s.scg r.assistanceScg r.prohibitValue r.leaveOrWaitValue
@@ -864,7 +861,7 @@ def resendReport (s : SyncSuccess) (r : Recent) : List Resend :=
     else .appReport srb]
   else []
 
-@[req "REQ-38331-5.3.5.3-192" "REQ-38331-5.3.5.3-193"]
+@[req "REQ-38331-5.3.5.3-193"]
 def resendSessionAndMbs (c : Ctx) (s : SyncSuccess) (r : Recent) : List Resend :=
   (if s.mcg && r.srb4InTarget && c.appliedCond.isSome then
     (r.sessions.filter fun x => x.2.1 && x.2.2).map fun x => .appSessionStatus x.1
@@ -1013,8 +1010,7 @@ structure Mcg where
 /-- After an MCG reconfiguration with sync, T390 stops for all access
 categories and the barring actions follow, T350 stops, and SIB1 of the target
 is acquired when it was not given and can be read. -/
-@[req "REQ-38331-5.3.5.3-174" "REQ-38331-5.3.5.3-175" "REQ-38331-5.3.5.3-176"
-  "REQ-38331-5.3.5.3-177"]
+@[req "REQ-38331-5.3.5.3-174" "REQ-38331-5.3.5.3-176" "REQ-38331-5.3.5.3-177"]
 def mcgSyncDone (m : Mcg) : List Done :=
   if m.sync then
     (if m.t390 then [.stopTimer "T390 for all access categories", .apply "5.3.14.4"] else [])

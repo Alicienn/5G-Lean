@@ -46,8 +46,9 @@ structure DelegatedRequest where
 
 /-- Clause 6.10.3.2: a consumer configured for delegated discovery includes the factors for
 discovery and authorization, at least the target NF type and service, with the requested
-service listed first. -/
-@[req "REQ-29500-6.10.3.2-003" "REQ-29500-6.10.3.2-007" "REQ-29500-6.10.5.1-008"]
+service listed first, with or without a routing binding. -/
+@[req "REQ-29500-6.10.3.2-003" "REQ-29500-6.10.3.2-006" "REQ-29500-6.10.3.2-007"
+  "REQ-29500-6.10.5.1-008"]
 def consumerFactorsOk (r : DelegatedRequest) : Bool :=
   r.factors.targetNfType.isSome && r.factors.serviceNames.head? == some r.requestedService
 
@@ -61,10 +62,11 @@ can reselect. -/
 def needsDiscoveryForReselection (delegatesReselection hasRoutingBinding : Bool) : Bool :=
   delegatesReselection && !hasRoutingBinding
 
-/-- Clause 6.10.3.2: with or without routing binding, type and service should be present, and
-headers may also serve authorization on existing contexts. -/
-@[req "REQ-29500-6.10.3.2-006" "REQ-29500-6.10.3.2-008"]
-def contextRequestOk (r : DelegatedRequest) : Bool := consumerFactorsOk r
+/-- Clause 6.10.3.2: a request targeting an existing resource context in the producer also
+carries the discovery headers, so that the SCP can perform the service access authorization. -/
+@[req "REQ-29500-6.10.3.2-008"]
+def contextRequestOk (targetsExistingContext : Bool) (r : DelegatedRequest) : Bool :=
+  !targetsExistingContext || consumerFactorsOk r
 
 /-- Clause 6.10.3.2: a producer's notification may carry discovery headers without routing
 binding; with or without it, at least the consumer's NF type is included when known. -/

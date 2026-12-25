@@ -128,9 +128,10 @@ def mapped : SecCtx := { full with ksi := ⟨.mapped, 3⟩ }
 #guard !ueProcessesNull true false (.initialRegistration false)
 -- F23: Selected EPS algorithms IE only with N26, S1 mode and not after a failed authentication
 def nullCmd : Smc.Command := ⟨⟨.native, 0⟩, Algs.null, [], false, false, none⟩
-#guard (nullCommandEps true true .serviceRequest nullCmd).epsAlgs == some Algs.null
-#guard (nullCommandEps true true .afterFailedAuth nullCmd).epsAlgs == none
-#guard (nullCommandEps false true .serviceRequest nullCmd).epsAlgs == none
+#guard (nullCommandEps true true true .serviceRequest nullCmd).epsAlgs == some Algs.null
+#guard (nullCommandEps true true false .serviceRequest nullCmd).epsAlgs == none
+#guard (nullCommandEps true true true .afterFailedAuth nullCmd).epsAlgs == none
+#guard (nullCommandEps false true true .serviceRequest nullCmd).epsAlgs == none
 -- F20: only the downlink count is reset
 #guard (amfInitialSmc ⟨⟨.mapped, 1⟩, [1], none, ⟨⟨3, 3⟩⟩, ⟨some ⟨1, 1⟩, []⟩, none⟩ ⟨1, 1⟩ []).2.rx.largest == some ⟨1, 1⟩
 #guard (amfInitialSmc ⟨⟨.mapped, 1⟩, [1], none, ⟨⟨3, 3⟩⟩, Rx.fresh, none⟩ ⟨1, 1⟩ []).2.tx == Tx.fresh

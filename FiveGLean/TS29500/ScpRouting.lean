@@ -41,8 +41,6 @@ def intraPlmnAuthority (a : ServiceAddress) (preferIp : Bool) (port : Option Nat
 /-- The uri-host of that authority is the FQDN or the IP address of the target service, the
 port follows it when there is one, and there is an authority as soon as the service has one of
 the two names. -/
-@[req "REQ-29500-6.1.4.2-001" "REQ-29500-6.1.4.2-002" "REQ-29500-6.1.4.2-003"
-  "REQ-29500-6.1.4.2-004"]
 theorem intraPlmnAuthority_host (a : ServiceAddress) (preferIp : Bool) (port : Option Nat) :
     (∀ x, intraPlmnAuthority a preferIp port = some x →
       ((∃ n, a.fqdn = some n ∧ x.host = .fqdn n none) ∨
@@ -86,6 +84,43 @@ theorem interPlmnAuthority_host (names : InterPlmnNames) (own target : PlmnId)
         | .callback => names.callback
         | .linkRelation => names.linkRelation) (some target) := by
   cases role <;> simp [interPlmnAuthority, Authority.valid]
+
+/-! ## Clauses 6.1.4.2 and 6.1.4.3.1: the form chosen by the PLMN of the origin server -/
+
+/-- The `:authority` of a request: the form of clause 6.1.4.2 when the origin server is in the
+client's own PLMN, that of clause 6.1.4.3.1 when it is not. -/
+def requestAuthority (own target : PlmnId) (a : ServiceAddress) (names : InterPlmnNames)
+    (preferIp : Bool) (port : Option Nat) (role : UriRole) : Option Authority :=
+  if target = own then intraPlmnAuthority a preferIp port
+  else some (interPlmnAuthority names target port role)
+
+/-- Towards an origin server of another PLMN, `:authority` is made of the FQDN, with the PLMN
+identifier of the target, of the target service, of the callback URI or of the link relation,
+and of the port. -/
+@[req "REQ-29500-6.1.4.3.1-002" "REQ-29500-6.1.4.3.1-003"]
+theorem requestAuthority_otherPlmn (own target : PlmnId) (a : ServiceAddress)
+    (names : InterPlmnNames) (preferIp : Bool) (port : Option Nat) (role : UriRole)
+    (h : target ≠ own) :
+    requestAuthority own target a names preferIp port role =
+      some ⟨.fqdn (match role with
+        | .targetService => names.service
+        | .callback => names.callback
+        | .linkRelation => names.linkRelation) (some target), port⟩ := by
+  cases role <;> simp [requestAuthority, h, interPlmnAuthority]
+
+/-- Towards an origin server of the client's own PLMN the uri-host is the FQDN or the IP address
+of the target NF service, the port follows it when there is one, and there is an authority as
+soon as the service has one of the two names. -/
+@[req "REQ-29500-6.1.4.2-001" "REQ-29500-6.1.4.2-002" "REQ-29500-6.1.4.2-003"
+  "REQ-29500-6.1.4.2-004"]
+theorem requestAuthority_samePlmn (own : PlmnId) (a : ServiceAddress) (names : InterPlmnNames)
+    (preferIp : Bool) (port : Option Nat) (role : UriRole) :
+    (∀ x, requestAuthority own own a names preferIp port role = some x →
+      ((∃ n, a.fqdn = some n ∧ x.host = .fqdn n none) ∨
+        (∃ i, a.ip = some i ∧ x.host = .ip i)) ∧ x.port = port) ∧
+    ((requestAuthority own own a names preferIp port role).isSome ↔
+      a.fqdn.isSome ∨ a.ip.isSome) := by
+  simpa [requestAuthority] using intraPlmnAuthority_host a preferIp port
 
 /-- A SEPP forwards a request of an NF of its PLMN that names the remote target in
 `3gpp-Sbi-Target-apiRoot`: it takes the target from the header, and tells a pSEPP that

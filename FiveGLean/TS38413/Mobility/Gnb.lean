@@ -206,7 +206,6 @@ def srcCommand (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
     | _ => ign s .noContext
 
 /-- HANDOVER PREPARATION FAILURE received: the preparation ends, `TNGRELOCprep` stops. -/
-@[req "REQ-38413-8.4.1.3-002"]
 def srcPrepFailure (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   if !s.srcIds m then ign s .idMismatch
   else

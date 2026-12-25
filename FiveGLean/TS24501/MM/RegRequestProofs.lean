@@ -116,14 +116,46 @@ theorem mayInitiate_emergency (cfg : Config) (u : UeMm) (h : cfg.registeredEmerg
   simp [mayInitiate, h, hh]
 
 /-- In case a) (mapped 5G-GUTI after a registration in S1 mode), the Additional
-GUTI IE carries the valid 5G-GUTI the UE holds, in the order of
-`additionalGutiOf`. -/
+GUTI IE carries a valid 5G-GUTI the UE holds: one assigned by the same PLMN or SNPN
+if there is one, otherwise one of an equivalent PLMN or SNPN if there is one,
+otherwise any other one. -/
 @[req "REQ-24501-5.5.1.2.2-008" "REQ-24501-5.5.1.2.2-009" "REQ-24501-5.5.1.2.2-010"]
 theorem additionalGuti_mapped_case (cfg : Config) (u : UeMm) (k : Kind) (m : Bytes)
     (hm : mappedGutiOf cfg = some m) (hs : cfg.storedSuciPreempts = false) :
     (selectIdentity cfg u k).identity = .mappedGuti m ∧
+      (∀ g ∈ heldGutis u, sameNet cfg u g = true →
+        ∃ x ∈ heldGutis u, (selectIdentity cfg u k).additionalGuti = some x ∧
+          sameNet cfg u x = true) ∧
+      ((∀ g ∈ heldGutis u, sameNet cfg u g = false) → ∀ g ∈ heldGutis u, equivNet cfg u g = true →
+        ∃ x ∈ heldGutis u, (selectIdentity cfg u k).additionalGuti = some x ∧
+          equivNet cfg u x = true) ∧
+      ((∀ g ∈ heldGutis u, sameNet cfg u g = false ∧ equivNet cfg u g = false) →
+        ∀ g ∈ heldGutis u, ∃ x ∈ heldGutis u, (selectIdentity cfg u k).additionalGuti = some x) := by
+  have hid : (selectIdentity cfg u k).identity = .mappedGuti m ∧
       (selectIdentity cfg u k).additionalGuti = additionalGutiOf cfg u := by
-  simp [selectIdentity, hm, hs]
+    simp [selectIdentity, hm, hs]
+  have hnone (p : Bytes → Bool) (h : ∀ g ∈ heldGutis u, p g = false) :
+      (heldGutis u).find? p = none := by
+    rw [List.find?_eq_none]
+    intro x hx
+    simp [h x hx]
+  refine ⟨hid.1, ?_, ?_, ?_⟩ <;> rw [hid.2] <;> unfold additionalGutiOf <;> dsimp only
+  · intro g hg h
+    cases hf : (heldGutis u).find? (sameNet cfg u) with
+    | none => exact absurd h (by simpa using List.find?_eq_none.mp hf g hg)
+    | some x => exact ⟨x, List.mem_of_find?_eq_some hf, rfl, List.find?_some hf⟩
+  · intro hn g hg h
+    rw [hnone _ hn]
+    dsimp only
+    cases hf : (heldGutis u).find? (equivNet cfg u) with
+    | none => exact absurd h (by simpa using List.find?_eq_none.mp hf g hg)
+    | some x => exact ⟨x, List.mem_of_find?_eq_some hf, rfl, List.find?_some hf⟩
+  · intro hn g hg
+    rw [hnone _ (fun x hx => (hn x hx).1), hnone _ (fun x hx => (hn x hx).2)]
+    dsimp only
+    cases hl : heldGutis u with
+    | nil => simp [hl] at hg
+    | cons x l => exact ⟨x, List.mem_cons_self, rfl⟩
 
 /-- The follow-on request indicator is always set for emergency services. -/
 theorem followOn_emergency (cfg : Config) (u : UeMm) : (requestOf cfg u .emergency).followOnRequest = true := by

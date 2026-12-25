@@ -201,15 +201,16 @@ inductive OtherAction where
   | sendSmc (over : Acc) (ksi : Ksi)
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-021"
-  "REQ-24501-5.4.2.3-022"]
+/-- The action for the other access, given the mode of the connection over it. -/
 def otherAccess (target : Acc) (c : SecCtx) : OtherMode → OtherAction
   | .idle => .activateAfterRegistrationAccept
   | .connected => .sendSmc target c.ksi
 
-/-- After a context change over the 3GPP access (or a handover), the other access is
-treated as in `otherAccess` when the UE is registered with the same PLMN over both
+/-- After a context change over the current access (or a handover), the other access
+is treated as in `otherAccess` when the UE is registered with the same PLMN over both
 accesses. -/
+@[req "REQ-24501-5.4.2.3-017" "REQ-24501-5.4.2.3-018" "REQ-24501-5.4.2.3-021"
+  "REQ-24501-5.4.2.3-022"]
 def otherAccessIfSamePlmn (registeredSamePlmnBoth : Bool) (target : Acc) (c : SecCtx)
     (m : OtherMode) : Option OtherAction :=
   if registeredSamePlmnBoth then some (otherAccess target c m) else none
@@ -772,10 +773,14 @@ command with the null algorithms when the AMF supports N26, the UE indicated
 services, a mobility registration or a service request of a UE with an
 emergency PDU session (not after a failed authentication). -/
 @[req "REQ-24501-5.4.2.2-010" "REQ-24501-5.4.2.2-011"]
-def nullCommandEps (n26 s1Supported : Bool) (case : EmergencyCase) (c : Smc.Command) :
-    Smc.Command :=
-  if n26 && s1Supported && (case matches .initialRegistration true | .mobilityUpdate | .serviceRequest) &&
-      Smc.isNullLocal c then
+def nullCommandEps (n26 s1Supported hasEmergencyPdu : Bool) (case : EmergencyCase)
+    (c : Smc.Command) : Smc.Command :=
+  let inCase := match case with
+    | .initialRegistration emergency => emergency
+    | .mobilityUpdate => hasEmergencyPdu
+    | .serviceRequest => hasEmergencyPdu
+    | .afterFailedAuth => false
+  if n26 && s1Supported && inCase && Smc.isNullLocal c then
     { c with epsAlgs := some Algs.null }
   else c
 
@@ -868,7 +873,6 @@ def peiOf (requested supports3gpp : Bool) (imeisv eui64 mac : Bytes) (usage : Na
 /-- The CONTROL PLANE SERVICE REQUEST retransmitted in a SECURITY MODE COMPLETE
 carries its cleartext IEs and, of the non-cleartext IEs, only the Uplink data
 status IE. -/
-@[req "REQ-24501-5.4.2.3-032" "REQ-24501-5.4.2.3-033"]
 def completeContainerIes {I : Type} (isCleartext isUplinkDataStatus : I → Bool) (ies : List I) :
     List I :=
   ies.filter fun i => isCleartext i || isUplinkDataStatus i

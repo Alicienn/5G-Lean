@@ -23,6 +23,36 @@ def amfSendsNewGuti (t : GutiTrigger) (nasSecurityActive connectionStillUp reall
     Bool :=
   maySendGuti nasSecurityActive connectionStillUp && (newGutiMandatory t || reallocatesMore)
 
+/-- A new 5G-GUTI is sent only after a successful activation of NAS security. -/
+@[req "REQ-33501-6.12.3-001"]
+theorem guti_only_after_nas_security (t : GutiTrigger)
+    (nasSecurityActive connectionStillUp reallocatesMore : Bool)
+    (sent : amfSendsNewGuti t nasSecurityActive connectionStillUp reallocatesMore = true) :
+    nasSecurityActive = true := by
+  cases nasSecurityActive
+  · simp [amfSendsNewGuti, maySendGuti] at sent
+  · rfl
+
+/-- At an initial or mobility registration, at a Service Request after paging and at a resume
+after paging the AMF sends a new 5G-GUTI, whatever its own reallocation policy. -/
+@[req "REQ-33501-6.12.3-002" "REQ-33501-6.12.3-004" "REQ-33501-6.12.3-006"]
+theorem amf_sends_mandatory_guti (reallocatesMore : Bool) :
+    amfSendsNewGuti .initialRegistration (nasSecurityActive := true)
+        (connectionStillUp := true) reallocatesMore = true ∧
+      amfSendsNewGuti .mobilityRegistration true true reallocatesMore = true ∧
+      amfSendsNewGuti .pagingServiceRequest true true reallocatesMore = true ∧
+      amfSendsNewGuti .pagingResume true true reallocatesMore = true := by
+  cases reallocatesMore <;> exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- At a periodic registration update the new 5G-GUTI is recommended and not mandatory: an AMF
+that follows the recommendation sends it. -/
+@[req "REQ-33501-6.12.3-003"]
+theorem amf_periodic_guti_recommended :
+    newGutiMandatory .periodicRegistration = false ∧
+      amfSendsNewGuti .periodicRegistration (nasSecurityActive := true)
+        (connectionStillUp := true) (reallocatesMore := true) = true :=
+  ⟨rfl, rfl⟩
+
 /-- A new 5G-GUTI is never sent before NAS security is active. -/
 theorem guti_needs_security (t : GutiTrigger) (c r : Bool) :
     amfSendsNewGuti t false c r = false := by

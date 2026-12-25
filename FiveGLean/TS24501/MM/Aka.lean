@@ -539,9 +539,8 @@ def ksiAllowed (s : AmfAka) (k : Ksi) : Bool :=
 /-- The AMF handler. -/
 @[req "REQ-24501-5.4.1.3.1-001" "REQ-24501-5.4.1.3.1-003" "REQ-24501-5.4.1.3.2-002"
   "REQ-24501-5.4.1.3.2-003" "REQ-24501-5.4.1.3.2-004" "REQ-24501-5.4.1.3.5-003"
-  "REQ-24501-5.4.1.3.7-001" "REQ-24501-5.4.1.3.7-002" "REQ-24501-5.4.1.3.7-003"
-  "REQ-24501-5.4.1.3.7-041" "REQ-24501-5.4.1.3.7-042"
-  "REQ-24501-5.4.1.3.2-005"]
+  "REQ-24501-5.4.1.3.7-001" "REQ-24501-5.4.1.3.7-002" "REQ-24501-5.4.1.3.7-041"
+  "REQ-24501-5.4.1.3.7-042" "REQ-24501-5.4.1.3.2-005"]
 def amfHandle (t3560 : Nat) (_ : TCtx Timer) (s : AmfAka) :
     TEvent (Ul ⊕ AmfIn) Timer → AmfAka × List (TimerCmd Timer) × List (Dl ⊕ AmfOut)
   | .input (.inr (.start k v)) =>

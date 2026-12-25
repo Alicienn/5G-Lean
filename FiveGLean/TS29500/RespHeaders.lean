@@ -1072,7 +1072,6 @@ structure NfCandidate where
   deriving DecidableEq, Repr
 
 /-- Whether a `SelectionInfo` instructs the SCP to perform reselection away from the target. -/
-@[req "REQ-29500-5.2.3.3.10-005"]
 def requiresReselection (si : SelectionInfo) : Bool :=
   si.any (·.reselection == some true)
 

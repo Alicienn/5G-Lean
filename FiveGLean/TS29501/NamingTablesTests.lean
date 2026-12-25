@@ -17,6 +17,11 @@ open FiveGLean.TS29501
 #guard isUpperCamel "SmContextCreateData" && !isUpperCamel "smContext" && !isUpperCamel "SMContext"
 #guard isLowerCamel "pduSessionId" && !isLowerCamel "PduSessionId" && !isLowerCamel "pdu_session"
 #guard isLowerCamel "supi" && !isLowerCamel "" && !isLowerCamel "pduSESSION"
+#guard isLowerCamel "5qi" && isUpperCamel "5QiPriorityLevel"
+#guard upperCamelWordsOk ["5Qi", "Priority", "Level"] && upperCamelWordsOk ["Amf", "3Gpp", "Access"]
+#guard !upperCamelWordsOk ["SM", "Context"] && !upperCamelWordsOk ["sm", "Context"] && !upperCamelWordsOk []
+#guard lowerCamelWordsOk ["5qi"] && lowerCamelWordsOk ["pdu", "Session", "Id"]
+#guard !lowerCamelWordsOk ["pdu", "SESSION"] && !lowerCamelWordsOk ["pdu", "session_id"] && !lowerCamelWordsOk []
 #guard isLowerWithHyphen "sm-contexts" && !isLowerWithHyphen "sm--contexts" && !isLowerWithHyphen "Sm-contexts"
 #guard !isLowerWithHyphen "-a" && !isLowerWithHyphen "a-"
 #guard isUpperWithUnderscoreStrict "CONTEXT_NOT_FOUND" && !isUpperWithUnderscoreStrict "CONTEXT__X"
@@ -28,12 +33,14 @@ open FiveGLean.TS29501
 
 private def nouns : String → Bool := fun s => s ≠ "modify"
 private def verbs : String → Bool := fun s => s.startsWith "modify" || s.startsWith "retrieve"
+private def plurals : String → Bool := fun s => ["sm-contexts", "snssais", "criteria"].contains s
 #guard segmentsOk [.constant "sm-contexts", .variable "smContextRef", .constant "modify"]
 #guard !segmentsOk [.constant "smContexts"] && !segmentsOk [.variable "SmContextRef"]
-#guard lastSegmentOk nouns verbs { segments := [.constant "sm-contexts"], isCollection := true }
-#guard !lastSegmentOk nouns verbs { segments := [.constant "sm-context"], isCollection := true }
-#guard lastSegmentOk nouns verbs { segments := [.constant "sm-contexts", .variable "ref", .constant "retrieve"], isCustomOperation := true }
-#guard !lastSegmentOk nouns verbs { segments := [.constant "sm-contexts", .variable "ref", .constant "contexts"], isCustomOperation := true }
+#guard lastSegmentOk nouns plurals verbs { segments := [.constant "sm-contexts"], isCollection := true }
+#guard !lastSegmentOk nouns plurals verbs { segments := [.constant "sm-context"], isCollection := true }
+#guard lastSegmentOk nouns plurals verbs { segments := [.constant "sm-contexts", .variable "ref", .constant "retrieve"], isCustomOperation := true }
+#guard !lastSegmentOk nouns plurals verbs { segments := [.constant "sm-contexts", .variable "ref", .constant "contexts"], isCustomOperation := true }
+#guard !lastSegmentOk nouns plurals verbs { segments := [.constant "sm-contexts", .variable "ref"], isCustomOperation := true }
 #guard renderPath { segments := [.constant "sm-contexts", .variable "ref"] } == "/sm-contexts/{ref}"
 
 #guard isPathSegmentValue "abc-123_x~".toList && !isPathSegmentValue "a/b".toList && !isPathSegmentValue "a b".toList
@@ -43,13 +50,18 @@ private def verbs : String → Bool := fun s => s.startsWith "modify" || s.start
 #guard (List.range 128).all (fun n => isPathSegmentValue (percentEncode (String.ofList [Char.ofNat n])))
 
 #guard queryParamNameOk "supported-features" && !queryParamNameOk "supportedFeatures"
-#guard queryVariableOk "{supportedFeatures}" && !queryVariableOk "supportedFeatures"
-#guard pathVariableOk "{ueId}" && !pathVariableOk "ueId" && !pathVariableOk "{UeId}"
+#guard queryVariableOk "{supportedFeatures}" ["supported", "Features"]
+#guard !queryVariableOk "supportedFeatures" ["supported", "Features"]
+#guard pathVariableOk "{ueId}" ["ue", "Id"] && pathVariableOk "{5qi}" ["5qi"]
+#guard !pathVariableOk "ueId" ["ue", "Id"] && !pathVariableOk "{UeId}" ["Ue", "Id"]
 #guard dataTypeColumnOk false "n/a" && !dataTypeColumnOk false "Foo" && customDataTypeColumnOk true "Foo"
-#guard attributeNameOk "smContextRef" && !attributeNameOk "sm_context_ref"
-#guard arrayNameOk true "snssais" && !arrayNameOk true "snssai" && arrayNameOk false "snssai"
+#guard attributeNameOk "smContextRef" ["sm", "Context", "Ref"] && attributeNameOk "5qi" ["5qi"]
+#guard !attributeNameOk "sm_context_ref" ["sm_context_ref"] && !attributeNameOk "smRef" ["sm", "Context"]
+#guard arrayNameOk plurals true "snssais" && arrayNameOk plurals true "criteria"
+#guard !arrayNameOk plurals true "status" && arrayNameOk plurals false "snssai"
 #guard enumValueOk "ACTIVATED" && !enumValueOk "Activated"
-#guard dataTypeNameOk "PduSessionType" && !dataTypeNameOk "pduSessionType"
+#guard dataTypeNameOk "PduSessionType" ["Pdu", "Session", "Type"]
+#guard !dataTypeNameOk "pduSessionType" ["pdu", "Session", "Type"]
 
 -- presence
 #guard presenceOk .M false true && !presenceOk .M true false

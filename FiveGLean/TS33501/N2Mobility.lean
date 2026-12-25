@@ -427,7 +427,7 @@ keySetChangeIndicator true (otherwise the UE derives from the NCC alone). With a
 K_AMF_change_flag it is derived from the new K_AMF and COUNT `2^32 - 1`; without,
 from the current K_AMF and the uplink COUNT of the last NAS SMC Complete
 (clause 6.9.4.4). A failed NASC check leaves the old contexts in place. -/
-@[req "REQ-33501-6.9.2.3.4-013" "REQ-33501-6.9.2.3.4-014"]
+@[req "REQ-33501-6.9.2.3.4-013"]
 def ueTemporaryKgnb (result : Option UeNas) (old : UeNas) (keySetChange kamfChangeFlag : Bool)
     (smcCount : UInt32) : UeNas × Option Octets :=
   match result with
@@ -436,6 +436,13 @@ def ueTemporaryKgnb (result : Option UeNas) (old : UeNas) (keySetChange kamfChan
           some (kgnb s.kamf (if kamfChangeFlag then reservedCount else smcCount) .threeGpp)
         else none)
   | none => (old, none)
+
+/-- After a horizontal K_AMF derivation the temporary K_gNB comes from the derived K_AMF and
+the NAS COUNT value `2^32 - 1`. -/
+@[req "REQ-33501-6.9.2.3.4-014"]
+theorem temporary_kgnb_after_horizontal_derivation (derived old : UeNas) (smcCount : UInt32) :
+    (ueTemporaryKgnb (some derived) old (keySetChange := true) (kamfChangeFlag := true)
+      smcCount).2 = some (kgnb derived.kamf (0xFFFFFFFF : UInt32) .threeGpp) := rfl
 
 /-- Without keySetChangeIndicator no temporary key is derived. -/
 theorem no_temporary_without_indicator (r : Option UeNas) (o : UeNas) (f : Bool) (c : UInt32) :

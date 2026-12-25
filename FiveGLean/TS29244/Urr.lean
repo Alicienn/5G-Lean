@@ -2600,12 +2600,15 @@ theorem monitoringTimeReports_usageInfo (features : UrrFeatures) (st : UrrState)
     (buildMonitoringTimeReports features st before after).1.map (fun r => r.usageInfo) =
       [some .beforeMonitoringTime, some .afterMonitoringTime] := rfl
 
-/-- A URR provisioned with Inactive Measurement does not measure traffic. -/
+/-- A URR provisioned with Inactive Measurement, or set to it by an update, does not measure
+traffic. -/
 @[req "REQ-29244-8.2.68-004"]
-theorem inactive_measurement_pauses (rule : UrrRule) (obs : PacketObservation)
+theorem inactive_measurement_pauses (rule : UrrRule) (st : UrrState) (obs : PacketObservation)
     (h : rule.info.inactiveMeasurement = true) :
-    measureUsage (initUrrState rule) obs = initUrrState rule := by
-  simp [measureUsage, initUrrState, h]
+    measureUsage (initUrrState rule) obs = initUrrState rule ∧
+      measureUsage (setInactiveMeasurement st true).2 obs =
+        (setInactiveMeasurement st true).2 :=
+  ⟨by simp [measureUsage, initUrrState, h], by simp [measureUsage, setInactiveMeasurement]⟩
 
 /-- A report carries a duration, a volume or an event measurement exactly when the URR asks
 for that kind of measurement. -/
@@ -2644,13 +2647,13 @@ theorem report_duration_presence (features : UrrFeatures) (st : UrrState)
 carry Usage Information. -/
 @[req "REQ-29244-7.5.5.2-013" "REQ-29244-7.5.7.2-013" "REQ-29244-7.5.8.3-016"]
 theorem split_reports_have_usageInfo (features : UrrFeatures) (st : UrrState)
-    (before after : UrrCounters) (trig : UsageReportTrigger)
-    (hm : st.rule.info.beforeQosEnforcement = true) (hv : st.rule.method.volum = true)
-    (hs : trig.isMeasurementSuppressed = false) :
+    (before after : UrrCounters) (trig : UsageReportTrigger) :
     (∀ r ∈ (buildMonitoringTimeReports features st before after).1,
         r.usageInfo.isSome = true) ∧
-      (∀ r ∈ (buildQosEnforcementReports features st trig).1, r.usageInfo.isSome = true) := by
-  constructor <;> intro r hr
+      (st.rule.info.beforeQosEnforcement = true → st.rule.method.volum = true →
+        trig.isMeasurementSuppressed = false →
+        ∀ r ∈ (buildQosEnforcementReports features st trig).1, r.usageInfo.isSome = true) := by
+  refine ⟨fun r hr => ?_, fun hm hv hs r hr => ?_⟩
   · have h := List.mem_map_of_mem (f := fun x => x.usageInfo) hr
     rw [monitoringTimeReports_usageInfo] at h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h

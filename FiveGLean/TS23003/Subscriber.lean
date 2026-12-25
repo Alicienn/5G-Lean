@@ -107,18 +107,13 @@ theorem toChars_of_parse? {n : Nat} {cs : List Char} {i : Imsi} (h : parse? n cs
 /-- The home PLMN of the IMSI. -/
 def plmn (i : Imsi) : PlmnId := ⟨i.mcc, i.mnc⟩
 
-/-- Clause 2.3: the allocation of IMSIs is such that not more than the digits
-MCC + MNC have to be analysed in a foreign PLMN for information transfer: the
-home PLMN is the digit prefix of the IMSI of length 3 + MNC length. -/
-@[req "REQ-23003-2.3-004"]
+/-- The home PLMN is the digit prefix of the IMSI of length 3 + MNC length. -/
 theorem plmn_prefix (i : Imsi) : i.plmn.digits <+: i.digits := by
   simp [plmn, PlmnId.digits, digits]
 
 /-- The part of the IMSI analysed by a foreign PLMN for information transfer. -/
-@[req "REQ-23003-2.3-004"]
 def analysedDigits (i : Imsi) : List Digit := i.digits.take (3 + i.mnc.length)
 
-@[req "REQ-23003-2.3-004"]
 theorem analysedDigits_eq_plmn (i : Imsi) : i.analysedDigits = i.plmn.digits := by
   have : i.plmn.digits.length = 3 + i.mnc.length := by
     cases i with
@@ -127,6 +122,14 @@ theorem analysedDigits_eq_plmn (i : Imsi) : i.analysedDigits = i.plmn.digits := 
   unfold analysedDigits
   rw [← this]
   exact (List.prefix_iff_eq_take.1 (plmn_prefix i)).symm
+
+/-- Clause 2.3: IMSIs should be allocated so that a foreign PLMN has to analyse no
+more than MCC + MNC for information transfer. `homes` pairs each allocated IMSI
+with the destination of information about it: IMSIs with the same MCC and MNC
+digits have the same destination. A recommendation, hence a predicate. -/
+@[req "REQ-23003-2.3-004"]
+def MccMncSuffices {H : Type} (homes : List (Imsi × H)) : Prop :=
+  ∀ a ∈ homes, ∀ b ∈ homes, a.1.analysedDigits = b.1.analysedDigits → a.2 = b.2
 
 /-- Two IMSIs with the same MCC and MNC and different MSIN differ only in the
 MSIN, which the MNC assignee administers. -/
@@ -183,12 +186,17 @@ structure TemporaryIdentities where
 theorem TmsiKind.allocator_injective : Function.Injective TmsiKind.allocator := by
   intro a b h; cases a <;> cases b <;> simp_all [TmsiKind.allocator]
 
-/-- Clause 2.1: the LMSI may be allocated by the VLR at location updating and
-is sent to the HLR together with the IMSI. -/
-@[req "REQ-23003-2.1-004"]
+/-- What the VLR sends to the HLR at location updating. -/
 structure LocationUpdateToHlr where
   imsi : Imsi
   lmsi : Option (Fin (2 ^ 32))
+
+/-- Clause 2.1: the LMSI may be allocated by the VLR at location updating and
+is then sent to the HLR together with the IMSI. -/
+@[req "REQ-23003-2.1-004"]
+def locationUpdateToHlr (imsi : Imsi) (allocated : Option (Fin (2 ^ 32))) :
+    LocationUpdateToHlr :=
+  { imsi := imsi, lmsi := allocated }
 
 /-! ## NAI-shaped identifiers -/
 
@@ -392,7 +400,6 @@ theorem riOfConfig_none : riOfConfig none = defaultRi := rfl
 
 /-- Clause 2.2B: every digit of the routing indicator is meaningful, `012` is
 not `12`. A routing indicator is its digit list, so equality compares digits. -/
-@[req "REQ-23003-2.2B-002"]
 theorem ri_leading_zero_meaningful :
     (⟨[0, 1, 2], by decide⟩ : RoutingIndicator) ≠ ⟨[1, 2], by decide⟩ := by decide
 
@@ -554,7 +561,6 @@ theorem supiType_ofSupi (ri : RoutingIndicator) (s : Supi) : (ofSupi ri s).supiT
   cases s <;> rfl
 
 /-- The null-scheme SUCI of a GLI or a GCI uses the null scheme. -/
-@[req "REQ-23003-2.2B-004"]
 theorem ofSupi_gli_scheme (ri : RoutingIndicator) (n : Nai) :
     (ofSupi ri (.gli n)).scheme = 0 ∧ (ofSupi ri (.gci n)).scheme = 0 := ⟨rfl, rfl⟩
 

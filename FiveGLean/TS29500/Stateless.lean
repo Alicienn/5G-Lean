@@ -122,7 +122,6 @@ def reselect (announced : Option SetMember) (bound set : List SetMember)
 
 /-- Clauses 6.5.2.2, 6.5.3.2: replace authority and callback URI prefix; a missing port or
 prefix keeps the old value. -/
-@[req "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.3.2-010"]
 def moveNotificationUri (old : SbiUri) (new : SetMember) : SbiUri :=
   { old with authority := new.authority, port := new.port.orElse (fun _ => old.port),
              pathPrefix := new.pathPrefix.getD old.pathPrefix }
@@ -141,6 +140,15 @@ def notificationUriAfterChange (kind : NotificationSubscriptionKind) (old : SbiU
   match kind with
   | .defaultSubscription uri => uri
   | .otherSubscription => moveNotificationUri old new
+
+/-- Clauses 6.5.2.2, 6.5.3.2: for a notification that is not a default one, the authority and
+callback URI prefix are those of the new peer; a port or prefix it does not have is reused from
+the old URI. -/
+@[req "REQ-29500-6.5.2.2-011" "REQ-29500-6.5.3.2-010"]
+theorem notificationUriAfterChange_other (old : SbiUri) (new : SetMember) :
+    notificationUriAfterChange .otherSubscription old new =
+      { old with authority := new.authority, port := new.port.orElse (fun _ => old.port),
+                 pathPrefix := new.pathPrefix.getD old.pathPrefix } := rfl
 
 theorem moveNotificationUri_path (o : SbiUri) (n : SetMember) :
     (moveNotificationUri o n).path = o.path ∧

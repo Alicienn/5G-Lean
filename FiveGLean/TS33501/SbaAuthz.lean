@@ -44,7 +44,6 @@ def peerAuth (pair : SbaPair) (transportProtection coLocated : Bool) : PeerAuth 
 
 /-- A service layer message is taken on an interface only after the two ends authenticated
 each other: by the transport layer when it is the method, implicitly otherwise. -/
-@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.7-001"]
 def serviceMessageAccepted (method : PeerAuth) (transportAuthenticated : Bool) : Bool :=
   match method with
   | .transportLayer => transportAuthenticated
@@ -54,6 +53,16 @@ def serviceMessageAccepted (method : PeerAuth) (transportAuthenticated : Bool) :
 #guard !serviceMessageAccepted (directAuth true) false
 #guard serviceMessageAccepted (directAuth false) false
 
+/-- A service layer message is exchanged only once the two ends have mutually authenticated: with
+transport layer protection by that layer, before the message; without it the authentication is
+implicit. -/
+@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.7-001"]
+theorem service_messages_only_after_mutual_authentication
+    (transportProtection transportAuthenticated : Bool) :
+    serviceMessageAccepted (directAuth transportProtection) transportAuthenticated = true ↔
+      (transportProtection = true → transportAuthenticated = true) := by
+  cases transportProtection <;> cases transportAuthenticated <;> decide
+
 /-- What may authenticate an SCP and a network function: the method of the transport
 protection, and, when they are co-located, the co-location. -/
 def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Bool :=
@@ -61,11 +70,20 @@ def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Boo
 
 /-- Co-location allows implicit authentication and does not exclude that of the transport
 layer. -/
-@[req "REQ-33501-13.3.6-004"]
 theorem co_location_allows_implicit :
     scpNfAllows true true .implicit = true ∧ scpNfAllows true true .transportLayer = true ∧
       scpNfAllows true false .implicit = false := by
   decide
+
+/-- A co-located SCP and network function may rely on the co-location as implicit authentication,
+and may still use the authentication of the transport layer. -/
+@[req "REQ-33501-13.3.6-004"]
+theorem co_located_scp_and_nf_may_authenticate_implicitly (transportProtection : Bool) :
+    scpNfAllows (transportProtection := transportProtection) (coLocated := true)
+        (method := .implicit) = true ∧
+      scpNfAllows (transportProtection := true) (coLocated := true)
+        (method := .transportLayer) = true := by
+  cases transportProtection <;> decide
 
 /-- The two requirements between an SCP and a network function, mutual authentication and
 protection of the communication, are met by the transport layer or by co-location. -/
@@ -283,11 +301,20 @@ theorem makeCca_certificate (sign : CertRef → CcaClaims → List UInt8) (cert 
 
 /-- The CCA names the consumer instance, its issue and expiry times and the NF
 types of the audience. -/
-@[req "REQ-33501-13.3.8.2-002" "REQ-33501-13.3.8.2-003" "REQ-33501-13.3.8.2-004"
-  "REQ-33501-13.3.8.2-005"]
+@[req "REQ-33501-13.3.8.2-002"]
 theorem makeCca_claims (sign : CertRef → CcaClaims → List UInt8) (cert : CertRef) (nf : String)
     (now life : Nat) (aud : List String) :
     (makeCca sign cert nf now life aud).claims = ⟨nf, now, now + life, aud⟩ := rfl
+
+/-- The claims of a CCA: the NF instance ID of the consumer as subject, the timestamp `iat`, the
+expiration time `exp` and the expected audience. -/
+@[req "REQ-33501-13.3.8.2-003" "REQ-33501-13.3.8.2-004" "REQ-33501-13.3.8.2-005"]
+theorem makeCca_subject_times_audience (sign : CertRef → CcaClaims → List UInt8)
+    (cert : CertRef) (nfInstance : String) (now lifetime : Nat) (audience : List String) :
+    let claims := (makeCca sign cert nfInstance now lifetime audience).claims
+    claims.subject = nfInstance ∧ claims.issuedAt = now ∧
+      claims.expiresAt = now + lifetime ∧ claims.audience = audience :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Who verifies a CCA: the NRF, or a producer, which may or may not also check
 the issue time. -/
@@ -382,11 +409,21 @@ def tokenRequestForType (me : NfProfile) (producerType : String) (services : Lis
 
 /-- The request for specific producer instances names them, the service and the
 consumer instance. -/
-@[req "REQ-33501-13.4.1.1.2-020"]
 def tokenRequestForInstances (me : NfProfile) (producerIds : List String)
     (producerType : String) (services : List String)
     (additional : List (String × String) := []) : TokenRequest :=
   { tokenRequestForType me producerType services additional with producerIds := producerIds }
+
+/-- The request for specific producer instances includes their NF instance IDs, the expected NF
+service names, the additional scope if any, and the NF instance ID of the consumer. -/
+@[req "REQ-33501-13.4.1.1.2-020"]
+theorem instance_request_names_producers_services_and_consumer (me : NfProfile)
+    (producerIds : List String) (producerType : String) (services : List String)
+    (additional : List (String × String)) :
+    let q := tokenRequestForInstances me producerIds producerType services additional
+    q.producerIds = producerIds ∧ q.scope = services ∧ q.additionalScope = additional ∧
+      q.consumerId = me.instanceId :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The optional parameters of a request: S-NSSAIs or NSI IDs, NF set and NF
 service set of the expected producers, S-NSSAIs and PLMN ID of the consumer. -/
@@ -440,11 +477,34 @@ def profileIdentity (p : NfProfile) : NfCertificate := ⟨p.instanceId, p.nfType
 
 /-- The parameters are verified against the certificate, or else the NF profile
 of the consumer. If neither matches the request goes no further. -/
-@[req "REQ-33501-13.4.1.1.2-007" "REQ-33501-13.4.1.1.2-022"]
+@[req "REQ-33501-13.4.1.1.2-007"]
 def verifiedIdentity (cert : NfCertificate) (profile : Option NfProfile) (q : TokenRequest) :
     Option NfCertificate :=
   if matchesCertificate cert q then some cert
   else (profile.map profileIdentity).filter (matchesCertificate · q)
+
+/-- The NRF accepts the parameters of a request only when the NF instance ID, the NF type and, if
+given, the PLMN ID match those of the consumer's certificate or those of its NF profile. -/
+@[req "REQ-33501-13.4.1.1.2-022"]
+theorem verified_parameters_match_certificate_or_profile (cert identity : NfCertificate)
+    (profile : Option NfProfile) (q : TokenRequest)
+    (verified : verifiedIdentity cert profile q = some identity) :
+    (identity = cert ∨ profile.map profileIdentity = some identity) ∧
+      identity.instanceId = q.consumerId ∧ identity.nfType = q.consumerType ∧
+      ∀ plmn, q.consumerPlmn = some plmn → plmn ∈ identity.plmns := by
+  have matched : matchesCertificate identity q = true ∧
+      (identity = cert ∨ profile.map profileIdentity = some identity) := by
+    unfold verifiedIdentity at verified
+    split at verified
+    · rename_i certificateMatches
+      cases verified
+      exact ⟨certificateMatches, .inl rfl⟩
+    · obtain ⟨fromProfile, profileMatches⟩ := Option.filter_eq_some_iff.mp verified
+      exact ⟨profileMatches, .inr fromProfile⟩
+  simp only [matchesCertificate, Bool.and_eq_true, beq_iff_eq] at matched
+  obtain ⟨⟨⟨sameId, sameType⟩, samePlmn⟩, source⟩ := matched
+  refine ⟨source, sameId, sameType, fun plmn requested => ?_⟩
+  simpa [requested] using samePlmn
 
 theorem verifiedIdentity_matches (cert : NfCertificate) (p : Option NfProfile)
     (q : TokenRequest) (c : NfCertificate) (h : verifiedIdentity cert p q = some c) :
@@ -544,7 +604,7 @@ theorem token_claims (n : String) (now l : Nat) (a : TokenRequest → Bool) (c :
 def instanceRequest (q : TokenRequest) (producers : List String) : TokenRequest :=
   { q with producerIds := producers }
 
-@[req "REQ-33501-13.4.1.1.2-019" "REQ-33501-13.4.1.1.2-027" "REQ-33501-13.4.1.1.2-028"]
+@[req "REQ-33501-13.4.1.1.2-027" "REQ-33501-13.4.1.1.2-028"]
 theorem instance_token_claims (n : String) (now l : Nat) (a : TokenRequest → Bool)
     (c : NfCertificate) (q : TokenRequest) (ids : List String) (t : AccessToken)
     (h : nrfGrant n now l a c (instanceRequest q ids) = some t) :
@@ -1093,12 +1153,32 @@ def serveRequest (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest) : 
     .executed
   else .oauthError
 
+/-- What protects a token of the NRF: its signature, checked with the NRF's public key, or a
+MAC computed with a shared secret. -/
+inductive NrfTokenKey where
+  | nrfPublicKey (key : List UInt8)
+  | sharedSecret (key : List UInt8)
+
+/-- The producer serves a request only when the token is intact: its signature verifies with the
+NRF's public key, or its MAC equals the one computed with the shared secret. -/
+@[req "REQ-33501-13.4.1.1.2-037"]
+def serveWithTokenIntegrity
+    (verifySignature : List UInt8 → AccessToken → List UInt8 → Bool)
+    (macOf : List UInt8 → AccessToken → List UInt8) (key : NrfTokenKey) (e : VerifyEnv)
+    (r : AuthorizedRequest) : ServiceAnswer :=
+  if r.peerAuthenticated &&
+      tokenValid { e with integrityOk := fun t =>
+        match key with
+        | .nrfPublicKey publicKey => verifySignature publicKey t r.token.value
+        | .sharedSecret secret => macOf secret t == r.token.value } r.token.claims then
+    .executed
+  else .oauthError
+
 theorem unauthenticated_not_served (p : TokenProtector) (e : VerifyEnv) (t : SignedToken) :
     serveRequest p e ⟨t, false⟩ = .oauthError := rfl
 
 /-- A request is executed only if the signature or MAC of its token verifies with
 the NRF's public key or the shared secret. -/
-@[req "REQ-33501-13.4.1.1.2-037"]
 theorem served_token_verifies (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest)
     (h : serveRequest p e r = .executed) : p.verify r.token.claims r.token.value = true := by
   unfold serveRequest at h
@@ -1380,15 +1460,24 @@ structure N32cTls where
 
 /-- A SEPP that needs a mechanism starts the negotiation over N32-c with its
 request. -/
-@[req "REQ-33501-13.5-002"]
 def negotiationToPerform (agreed : Option N32Mechanism) (updated : Bool)
     (mine : List N32Mechanism) : Option CapabilityRequest :=
   if needsNegotiation agreed updated then some (capabilityRequest mine) else none
 
+/-- The negotiation over N32-c is performed exactly when there is no agreed mechanism or the
+security capabilities have been updated. -/
+@[req "REQ-33501-13.5-002"]
+theorem negotiation_performed_when (agreed : Option N32Mechanism) (updated : Bool)
+    (mine : List N32Mechanism) :
+    negotiationToPerform agreed updated mine =
+      if agreed = none ∨ updated = true then some (capabilityRequest mine) else none := by
+  unfold negotiationToPerform needsNegotiation
+  cases agreed <;> cases updated <;> simp
+
 /-- Over a mutually authenticated TLS connection with integrity, confidentiality
 and replay protection, the responder selects by local policy a mechanism both
 support, and answers with it. -/
-@[req "REQ-33501-13.5-004" "REQ-33501-13.5-005" "REQ-33501-13.5-008" "REQ-33501-13.5-009"]
+@[req "REQ-33501-13.5-004" "REQ-33501-13.5-008" "REQ-33501-13.5-009"]
 def respondCapability (tls : N32cTls) (supported : List N32Mechanism) (r : CapabilityRequest)
     (localPolicy : List N32Mechanism → Option N32Mechanism := List.head?) :
     Option N32Mechanism :=
@@ -1464,5 +1553,22 @@ def afterNegotiation : N32Mechanism → AfterNegotiation
   | .prins => ⟨true, some .prins⟩
   | .tls => ⟨false, some .tls⟩
   | .reserved _ => ⟨false, none⟩
+
+/-- The TLS connection over which the responder selects a mechanism provides integrity,
+confidentiality and replay protection. -/
+@[req "REQ-33501-13.5-005"]
+theorem n32c_tls_protection (tls : N32cTls) (supported : List N32Mechanism)
+    (r : CapabilityRequest) (localPolicy : List N32Mechanism → Option N32Mechanism)
+    (selected : N32Mechanism)
+    (h : respondCapability tls supported r localPolicy = some selected) :
+    tls.protection.integrity = true ∧ tls.protection.confidentiality = true ∧
+      tls.protection.antiReplay = true := by
+  unfold respondCapability at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    rw [hc.2]
+    exact ⟨rfl, rfl, rfl⟩
+  · simp at h
 
 end FiveGLean.TS33501

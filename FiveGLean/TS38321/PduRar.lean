@@ -142,6 +142,17 @@ def decodeRarOne (noRar : Nat → Bool) (a : UInt8) (r : Bytes) : Except DecodeE
       | .error er => .error er
     else .error (.truncated 7 r.length)
 
+/-- The MAC entity ignores the value of the Reserved bits of a Backoff Indicator subheader
+`E/T/R/R/BI` of a RAR PDU (clause 6.1.1): two such first octets with the same `E`, `T` and `BI`
+are read in the same way, whatever their two `R` bits. -/
+@[req "REQ-38321-6.1.1-001"]
+theorem decodeRarOne_bi_reserved (noRar : Nat → Bool) (a b : UInt8) (r : Bytes)
+    (hT : a.toNat / 64 % 2 = 0) (hET : a.toNat / 64 = b.toNat / 64)
+    (hBI : a.toNat % 16 = b.toNat % 16) :
+    decodeRarOne noRar a r = decodeRarOne noRar b r := by
+  have hT' : b.toNat / 64 % 2 = 0 := by omega
+  simp [decodeRarOne, hT, hT', hBI]
+
 /-- Reads subPDUs until one has E = 0. Returns the subPDUs and the remaining
 (padding) octets. -/
 def decodeRarSubs (noRar : Nat → Bool) : Nat → Bytes → Except DecodeError (List RarSub × Bytes)
@@ -158,7 +169,6 @@ def decodeRarSubs (noRar : Nat → Bool) : Nat → Bytes → Except DecodeError 
       else .ok ([s], r')
 
 /-- Decoder of a whole RAR PDU. -/
-@[req "REQ-38321-6.1.1-001"]
 def decodeRar (noRar : Nat → Bool) (bs : Bytes) : Except DecodeError RarPdu :=
   match decodeRarSubs noRar bs.length bs with
   | .ok (ss, rest) => .ok { subs := ss, padding := rest.length }

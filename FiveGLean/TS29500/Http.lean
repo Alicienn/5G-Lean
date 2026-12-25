@@ -38,7 +38,6 @@ inductive HttpVersion where
   deriving DecidableEq, Repr
 
 /-- Whether the protocol version satisfies the SBI HTTP/2 requirement (RFC 9113). -/
-@[req "REQ-29500-5.2.1-001"]
 def HttpVersion.isHttp2 : HttpVersion → Bool
   | .http2 => true
   | _ => false

@@ -185,7 +185,7 @@ def statusSupportFor (code : Nat) (method : HttpMethod) : Option SupportLevel :=
   (lookupStatusEntry code).map (fun e => e.support.forMethod method)
 
 /-- Whether `(code, method)` is forbidden (`N/A`) by Table 5.2.7.1-1. -/
-@[req "REQ-29500-5.2.7.1-007" "REQ-29500-5.2.7.1-008"]
+@[req "REQ-29500-5.2.7.1-007"]
 def isStatusForbiddenForMethod (code : Nat) (method : HttpMethod) : Bool :=
   statusSupportFor code method == some .notApplicable
 
@@ -604,7 +604,7 @@ def normalizeClientStatus (code : Nat) : Option Nat :=
 /-- Classify the client behaviour upon receiving `resp` (clause 5.2.7.3).
 When `mandatoryBodyExpected` is true for a 2xx response, the client parses the body
 before succeeding. -/
-@[req "REQ-29500-5.2.7.3-001" "REQ-29500-5.2.7.3-002" "REQ-29500-5.2.7.3-003"]
+@[req "REQ-29500-5.2.7.3-001" "REQ-29500-5.2.7.3-002"]
 def classifyClientAction (resp : HttpResponse)
     (mandatoryBodyExpected : Bool := false) : ClientAction :=
   match statusClassOf resp.status with
@@ -615,6 +615,16 @@ def classifyClientAction (resp : HttpResponse)
   | some .clientError => .validateCorrectOrError
   | some .serverError => .stopAndErrorHandle
   | none => .stopAndErrorHandle
+
+/-- Clause 5.2.7.3: when a 100, 200, 204, 300, 400 or 500 response code is not defined by the
+API specification, the client may follow the guidelines of the clause; `none` when they do not
+apply. -/
+@[req "REQ-29500-5.2.7.3-003"]
+def fallbackClientAction (definedByApi : Bool) (resp : HttpResponse)
+    (mandatoryBodyExpected : Bool := false) : Option ClientAction :=
+  if !definedByApi && [100, 200, 204, 300, 400, 500].contains resp.status then
+    some (classifyClientAction resp mandatoryBodyExpected)
+  else none
 
 /-- Client policy for unknown JSON IEs in a received response body (clause 5.2.7.3). -/
 @[req "REQ-29500-5.2.7.3-013" "REQ-29500-5.2.7.3-014"]
@@ -787,20 +797,22 @@ theorem scpSepp_nf_service_failover :
     (lookupScpSeppError "NF_SERVICE_FAILOVER").map (fun e => (e.statusCode, e.isFailoverRelated)) =
       some (500, true) := by decide
 
-/-- 1xx responses are discarded while the client waits for the final response. -/
+/-- A 100 response that the API specification does not define is discarded while the client
+waits for the final response. -/
 @[req "REQ-29500-5.2.7.3-004"]
-theorem classifyClientAction_1xx_discard (resp : HttpResponse)
-    (h : 100 ≤ resp.status ∧ resp.status < 200) :
-    classifyClientAction resp = .discardAndWaitFinal := by
-  simp [classifyClientAction, statusClassOf, h.1, h.2]
+theorem fallbackClientAction_100_discard (resp : HttpResponse) (h : resp.status = 100) :
+    fallbackClientAction false resp = some .discardAndWaitFinal := by
+  simp [fallbackClientAction, classifyClientAction, statusClassOf, h]
 
-/-- 2xx responses without a mandatory body are treated as successful. -/
+/-- A 200 or 204 response that the API specification does not define is a success when no
+mandatory information is expected from its content. -/
 @[req "REQ-29500-5.2.7.3-005"]
-theorem classifyClientAction_2xx_success (resp : HttpResponse)
-    (h : 200 ≤ resp.status ∧ resp.status < 300) :
-    classifyClientAction resp false = .treatAsSuccess := by
-  have hNot1 : ¬(100 ≤ resp.status ∧ resp.status < 200) := by omega
-  simp [classifyClientAction, statusClassOf, hNot1, h.1, h.2]
+theorem fallbackClientAction_200_204_success (resp : HttpResponse)
+    (h : resp.status = 200 ∨ resp.status = 204) :
+    fallbackClientAction false resp false = some .treatAsSuccess := by
+  cases h with
+  | inl h => simp [fallbackClientAction, classifyClientAction, statusClassOf, h]
+  | inr h => simp [fallbackClientAction, classifyClientAction, statusClassOf, h]
 
 /-- 3xx responses cause the client to retry at the `Location` URI. -/
 theorem classifyClientAction_3xx_retry_location (resp : HttpResponse)
@@ -810,26 +822,19 @@ theorem classifyClientAction_3xx_retry_location (resp : HttpResponse)
   have hNot2 : ¬(200 ≤ resp.status ∧ resp.status < 300) := by omega
   simp [classifyClientAction, statusClassOf, hNot1, hNot2, h.1, h.2]
 
-/-- 4xx responses prompt validation and correction before resending. -/
+/-- A 400 response that the API specification does not define: validate the request and
+correct it before resending. -/
 @[req "REQ-29500-5.2.7.3-007"]
-theorem classifyClientAction_4xx_validate (resp : HttpResponse)
-    (h : 400 ≤ resp.status ∧ resp.status < 500) :
-    classifyClientAction resp = .validateCorrectOrError := by
-  have hNot1 : ¬(100 ≤ resp.status ∧ resp.status < 200) := by omega
-  have hNot2 : ¬(200 ≤ resp.status ∧ resp.status < 300) := by omega
-  have hNot3 : ¬(300 ≤ resp.status ∧ resp.status < 400) := by omega
-  simp [classifyClientAction, statusClassOf, hNot1, hNot2, hNot3, h.1, h.2]
+theorem fallbackClientAction_400_validate (resp : HttpResponse) (h : resp.status = 400) :
+    fallbackClientAction false resp = some .validateCorrectOrError := by
+  simp [fallbackClientAction, classifyClientAction, statusClassOf, h]
 
-/-- 5xx responses stop processing and enter error handling. -/
+/-- A 500 response that the API specification does not define stops processing and enters error
+handling. -/
 @[req "REQ-29500-5.2.7.3-008"]
-theorem classifyClientAction_5xx_stop (resp : HttpResponse)
-    (h : 500 ≤ resp.status ∧ resp.status < 600) :
-    classifyClientAction resp = .stopAndErrorHandle := by
-  have hNot1 : ¬(100 ≤ resp.status ∧ resp.status < 200) := by omega
-  have hNot2 : ¬(200 ≤ resp.status ∧ resp.status < 300) := by omega
-  have hNot3 : ¬(300 ≤ resp.status ∧ resp.status < 400) := by omega
-  have hNot4 : ¬(400 ≤ resp.status ∧ resp.status < 500) := by omega
-  simp [classifyClientAction, statusClassOf, hNot1, hNot2, hNot3, hNot4, h.1, h.2]
+theorem fallbackClientAction_500_stop (resp : HttpResponse) (h : resp.status = 500) :
+    fallbackClientAction false resp = some .stopAndErrorHandle := by
+  simp [fallbackClientAction, classifyClientAction, statusClassOf, h]
 
 /-- A non-loop, non-oversized, non-congested request redirected by SCP/SEPP emits 307 or 308
 with a `Location` header requirement. -/

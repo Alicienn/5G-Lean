@@ -647,7 +647,7 @@ where
 has an emergency PDU session, T3520 is running and a SECURITY MODE COMMAND
 arrives: it stops T3520, starts again the suspended retransmission timers, and
 considers itself registered for emergency services. -/
-@[req "REQ-24501-5.4.1.2.4.5-019" "REQ-24501-5.4.1.2.4.5-026"]
+@[req "REQ-24501-5.4.1.2.4.5-019"]
 def networkPassed (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap)
     (smcReceived : Bool) :
     (UeMm × UeEap) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=

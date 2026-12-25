@@ -314,6 +314,11 @@ theorem preserves_mrdcRelease (c : Ctx) : Preserves (mrdcRelease c) := by
     split
     · exact Conditional.remove_unique _ _ h.cond
     · exact h.cond
+  have hbap : Bap.Consistent (mrdcRelease c d).1.bap := by
+    simp only [mrdcRelease]
+    split
+    · exact Bap.release_consistent _ _ h.bap
+    · exact h.bap
   exact
     { mcg := h.mcg
       scg := hscg
@@ -322,7 +327,7 @@ theorem preserves_mrdcRelease (c : Ctx) : Preserves (mrdcRelease c) := by
       scgMeas := MeasCfg.wf_empty
       cond := hcond
       scgCond := by simp [mrdcRelease, Conditional.IdsUnique]
-      bap := h.bap }
+      bap := hbap }
 
 /-- What the network must respect in the measurement configurations of a
 message, for the two cell groups. -/
@@ -389,7 +394,8 @@ theorem preserves_afterKeys (c : Ctx) (m : Message) (hm : m.MeasConsistent c) :
 
 theorem swapSides_wellFormed {d : Config} (h : WellFormed d) : WellFormed (swapSides d) :=
   { mcg := h.mcg, scg := h.scg, flows := h.flows, meas := h.scgMeas, scgMeas := h.meas,
-    cond := h.scgCond, scgCond := h.cond, bap := h.bap }
+    cond := h.scgCond, scgCond := h.cond,
+    bap := by simpa [Bap.Consistent, swapSides, Bool.or_comm] using h.bap }
 
 theorem preserves_scgSide {f : Stage} (hf : Preserves f) : Preserves (scgSide f) := by
   intro d h

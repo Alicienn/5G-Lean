@@ -287,6 +287,7 @@ import FiveGLean.TS38331.CellGroup
 import FiveGLean.TS38331.KeyUpdate
 import FiveGLean.TS38331.ScgRelease
 import FiveGLean.TS38331.OtherConfig
+import FiveGLean.TS38331.ReconfigSteps
 import FiveGLean.TS38331.ReconfigFailure
 import FiveGLean.TS38331.Bap
 import FiveGLean.TS38331.Conditional
@@ -300,7 +301,10 @@ import FiveGLean.TS38331.Ltm
 import FiveGLean.TS38331.FullConfig
 import FiveGLean.TS38331.SystemInfo
 import FiveGLean.TS38331.SiRequest
+import FiveGLean.TS38331.SibOtherSteps
 import FiveGLean.TS38331.SibReception
+import FiveGLean.TS38331.SibUplinkSteps
+import FiveGLean.TS38331.SibWarningSteps
 import FiveGLean.TS38331.MeasConfig
 import FiveGLean.TS38331.MeasEventsMore
 import FiveGLean.TS38331.MeasReporting
@@ -365,6 +369,7 @@ import FiveGLean.TS38331.OtherConfigRest
 import FiveGLean.TS38331.LoggingRest
 import FiveGLean.TS38331.FullConfigRest
 import FiveGLean.TS38331.PagingRest
+import FiveGLean.TS38331.PagingSteps
 import FiveGLean.TS38331.SuccessHoContent
 import FiveGLean.TS38331.SyncRefSelection
 import FiveGLean.TS38331.CapabilityBands
@@ -378,6 +383,7 @@ import FiveGLean.TS38331.Resume
 import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation
+import FiveGLean.TS38331.SetupSteps
 import FiveGLean.TS38331.ScgFailureContent
 import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
@@ -1408,8 +1414,10 @@ import FiveGLean.TS38321.PduSl
 import FiveGLean.TS38321.PduTests
 import FiveGLean.TS38321.SlCommon
 import FiveGLean.TS38321.SlLcp
+import FiveGLean.TS38321.SlLcpInstance
 import FiveGLean.TS38321.SlGrant
 import FiveGLean.TS38321.SlHarq
+import FiveGLean.TS38321.SlDtxReinit
 import FiveGLean.TS38321.SlReports
 import FiveGLean.TS38321.SlDrx
 import FiveGLean.TS38321.SlLbt

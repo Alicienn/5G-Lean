@@ -95,3 +95,8 @@ default values. Details in `ambiguities.md`.
 | `apReceiveWith (bothErroneous)` (clause 10.6, erroneous AP ID to release) | `false` (`apReceive`): the unknown local AP ID, or the received remote AP ID when the local AP ID is known | `true` (`apReceiveBoth`): both received AP IDs; the Error Indication is the same (`apReceiveWith_errorIndication_irrel`), only more connections are released (`apReceive_both_sublist`) | AMB-6506 (AMB-6002) |
 | `Policy.falselyConstructedFirst` (clauses 10.3.4.2 and 10.3.6) | `true`: "Falsely Constructed Message" | `false`: "Reject" (`iesVerdict_both_falsely`, `iesVerdict_both_reject`; `construction_error_not_executed` holds for both) | AMB-6507 (AMB-6001) |
 | `Policy.undecodableCause` (clauses 10.2 and 10.3.4.1A) | "Transfer Syntax Error" | any cause (`undecodable_error_indication` holds for every value) | AMB-6508 (AMB-6003) |
+
+## Sentences not covered (not linked)
+
+* 8.5.1.2-020 (NPN Paging Assistance Information): the paged cells are fixed by the TAI List for
+  Paging alone. The IE is handed on with each page, but it cannot change which cells are paged.

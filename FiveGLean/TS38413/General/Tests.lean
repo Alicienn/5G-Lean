@@ -124,8 +124,9 @@ private def errInd (tmsi : Bool) : NgMsg :=
 #guard shouldDiscardForwarded (⟨5, 7⟩ : PdcpCount 12) 100
 #guard scheduledTimeFollowed (some 10) (some 20) && !scheduledTimeFollowed (some 20) (some 10)
 #guard ranShouldKeepConnected 30 29 && !ranShouldKeepConnected 30 30
-#guard loggedCagListOk ((List.range 20).map fun i => (i % 12, i)) &&
-  !loggedCagListOk ((List.range 13).map fun i => (i, i))
+#guard loggedCagListOk true ((List.range 20).map fun i => (i % 12, i)) &&
+  !loggedCagListOk true ((List.range 13).map fun i => (i, i)) &&
+  loggedCagListOk false ((List.range 13).map fun i => (i, i))
 #guard dataForwardingResponseOk [(1, [true]), (2, [true])]
 #guard securityCapabilitiesComplete
   (.seq ((List.range 4).map fun _ => some (.bits (List.replicate 16 false))) [])

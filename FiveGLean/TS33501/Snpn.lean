@@ -233,7 +233,7 @@ def ChCase.kausfKey (c : ChCase) : Octets := kausfFromEap .msk c.msk []
 
 /-- Steps 3 to 5, omitted for onboarding: the AUSF asks the UDM, which answers with the SUPI
 and the indication to run primary authentication with the AAA server. -/
-@[req "REQ-33501-I.2.2.2.2-007" "REQ-33501-I.2.2.2.2-012"]
+@[req "REQ-33501-I.2.2.2.2-007"]
 def chUdmSteps (c : ChCase) : List ChStep :=
   if c.onboarding then []
   else [⟨.ausf, .udm, .udmGet⟩, ⟨.udm, .ausf, .udmAnswer c.udmSupi true⟩]
@@ -248,8 +248,7 @@ def chFinalSteps (c : ChCase) : List ChStep :=
 /-- Primary authentication with the AAA server of a credentials holder (Figure
 I.2.2.2.2-1). The EAP messages between the UE and the AAA server cross the NSSAAF, the AUSF
 and the AMF. -/
-@[req "REQ-33501-I.2.2.2.2-019" "REQ-33501-I.10.2.1-003" "REQ-33501-I.10.3.1-005"
-  "REQ-33501-I.10.4.1-002"]
+@[req "REQ-33501-I.2.2.2.2-019"]
 def chTrace (c : ChCase) : List ChStep :=
   [⟨.ue, .amf, .registration⟩, ⟨.amf, .ausf, .authenticate⟩]
   ++ chUdmSteps c
@@ -309,7 +308,6 @@ theorem success_carries_supi_and_kseaf (c : ChCase) (hu : c.ueVerifiedAaa = true
 
 /-- The run of clause I.2.2.2 by an AUSF that got (`onboardingIndication`) an onboarding
 indication: it leaves out the UDM steps 3 to 5 and the result confirmation of steps 11 to 13. -/
-@[req "REQ-33501-I.10.2.1-001" "REQ-33501-I.10.3.1-003"]
 def ausfRunWithIndication (c : ChCase) (onboardingIndication : Bool) : List ChStep :=
   chTrace { c with onboarding := onboardingIndication }
 
@@ -350,12 +348,10 @@ structure ChEapRoles where
 
 /-- The AAA server is the EAP server; the UE is the peer and the nodes between pass the EAP
 packets on. -/
-@[req "REQ-33501-I.2.2.2.2-017"]
 def chEapRoles : ChEapRoles := ⟨.aaa, .ue, [.amf, .ausf, .nssaaf]⟩
 
 /-- The configuration of the UE with credentials of a credentials holder: it includes the
 indication to derive K_AUSF from the MSK after a successful primary authentication. -/
-@[req "REQ-33501-I.2.2.2.2-002"]
 def chProvisionUe (supi : String) (privacy : Bool) : ChUeConfig := ⟨supi, true, privacy⟩
 
 /-- The UE derives K_AUSF from the MSK when configured to. -/
@@ -568,5 +564,47 @@ theorem nswo_no_home_control (supi : String) :
 /-- The NSWO methods are EAP-AKA' and the other key generating EAP methods. -/
 @[req "REQ-33501-I.10.5.2-001"]
 def nswoMethodAllowed (m : SnpnMethod) : Bool := m != .fiveGAka
+
+/-- The UE is configured with the indication to use the MSK for the derivation of K_AUSF. -/
+@[req "REQ-33501-I.2.2.2.2-002"]
+theorem ch_ue_configured_to_use_msk (supi : String) (privacy : Bool) :
+    (chProvisionUe supi privacy).useMskForKausf = true ∧
+      (chProvisionUe supi privacy).supi = supi := ⟨rfl, rfl⟩
+
+/-- Outside onboarding the UDM gives the AUSF the SUPI and indicates that primary authentication
+runs with the AAA server. -/
+@[req "REQ-33501-I.2.2.2.2-012"]
+theorem udm_gives_supi_and_indicates_aaa (c : ChCase) (h : c.onboarding = false) :
+    ⟨.udm, .ausf, .udmAnswer (supi := c.udmSupi) (runWithAaa := true)⟩ ∈ chUdmSteps c := by
+  simp [chUdmSteps, h]
+
+/-- The AAA server is the EAP server and the UE is the EAP peer. -/
+@[req "REQ-33501-I.2.2.2.2-017"]
+theorem aaa_server_is_eap_server : chEapRoles.server = .aaa ∧ chEapRoles.peer = .ue :=
+  ⟨rfl, rfl⟩
+
+/-- With an onboarding indication the run has the registration, the EAP exchange through the
+NSSAAF, the MSK and the final success messages: no UDM request and no result confirmation. -/
+@[req "REQ-33501-I.10.2.1-001" "REQ-33501-I.10.3.1-003"]
+theorem ausf_onboarding_run_steps (c : ChCase) :
+    ausfRunWithIndication c true =
+      [⟨.ue, .amf, .registration⟩, ⟨.amf, .ausf, .authenticate⟩]
+      ++ [⟨.ausf, .nssaaf, .aiwfAuthenticate c.udmSupi⟩, ⟨.nssaaf, .aaa, .eap⟩,
+          ⟨.aaa, .nssaaf, .eap⟩, ⟨.nssaaf, .ausf, .eap⟩, ⟨.ausf, .amf, .eap⟩,
+          ⟨.amf, .ue, .eap⟩, ⟨.ue, .amf, .eap⟩, ⟨.amf, .ausf, .eap⟩, ⟨.ausf, .nssaaf, .eap⟩,
+          ⟨.nssaaf, .aaa, .eap⟩]
+      ++ (if c.ueVerifiedAaa && c.aaaVerifiedUe then
+            [⟨.aaa, .nssaaf, .mskAndSupi c.msk c.aaaSupi⟩,
+              ⟨.nssaaf, .ausf, .mskAndSupi c.msk c.aaaSupi⟩] ++ chFinalSteps c
+          else []) := rfl
+
+/-- For an anonymous SUCI without an onboarding indication (a N5CW device sends none), after a
+successful authentication the AUSF informs the UDM of the actual SUPI. -/
+@[req "REQ-33501-I.10.2.1-003" "REQ-33501-I.10.3.1-005" "REQ-33501-I.10.4.1-002"]
+theorem anonymous_suci_informs_udm (c : ChCase) (hanonymous : c.anonymousSuci = true)
+    (hindication : c.onboarding = false) (hue : c.ueVerifiedAaa = true)
+    (haaa : c.aaaVerifiedUe = true) :
+    ⟨.ausf, .udm, .resultConfirmation c.aaaSupi⟩ ∈ chTrace c := by
+  simp [chTrace, chConfirmNeeded, hanonymous, hindication, hue, haaa]
 
 end FiveGLean.TS33501

@@ -670,7 +670,8 @@ def mrdcRelease (c : Ctx) : Stage := fun d =>
           | .pscell _ => true
           | .pcell _ _ => false).map (·.id)) d.cond
     else d.cond
-  ({ d with scg := r.1.scg, scgConfigured := false, scgCond := {}, scgMeas := {}, cond := cond },
+  ({ d with scg := r.1.scg, scgConfigured := false, scgCond := {}, scgMeas := {}, cond := cond,
+             bap := if c.mrdc.nrScg then Bap.release false d.bap else d.bap },
     r.2.map .mrdc)
 
 /-! ## The other parts -/
@@ -688,8 +689,7 @@ def nasDelivery (m : Message) : Stage := fun d => (d, m.nas.map .toUpper)
 
 /-- Dedicated SIB1, SI and positioning SI; T350 stops once everything that was
 requested has come. -/
-@[req "REQ-38331-5.3.5.3-026" "REQ-38331-5.3.5.3-027" "REQ-38331-5.3.5.3-028"
-  "REQ-38331-5.3.5.3-029"]
+@[req "REQ-38331-5.3.5.3-028" "REQ-38331-5.3.5.3-029"]
 def systemInformation (m : Message) : Stage := fun d =>
   let t350 := d.reporting.t350Running && m.allRequestedSibsAcquired &&
     (m.systemInfo || m.posSystemInfo)
@@ -777,14 +777,13 @@ def relayProcedures (c : Ctx) (m : Message) : Stage :=
   when_ m.remoteU2u (fun s d => (d, (RelayConfig.u2uRemoteConfig s).map .relay))
 
 /-- Conditional, sidelink and relay parts. -/
-@[req "REQ-38331-5.3.5.3-045" "REQ-38331-5.3.5.3-046" "REQ-38331-5.3.5.3-047"]
+@[req "REQ-38331-5.3.5.3-046" "REQ-38331-5.3.5.3-047"]
 def sidelinkAndRelay (c : Ctx) (m : Message) : Stage :=
   (when_ m.sidelink sidelinkProcedure).then (relayProcedures c m)
 
 /-- Dedicated paging, E-UTRA V2X configuration, FR2 UL gap and MUSIM gaps are
 handed to their procedures. -/
-@[req "REQ-38331-5.3.5.3-048" "REQ-38331-5.3.5.3-049" "REQ-38331-5.3.5.3-050"
-  "REQ-38331-5.3.5.3-051"]
+@[req "REQ-38331-5.3.5.3-049"]
 def pagingAndGaps (m : Message) : Stage := fun d =>
   ({ d with musimGap := m.musimGap <|> d.musimGap, ulGapFr2 := m.fr2Gap <|> d.ulGapFr2 },
     (m.paging.map .paging).toList ++ (m.v2xEutra.map .eutraSidelink).toList ++
@@ -802,7 +801,7 @@ def appLayer (c : Ctx) (allowed : Bool) : Stage := fun d =>
 
 /-- Positioning assistance (`ue-TxTEG-RequestUL-TDOA-Config`) and aerial
 parameters. -/
-@[req "REQ-38331-5.3.5.3-062" "REQ-38331-5.3.5.3-063" "REQ-38331-5.3.5.3-064"]
+@[req "REQ-38331-5.3.5.3-063" "REQ-38331-5.3.5.3-064"]
 def positioningAndAerial (m : Message) : Stage := fun d =>
   let t := match m.txTeg with
     | some (.setup _) => true
@@ -900,7 +899,8 @@ def afterKeys (c : Ctx) (m : Message) : Stage :=
 /-- The variables of the SCG, in the places of those of the MCG. -/
 def swapSides (d : Config) : Config :=
   { d with meas := d.scgMeas, scgMeas := d.meas, cond := d.scgCond, scgCond := d.cond,
-           ltm := d.scgLtm, scgLtm := d.ltm }
+           ltm := d.scgLtm, scgLtm := d.ltm,
+           bap := { d.bap with mcgConfig := d.bap.scgConfig, scgConfig := d.bap.mcgConfig } }
 
 /-- Run `f` on the SCG variables. The model has one set of `measConfig`
 settings, kept for the MCG. -/
@@ -922,8 +922,7 @@ def nrScg (c : Ctx) (msg : Content) : Stage :=
 
 /-- `mrdc-SecondaryCellGroupConfig`: release, or setup with an optional release
 first and the reconfiguration of the carried SCG message. -/
-@[req "REQ-38331-5.3.5.3-018" "REQ-38331-5.3.5.3-019" "REQ-38331-5.3.5.3-020"
-  "REQ-38331-5.3.5.3-021"]
+@[req "REQ-38331-5.3.5.3-018" "REQ-38331-5.3.5.3-020" "REQ-38331-5.3.5.3-021"]
 def secondary (c : Ctx) : MrdcIe → Stage
   | .release => mrdcRelease c
   | .setupNr releaseAndAdd msg =>

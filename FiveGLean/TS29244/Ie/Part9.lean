@@ -42,27 +42,76 @@ def mpquicUdpOrIpRequired (control : Env) : Bool :=
 
 /-- For an IPv4v6 PDU session requiring MPQUIC-UDP or MPQUIC-IP steering both proxy
 addresses are included in the MPQUIC Address Information. -/
-@[req "REQ-29244-8.2.226-008" "REQ-29244-5.20.2A.2-010"]
 def mpquicAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
   !(ipv4v6 && mpquicUdpOrIpRequired control) || (bitAt vs 0 1 && bitAt vs 0 2)
 
 /-- In the same case the Link-Specific Multipath IP Address carries all four
 addresses, IPv4 and IPv6 for 3GPP and non-3GPP access. -/
-@[req "REQ-29244-8.2.158-009" "REQ-29244-5.20.2A.2-011"]
 def multipathAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
   !(ipv4v6 && mpquicUdpOrIpRequired control) || numAt vs 0 == 0x0F
 
 /-- For an Ethernet MA PDU session requiring MPQUIC-E, a UPF supporting MPQUIC-E should
 allocate both proxy addresses: whether `vs` follows that advice. -/
-@[req "REQ-29244-5.20.2A.2-013"]
 def mpquicEthernetProxyAsAdvised (ethernet upfSupportsE : Bool) (control vs : Env) : Bool :=
   !(ethernet && upfSupportsE && MpquicProxyType.ceth.isSet control) ||
     (bitAt vs 0 1 && bitAt vs 0 2)
 
 /-- In the same case it should allocate all four link-specific multipath addresses. -/
-@[req "REQ-29244-5.20.2A.2-014"]
 def mpquicEthernetMultipathAsAdvised (ethernet upfSupportsE : Bool) (control vs : Env) : Bool :=
   !(ethernet && upfSupportsE && MpquicProxyType.ceth.isSet control) || numAt vs 0 == 0x0F
+
+/-! ### What the UPF allocates for MPQUIC (clause 5.20.2A.2) -/
+
+/-- The MPQUIC Address Information the UPF returns: the proxy address of each IP version of the
+session, IPv4 and IPv6 both for an IPv4v6 session. -/
+def upfMpquicAddressInfo (hasV4 hasV6 : Bool) (proxyType port : Nat) (v4 v6 : List UInt8) : Env :=
+  [some (.num ((if hasV4 then 1 else 0) + (if hasV6 then 2 else 0))), some (.num proxyType),
+    some (.num port), if hasV4 then some (.bytes v4) else none,
+    if hasV6 then some (.bytes v6) else none]
+
+/-- The Link-Specific Multipath IP Address the UPF returns: the 3GPP and non-3GPP addresses of
+each IP version of the session. -/
+def upfMultipathAddresses (hasV4 hasV6 : Bool) (v4 v6 nv4 nv6 : List UInt8) : Env :=
+  [some (.num ((if hasV4 then 5 else 0) + (if hasV6 then 10 else 0))),
+    if hasV4 then some (.bytes v4) else none, if hasV6 then some (.bytes v6) else none,
+    if hasV4 then some (.bytes nv4) else none, if hasV6 then some (.bytes nv6) else none]
+
+/-- For an IPv4v6 session the UPF allocates both MPQUIC proxy addresses. -/
+@[req "REQ-29244-5.20.2A.2-010" "REQ-29244-8.2.226-008"]
+theorem upfMpquicAddressInfo_complete (hasV4 hasV6 : Bool) (control : Env) (proxyType port : Nat)
+    (v4 v6 : List UInt8) :
+    mpquicAddressesComplete (hasV4 && hasV6) control
+      (upfMpquicAddressInfo hasV4 hasV6 proxyType port v4 v6) = true := by
+  cases hasV4 <;> cases hasV6 <;>
+    simp [mpquicAddressesComplete, upfMpquicAddressInfo, bitAt, numAt]
+  exact Or.inr (by decide)
+
+/-- For an IPv4v6 session the UPF allocates all four link-specific multipath addresses. -/
+@[req "REQ-29244-5.20.2A.2-011" "REQ-29244-8.2.158-009"]
+theorem upfMultipathAddresses_complete (hasV4 hasV6 : Bool) (control : Env)
+    (v4 v6 nv4 nv6 : List UInt8) :
+    multipathAddressesComplete (hasV4 && hasV6) control
+      (upfMultipathAddresses hasV4 hasV6 v4 v6 nv4 nv6) = true := by
+  cases hasV4 <;> cases hasV6 <;>
+    simp [multipathAddressesComplete, upfMultipathAddresses, numAt]
+
+/-- For an Ethernet session the UPF follows the advice to allocate both MPQUIC proxy
+addresses, by allocating them as for a session with both IP versions. -/
+@[req "REQ-29244-5.20.2A.2-013"]
+theorem upfMpquicAddressInfo_ethernet (ethernet upfSupportsE : Bool) (control : Env)
+    (proxyType port : Nat) (v4 v6 : List UInt8) :
+    mpquicEthernetProxyAsAdvised ethernet upfSupportsE control
+      (upfMpquicAddressInfo true true proxyType port v4 v6) = true := by
+  simp [mpquicEthernetProxyAsAdvised, upfMpquicAddressInfo, bitAt, numAt]
+  exact Or.inr (by decide)
+
+/-- For an Ethernet session the UPF likewise allocates all four multipath addresses. -/
+@[req "REQ-29244-5.20.2A.2-014"]
+theorem upfMultipathAddresses_ethernet (ethernet upfSupportsE : Bool) (control : Env)
+    (v4 v6 nv4 nv6 : List UInt8) :
+    mpquicEthernetMultipathAsAdvised ethernet upfSupportsE control
+      (upfMultipathAddresses true true v4 v6 nv4 nv6) = true := by
+  simp [mpquicEthernetMultipathAsAdvised, upfMultipathAddresses, numAt]
 
 /-! ## 8.2.227 Transport Mode: a 4 bit value -/
 

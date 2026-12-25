@@ -526,7 +526,6 @@ def activeBwps (c : Ctx) (d : SpCellDedicated) : List Action :=
    else [])
 
 /-- Logging of measurements for network-side data collection (5.5c). -/
-@[req "REQ-38331-5.3.5.5.7-014"]
 def loggedCsi (d : SpCellDedicated) : List Action :=
   if d.loggedCsi then [.logMeasurements] else []
 

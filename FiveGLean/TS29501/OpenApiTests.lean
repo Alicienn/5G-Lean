@@ -21,7 +21,11 @@ open FiveGLean.TS29501
 #guard !yamlStyleOk "info:\n\ttitle: X\n"
 #guard !yamlStyleOk "info:\n   title: X\n"
 #guard !yamlStyleOk "info:\n  title: X\u00A0Y\n"
-#guard hasTrailingSpace "abc ".toList && !hasTrailingSpace "abc".toList
+#guard !yamlStyleOk "info:\n  title: X\u2003Y\n"
+#guard yamlStyleOk "a:\n  b:\n    c: 1\n\n    d: 2\n# top comment\n    e: 3\n"
+#guard yamlStyleOk "info:\n  description: |\n    Text\n       indented more\n\n    end\n  title: X\n"
+#guard !yamlStyleOk "info:\n  description: |\n    Text\n  a:\n      b: 1\n"
+#guard hasTrailingSpace "abc ".toList && hasTrailingSpace "abc\t".toList && !hasTrailingSpace "abc".toList
 #guard styleIsPL "PL" && !styleIsPL "BNF"
 
 private def ver : ApiVersion := { major := 1, minor := 2, patch := 3 }
@@ -37,13 +41,20 @@ private def docs1 : ExternalDocs :=
     url := "https://www.3gpp.org/ftp/Specs/archive/29_series/29.503/" }
 #guard externalDocsOk "29.503" "19.7.0" "Unified Data Management Services" "29" false false docs1
 #guard !externalDocsOk "29.503" "19.7.0" "Unified Data Management Services" "29" true false docs1
-#guard serversOk "{apiRoot}/nudm-ueau/v1" && !serversOk "https://udm.example.org/nudm-ueau/v1"
+#guard fileExternalDocsOk "29.503" "19.7.0" "Unified Data Management Services" "29" false false (some docs1)
+#guard !fileExternalDocsOk "29.503" "19.7.0" "Unified Data Management Services" "29" false false none
+#guard serversOk "nudm-ueau" "v1" "{apiRoot}/nudm-ueau/v1"
+#guard !serversOk "nudm-ueau" "v1" "https://udm.example.org/nudm-ueau/v1"
+#guard !serversOk "nudm-ueau" "v1" "{apiRoot}"
 
 #guard refFileName "29503" "Nudm_UEAU" == "TS29503_Nudm_UEAU.yaml"
 #guard refFileName "29571" "CommonData" == "TS29571_CommonData.yaml"
 #guard refFileNameOk (refFileName "29503" "Nudm_UEAU") && !refFileNameOk "Nudm_UEAU.yaml"
-#guard localRef "TS29571_CommonData.yaml" "Snssai" == some "TS29571_CommonData.yaml#/components/schemas/Snssai"
-#guard localRef "../x.yaml" "Snssai" == none && !yamlStyleOk "info:\n    title: X\n"
+#guard localRef "TS29571_CommonData.yaml" "components/schemas/Snssai" ==
+  some "TS29571_CommonData.yaml#/components/schemas/Snssai"
+#guard localRef "TS29571_CommonData.yaml" "components/responses/400" ==
+  some "TS29571_CommonData.yaml#/components/responses/400"
+#guard localRef "../x.yaml" "components/schemas/Snssai" == none && !yamlStyleOk "info:\n    title: X\n"
 #guard resolveReferencedVersion none "19.3.0" == "19.3.0" && resolveReferencedVersion (some "18.0.0") "19.3.0" == "18.0.0"
 #guard callbacksOk true false true false && !callbacksOk true false false false
 #guard callbacksOk false true false true && !callbacksOk false true false false

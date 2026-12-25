@@ -183,11 +183,12 @@ structure Modification where
   removeSrr : Bool := false
   deriving DecidableEq, Repr
 
-/-- To end the trace only, the CP function sends the Trace Information again, with the
-configuration as measurement only. -/
+/-- To end the trace only, the CP function sends the Trace Information again, without triggering
+events and interfaces, with the configuration as measurement only. -/
 @[req "REQ-29244-5.15A.3-005"]
 def endTraceRequest (t : TraceInfo) (c : Config) : Modification :=
-  { trace := some (some t), config := some (some { c with job := .ulmOnly }) }
+  { trace := some (some { t with triggeringEvents := [], interfaces := [] })
+    config := some (some { c with job := .ulmOnly }) }
 
 /-- Unsupported measurement types are ignored. -/
 @[req "REQ-29244-5.15A.2-008"]
@@ -355,7 +356,6 @@ structure Rule where
 
 /-- The Header Handling Control Rule that the SMF provisions: the detection reference and one or
 more controls, in enforcement order. -/
-@[req "REQ-29244-5.41.2-004"]
 def headerRule (id detection : Nat) (first : Control) (more : List Control) : Rule :=
   { id := id, detection := some detection, controls := ordered (first :: more), support := none
     reporting := [] }
@@ -363,6 +363,26 @@ def headerRule (id detection : Nat) (first : Control) (more : List Control) : Ru
 theorem headerRule_controls (i d : Nat) (c : Control) (l : List Control) :
     (headerRule i d c l).controls.length = l.length + 1 := by
   simp [headerRule, ordered_length]
+
+/-- The controls that the UPF enforces on a matching packet under a rule, in the order Detect,
+Remove, Replace and Insert. `preconfigured` gives the data that a control refers to, and `applied`
+holds the ids of the controls already applied. -/
+def enforceRule (preconfigured : Control → Control) (r : Rule) (applied : List Nat) :
+    List Control :=
+  ordered (r.controls.filterMap fun c => enforced (preconfigured c) c (applied.contains c.id))
+
+/-- Whatever the order in which the controls of a rule were provisioned or modified, the UPF
+enforces them in the order Detect, Remove, Replace, Insert. -/
+@[req "REQ-29244-5.41.2-004"]
+theorem enforceRule_pairwise (preconfigured : Control → Control) (r : Rule) (applied : List Nat) :
+    (enforceRule preconfigured r applied).Pairwise fun x y =>
+      (x.action.map Action.rank).getD 4 ≤ (y.action.map Action.rank).getD 4 := by
+  refine List.Pairwise.imp (fun h => of_decide_eq_true h) (List.pairwise_mergeSort ?_ ?_ _)
+  · intro a b c hab hbc
+    exact decide_eq_true (Nat.le_trans (of_decide_eq_true hab) (of_decide_eq_true hbc))
+  · intro a b
+    simp only [Bool.or_eq_true, decide_eq_true_eq]
+    exact Nat.le_total _ _
 
 /-- Replace or delete items by id; only the id deletes. -/
 def upsert {α : Type} (key : α → Nat) (l : List α) (id : Nat) : Option α → List α

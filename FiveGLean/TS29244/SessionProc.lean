@@ -2637,6 +2637,41 @@ theorem session_est_rejected_no_context (s : SessionProcState) (val : PfcpRule �
     rw [hnopsucc, hk, hk']
     exact ⟨rfl, rfl, rfl⟩
 
+/-- Without Partial Success, a request to create a rule that cannot be stored is answered with
+"Rule creation/modification Failure", for an establishment as for a modification. -/
+@[req "REQ-29244-8.2.1-016"]
+theorem rule_failure_cause (s : SessionProcState) (val : PfcpRule → Bool) (bad : PfcpRule)
+    (hbad : val bad = false) :
+    (∀ req : SessionEstReqMsg, assocLookup s.associations req.nodeId ≠ none → bad ∈ req.rules →
+      psuccWith s req.nodeId = false →
+      ∃ id, (handleUpSessionEstReq s val req).2.cause = .ruleError id) ∧
+    (∀ (req : SessionModReqMsg) (ctx : SessionContext),
+      assocLookup s.sessions req.upFseid.seid = some ctx → .create bad ∈ req.ops →
+      psuccWith s ctx.peer = false →
+      ∃ id, (handleUpSessionModReq s req val).2.cause = .ruleError id) := by
+  constructor
+  · intro req hassoc hmem hno
+    have hne : (req.rules.filter (fun r => !val r)).map PfcpRule.key ≠ [] := by
+      simp only [ne_eq, List.map_eq_nil_iff, List.filter_eq_nil_iff]
+      exact fun h => h bad hmem (by simp [hbad])
+    obtain ⟨k, rest, hk⟩ := List.exists_cons_of_ne_nil hne
+    obtain ⟨k', hk'⟩ := admitOps_refused_of_invalid [] (req.rules.map .create) k rest
+    obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.1 hassoc
+    refine ⟨k'.2, ?_⟩
+    unfold handleUpSessionEstReq
+    simp only [ha, hno, hk, hk']
+  · intro req ctx hctx hmem hno
+    unfold handleUpSessionModReq
+    simp only [hctx]
+    generalize hinv : req.ops.filterMap _ = invalid
+    have hin : bad.key ∈ invalid := by
+      rw [← hinv]
+      exact List.mem_filterMap.2 ⟨.create bad, hmem, by simp [hbad]⟩
+    obtain ⟨k, rest, hk⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_mem hin)
+    obtain ⟨k', hk'⟩ := admitOps_refused_of_invalid ctx.rules req.ops k rest
+    refine ⟨k'.2, ?_⟩
+    simp only [hno, hk, hk']
+
 /-- A CP function without association cannot create a session. -/
 theorem session_est_without_association (s : SessionProcState) (val : PfcpRule → Bool)
     (req : SessionEstReqMsg) (h : assocLookup s.associations req.nodeId = none) :
@@ -2854,7 +2889,7 @@ theorem session_mod_returns_queried_usage (s : SessionProcState) (req : SessionM
 
 /-- Whatever the rule checks, a rejected UP Session Modification of a known session discards
 all the updates, keeps the existing session context untouched and names the failing rule. -/
-@[req "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005" "REQ-29244-8.2.1-016"]
+@[req "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005"]
 theorem session_mod_rejected_keeps_context (s : SessionProcState) (req : SessionModReqMsg)
     (validate : PfcpRule → Bool) (ctx : SessionContext)
     (hctx : assocLookup s.sessions req.upFseid.seid = some ctx)
@@ -3121,11 +3156,12 @@ def establishmentResponseCause (s : SessionProcState) (validateRule : PfcpRule �
     (req : SessionEstReqMsg) : PfcpSessCause :=
   (handleUpSessionEstReq s validateRule req).2.cause
 
-/-- The rule that failed to be applied, as the Session Establishment Response indicates it. -/
+/-- The rules that failed to be applied, one per Partial Failure Information of the Session
+Establishment Response. -/
 @[req "REQ-29244-7.5.3.1-029"]
-def establishmentResponseFailedRule (s : SessionProcState) (validateRule : PfcpRule → Bool)
-    (req : SessionEstReqMsg) : Option RuleKey :=
-  (handleUpSessionEstReq s validateRule req).2.offendingRuleId
+def establishmentResponseFailedRules (s : SessionProcState) (validateRule : PfcpRule → Bool)
+    (req : SessionEstReqMsg) : List RuleKey :=
+  (handleUpSessionEstReq s validateRule req).2.failedRuleIds
 
 /-- A request from a known UP function is handled and answered with a successful cause. -/
 @[req "REQ-29244-6.2.7.3.2-005"]

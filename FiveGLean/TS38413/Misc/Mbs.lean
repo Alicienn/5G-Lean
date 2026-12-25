@@ -69,8 +69,8 @@ def bcSetupRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
          useIEs cfg true m [idAssociatedSessionID])
 
 /-- Handling of a BROADCAST SESSION MODIFICATION REQUEST by the NG-RAN node. -/
-@[req "REQ-38413-8.17.2.2-001" "REQ-38413-8.17.2.2-002" "REQ-38413-8.17.2.2-003"
-  "REQ-38413-8.17.2.2-004" "REQ-38413-8.17.2.2-005"]
+@[req "REQ-38413-8.17.2.2-001" "REQ-38413-8.17.2.2-002" "REQ-38413-8.17.2.2-004"
+  "REQ-38413-8.17.2.2-005"]
 def bcModifyRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -188,7 +188,7 @@ Service Area Information, the QoS flows to set up or modify and to release, and
 the MBS Session TNL Information 5GC are taken into account; the node answers
 with the response, or with the failure when it cannot perform any of the updates.
 The response copies the MBS Area Session ID. -/
-@[req "REQ-38413-8.18.5.2-001" "REQ-38413-8.18.5.2-003" "REQ-38413-8.18.5.2-004"
+@[req "REQ-38413-8.18.5.2-001" "REQ-38413-8.18.5.2-004"
   "REQ-38413-8.18.5.2-005" "REQ-38413-8.18.5.2-006" "REQ-38413-8.18.5.2-007"]
 def mcUpdateRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with

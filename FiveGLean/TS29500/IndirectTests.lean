@@ -47,4 +47,18 @@ private def amf : ProducerProfile :=
 #guard seppRedirect true false { scheme := .https, host := "s" } "l" = none
 #guard onChallenge .fromConsumer false = .forwardToConsumer
 
+private def plmnA : PlmnId := { mcc := "001", mnc := "01" }
+private def plmnB : PlmnId := { mcc := "001", mnc := "02" }
+private def smfAddress : ServiceAddress := { fqdn := some "smf", ip := some "10.0.0.1" }
+private def smfNames : InterPlmnNames := { service := "smf.b", callback := "cb", linkRelation := "l" }
+
+#guard requestAuthority plmnA plmnA smfAddress smfNames false (some 80) .targetService =
+  some ⟨.fqdn "smf" none, some 80⟩
+#guard requestAuthority plmnA plmnB smfAddress smfNames false none .targetService =
+  some ⟨.fqdn "smf.b" (some plmnB), none⟩
+
+-- on an existing resource context the discovery headers are needed for authorization
+#guard !contextRequestOk true { factors := {}, requestedService := "namf-comm" }
+#guard contextRequestOk false { factors := {}, requestedService := "namf-comm" }
+
 end FiveGLean.TS29500

@@ -52,7 +52,6 @@ theorem alternative_mem_allowedList (s : SliceCfg) (f : ReqFacts) (x : Bytes)
 S-NSSAI of the requested NSSAI is allowed (or none was requested): the "NSSAA to be
 performed" indicator is set. An alternative S-NSSAI would be an allowed one, so none
 is provided. -/
-@[req "REQ-24501-5.5.1.2.4-163" "REQ-24501-5.5.1.3.4-189"]
 theorem nssaa_for_default_snssais (c : AmfConfig) (f : ReqFacts) (hk : f.kind ≠ .snpnOnboarding)
     (hc : f.caps.nssaa = true) (hreq : allowedFromRequested c.slice f = [])
     (hne : c.slice.defaultSnssais ≠ [])
@@ -101,7 +100,6 @@ theorem time_validity_available (c : AmfConfig) (f : ReqFacts) (x : Bytes)
 replacement, within the NSSRG restrictions: the Alternative NSSAI IE is included, each
 alternative S-NSSAI is in the allowed NSSAI or already in the partially allowed NSSAI,
 and in the Configured NSSAI IE if it is not already in the configured NSSAI. -/
-@[req "REQ-24501-5.5.1.2.4-202"]
 theorem alternative_included (c : AmfConfig) (f : ReqFacts) (hc : f.caps.sliceReplacement = true)
     (hm : alternativeSnssais c.slice f ≠ []) (hg : ∀ l, c.slice.nssrgCommon l = true) :
     (nssaiIes c f).alternative.isSome = true ∧

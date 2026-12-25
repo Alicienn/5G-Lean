@@ -46,13 +46,16 @@ def mustKeepMeasuring (redCap initialBwpHasCdSsb : Bool) : Bool := !redCap || in
 
 /-- The slice group of highest priority among those that `SIB1` includes (as
 pairs of identity and priority) and that are associated with the slices that
-trigger the access. -/
+trigger the access. A lower priority value is a higher priority, 0 the highest
+(TS 24.501 clause 9.11.3.87). -/
 @[req "REQ-38331-5.3.3.2-004" "REQ-38331-5.3.13.2-006"]
 def nsagToApply (sib1Nsags : List (Nat × Nat)) (associated : List Nat) : Option (Nat × Nat) :=
   (sib1Nsags.filter fun c => associated.contains c.1).foldl (fun best c =>
     match best with
     | none => some c
-    | some b => if b.2 < c.2 then some c else some b) none
+    | some b => if c.2 < b.2 then some c else some b) none
+
+#guard nsagToApply [(1, 5), (2, 0), (3, 7)] [1, 2, 3] = some (2, 0)
 
 /-! ## Receiving `RRCSetup` (5.3.3.4) -/
 
@@ -94,15 +97,12 @@ structure Fallback where
   deriving Repr, DecidableEq
 
 /-- What a fallback from resume or re-establishment undoes first. -/
-@[req "REQ-38331-5.3.3.4-002" "REQ-38331-5.3.3.4-003" "REQ-38331-5.3.3.4-004"
-  "REQ-38331-5.3.3.4-005"]
 def timingSteps (f : Fallback) : List Step :=
   (if f.ncrMt then [.ceaseForwarding] else [])
     ++ (if f.cgSdt then .stopCgSdtTat :: (if f.ptagTatRunning then [] else [.startPtagTat])
       else [])
     ++ (if f.posSrs then [.stopPosSrsTat] else [])
 
-@[req "REQ-38331-5.3.3.4-006" "REQ-38331-5.3.3.4-007" "REQ-38331-5.3.3.4-011"]
 def fallbackSteps (f : Fallback) : List Step :=
   timingSteps f ++ (if f.posValidityArea then [.stopPosSrsValidityTat] else [])
     ++ (if f.multicastInactive then [.resetMac] else [])
@@ -111,6 +111,54 @@ def fallbackSteps (f : Fallback) : List Step :=
 theorem fallback_releases (f : Fallback) : .releaseConfiguration
     [.defaultL1, .defaultMacCellGroup, .ccch, .broadcastMrbs] ∈ fallbackSteps f := by
   simp [fallbackSteps]
+
+/-- The message that an `RRCSetup` answers. -/
+inductive SetupAnswers where
+  | setupRequest
+  | reestablishmentRequest
+  /-- `RRCResumeRequest` or `RRCResumeRequest1`. -/
+  | resumeRequest
+  deriving Repr, DecidableEq
+
+/-- What an `RRCSetup` undoes: only one that answers a re-establishment or a
+resume request has something to fall back from. -/
+def onSetupFallback (answers : SetupAnswers) (f : Fallback) : List Step :=
+  if answers = .setupRequest then [] else fallbackSteps f
+
+/-- An NCR-MT tells NCR-Fwd to stop, and the time alignment timers of CG-SDT and
+of positioning SRS are handled. -/
+@[req "REQ-38331-5.3.3.4-002" "REQ-38331-5.3.3.4-003" "REQ-38331-5.3.3.4-004"
+  "REQ-38331-5.3.3.4-005"]
+theorem fallback_stops_timers (answers : SetupAnswers) (h : answers ≠ .setupRequest)
+    (f : Fallback) :
+    (f.ncrMt = true → .ceaseForwarding ∈ onSetupFallback answers f) ∧
+      (f.cgSdt = true → .stopCgSdtTat ∈ onSetupFallback answers f ∧
+        (f.ptagTatRunning = false → .startPtagTat ∈ onSetupFallback answers f)) ∧
+      (f.posSrs = true → .stopPosSrsTat ∈ onSetupFallback answers f) := by
+  simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps, timingSteps]
+  refine ⟨fun a => by simp [a], fun a => ⟨by simp [a], fun b => by simp [a, b]⟩,
+    fun a => by simp [a]⟩
+
+/-- The validity area timer of positioning SRS stops, and a UE that receives
+multicast in inactive resets MAC. -/
+@[req "REQ-38331-5.3.3.4-006" "REQ-38331-5.3.3.4-007"]
+theorem fallback_resets (answers : SetupAnswers) (h : answers ≠ .setupRequest) (f : Fallback) :
+    (f.posValidityArea = true → .stopPosSrsValidityTat ∈ onSetupFallback answers f) ∧
+      (f.multicastInactive = true → .resetMac ∈ onSetupFallback answers f) := by
+  simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps]
+  exact ⟨fun a => by simp [a], fun a => by simp [a]⟩
+
+/-- The RRC configuration is released except for the default L1 values, the
+default MAC Cell Group and CCCH configurations and the broadcast MRBs. -/
+@[req "REQ-38331-5.3.3.4-011"]
+theorem fallback_releases_configuration (answers : SetupAnswers) (h : answers ≠ .setupRequest)
+    (f : Fallback) :
+    .releaseConfiguration [.defaultL1, .defaultMacCellGroup, .ccch, .broadcastMrbs] ∈
+      onSetupFallback answers f := by
+  simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps]
+  simp
+
+#guard onSetupFallback .setupRequest { ncrMt := true } = []
 
 @[req "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
 def onSetupTimers (t319a : Bool) : List Step :=
@@ -121,14 +169,14 @@ def onSetupTimers (t319a : Bool) : List Step :=
 def onRejectT319a (t319aRunning : Bool) : List Step :=
   if t319aRunning then [.stopT319a, .sdtNotOngoing] else []
 
-@[req "REQ-38331-5.3.3.4-023" "REQ-38331-5.3.3.4-024" "REQ-38331-5.3.3.4-027"]
+@[req "REQ-38331-5.3.3.4-023" "REQ-38331-5.3.3.4-027"]
 def onSetupBarring (t390 : Bool) : List Step :=
   (if t390 then [.stopT390, .barringAlleviation] else []) ++ [.stopT320]
 
 /-- On a setup that answers a resume or setup request, the idle measurements
 of T331 end and an L2 U2N Remote or Intermediate Relay UE stops relay
 (re)selection. -/
-@[req "REQ-38331-5.3.3.4-028" "REQ-38331-5.3.3.4-029" "REQ-38331-5.3.3.4-032"]
+@[req "REQ-38331-5.3.3.4-028" "REQ-38331-5.3.3.4-032"]
 def onSetupConnect (answersResumeOrSetup t331 relayedUe : Bool) : List Step :=
   if answersResumeOrSetup then
     (if t331 then [.stopT331, .measurementsStopped] else [])
@@ -143,7 +191,6 @@ inductive SidelinkStep where
   | dedicatedConfiguration
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.4-034" "REQ-38331-5.3.3.4-035"]
 def sidelinkParts (remoteUeConfig dedicatedConfig : Bool) : List SidelinkStep :=
   (if remoteUeConfig then [.remoteUeConfiguration] else [])
     ++ (if dedicatedConfig then [.dedicatedConfiguration] else [])
@@ -225,10 +272,31 @@ def releaseApp (c : AppConfig) : List AppAction :=
 
 /-- On fallback, the configurations not kept for idle or inactive states are
 released with their reports. -/
-@[req "REQ-38331-5.3.3.4-013" "REQ-38331-5.3.3.4-014" "REQ-38331-5.3.3.4-015"
-  "REQ-38331-5.3.3.4-016"]
 def releasedOnFallback (configs : List AppConfig) : List AppAction :=
   (configs.filter fun c => !c.keptInIdle).flatMap releaseApp
+
+/-- The application layer measurement configurations released on an `RRCSetup`:
+those of a fallback from a resume or re-establishment request. -/
+def appOnSetup (answers : SetupAnswers) (configs : List AppConfig) : List AppAction :=
+  if answers = .setupRequest then [] else releasedOnFallback configs
+
+/-- Each configuration without `appLayerIdleInactiveConfig` is forwarded as
+released, released, its reports are discarded and the UE is no longer configured
+to report it. -/
+@[req "REQ-38331-5.3.3.4-013" "REQ-38331-5.3.3.4-014" "REQ-38331-5.3.3.4-015"
+  "REQ-38331-5.3.3.4-016"]
+theorem fallback_releases_app_config (answers : SetupAnswers) (h : answers ≠ .setupRequest)
+    (configs : List AppConfig) (c : AppConfig) (hc : c ∈ configs) (k : c.keptInIdle = false) :
+    .informRelease c.id ∈ appOnSetup answers configs ∧
+      .release c.id ∈ appOnSetup answers configs ∧
+      .discardReports c.id ∈ appOnSetup answers configs ∧
+      .notConfiguredToReport c.id ∈ appOnSetup answers configs := by
+  have m : ∀ a ∈ releaseApp c, a ∈ appOnSetup answers configs := by
+    intro a ha
+    simp only [appOnSetup, h, ↓reduceIte, releasedOnFallback]
+    exact List.mem_flatMap.mpr ⟨c, List.mem_filter.mpr ⟨hc, by simp [k]⟩, ha⟩
+  exact ⟨m _ (by simp [releaseApp]), m _ (by simp [releaseApp]), m _ (by simp [releaseApp]),
+    m _ (by simp [releaseApp])⟩
 
 /-- On every setup, the kept configurations are released outside their PLMN
 list. -/
@@ -475,7 +543,6 @@ inductive CellChangeOutcome where
   | nothing
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003" "REQ-38331-5.3.3.6-004"]
 def cellChangeInSetup (t300OrT302 t390 : Bool) : CellChangeOutcome :=
   if t300OrT302 then .goIdle .connectionFailure
   else if t390 then .stopT390AndAlleviate else .nothing

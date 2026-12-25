@@ -27,11 +27,14 @@ structure UeSecurityCapabilities where
 /-- The algorithms that the target AMF assumes the UE supports when the source MME sends no 5G
 security capabilities, for NAS, RRC and UP: NEA0, 128-NEA1 and 128-NEA2 for ciphering,
 128-NIA1 and 128-NIA2 for integrity protection. -/
-@[req "REQ-33501-8.4.2-034" "REQ-33501-8.4.2-035"]
 def assumedUeCapabilities (received : Option UeSecurityCapabilities) : UeSecurityCapabilities :=
   received.getD ⟨[0, 1, 2], [1, 2]⟩
 
-#guard assumedUeCapabilities none = ⟨[0, 1, 2], [1, 2]⟩
+/-- Without 5G security capabilities from the source MME, the target AMF assumes NEA0,
+128-NEA1 and 128-NEA2 for ciphering and 128-NIA1 and 128-NIA2 for integrity protection. -/
+@[req "REQ-33501-8.4.2-034" "REQ-33501-8.4.2-035"]
+theorem assumed_capabilities_without_mme :
+    assumedUeCapabilities none = { ciphering := [0, 1, 2], integrity := [1, 2] } := rfl
 
 /-- Operator configuration: allowed algorithms, highest priority first. -/
 structure AlgorithmLists where

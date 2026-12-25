@@ -50,6 +50,12 @@ open FiveGLean.TS29501
 #guard asyncHandling (some "cb") true (readReply "r") == ({ status := 202 }, some ("cb", readReply "r"))
 #guard asyncHandling none true (readReply "r") == (readReply "r", none)
 #guard hostIsOperatorFqdn "example.org" "smf.example.org" && !hostIsOperatorFqdn "example.org" "10.0.0.1"
+#guard hostIsOperatorFqdn "example.org" "SMF.Example.ORG"
+#guard hostIsOperatorFqdn "example.org" "smf.example.org."
+#guard locationAuthorityOk .https "smf.example.org." && !locationAuthorityOk .https "smf.example.org.."
 #guard !hostIsOperatorFqdn "example.org" "smf.other.net" && !hostIsOperatorFqdn "example.org" "badexample.org"
+
+#guard keptPatchPaths false ["a"] ["/a/0", "/b", "", "/a"] == ["/a/0", "", "/a"]
+#guard keptPatchPaths true ["a"] ["/b"] == ["/b"]
 
 end FiveGLean.TS29501.MethodsMoreTests

@@ -1,0 +1,221 @@
+import FiveGLean.TS38331.Reception
+import FiveGLean.TS38331.Sib1Use
+import FiveGLean.TS38331.PagingSteps
+import FiveGLean.TS38331.ScgActivation
+import FiveGLean.TS38331.IabAndPosInfo
+import FiveGLean.TS38331.Completion
+import FiveGLean.TS38331.UeInformation
+import FiveGLean.TS38331.SetupSteps
+import FiveGLean.TS38331.MeasLogging
+
+/-!
+# TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
+
+The reception model (`Reception`) only records that dedicated system information
+was delivered. These definitions run the procedures that the contents call.
+-/
+
+namespace FiveGLean.TS38331.ReconfigSteps
+
+open FiveGLean.Spec
+
+/-- `dedicatedSIB1-Delivery`: when the message carries it, the UE, in
+RRC_CONNECTED with T311 not running, performs the actions on reception of that
+SIB1. -/
+@[req "REQ-38331-5.3.5.3-026"]
+def dedicatedSib1 (u : Sib1Use.Ue) (i : Sib1Use.Inactive) (needed neededPos : List Sib1Use.Needed)
+    (delivery : Option Sib1Use.Sib1) : Option (Option Sib1Use.Sib1 × Sib1Use.Outcome) :=
+  delivery.map fun s => Sib1Use.receiveSib1 (.connected false) u s i needed neededPos
+
+/-- `dedicatedPagingDelivery`: the reception of the carried `Paging` message by a
+single-hop or last L2 U2N Relay UE, which forwards it over Uu to each Remote UE
+that a record names. -/
+@[req "REQ-38331-5.3.5.3-048"]
+def dedicatedPaging (singleHopOrLastRelay : Bool) (remotes : List (Nat × Nat))
+    (delivery : Option (List Nat)) : List (Nat × SlRelayMsg.UuMessageTransfer) :=
+  match delivery with
+  | some paged => PagingRest.relayOnPaging singleHopOrLastRelay remotes paged
+  | none => []
+
+/-- `ul-GapFR2-Config` (5.3.5.13c): `setup` replaces the current FR2 UL gap
+configuration with the received one, `release` removes it, and without the field
+nothing changes. -/
+@[req "REQ-38331-5.3.5.3-050"]
+def dedicatedUlGap (ie : Option (Reception.SetupRelease ScgActivation.UlGap))
+    (current : Option ScgActivation.UlGap) : Option ScgActivation.UlGap :=
+  match ie with
+  | some (.setup g) => some g
+  | some .release => none
+  | none => current
+
+/-- `ue-TxTEG-RequestUL-TDOA-Config`: with `setup` the UE positioning assistance
+information procedure runs, which builds the message with the TEG associations
+and sends it once or on every period. -/
+@[req "REQ-38331-5.3.5.3-062"]
+def dedicatedPosAssistance (config : Option (Reception.SetupRelease IabPos.Reporting))
+    (tegs : List (Nat × List Nat)) (now : Nat) (margin : Option Nat) (period periods : Nat) :
+    Option (IabPos.Assistance × List Nat) :=
+  match config with
+  | some (.setup r) =>
+    some (IabPos.assistanceMessage tegs now margin, IabPos.reportTimes r period periods)
+  | _ => none
+
+/-- The SCG activation (5.3.5.13a) and deactivation (5.3.5.13b) procedures that
+the steps after an `RRCReconfiguration` order, run on the SCG state. -/
+def runScgSteps (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (steps : List Completion.Step) (s : ScgActivation.Scg) :
+    ScgActivation.Scg × List ScgActivation.Action :=
+  steps.foldl (fun st step =>
+    match step with
+    | .activateScg =>
+      let r := ScgActivation.activate true st.1
+      (r.1, st.2 ++ r.2)
+    | .activateScgWithoutSn =>
+      let r := ScgActivation.activateOnReconfiguration bfdAndRlm lowerNeedsRa st.1
+      (r.1, st.2 ++ r.2)
+    | .deactivateScg =>
+      let r := ScgActivation.deactivate bfdAndRlm wasConnected srb3Configured srb3Released st.1
+      (r.1, st.2 ++ r.2)
+    | _ => st) (s, [])
+
+/-- What the submission of the completion does to the SCG: without `scg-State`
+it is activated, with it the SCG is deactivated, on every path on which the
+message can arrive in MR-DC. -/
+@[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-132"
+  "REQ-38331-5.3.5.3-136"]
+def scgAfterCompletion (c : Completion.Ctx) (m : Reception.Message)
+    (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (s : ScgActivation.Scg) : ScgActivation.Scg × List ScgActivation.Action :=
+  runScgSteps bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa
+    (Completion.submission c m) s
+
+/-- With `scg-State` the SCG ends deactivated: for an `nr-SCG` received on SRB1
+or over SRB3, and, without `mrdc-SecondaryCellGroupConfig`, for a message over
+SRB3 within `DLInformationTransferMRDC` or on SRB1 in NR-DC. -/
+@[req "REQ-38331-5.3.5.3-140" "REQ-38331-5.3.5.3-146" "REQ-38331-5.3.5.3-149"
+  "REQ-38331-5.3.5.3-154"]
+theorem scg_deactivated_by_state (c : Completion.Ctx) (m : Reception.Message)
+    (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (s : ScgActivation.Scg) (st : c.scgState = true)
+    (h : c.path = .nrScg ∨ c.path = .srb3Transfer true ∨
+      (c.path = .srb3Transfer false ∧ m.mrdc = none) ∨
+      (c.path = .srb1 ∧ c.nrDc = true ∧ m.mrdc = none)) :
+    (scgAfterCompletion c m bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa
+      s).1.activated = false := by
+  have off : ∀ x : ScgActivation.Scg,
+      (ScgActivation.deactivate bfdAndRlm wasConnected srb3Configured srb3Released
+        x).1.activated = false := by
+    intro x
+    cases bfdAndRlm <;> simp [ScgActivation.deactivate, ScgActivation.deactivateMonitored,
+      ScgActivation.deactivateUnmonitored]
+  unfold scgAfterCompletion runScgSteps Completion.submission
+  rcases h with p | p | ⟨p, k⟩ | ⟨p, n, k⟩
+  · simp only [p, st, Completion.deactivation, Completion.when_]
+    split <;> cases Completion.scgSync m <;> simp [off]
+  · simp only [p, st, Completion.deactivation, Completion.when_]
+    cases Completion.scgSync m <;> simp [off]
+  · simp [p, st, k, Completion.when_, off]
+  · simp only [p, st, n, k, Completion.when_]
+    cases (Completion.mcgSync m && c.taReport) <;> cases c.firstAfterReestablishment <;>
+      simp [off]
+
+/-- SCG activation without SN message (5.3.5.13b1): on SRB1 in NR-DC, without
+`mrdc-SecondaryCellGroupConfig` and `scg-State`, the SCG ends activated. -/
+@[req "REQ-38331-5.3.5.3-155"]
+theorem scg_activated_without_sn_message (c : Completion.Ctx) (m : Reception.Message)
+    (bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa : Bool)
+    (s : ScgActivation.Scg) (p : c.path = .srb1) (n : c.nrDc = true) (k : m.mrdc = none)
+    (st : c.scgState = false) :
+    (scgAfterCompletion c m bfdAndRlm wasConnected srb3Configured srb3Released lowerNeedsRa
+      s).1.activated = true := by
+  have on : ∀ x : ScgActivation.Scg,
+      (ScgActivation.activateOnReconfiguration bfdAndRlm lowerNeedsRa x).1.activated = true := by
+    intro x
+    cases h : x.activated <;> simp [ScgActivation.activateOnReconfiguration,
+      ScgActivation.resume, ScgActivation.activateMonitoring, h]
+  unfold scgAfterCompletion runScgSteps Completion.submission
+  simp only [p, st, n, k, Completion.when_]
+  cases (Completion.mcgSync m && c.taReport) <;> cases c.firstAfterReestablishment <;>
+    simp [on]
+
+/-- Once the random access of the reconfiguration with sync of the SCG succeeds,
+the successful PSCell change or addition report is determined (5.7.10.7) if the
+completion ordered it. -/
+@[req "REQ-38331-5.3.5.3-138" "REQ-38331-5.3.5.3-144" "REQ-38331-5.3.5.3-151"]
+def pscellReportAfterRandomAccess (c : Completion.Ctx) (m : Reception.Message)
+    (randomAccessSucceeded : Bool) (stored : Option UeInfo.SprReport) (t : UeInfo.PsTiming)
+    (content : Nat) : Option UeInfo.SprReport :=
+  if Completion.Step.determineSuccessPsCellAfterRa ∈ Completion.submission c m ∧
+      randomAccessSucceeded = true then
+    UeInfo.newSprReport stored t content
+  else stored
+
+#guard (scgAfterCompletion { path := .eutra false false } {} false false false false false
+  { activated := false }).1.activated
+#guard (scgAfterCompletion { path := .nrScg } {} false false false false false
+  { activated := false }).1.activated
+#guard !(scgAfterCompletion { path := .eutra false false, scgState := true } {} false false
+  false false false {}).1.activated
+#guard !(scgAfterCompletion { path := .eutraSrb3Transfer, scgState := true } {} false false
+  false false false {}).1.activated
+
+/-- After an MCG reconfiguration with sync, every running T390 stops and the
+actions of 5.3.14.4 are performed for the categories it alleviates. -/
+@[req "REQ-38331-5.3.5.3-175"]
+def mcgSyncAlleviation (mcgSync : Bool) (st : Uac.State) (told : Nat → Bool)
+    (multicast : Bool) : Uac.State × List Uac.Follow :=
+  if mcgSync then SetupSteps.setupStopsT390 st told multicast else (st, [])
+
+#guard (mcgSyncAlleviation true { t390 := [(3, 4000)] } (fun _ => true) false).2 =
+  [.informUpperLayers 3]
+
+/-- The MUSIM timers of the assistance information sent again: the leave without
+response timer of `musim-LeaveAssistanceConfig` and the wait timer of
+`musim-CapabilityRestrictionConfig`. -/
+inductive MusimTimer where
+  | leaveWithoutResponse (value : Nat)
+  | wait (value : Nat)
+  deriving Repr, DecidableEq
+
+/-- For a cell group with reconfiguration with sync whose assistance information
+is sent again, each configured MUSIM timer is started or restarted with its
+configured value. -/
+@[req "REQ-38331-5.3.5.3-187"]
+def musimTimers (sync recent : Bool) (leave wait : Option Nat) : List MusimTimer :=
+  if sync && recent then
+    (leave.map .leaveWithoutResponse).toList ++ (wait.map .wait).toList
+  else []
+
+/-- The session status reports of a conditional reconfiguration, each paired
+with the SRB that carries it: SRB4. -/
+@[req "REQ-38331-5.3.5.3-192"]
+def sessionStatusOverSrb (c : Completion.Ctx) (s : Completion.SyncSuccess)
+    (r : Completion.Recent) : List (Nat × Completion.Resend) :=
+  (Completion.resendSessionAndMbs c s r).filterMap fun
+    | .appSessionStatus i => some (4, .appSessionStatus i)
+    | _ => none
+
+#guard musimTimers true true (some 10) (some 20) = [.leaveWithoutResponse 10, .wait 20]
+#guard musimTimers false true (some 10) none = []
+#guard sessionStatusOverSrb { path := .srb1, appliedCond := some (false, 1) } { mcg := true }
+  { srb4InTarget := true, sessions := [(7, true, true)] } = [(4, .appSessionStatus 7)]
+
+/-- The `csi-LoggedMeasurementConfigToAddModList` of the SpCell configuration:
+each entry is stored as in 5.5c, and the result says for each identity whether
+its logging runs. An absent list is empty and starts nothing. -/
+@[req "REQ-38331-5.3.5.5.7-014"]
+def spCellCsiLogging (configs : MeasLog.CsiConfigs) (received : List MeasLog.CsiConfig)
+    (trigger : Nat → MeasLog.CsiTrigger) (memoryFull running : Bool) :
+    MeasLog.CsiConfigs × List (Nat × Bool) :=
+  received.foldl (fun st c =>
+    let r := MeasLog.addModCsiConfig st.1 c
+    (r.1, st.2 ++ [(r.2, MeasLog.csiLogging
+      (if c.eventTriggered then some (trigger c.id) else none) memoryFull running)])) (configs, [])
+
+#guard (spCellCsiLogging [] [{ id := 1, content := 0 }] (fun _ => ⟨false, false⟩) false false).2 =
+  [(1, true)]
+#guard (spCellCsiLogging [] [{ id := 2, content := 0, eventTriggered := true }]
+  (fun _ => ⟨false, true⟩) false true).2 = [(2, false)]
+#guard (spCellCsiLogging [] [] (fun _ => ⟨true, false⟩) false false).2 = []
+
+end FiveGLean.TS38331.ReconfigSteps

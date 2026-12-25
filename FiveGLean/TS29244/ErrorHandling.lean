@@ -309,7 +309,6 @@ theorem response_incorrect_logged (p : Parsed) (t : Nat)
 /-- Contents of a response: when the cause rejects the request (64 and above), only the Cause,
 the Node ID and the Offending IE, and in session related messages also Load Control, Overload
 Control and Failed Rule ID. -/
-@[req "REQ-29244-7.2.3.2-020"]
 def responseIeAllowed (cause : Nat) (sessionRelated : Bool) (ieType : Nat) : Bool :=
   decide (cause < 64) || [19, 60, 40].contains ieType ||
     (sessionRelated && [51, 54, 114].contains ieType)
@@ -368,6 +367,31 @@ theorem missing_mandatory_ie_aborts (p : Parsed) (t : Table) (i : Iface)
   repeat' split
   all_goals simp_all
 
+/-- A receiver aborts for a missing conditional IE only with enough information: when it can
+verify the condition and finds it met, the message is not processed, and when it can verify no
+condition, no conditional IE is reported missing. -/
+@[req "REQ-29244-7.2.3.2-007"]
+theorem missing_conditional_ie_aborts_with_information (p : Parsed) (t : Table) (i : Iface)
+    (verifiable cond : Nat → Bool) (ies : List Nat) :
+    (∀ m, missingConditionalIe t i verifiable cond ies = some m →
+      p.isRequest = true ∨ p.rejectionCause = false →
+      checkedReceive p t i verifiable cond ies ≠ .process) ∧
+    ((∀ n, verifiable n = false) → missingConditionalIe t i verifiable cond ies = none) := by
+  constructor
+  · intro m hm hr
+    unfold checkedReceive receive fault
+    simp only [hm]
+    repeat' split
+    all_goals simp_all
+  · intro hv
+    unfold missingConditionalIe
+    rw [Option.map_eq_none_iff, List.find?_eq_none]
+    intro row hrow hpres
+    simp only [Table.missing, List.mem_map, List.mem_filter] at hrow
+    obtain ⟨q, ⟨_, hq⟩, rfl⟩ := hrow
+    have hc : q.1.presence = .conditional := by simpa using hpres
+    simp [Row.required, hc, hv] at hq
+
 /-- A response with the cause "Mandatory IE missing" names the type of the missing IE. -/
 @[req "REQ-29244-7.2.3.2-004"]
 theorem mandatory_missing_names_ie (p : Parsed) (ie : Option Nat)
@@ -404,12 +428,12 @@ theorem absent_mandatory_ie_diagnosed (p : Parsed) (t : Table) (i : Iface)
   simp [checkedReceive, receive, fault, hm, hh, hv, hl, hk, he, hr, hb]
 
 /-- A Response with a semantically invalid mandatory or verifiable conditional IE: the upper
-layer is told that a message with this sequence number was received and the error is logged.
+layer is told that a message with this sequence number was received and the error is logged,
+whether or not the cause of the response rejects the request.
 The result is the notified sequence number and the new error count. -/
 @[req "REQ-29244-7.6.8-002"]
 def incorrectResponseOutcome (p : Parsed) (sequence errors : Nat) : Option Nat × Nat :=
-  if !p.isRequest && p.incorrectIe.isSome && receive p != .process then
-    (some sequence, logged errors (receive p))
+  if !p.isRequest && p.incorrectIe.isSome then (some sequence, errors + 1)
   else (none, errors)
 
 end FiveGLean.TS29244.ErrorHandling

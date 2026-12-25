@@ -141,6 +141,20 @@ def Overlaps : Mnc → Mnc → Prop
   | three c d e, two a b => (a = c ∧ b = d) ∨ (c = 0 ∧ d = a ∧ e = b)
   | _, _ => False
 
+/-- The three digit MNC with the same coding: `0` inserted at the left side of a two digit one. -/
+def widen : Mnc → Mnc
+  | two a b => three 0 a b
+  | three a b c => three a b c
+
+theorem toChars3_widen (m : Mnc) : m.widen.toChars3 = m.toChars3 := by cases m <;> rfl
+
+theorem eq_of_widen_eq {m n : Mnc} (h : m.widen = n.widen) (hn : ¬ Overlaps m n) : m = n := by
+  cases m <;> cases n <;> simp_all [widen, Overlaps]
+
+theorem widen_eq_of_toChars3_eq {m n : Mnc} (h : m.toChars3 = n.toChars3) : m.widen = n.widen := by
+  have hp : m.padded = n.padded := digitsToChars_injective h
+  cases m <;> cases n <;> simp_all [widen, padded]
+
 end Mnc
 
 /-- An assignment of MNCs within one geographic MCC area, possibly mixing two
@@ -185,6 +199,19 @@ structure PlmnId where
   deriving DecidableEq, Repr
 
 namespace PlmnId
+
+/-- The PLMN-Id with its MNC coded on three digits. -/
+def widen (p : PlmnId) : PlmnId := ⟨p.mcc, p.mnc.widen⟩
+
+/-- PLMN-Ids with the same three digit coding are equal when the MNCs of one MCC do not
+overlap (clause 2.2). -/
+theorem eq_of_widen_eq {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
+    (h : p.widen = q.widen) : p = q := by
+  obtain ⟨c, m⟩ := p
+  obtain ⟨d, n⟩ := q
+  simp only [widen, PlmnId.mk.injEq] at h
+  obtain ⟨rfl, hm⟩ := h
+  rw [Mnc.eq_of_widen_eq hm (hn rfl)]
 
 /-- MCC and MNC keep the field sizes of the earlier 3GPP systems: three digits for the
 MCC, two or three for the MNC. -/

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29501.Hypermedia
+import FiveGLean.TS29571.Generic
 
 /-!
 # TS 29.501: error handling and multiple resource transfer (clauses 4.8 and 4.9)
@@ -83,10 +84,25 @@ def errorContentType : ErrorContent → String
   | .problemDetails | .extendedProblemDetails => "application/problem+json"
   | .applicationSpecific => "application/json"
 
-/-- An API that needs more error information in a later release moves to Extended-ProblemDetails. -/
-@[req "REQ-29501-4.8.3-001"]
+/-- The kind of error content of an API that may need more error information in a later release. -/
 def errorContentForRelease (needsAdditionalInfo : Bool) : ErrorContent :=
   if needsAdditionalInfo then .extendedProblemDetails else .problemDetails
+
+/-- Extended-ProblemDetails: the common `ProblemDetails` type reused as a whole, followed by the
+additional application specific information. -/
+structure ExtendedProblemDetails extends FiveGLean.TS29571.ProblemDetails where
+  /-- Attributes added by the later release. -/
+  additionalInfo : List (String × String)
+  deriving DecidableEq, Repr
+
+/-- The error body of an operation that returned `ProblemDetails` so far: unchanged without new
+information, otherwise an Extended-ProblemDetails that keeps every attribute of the former one. -/
+@[req "REQ-29501-4.8.3-001"]
+def errorBodyOfLaterRelease (former : FiveGLean.TS29571.ProblemDetails)
+    (additionalInfo : List (String × String)) :
+    FiveGLean.TS29571.ProblemDetails ⊕ ExtendedProblemDetails :=
+  if additionalInfo.isEmpty then .inl former
+  else .inr { toProblemDetails := former, additionalInfo }
 
 /-! ## Multiple resources (clause 4.9) -/
 

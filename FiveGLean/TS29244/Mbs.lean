@@ -47,28 +47,37 @@ structure Establishment where
   iqfisn : Bool
   deriving DecidableEq, Repr
 
+/-- With `JMBSSM` set the MB-UPF joins the multicast tree towards the SSM address that the
+AF/AS or the MBSTF provided for the MBS session. -/
+def joinMulticast (f : ControlFlags) (ssmFromAfOrMbstf : Nat × Nat) : Option (Nat × Nat) :=
+  if f.jmbssm then some ssmFromAfOrMbstf else none
+
 /-- What the MB-UPF holds for an MBS session. -/
 structure Upf where
   ingress : Option Nat := none
   llssm : Option (Nat × Nat) := none
-  joinedSsm : Bool := false
+  joinedSsm : Option (Nat × Nat) := none
   deriving DecidableEq, Repr
 
 /-- The MB-UPF acts on the flags: joins the tree, provides LLSSM and C-TEID,
 returns the ingress tunnel. -/
-def establish (f : ControlFlags) (chooseIngress : Bool) (ingress : Nat) (llssm : Nat × Nat) :
-    Upf :=
+def establish (f : ControlFlags) (chooseIngress : Bool) (ingress : Nat) (llssm : Nat × Nat)
+    (ssmFromAfOrMbstf : Nat × Nat) : Upf :=
   { ingress := if chooseIngress then some ingress else none
     llssm := if f.pllssm then some llssm else none
-    joinedSsm := f.jmbssm }
+    joinedSsm := joinMulticast f ssmFromAfOrMbstf }
 
 /-- The response carries the LLSSM and C-TEID when asked. -/
 theorem establish_llssm (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
-    (h : f.pllssm = true) : (establish f c i l).llssm = some l := by simp [establish, h]
+    (s : Nat × Nat) (h : f.pllssm = true) : (establish f c i l s).llssm = some l := by
+  simp [establish, h]
 
-/-- The MB-UPF joins the multicast tree when `JMBSSM` asks for it. -/
-theorem establish_joins (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
-    (h : f.jmbssm = true) : (establish f c i l).joinedSsm = true := h
+/-- When `JMBSSM` asks for it, the MB-UPF has joined the multicast tree towards the SSM
+address that the AF/AS or the MBSTF provided. -/
+@[req "REQ-29244-8.2.208-004"]
+theorem establish_joins (f : ControlFlags) (c : Bool) (i : Nat) (l s : Nat × Nat)
+    (h : f.jmbssm = true) : (establish f c i l s).joinedSsm = some s := by
+  simp [establish, joinMulticast, h]
 
 /-- What the MB-UPF allocates to an MBS session for multicast transport: the low layer source
 specific multicast address (destination multicast address and source address) and the C-TEID. -/
@@ -82,12 +91,6 @@ structure MbsAllocation where
 @[req "REQ-29244-5.34.2.1A-006" "REQ-29244-5.34.2.1A-007"]
 def n4mbAllocation (f : ControlFlags) (alloc : MbsAllocation) : Option MbsAllocation :=
   if f.pllssm then some alloc else none
-
-/-- With `JMBSSM` set the MB-UPF joins the multicast tree towards the SSM address that the
-AF/AS or the MBSTF provided for the MBS session. -/
-@[req "REQ-29244-8.2.208-004"]
-def joinMulticast (f : ControlFlags) (ssmFromAfOrMbstf : Nat × Nat) : Option (Nat × Nat) :=
-  if f.jmbssm then some ssmFromAfOrMbstf else none
 
 /-- The Apply Action of the MB-UPF FAR. -/
 structure Action where

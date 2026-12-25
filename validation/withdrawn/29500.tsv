@@ -863,3 +863,99 @@ withdrawn	29500-4ee324d4-aa0d22.k.f.c	REQ-29500-5.2.3.2.9-004	FiveGLean.TS29500.
 withdrawn	29500-4ee324d4-aa0d22.k.f.c	REQ-29500-5.2.3.2.9-006	FiveGLean.TS29500.ReqHeaders.checkOciScopeAndSnssai	2026-12-24	read through a display filtered with grep; to be read again from the whole output
 withdrawn	29500-4ee324d4-aa0d22.k.f.c	REQ-29500-5.2.3.2.9-007	FiveGLean.TS29500.ReqHeaders.resolveOciNfInst	2026-12-24	read through a display filtered with grep; to be read again from the whole output
 withdrawn	29500-4ee324d4-aa0d22.k.f.c	REQ-29500-5.2.3.3.1-003	FiveGLean.TS29500.measureSignalingDelayMs	2026-12-24	read through a display filtered with grep; to be read again from the whole output
+withdrawn	29500-4a2342a6-ecc730.a.k.f.c	REQ-29500-5.2.3.2.1-030	FiveGLean.TS29500.ReqHeaders.checkCustomForwardedRequestWarnings	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-60a24d.a.k.f.c	REQ-29500-5.2.2.2-006	FiveGLean.TS29500.checkScpForwardedRequest	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-60a24d.a.k.f.c	REQ-29500-5.2.2.2-007	FiveGLean.TS29500.checkRequestUserAgent	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-60a24d.a.k.f.c	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.checkRequestWarnings	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.7.3-009	FiveGLean.TS29500.canSendNewOptionalIe	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.7.3-010	FiveGLean.TS29500.canSendNewOptionalIe	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.7.3-013	FiveGLean.TS29500.handleClientUnknownIes	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.7.3-014	FiveGLean.TS29500.handleClientUnknownIes	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.8-010	FiveGLean.TS29500.checkClientIdempotency	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.8-011	FiveGLean.TS29500.checkClientIdempotency	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.8-012	FiveGLean.TS29500.checkClientIdempotency	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-5.2.8-015	FiveGLean.TS29500.checkClientIdempotency	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-001	FiveGLean.TS29500.pseudoHeaders	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-002	FiveGLean.TS29500.pseudoHeaders	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-003	FiveGLean.TS29500.pseudoHeaders	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-009	FiveGLean.TS29500.pseudoHeaders	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-006	FiveGLean.TS29500.PseudoHeaders.valid	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-007	FiveGLean.TS29500.PseudoHeaders.valid	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-008	FiveGLean.TS29500.PseudoHeaders.valid	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-011	FiveGLean.TS29500.PseudoHeaders.valid	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.4.1-010	FiveGLean.TS29500.pseudoHeaders_valid	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.1.5-001	FiveGLean.TS29500.noHostHeader	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.3.3.3-002	FiveGLean.TS29500.worthAdvertising	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.3.3.3-003	FiveGLean.TS29500.worthAdvertising	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.3.3.4.4.2.2-007	FiveGLean.TS29500.dnnLoadWithinLimits	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.3.3.4.4.2.2-008	FiveGLean.TS29500.dnnLoadWithinLimits	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.4.3.4.1-011	FiveGLean.TS29500.smfOciMessageOk	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.4.3.4.1-012	FiveGLean.TS29500.smfOciMessageOk	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.3.3.4.4.2.2-003	FiveGLean.TS29500.dnnLoadMetric	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.5.3.3-008	FiveGLean.TS29500.mayNotifyBinding	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.10.5.2-012	FiveGLean.TS29500.reselectionMayUse	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.10.8.2-006	FiveGLean.TS29500.cseppRejectEncBlockIndex	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-a524d9.a.k.f.c	REQ-29500-6.10.8.2-007	FiveGLean.TS29500.cseppRejectEncBlockIndex	2026-12-25	an earlier verdict on this link was on screen before this one was given; to be read again
+withdrawn	29500-4a2342a6-ecc730.a.k.f.c	REQ-29500-5.2.1-001	FiveGLean.TS29500.HttpVersion.isHttp2	2026-12-25	counter-check: the declaration does not carry the sentence
+withdrawn	29500-4ee324d4-641cc2.k.f.c	REQ-29500-5.2.1-001	FiveGLean.TS29500.HttpVersion.isHttp2	2026-12-25	counter-check: the declaration does not carry the sentence
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.1-001	FiveGLean.TS29500.HttpVersion.isHttp2	2026-12-25	counter-check: the declaration does not carry the sentence
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.1.4.2-002	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.1.4.2-002	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-25	counter-check: hollow
+withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.1.4.2-002	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.3.2-003	FiveGLean.TS29500.selectLeastLoaded	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.3.2-003	FiveGLean.TS29500.selectLeastLoaded	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.3.2-003	FiveGLean.TS29500.selectLeastLoaded	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-e2f518.a.k.f.c	REQ-29500-6.3.3.3-001	FiveGLean.TS29500.timelyConveyance	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.3.3.3-001	FiveGLean.TS29500.timelyConveyance	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.3.3.3-001	FiveGLean.TS29500.timelyConveyance	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-e2f518.a.k.f.c	REQ-29500-6.4.2.1-003	FiveGLean.TS29500.isOverloadStatus	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-106f79.a.k.f.c	REQ-29500-6.4.2.1-003	FiveGLean.TS29500.isOverloadStatus	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.4.2.1-003	FiveGLean.TS29500.isOverloadStatus	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-b360df.a.k.f.c	REQ-29500-6.10.3.2-008	FiveGLean.TS29500.contextRequestOk	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-d40eb7.a.k.f.c	REQ-29500-6.10.3.2-008	FiveGLean.TS29500.contextRequestOk	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.10.3.2-008	FiveGLean.TS29500.contextRequestOk	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-ecc730.a.k.f.c	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isForbiddenTokenChar	2026-12-25	counter-check: helper of isTchar and isToken, which state the rule
+withdrawn	29500-4ee324d4-641cc2.k.f.c	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isForbiddenTokenChar	2026-12-25	counter-check: helper of isTchar and isToken, which state the rule
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isForbiddenTokenChar	2026-12-25	counter-check: helper of isTchar and isToken, which state the rule
+withdrawn	29500-4a2342a6-ecc730.a.k.f.c	REQ-29500-5.2.3.1-024	FiveGLean.TS29500.ReqHeaders.mandatoryCustomHeaders_prefix_req	2026-12-25	counter-check: a fact on the header catalogue, the rule is not stated
+withdrawn	29500-4ee324d4-641cc2.k.f.c	REQ-29500-5.2.3.1-024	FiveGLean.TS29500.ReqHeaders.mandatoryCustomHeaders_prefix_req	2026-12-25	counter-check: a fact on the header catalogue, the rule is not stated
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.3.1-024	FiveGLean.TS29500.ReqHeaders.mandatoryCustomHeaders_prefix_req	2026-12-25	counter-check: a fact on the header catalogue, the rule is not stated
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.3.3.10-005	FiveGLean.TS29500.requiresReselection	2026-12-25	counter-check: helper, the rule is applied elsewhere
+withdrawn	29500-4ee324d4-54668d.a.k.f.c	REQ-29500-5.2.3.3.10-005	FiveGLean.TS29500.requiresReselection	2026-12-25	counter-check: helper, the rule is applied elsewhere
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.3.3.10-005	FiveGLean.TS29500.requiresReselection	2026-12-25	counter-check: helper, the rule is applied elsewhere
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.isStatusForbiddenForMethod	2026-12-25	counter-check: helper, the obligation is applied elsewhere
+withdrawn	29500-4ee324d4-54668d.a.k.f.c	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.isStatusForbiddenForMethod	2026-12-25	counter-check: helper, the obligation is applied elsewhere
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.isStatusForbiddenForMethod	2026-12-25	counter-check: helper, the obligation is applied elsewhere
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.3-003	FiveGLean.TS29500.classifyClientAction	2026-12-25	counter-check: the condition of the sentence is missing
+withdrawn	29500-4ee324d4-a5bddd.a.k.f.c	REQ-29500-5.2.7.3-003	FiveGLean.TS29500.classifyClientAction	2026-12-25	counter-check: the condition of the sentence is missing
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.3-003	FiveGLean.TS29500.classifyClientAction	2026-12-25	counter-check: the condition of the sentence is missing
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.3-004	FiveGLean.TS29500.classifyClientAction_1xx_discard	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4ee324d4-a5bddd.a.k.f.c	REQ-29500-5.2.7.3-004	FiveGLean.TS29500.classifyClientAction_1xx_discard	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.3-004	FiveGLean.TS29500.classifyClientAction_1xx_discard	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.3-005	FiveGLean.TS29500.classifyClientAction_2xx_success	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4ee324d4-a5bddd.a.k.f.c	REQ-29500-5.2.7.3-005	FiveGLean.TS29500.classifyClientAction_2xx_success	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.3-005	FiveGLean.TS29500.classifyClientAction_2xx_success	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.3-007	FiveGLean.TS29500.classifyClientAction_4xx_validate	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4ee324d4-a5bddd.a.k.f.c	REQ-29500-5.2.7.3-007	FiveGLean.TS29500.classifyClientAction_4xx_validate	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.3-007	FiveGLean.TS29500.classifyClientAction_4xx_validate	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.3-008	FiveGLean.TS29500.classifyClientAction_5xx_stop	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4ee324d4-a5bddd.a.k.f.c	REQ-29500-5.2.7.3-008	FiveGLean.TS29500.classifyClientAction_5xx_stop	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.3-008	FiveGLean.TS29500.classifyClientAction_5xx_stop	2026-12-25	counter-check: the condition of the parent sentence is missing
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.1.4.3.1-002	FiveGLean.TS29500.Authority.valid	2026-12-25	counter-check: the sentence is not stated
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.1.4.3.1-002	FiveGLean.TS29500.Authority.valid	2026-12-25	counter-check: the sentence is not stated
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.1.4.3.1-002	FiveGLean.TS29500.Authority.valid	2026-12-25	counter-check: the sentence is not stated
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.1.4.3.1-003	FiveGLean.TS29500.Authority.valid	2026-12-25	counter-check: the sentence is not stated
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.1.4.3.1-003	FiveGLean.TS29500.Authority.valid	2026-12-25	counter-check: the sentence is not stated
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.1.4.3.1-003	FiveGLean.TS29500.Authority.valid	2026-12-25	counter-check: the sentence is not stated
+withdrawn	29500-4a2342a6-7336f6.a.k.f.c	REQ-29500-6.5.2.2-011	FiveGLean.TS29500.moveNotificationUri	2026-12-25	counter-check: the branch condition is decided by notificationUriAfterChange
+withdrawn	29500-4ee324d4-106f79.a.k.f.c	REQ-29500-6.5.2.2-011	FiveGLean.TS29500.moveNotificationUri	2026-12-25	counter-check: the branch condition is decided by notificationUriAfterChange
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.5.2.2-011	FiveGLean.TS29500.moveNotificationUri	2026-12-25	counter-check: the branch condition is decided by notificationUriAfterChange
+withdrawn	29500-4a2342a6-7336f6.a.k.f.c	REQ-29500-6.5.3.2-010	FiveGLean.TS29500.moveNotificationUri	2026-12-25	counter-check: the branch condition is decided by notificationUriAfterChange
+withdrawn	29500-4ee324d4-a60ca1.a.k.f.c	REQ-29500-6.5.3.2-010	FiveGLean.TS29500.moveNotificationUri	2026-12-25	counter-check: the branch condition is decided by notificationUriAfterChange
+withdrawn	29500-d1c83466-d149c4	REQ-29500-6.5.3.2-010	FiveGLean.TS29500.moveNotificationUri	2026-12-25	counter-check: the branch condition is decided by notificationUriAfterChange
+withdrawn	29500-4a2342a6-7336f6.a.k.f.c	REQ-29500-6.5.2.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
+withdrawn	29500-4ee324d4-a60ca1.a.k.f.c	REQ-29500-6.5.2.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
+withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.5.2.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
+withdrawn	29500-4a2342a6-7336f6.a.k.f.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
+withdrawn	29500-4ee324d4-a60ca1.a.k.f.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
+withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated

@@ -120,11 +120,31 @@ def AusfCounter.use (c : AusfCounter) : Option (Nat × AusfCounter) :=
   | some v => some (v, ⟨if v < 0xFFFF then some (v + 1) else none⟩)
   | none => none
 
-@[req "REQ-33501-6.14.2.3-007"]
 def ausfSorUse (c : AusfCounter) : Option (Nat × AusfCounter) := c.use
 
-@[req "REQ-33501-6.15.2.2-007"]
+/-- Each computation of a SoR-MAC-I_AUSF below the last value moves the counter of the AUSF
+up by one. -/
+@[req "REQ-33501-6.14.2.3-007"]
+theorem ausf_increments_sor_counter (c c' : AusfCounter) (used : Nat)
+    (h : ausfSorUse c = some (used, c')) (below : used < 0xFFFF) :
+    c.next = some used ∧ c'.next = some (used + 1) := by
+  unfold ausfSorUse AusfCounter.use at h
+  cases hn : c.next with
+  | none => simp [hn] at h
+  | some v =>
+    simp only [hn, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨rfl, ite_eq_left below⟩
+
 def ausfUpuUse (c : AusfCounter) : Option (Nat × AusfCounter) := c.use
+
+/-- Each computation of a UPU-MAC-I_AUSF below the last value moves the counter of the AUSF
+up by one. -/
+@[req "REQ-33501-6.15.2.2-007"]
+theorem ausf_increments_upu_counter (c c' : AusfCounter) (used : Nat)
+    (h : ausfUpuUse c = some (used, c')) (below : used < 0xFFFF) :
+    c.next = some used ∧ c'.next = some (used + 1) :=
+  ausf_increments_sor_counter c c' used h below
 
 /-- The counter values used are never 0 and always increase. -/
 theorem AusfCounter.use_increases (c c' c'' : AusfCounter) (a b : Nat) (h0 : c.next ≠ some 0)
@@ -145,7 +165,6 @@ theorem AusfCounter.use_increases (c c' c'' : AusfCounter) (a b : Nat) (h0 : c.n
     · simp [hv] at h'
 
 /-- At the last value the service is suspended. -/
-@[req "REQ-33501-6.14.2.3-016" "REQ-33501-6.15.2.2-016"]
 theorem AusfCounter.suspends_at_end : (AusfCounter.use ⟨some 0xFFFF⟩).map (·.2.next) = some none := by
   decide
 
@@ -265,13 +284,32 @@ structure UeKausfCounters where
 def ueOnStoreKausf (kausf : Octets) : UeKausfCounters :=
   { kausf, sor := { stored := 0 }, upu := { stored := 0 } }
 
-@[req "REQ-33501-6.14.2.3-009" "REQ-33501-6.14.2.3-010" "REQ-33501-6.14.2.3-003"]
 def ueSorAccept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeCounter :=
   u.accept counter macOk
 
-@[req "REQ-33501-6.15.2.2-009" "REQ-33501-6.15.2.2-010" "REQ-33501-6.15.2.2-003"]
+/-- The UE takes a received CounterSoR only if it is greater than the stored one and the
+SoR-MAC-I_AUSF verified, and then stores it. -/
+@[req "REQ-33501-6.14.2.3-003" "REQ-33501-6.14.2.3-009" "REQ-33501-6.14.2.3-010"]
+theorem ue_stores_greater_verified_counter (u u' : UeCounter) (counter : Nat) (macOk : Bool)
+    (h : ueSorAccept u counter macOk = some u') :
+    u.stored < counter ∧ macOk = true ∧ u'.stored = counter := by
+  unfold ueSorAccept UeCounter.accept at h
+  split at h
+  · rename_i c
+    cases h
+    exact ⟨c.1, c.2.2, rfl⟩
+  · cases h
+
 def ueUpuAccept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeCounter :=
   u.accept counter macOk
+
+/-- The UE takes a received CounterUPU only if it is greater than the stored one and the
+UPU-MAC-I_AUSF verified, and then stores it. -/
+@[req "REQ-33501-6.15.2.2-003" "REQ-33501-6.15.2.2-009" "REQ-33501-6.15.2.2-010"]
+theorem ue_stores_greater_verified_upu_counter (u u' : UeCounter) (counter : Nat)
+    (macOk : Bool) (h : ueUpuAccept u counter macOk = some u') :
+    u.stored < counter ∧ macOk = true ∧ u'.stored = counter :=
+  ue_stores_greater_verified_counter u u' counter macOk h
 
 /-- A protected message is accepted at most once. -/
 theorem UeCounter.no_replay (u u' : UeCounter) (c : Nat) (m m' : Bool)
@@ -370,8 +408,17 @@ theorem ausf_resumes_on_new_kausf (old : KausfCounters) (k : Octets)
   · simp [ausfSorUse, AusfCounter.use, hs]
   · simp [ausfUpuUse, AusfCounter.use, hu]
 
-@[req "REQ-33501-6.14.2.3-004" "REQ-33501-6.14.2.3-005" "REQ-33501-6.15.2.2-004" "REQ-33501-6.15.2.2-005"]
 def counterStorage (basic extended : Bool) : Storage := keyStorage (basic && extended)
+
+/-- CounterSoR, and likewise CounterUPU, is stored in the USIM when the USIM supports both 5G
+parameters storage and 5G parameters extended storage, and otherwise in the non-volatile memory
+of the ME. -/
+@[req "REQ-33501-6.14.2.3-004" "REQ-33501-6.14.2.3-005" "REQ-33501-6.15.2.2-004"
+  "REQ-33501-6.15.2.2-005"]
+theorem counter_stored_in_usim_or_me (parametersStorage extendedStorage : Bool) :
+    counterStorage parametersStorage extendedStorage =
+      if parametersStorage && extendedStorage then Storage.usim else Storage.nonVolatileMe :=
+  rfl
 
 /-- When SoR or UPU is supported, the AUSF keeps the K_AUSF of the latest primary
 authentication. -/
@@ -415,19 +462,49 @@ theorem ausfProtect_counter (f : Nat → Octets → Octets) (c c' : AusfCounter)
     obtain ⟨rfl, _⟩ := h
     exact ⟨rfl, rfl⟩
 
+/-- The AUSF suspends SoR and UE Parameters Update protection when the counter is about to wrap
+around: after the MAC computed with the last value 0xFFFF it protects nothing more. -/
+@[req "REQ-33501-6.14.2.3-016" "REQ-33501-6.15.2.2-016"]
+theorem ausf_suspends_protection_at_wrap (macOf : Nat → Octets → Octets)
+    (c c' : AusfCounter) (payload nextPayload : Octets) (ackRequested : Bool) (m : HomeMessage)
+    (lastValue : c.next = some 0xFFFF)
+    (h : ausfProtect macOf c payload ackRequested = some (m, c')) :
+    ausfProtect macOf c' nextPayload ackRequested = none := by
+  unfold ausfProtect AusfCounter.use at h ⊢
+  simp only [lastValue, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨_, rfl⟩ := h
+  rfl
+
 /-- The UE verifies the MAC computed as the AUSF does (`macOf`, Annex A.17 or
 A.19) and the counter; when an acknowledgement was requested it answers with
 MAC-I_UE (`ackOf`, Annex A.18 or A.20) using the stored counter. -/
-@[req "REQ-33501-6.14.2.1-010" "REQ-33501-6.14.2.3-011"]
+@[req "REQ-33501-6.14.2.1-010" "REQ-33501-6.14.2.3-011" "REQ-33501-6.14.2.2-007"]
 def ueOnSor (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     UeCounter × Option Octets :=
   match u.accept m.counter (macOf m.counter m.payload == m.mac) with
   | some u' => (u', if m.ackRequested then some (ackOf u'.stored m.payload) else none)
   | none => (u, none)
 
-@[req "REQ-33501-6.15.2.1-014" "REQ-33501-6.15.2.2-011"]
 def ueOnUpu (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     UeCounter × Option Octets := ueOnSor macOf ackOf u m
+
+/-- The UE computes the UPU-MAC-I_AUSF over the received counter and data as the AUSF does and
+compares it with the received one; the UPU-MAC-I_UE of a requested acknowledgement is derived
+with the CounterUPU received from the UDM. -/
+@[req "REQ-33501-6.15.2.1-014" "REQ-33501-6.15.2.2-011"]
+theorem ue_verifies_upu_and_acks_with_received_counter (macOf ackOf : Nat → Octets → Octets)
+    (u : UeCounter) (m : HomeMessage) :
+    ueOnUpu macOf ackOf u m =
+      if u.stored < m.counter ∧ m.counter ≤ 0xFFFF ∧
+          (macOf m.counter m.payload == m.mac) = true then
+        ({ stored := m.counter },
+          if m.ackRequested then some (ackOf m.counter m.payload) else none)
+      else (u, none) := by
+  unfold ueOnUpu ueOnSor UeCounter.accept
+  by_cases h : u.stored < m.counter ∧ m.counter ≤ 0xFFFF ∧
+      (macOf m.counter m.payload == m.mac) = true
+  · simp only [ite_eq_left h]
+  · simp only [ite_eq_right h]
 
 /-- Checking a message never lowers the counter that the UE stores. -/
 theorem ue_counter_not_lowered (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
@@ -578,7 +655,7 @@ structure DlNasTransport where
 
 /-- On the notification the AMF sends a DL NAS Transport with the received container, or with
 the one it constructs from the individual information elements. -/
-@[req "REQ-33501-6.14.2.2-006" "REQ-33501-6.15.2.1-011" "REQ-33501-6.15.2.1-012"
+@[req "REQ-33501-6.15.2.1-011" "REQ-33501-6.15.2.1-012"
   "REQ-33501-6.15.2.1-013"]
 def amfOnSdmNotification (n : SdmNotification) (construct : Unit → Octets) : DlNasTransport :=
   { transparentContainer := n.container.getD (construct ()) }
@@ -599,11 +676,14 @@ inductive SdmInfo where
 def amfSdmInfo (supportsContainer : Bool) (received : Option AckContainer) : Option SdmInfo :=
   received.map fun c => if supportsContainer then .container c.raw else .mac c.mac
 
+/-- If the AMF supports the SoR transparent container, it puts the received container in the
+Nudm_SDM_Info request, otherwise the MAC-I_UE of that container. -/
 @[req "REQ-33501-6.14.2.1-013" "REQ-33501-6.14.2.2-010" "REQ-33501-6.14.2.2-011"]
-theorem amf_forwards_ack (c : AckContainer) :
-    amfSdmInfo true (some c) = some (.container c.raw) ∧
-      amfSdmInfo false (some c) = some (.mac c.mac) :=
-  ⟨rfl, rfl⟩
+theorem amf_forwards_ack_by_support (amfSupportsContainer : Bool) (received : AckContainer) :
+    amfSdmInfo amfSupportsContainer (some received) =
+      if amfSupportsContainer then some (.container received.raw)
+      else some (.mac received.mac) := by
+  cases amfSupportsContainer <;> rfl
 
 /-- For a UE parameters update the AMF sends the transparent container that it received to
 the UDM in the Nudm_SDM_Info request. -/
@@ -637,10 +717,17 @@ def meApplyUpu (verified supportsHeaderProtection : Bool) (clearHeader : Octets)
         else clearHeader) }
   else { toUsim := none, meStores := none, header := none }
 
+/-- A UE that supports UPU header protection uses the protected header information of verified
+UPU Data as the UPU header. -/
 @[req "REQ-33501-6.15.2.1-017"]
-theorem protected_header_used (clear h : Octets) (d : UpuData) (hd : d.header = some h) :
-    (meApplyUpu true true clear d).header = some h := by
-  simp [meApplyUpu, hd]
+theorem protected_upu_header_used (verified supportsHeaderProtection : Bool)
+    (ok : verified = true) (supports : supportsHeaderProtection = true)
+    (clearHeader protectedHeader : Octets) (d : UpuData)
+    (contains : d.header = some protectedHeader) :
+    (meApplyUpu verified supportsHeaderProtection clearHeader d).header =
+      some protectedHeader := by
+  subst ok supports
+  simp [meApplyUpu, contains]
 
 /-- What a UDM that supports UPU header protection does with the UPU header. -/
 structure UpuHeaderDecision where
@@ -742,19 +829,56 @@ theorem udm_gets_mac_from_ausf (ackRequested : Bool) (l : Option Octets)
   rfl
 
 /-- With the ACK Indication set, the UDM asks for the XMAC-I_UE and stores it. -/
-@[req "REQ-33501-6.14.2.1-004" "REQ-33501-6.14.2.1-006" "REQ-33501-6.14.2.2-003"]
 theorem udm_requests_and_stores_xmac (supports : Bool) (l : Option Octets)
     (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets)
     (x : Octets) (h : (protect true l).xmac = some x) :
     (udmDeliverSor supports true l protect encode).2 = some x := by
   simp [udmDeliverSor, h, udmStoreExpected]
 
+/-- When the HPLMN wants the UE to acknowledge, the UDM sets the ACK Indication of its
+Nausf_SoRProtection invocation, and the expected XMAC-I_UE that the AUSF returns for such an
+invocation is what the UDM stores. -/
+@[req "REQ-33501-6.14.2.1-004" "REQ-33501-6.14.2.1-006" "REQ-33501-6.14.2.2-003"]
+theorem udm_sets_ack_indication_and_stores_xmac (amfSupportsContainer hplmnWantsAck : Bool)
+    (wanted : hplmnWantsAck = true) (listOrPacket : Option Octets)
+    (ausfProtect : (ackIndication : Bool) → Option Octets → ProtectionResponse)
+    (encode : SorDelivery → Octets) (expectedXmacIUe : Octets)
+    (answered : (ausfProtect (ackIndication := hplmnWantsAck) listOrPacket).xmac =
+      some expectedXmacIUe) :
+    let (_, temporarilyStored) := udmDeliverSor amfSupportsContainer
+      (ackRequested := hplmnWantsAck) listOrPacket ausfProtect encode
+    temporarilyStored = some expectedXmacIUe := by
+  subst wanted
+  simp [udmDeliverSor, answered, udmStoreExpected]
+
 /-- The AMF sends the container on unchanged, or builds it from the elements,
 including the MAC and counter, and carries it to the UE. -/
-@[req "REQ-33501-6.14.2.1-008"]
 def amfSorToUe (encode : SorDelivery → Octets) : SorDelivery → Octets
   | .container b => b
   | d => encode d
+
+/-- From the individual elements of the UDM, the AMF constructs the SOR header with the ACK
+Indication and the list or secured packet, with the MAC and the counter, and puts it in the
+SoR transparent container that it sends to the UE. -/
+@[req "REQ-33501-6.14.2.1-008"]
+theorem amf_constructs_sor_container (constructHeader : SorDelivery → Octets)
+    (ackRequested : Bool) (listOrPacket : Option Octets) (mac : Octets) (counter : Nat) :
+    amfSorToUe constructHeader (.individual ackRequested listOrPacket mac counter) =
+      constructHeader (.individual ackRequested listOrPacket mac counter) :=
+  rfl
+
+/-- What the AMF sends in the DL NAS Transport for what it received from the UDM: the ready
+SoR transparent container, or one that it constructs from the ACK Indication, the Steering
+List, the SoR-MAC-I_AUSF and CounterSoR. -/
+@[req "REQ-33501-6.14.2.2-006"]
+def amfDlNasSor
+    (constructContainer : (ackIndication : Bool) → (steeringList : Option Octets) →
+      (sorMacIAusf : Octets) → (counterSor : Nat) → Octets) :
+    SorDelivery → DlNasTransport
+  | .container received => { transparentContainer := received }
+  | .individual ackIndication steeringList sorMacIAusf counterSor =>
+    { transparentContainer :=
+        constructContainer ackIndication steeringList sorMacIAusf counterSor }
 
 /-- The Registration Accept message with the SoR transparent container. -/
 structure RegistrationAcceptSor where
@@ -791,7 +915,6 @@ def udmMayOmitSor (ueExpects listChanged : Bool) : Bool := !ueExpects && !listCh
 
 /-- After verifying the MAC and counter (`ueOnSor`), the UE answers over the
 UL NAS Transport with MAC-I_UE in the transparent container. -/
-@[req "REQ-33501-6.14.2.2-007"]
 def ueSorUplink (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     Option Octets := (ueOnSor macOf ackOf u m).2
 
@@ -804,16 +927,36 @@ inductive UeAckMessage where
 
 /-- At registration the verified and requested acknowledgement goes in the Registration
 Complete. -/
-@[req "REQ-33501-6.14.2.1-011" "REQ-33501-6.14.2.1-012"]
 def ueAckAtRegistration (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
     (m : HomeMessage) : Option UeAckMessage :=
   (ueOnSor macOf ackOf u m).2.map .registrationComplete
 
+/-- When the UDM requested an acknowledgement and the UE verified the container, the UE
+generates the SoR-MAC-I_UE (Annex A.18, `ackOf`) and sends it in the Registration
+Complete. -/
+@[req "REQ-33501-6.14.2.1-011" "REQ-33501-6.14.2.1-012"]
+theorem ue_registration_complete_carries_mac_iue (macOf ackOf : Nat → Octets → Octets)
+    (u u' : UeCounter) (m : HomeMessage) (ackRequested : m.ackRequested = true)
+    (verified : u.accept m.counter (macOf m.counter m.payload == m.mac) = some u') :
+    ueAckAtRegistration macOf ackOf u m =
+      some (.registrationComplete (ackOf u'.stored m.payload)) := by
+  simp [ueAckAtRegistration, ueOnSor, verified, ackRequested]
+
 /-- After the registration the acknowledgement goes in a UL NAS Transport. -/
-@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009"]
 def ueAckOverNasTransport (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
     (m : HomeMessage) : Option UeAckMessage :=
   (ueOnSor macOf ackOf u m).2.map .ulNasTransport
+
+/-- After the registration, when the UDM requested an acknowledgement and the UE verified the
+steering information, the UE generates the SoR-MAC-I_UE (Annex A.18, `ackOf`) and sends it in
+a UL NAS Transport. -/
+@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009"]
+theorem ue_ul_nas_transport_carries_mac_iue (macOf ackOf : Nat → Octets → Octets)
+    (u u' : UeCounter) (m : HomeMessage) (ackRequested : m.ackRequested = true)
+    (verified : u.accept m.counter (macOf m.counter m.payload == m.mac) = some u') :
+    ueAckOverNasTransport macOf ackOf u m =
+      some (.ulNasTransport (ackOf u'.stored m.payload)) := by
+  simp [ueAckOverNasTransport, ueOnSor, verified, ackRequested]
 
 /-- The UL NAS Transport with which the UE acknowledges UE Parameters Update Data, with its
 transparent container. -/
@@ -851,11 +994,36 @@ theorem verified_update_is_acknowledged (supportsHeaderProtection : Bool) (kausf
   simp [ueUpuUplink, ueOnUpu, ueOnSor, accepted, asked]
 
 /-- The UPU procedure uses the same two delivery forms. -/
-@[req "REQ-33501-6.15.2.1-006" "REQ-33501-6.15.2.1-009"]
 def udmDeliverUpu (amfSupportsContainer ackRequested : Bool) (upuData : Option Octets)
     (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets) :
     SorDelivery × Option Octets :=
   udmDeliverSor amfSupportsContainer ackRequested upuData protect encode
+
+/-- The UDM delivers a UPU transparent container if the AMF supports it, else the UE
+Parameters Update Data, UPU-MAC-I_AUSF and CounterUPU as individual elements. -/
+@[req "REQ-33501-6.15.2.1-009"]
+theorem udm_delivers_upu_container_or_elements (amfSupportsContainer ackRequested : Bool)
+    (upuData : Option Octets) (protect : Bool → Option Octets → ProtectionResponse)
+    (encode : SorDelivery → Octets) :
+    (udmDeliverUpu amfSupportsContainer ackRequested upuData protect encode).1 =
+      if amfSupportsContainer then
+        .container (encode (.individual ackRequested upuData
+          (protect ackRequested upuData).mac (protect ackRequested upuData).counter))
+      else .individual ackRequested upuData (protect ackRequested upuData).mac
+        (protect ackRequested upuData).counter :=
+  rfl
+
+/-- The UDM includes the UPU Data in the Nausf_UPUProtection invocation and gets the
+UPU-MAC-I_AUSF and CounterUPU, which it delivers. -/
+@[req "REQ-33501-6.15.2.1-006"]
+theorem udm_upu_gets_mac_and_counter_from_ausf (ackRequested : Bool) (upuData : Option Octets)
+    (ausfProtectUpu : Bool → Option Octets → ProtectionResponse)
+    (encode : SorDelivery → Octets) :
+    (udmDeliverUpu (amfSupportsContainer := false) ackRequested upuData ausfProtectUpu
+        encode).1 =
+      .individual ackRequested upuData (ausfProtectUpu ackRequested upuData).mac
+        (ausfProtectUpu ackRequested upuData).counter :=
+  rfl
 
 /-- When the UDM decided on an acknowledgement of UE Parameters Update Data, it sets the ACK
 Indication towards the AUSF and so gets and stores UPU-XMAC-I_UE. -/

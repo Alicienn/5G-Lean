@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2455 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2476 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -74,9 +74,25 @@ write next; a data type alone does not cover them.
   row is linked only when the row is unconditional or its condition is computed. Several
   request and response flags (DROBU, SNDEM, QAURR, RESTI, EPRI, PARPS) have no modelled effect.
 - 7.2.2.4.2 and 7.2.3.2: no modelled rejection chooses the response SEID after a protocol error,
-  and no sender procedure builds a message from the presence requirements of its IEs.
+  and no sender procedure builds a message from the presence requirements of its IEs. Nothing
+  restricts the IEs of a rejecting response: a rejected Association Setup Response of the
+  procedure model carries the Recovery Time Stamp and the UP features.
+- 7.5.2.3-050 and 7.5.4.3-033: "this IE shall not be sent over N4" (Data Network Access
+  Identifier). The table row applies on no interface, but nothing withholds or rejects an IE on
+  an interface where its row does not apply.
+- 7.5.2.8-012 and 017: no procedure refuses a Redundant steering mode carrying both a maximum
+  RTT and a maximum loss rate, or the conditional steering information where it does not apply.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
+- 8.2.5 (032, 039, 041 to 048): the content rules of an (S)RTP multiplexed media identification
+  instance. The predicates exist, but the SDF Filter codec keeps each instance as opaque octets
+  and no sender or receiver calls them.
+- 8.2.43 (001, 002): when several CSIDs may be sent and how a Modification Request removes an
+  FQ-CSID. Predicates exist, but no sender calls the first and no handler removes an FQ-CSID.
+- 8.2.67 (005): the field syntax of an HTTP header. The predicate exists, but the Header
+  Enrichment codec does not check it.
+- B.1.1 (002 to 004): one SGW-C per user, aligned service areas and a full mesh to the base
+  stations. Predicates exist, but no selection or deployment check calls them.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
 - Annex D: N16 and I-SMF handling.
 - 7.4.5 and 7.4.6: no sender of a node message is restricted to its function and reference point,
@@ -316,7 +332,7 @@ write next; a data type alone does not cover them.
 | 7.2.2.3 | 2 | 001-002 |
 | 7.2.2.4.1 | 8 | 001-002 008-009 012 014 016-017 |
 | 7.2.2.4.2 | 6 | 001-002 004-007 |
-| 7.2.3.2 | 13 | 001-002 005-006 010 013-014 016-017 019 021-023 |
+| 7.2.3.2 | 15 | 001-002 005-006 009-010 013-014 016-017 019-023 |
 | 7.2.3.3 | 3 | 003-005 |
 | 7.4.2.1 | 2 | 001-002 |
 | 7.4.2.2 | 1 | 001 |
@@ -343,12 +359,12 @@ write next; a data type alone does not cover them.
 | 7.4.7.2 | 1 | 001 |
 | 7.5.2.1 | 69 | 002-003 008 010 012-013 015-022 024-031 033 035 038-039 041-051 053-056 058 060-062 064-067 069-070 072-088 090 |
 | 7.5.2.2 | 105 | 004-010 012-013 015-016 018-023 025-027 029-031 033 035-044 046-053 056-059 061-063 065-067 069-072 074-079 081-082 084-091 093-103 106-108 110-118 120 122-129 131 |
-| 7.5.2.3 | 107 | 003-009 011-014 016-017 019-027 029 031-049 051-056 058-074 076-078 080-087 089 091-118 120-121 |
+| 7.5.2.3 | 108 | 003-009 011-014 016-017 019-027 029 031-056 058-074 076-078 080-087 089 091-118 120-121 |
 | 7.5.2.4 | 43 | 004-005 007 009 011 013 015 017 019 021 023-025 027 029 031 033 035 037 039 042 052 055 057-059 061 063 066 069 073-085 |
 | 7.5.2.5 | 28 | 003 005-012 014-024 026-028 031 033-034 049-050 |
 | 7.5.2.6 | 10 | 003-006 008-013 |
 | 7.5.2.7 | 31 | 002 004-007 010-017 019-022 024-025 027-038 |
-| 7.5.2.8 | 15 | 005-011 013 016 018-022 024 |
+| 7.5.2.8 | 17 | 005-013 016-022 024 |
 | 7.5.2.9 | 43 | 002-004 006-007 009 011 013 015-033 035-041 044 046-047 049-054 |
 | 7.5.3.1 | 31 | 004-005 007-008 012-015 017-021 023-025 027-028 030 033 036 039-048 |
 | 7.5.3.2 | 2 | 003 005 |
@@ -368,7 +384,7 @@ write next; a data type alone does not cover them.
 | 7.5.4.20 | 8 | 002-004 006-007 010-012 |
 | 7.5.4.21 | 1 | 002 |
 | 7.5.4.22 | 1 | 002 |
-| 7.5.4.3 | 18 | 003-005 007-009 011 014 016 021-022 027 029-032 037 041 |
+| 7.5.4.3 | 19 | 003-005 007-009 011 014 016 021-022 027 029-033 037 041 |
 | 7.5.4.4 | 42 | 003 005-007 009 011 013 015 017 019 021 023 025-028 030 032 034 036 038 040 042-043 045 053-054 056-058 060-064 066 068-069 071-072 075-076 |
 | 7.5.4.5 | 26 | 003-004 006-019 021-022 024 026 028-030 032-034 |
 | 7.5.5.1 | 19 | 003-005 009-010 012 015-018 020 022-023 025 027 029 031 033 039 |
@@ -539,10 +555,12 @@ write next; a data type alone does not cover them.
 | 8.2.4 | 1 | 002 |
 | 8.2.40 | 2 | 002 006 |
 | 8.2.41 | 15 | 002 007-008 010-011 014 017-018 020 022-026 028 |
+| 8.2.43 | 2 | 001-002 |
 | 8.2.44 | 1 | 011 |
 | 8.2.46 | 2 | 002-003 |
 | 8.2.47 | 2 | 002-003 |
 | 8.2.49 | 2 | 005 007 |
+| 8.2.5 | 10 | 032 039 041-048 |
 | 8.2.5 | 8 | 014 019-021 037 054-056 |
 | 8.2.50 | 1 | 008 |
 | 8.2.52 | 2 | 002-003 |
@@ -556,7 +574,7 @@ write next; a data type alone does not cover them.
 | 8.2.63 | 1 | 010 |
 | 8.2.64 | 5 | 002-006 |
 | 8.2.66 | 2 | 005-006 |
-| 8.2.67 | 1 | 002 |
+| 8.2.67 | 2 | 002 005 |
 | 8.2.68 | 7 | 002-003 005-009 |
 | 8.2.69 | 3 | 002-004 |
 | 8.2.7 | 1 | 002 |
@@ -577,7 +595,7 @@ write next; a data type alone does not cover them.
 | 8.2.93 | 2 | 002-003 |
 | 8.2.94 | 1 | 002 |
 | 8.2.95 | 1 | 002 |
-| B.1.1 | 4 | 001 006 008-009 |
+| B.1.1 | 6 | 001-004 008-009 |
 | B.2.1 | 1 | 001 |
 | B.2.2 | 2 | 001 008 |
 | B.2.3 | 1 | 001 |

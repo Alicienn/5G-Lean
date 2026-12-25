@@ -141,14 +141,14 @@ def StructType.namesUnique (s : StructType) : Bool :=
   (s.attrs.map (·.name)).eraseDups.length == s.attrs.length
 
 /-- A value conforms to a structured data type whose attribute names are unique: it is an object
-whose attributes are declared, with the presence rules, and whose values follow the notation of
-their type. Attributes are looked up by name, so the order of the JSON elements does not matter. -/
+that follows the presence rules and whose declared attributes follow the notation of their type.
+Attributes the type does not declare are ignored (forward compatibility). Attributes are looked up
+by name, so the order of the JSON elements does not matter. -/
 @[req "REQ-29501-5.2.4.2-001" "REQ-29501-5.2.4.2-007"]
 def StructType.conforms (elemOk : String → JsonVal → Bool) (conditionHolds : String → Bool)
     (s : StructType) : JsonVal → Bool
   | .obj fields =>
     s.namesUnique &&
-    fields.all (fun kv => s.attrs.any (fun a => a.name == kv.1)) &&
     s.attrs.all (fun a =>
       let v := (fields.find? (fun kv => kv.1 == a.name)).map (·.2)
       presenceOk a.presence (conditionHolds a.name) v.isSome &&
@@ -176,10 +176,16 @@ depends on is named. -/
 def applicabilityOk (dependsOnFeatures indicated : List String) : Bool :=
   dependsOnFeatures.all (fun f => indicated.contains f)
 
-/-- An array has values of one type; a map has unique string keys and values of one type. -/
-@[req "REQ-29501-5.2.4.2-004" "REQ-29501-5.2.4.2-005"]
-def arrayOrMapOk (elemOk : JsonVal → Bool) : JsonVal → Bool
+/-- An array is a list whose values are all of one type (`elemOk`). -/
+@[req "REQ-29501-5.2.4.2-004"]
+def arrayOk (elemOk : JsonVal → Bool) : JsonVal → Bool
   | .arr es => es.all elemOk
+  | _ => false
+
+/-- A map is an object with unique string keys, chosen by the application, whose values are all of
+one type (`elemOk`). -/
+@[req "REQ-29501-5.2.4.2-005"]
+def mapOk (elemOk : JsonVal → Bool) : JsonVal → Bool
   | .obj fs => (fs.map (·.1)).eraseDups.length == fs.length && fs.all (fun kv => elemOk kv.2)
   | _ => false
 

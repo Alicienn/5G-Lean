@@ -189,16 +189,13 @@ def selectSgwForPgw (nonRoamingOrLbo preferred : Bool) (selectedPgw : Option UpN
 /-! ## SGW and PGW selection (B.1) -/
 
 /-- At most one SGW-C per user. -/
-@[req "REQ-29244-B.1.1-002"]
 def singleSgwc (assignments : List (Nat × Nat)) : Bool := decide (assignments.map (·.1)).Nodup
 
 /-- The service areas of the SGW-C and of its SGW-Us are aligned: they cover each other. -/
-@[req "REQ-29244-B.1.1-003"]
 def areaAligned (cpArea : List Nat) (ups : List UpNode) : Bool :=
   ups.all (fun u => u.area.all cpArea.contains) && cpArea.all fun a => ups.any (·.area.contains a)
 
 /-- Every SGW-U of the service area is connected to all the base stations of the area. -/
-@[req "REQ-29244-B.1.1-004"]
 def fullMesh (ran : List Nat) (ups : List UpNode) : Bool :=
   ups.all fun u => ran.all u.area.contains
 
