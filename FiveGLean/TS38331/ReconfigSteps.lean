@@ -20,6 +20,7 @@ import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.Mbs
 import FiveGLean.TS38331.LinkFailure
 import FiveGLean.TS38331.SuccessHoContent
+import FiveGLean.TS38331.McgRlfActions
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -498,5 +499,29 @@ def fallbackFailureGoesIdle (ctx : FiveGLean.Core.TCtx T) (search : MobNr.CellSe
   match MobNr.afterFallbackSearch search sourceConfig with
   | .toIdle _ => some (goIdle ctx .rrcConnectionFailure none)
   | .revertAndReestablish _ => none
+
+/-- At MCG radio link failure without AS security the UE performs the actions of
+5.3.11 with release cause 'other'; with AS security but without the bearers that
+`bearersSetUp` names, with release cause 'RRC connection failure'. -/
+@[req "REQ-38331-5.3.10.3-026" "REQ-38331-5.3.10.3-028"]
+def mcgRlfGoesIdle (ctx : FiveGLean.Core.TCtx T) (s : McgRlf.Situation) : Option Reaction :=
+  match McgRlf.action s with
+  | .idle _ =>
+    some (goIdle ctx (if s.securityActivated then .rrcConnectionFailure else .other) none)
+  | _ => none
+
+/-- `scg-FailureCause` of the `VarRLF-Report` when the SCG transmission was
+already suspended at the MCG failure: the cause of 5.7.3.5 for what the UE
+detected on the SCG. -/
+@[req "REQ-38331-5.3.10.3-035"]
+def scgCauseBeforeMcg (s : McgRlf.Situation) (scgTrigger : LinkFail.Trigger) :
+    Option FailInfo.ScgCause :=
+  (McgRlf.report s).scgFailureCause.map fun _ => scgReportCause scgTrigger
+
+/-- `elapsedTimeSCG-Failure`: the time from the SCG failure at `scgAt` to the
+MCG failure at `mcgAt`, reported when the SCG was suspended by that failure. -/
+@[req "REQ-38331-5.3.10.3-036"]
+def scgToMcgElapsed (s : McgRlf.Situation) (scgAt mcgAt : Nat) : Option Nat :=
+  (McgRlf.report s).elapsedScgFailure.map fun _ => mcgAt - scgAt
 
 end FiveGLean.TS38331.ReconfigSteps
