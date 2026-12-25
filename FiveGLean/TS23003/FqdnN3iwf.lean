@@ -410,12 +410,12 @@ theorem taiFqdn24_isDomainName (t : PlmnTac 24) : isDomainName (taiFqdn24 t) = t
 
 /-- `n3iwf.5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`: it contains the MCC of the
 country in which the UE is located. -/
-@[req "REQ-23003-28.3.2.2.4.1-001" "REQ-23003-28.3.2.2.4.1-002" "REQ-23003-28.3.2.2.4.1-007"]
+@[req "REQ-23003-28.3.2.2.4.1-001" "REQ-23003-28.3.2.2.4.1-007"]
 def visitedCountryFqdn (c : Mcc) : List Char := visited.print [] c
 
 /-- The Visited Country FQDN has seven labels: `n3iwf.5gc` first, the MCC third,
 `visited-country` fourth and `pub.3gppnetwork.org` last. -/
-@[req "REQ-23003-28.3.2.2.4.1-003" "REQ-23003-28.3.2.2.4.1-004" "REQ-23003-28.3.2.2.4.1-005"
+@[req "REQ-23003-28.3.2.2.4.1-003" "REQ-23003-28.3.2.2.4.1-004"
   "REQ-23003-28.3.2.2.4.1-006" "REQ-23003-28.3.2.2.4.1-008" "REQ-23003-28.3.2.2.4.1-009"]
 theorem visitedCountryFqdn_labels (c : Mcc) :
     (visitedCountryFqdn c).splitOn '.' =
@@ -503,12 +503,12 @@ theorem snpnIdFqdn_labels (x : SnpnCountry) :
 
 /-- `n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.visited-country.pub.3gppnetwork.org`, with
 `SNPNID = MCC || MNC || NID`. -/
-@[req "REQ-23003-28.3.2.2.6.1-009" "REQ-23003-28.3.2.2.6.1-010" "REQ-23003-28.3.2.2.6.1-016"
+@[req "REQ-23003-28.3.2.2.6.1-009" "REQ-23003-28.3.2.2.6.1-016"
   "REQ-23003-28.3.2.2.6.1-019"]
 def visitedSnpnFqdn (x : SnpnCountry) : List Char := visitedSnpn.print [] x
 
 /-- The Visited Country FQDN for SNPN N3IWF is composed of eight labels. -/
-@[req "REQ-23003-28.3.2.2.6.1-011" "REQ-23003-28.3.2.2.6.1-012" "REQ-23003-28.3.2.2.6.1-013"
+@[req "REQ-23003-28.3.2.2.6.1-011" "REQ-23003-28.3.2.2.6.1-012"
   "REQ-23003-28.3.2.2.6.1-014" "REQ-23003-28.3.2.2.6.1-015" "REQ-23003-28.3.2.2.6.1-017"
   "REQ-23003-28.3.2.2.6.1-018"]
 theorem visitedSnpnFqdn_labels (x : SnpnCountry) :
@@ -527,7 +527,7 @@ def visitedSnpnOnboardingFqdn (c : Mcc) : List Char := visitedSnpnLabelled.print
 /-- Visited Country FQDN for SNPN N3IWF supporting Onboarding has eight labels: the first is
 `onboarding`, the second and third are `n3iwf.snpn-5gc`, the fourth is the MCC, the last four
 are `visited-country.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.6.2-002" "REQ-23003-28.3.2.2.6.2-003" "REQ-23003-28.3.2.2.6.2-004"
+@[req "REQ-23003-28.3.2.2.6.2-002" "REQ-23003-28.3.2.2.6.2-004"
   "REQ-23003-28.3.2.2.6.2-005"]
 theorem visitedSnpnOnboardingFqdn_labels (c : Mcc) :
     (visitedSnpnOnboardingFqdn c).splitOn '.' =
@@ -537,11 +537,11 @@ theorem visitedSnpnOnboardingFqdn_labels (c : Mcc) :
   simpa [visitedSnpnOnboardingFqdn, visitedSnpnLabelled, onboardingPre] using this
 
 /-- `sos.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.6.3-001" "REQ-23003-28.3.2.2.6.3-002" "REQ-23003-28.3.2.2.6.3-008"]
+@[req "REQ-23003-28.3.2.2.6.3-001" "REQ-23003-28.3.2.2.6.3-008"]
 def visitedSnpnEmergencyFqdn (c : Mcc) : List Char := visitedSnpnLabelled.print sosPre c
 
 /-- Visited Country Emergency SNPN FQDN: eight labels, the first one is `sos`. -/
-@[req "REQ-23003-28.3.2.2.6.3-003" "REQ-23003-28.3.2.2.6.3-004" "REQ-23003-28.3.2.2.6.3-005"
+@[req "REQ-23003-28.3.2.2.6.3-003" "REQ-23003-28.3.2.2.6.3-004"
   "REQ-23003-28.3.2.2.6.3-006" "REQ-23003-28.3.2.2.6.3-007"]
 theorem visitedSnpnEmergencyFqdn_labels (c : Mcc) :
     (visitedSnpnEmergencyFqdn c).splitOn '.' =
@@ -761,6 +761,69 @@ theorem Kind.fqdn_isDomainName (k : Kind) (h : ∀ n, k = .configured n → n.to
   | configured name => exact name.isDomainName (h name rfl)
   | snpnId x => exact snpnIdFqdn_isDomainName x
 
+/-! ## The MCC label identifies the visited country -/
+
+theorem mccLabel_injective {c d : Mcc} (h : mccLabel c = mccLabel d) : c = d := by
+  have := congrArg parseMccLabel? h
+  simpa [parseMccLabel?_mccLabel] using this
+
+/-- The MCC carried by the Visited Country FQDN identifies the country. -/
+@[req "REQ-23003-28.3.2.2.4.1-002"]
+theorem visitedCountryFqdn_identifies {c d : Mcc}
+    (h : visitedCountryFqdn c = visitedCountryFqdn d) : c = d := by
+  have e := congrArg (·.splitOn '.') h
+  simp only [(visitedCountryFqdn_labels _).1, List.cons.injEq] at e
+  exact mccLabel_injective e.2.2.1
+
+/-- The third label of the Visited Country FQDN uniquely identifies the MCC. -/
+@[req "REQ-23003-28.3.2.2.4.1-005"]
+theorem visitedCountryFqdn_thirdLabel_identifies {c d : Mcc}
+    (h : ((visitedCountryFqdn c).splitOn '.')[2]? =
+      ((visitedCountryFqdn d).splitOn '.')[2]?) : c = d := by
+  rw [(visitedCountryFqdn_labels c).1, (visitedCountryFqdn_labels d).1] at h
+  exact mccLabel_injective (Option.some.inj h)
+
+/-- The MCC carried by the Visited Country FQDN for SNPN N3IWF identifies the country. -/
+@[req "REQ-23003-28.3.2.2.6.1-010"]
+theorem visitedSnpnFqdn_identifies_country {x y : SnpnCountry}
+    (h : visitedSnpnFqdn x = visitedSnpnFqdn y) : x.country = y.country := by
+  have e := congrArg (·.splitOn '.') h
+  simp only [(visitedSnpnFqdn_labels _).1, List.cons.injEq] at e
+  exact mccLabel_injective e.2.2.2.1
+
+/-- The fourth label of the Visited Country FQDN for SNPN N3IWF uniquely identifies the
+MCC. -/
+@[req "REQ-23003-28.3.2.2.6.1-013"]
+theorem visitedSnpnFqdn_fourthLabel_identifies {x y : SnpnCountry}
+    (h : ((visitedSnpnFqdn x).splitOn '.')[3]? = ((visitedSnpnFqdn y).splitOn '.')[3]?) :
+    x.country = y.country := by
+  rw [(visitedSnpnFqdn_labels x).1, (visitedSnpnFqdn_labels y).1] at h
+  exact mccLabel_injective (Option.some.inj h)
+
+/-- Onboarding: the fourth label uniquely identifies the MCC of the visited country. -/
+@[req "REQ-23003-28.3.2.2.6.2-003"]
+theorem visitedSnpnOnboardingFqdn_fourthLabel_identifies {c d : Mcc}
+    (h : ((visitedSnpnOnboardingFqdn c).splitOn '.')[3]? =
+      ((visitedSnpnOnboardingFqdn d).splitOn '.')[3]?) : c = d := by
+  rw [visitedSnpnOnboardingFqdn_labels, visitedSnpnOnboardingFqdn_labels] at h
+  exact mccLabel_injective (Option.some.inj h)
+
+/-- The MCC carried by the Visited Country Emergency SNPN FQDN identifies the country. -/
+@[req "REQ-23003-28.3.2.2.6.3-002"]
+theorem visitedSnpnEmergencyFqdn_identifies {c d : Mcc}
+    (h : visitedSnpnEmergencyFqdn c = visitedSnpnEmergencyFqdn d) : c = d := by
+  have e := congrArg (·.splitOn '.') h
+  simp only [visitedSnpnEmergencyFqdn_labels, List.cons.injEq] at e
+  exact mccLabel_injective e.2.2.2.1
+
+/-- Emergency: the fourth label uniquely identifies the MCC of the visited country. -/
+@[req "REQ-23003-28.3.2.2.6.3-005"]
+theorem visitedSnpnEmergencyFqdn_fourthLabel_identifies {c d : Mcc}
+    (h : ((visitedSnpnEmergencyFqdn c).splitOn '.')[3]? =
+      ((visitedSnpnEmergencyFqdn d).splitOn '.')[3]?) : c = d := by
+  rw [visitedSnpnEmergencyFqdn_labels, visitedSnpnEmergencyFqdn_labels] at h
+  exact mccLabel_injective (Option.some.inj h)
+
 /-! ## DNS-based discovery of regulatory requirements: NAPTR records -/
 
 /-- A NAPTR resource record: order, preference, flags, service, regular expression and
@@ -832,7 +895,6 @@ theorem visitedCountryNaptr_operatorId (c : Mcc) (plmns : List PlmnId) :
 /-- Emergency: the replacement fields are the Operator Identifier based N3IWF FQDNs with
 the label `sos` before `n3iwf.5gc`, of the PLMNs supporting emergency services in
 non-3GPP access via N3IWF. -/
-@[req "REQ-23003-28.3.2.2.5.2-001"]
 def visitedCountryEmergencyNaptr (c : Mcc) (plmns : List PlmnId) : NaptrSet :=
   provision (visitedCountryEmergencyFqdn c) (plmns.map operatorIdEmergencyFqdn)
 
@@ -883,6 +945,15 @@ of the visited country that may be used. -/
 def VisitedCountryProvisioned (mandates : Bool) (zone : List Char → Option NaptrSet) (c : Mcc)
     (plmns : List PlmnId) : Prop :=
   MandatedProvisioning mandates zone (visitedCountryNaptr c plmns)
+
+/-- Emergency: the records of the Visited Country Emergency N3IWF FQDN are provisioned in
+the DNS zone and name PLMNs supporting emergency services in non-3GPP access via
+N3IWF (`supportsEmergency`). -/
+@[req "REQ-23003-28.3.2.2.5.2-001"]
+def VisitedCountryEmergencyProvisioned (supportsEmergency : PlmnId → Prop)
+    (zone : List Char → Option NaptrSet) (c : Mcc) (plmns : List PlmnId) : Prop :=
+  (∀ p ∈ plmns, supportsEmergency p) ∧
+    zone (visitedCountryEmergencyFqdn c) = some (visitedCountryEmergencyNaptr c plmns)
 
 /-- Mandatory selection of an N3IWF supporting onboarding. -/
 @[req "REQ-23003-28.3.2.2.5.3-001"]
