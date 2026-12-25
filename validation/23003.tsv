@@ -1525,3 +1525,28 @@ link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-010	FiveGLean.TS23003.I
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-007	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f3a27918897de0f7	b3f880ca79a143cc	b528566d09bc2907	impiDomain.take (impiDomain.length - 2)
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-008	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f52077e2e6bcdad9	b3f880ca79a143cc	b528566d09bc2907	[pubLabel, l3gppLabel, orgLabel]
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-009	FiveGLean.TS23003.Ims.serviceDomainOfImpi	8a4ede79f071cc5b	b3f880ca79a143cc	b528566d09bc2907	else impiDomain
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-011	FiveGLean.TS23003.Ims.usimOnlyDomain	3907fd3ec415898b	52faa1eb388f4bf5	cb0fc09b8f5c4ad7	[imsLabel, mncLabel p, mccLabel p, pubLabel, l3gppLabel, orgLabel]
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.10-001	FiveGLean.TS23003.Ims.confFactoryUri	12f463ebbccf3bdb	8d88aa2210298522	21201c4a2ac47d6b	text (confFactoryLabel :: homeDomainFor isimDomain p)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.10-002	FiveGLean.TS23003.Ims.confFactoryUri	0b3520d5a8988521	8d88aa2210298522	21201c4a2ac47d6b	"mmtel".toList
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.11-001	FiveGLean.TS23003.Ims.unknownUser	351500015e383d99	f256ae6569c791a9	6ae163a69dbcd647	def unknownUser : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.11-002	FiveGLean.TS23003.Ims.unknownUser	ddad2f04e23e64ab	f256ae6569c791a9	6ae163a69dbcd647	def unknownUser : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.11-003	FiveGLean.TS23003.Ims.unknownUser	55353c96a30e0d57	f256ae6569c791a9	6ae163a69dbcd647	⟨"unknown".toList, "unknown.invalid".toList⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-001	FiveGLean.TS23003.Ims.wwsfUri	1f83f62712c20193	681c8a467ca39231	2967c4d6c611626b	serviceUri wwsfLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-002	FiveGLean.TS23003.Ims.wwsfUri	0e04b709a3ccd5d8	681c8a467ca39231	2967c4d6c611626b	serviceUri wwsfLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-003	FiveGLean.TS23003.Ims.wwsfUri	9f608cb7f8b334a1	681c8a467ca39231	2967c4d6c611626b	serviceUri wwsfLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-004	FiveGLean.TS23003.Ims.wwsfUri	a01c06d3d5d28346	681c8a467ca39231	2967c4d6c611626b	serviceUri wwsfLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-005	FiveGLean.TS23003.Ims.serviceHostLabels	ae32b9098f9cb313	c75e1d1c75829337	522fb829d09a910f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-006	FiveGLean.TS23003.Ims.homeNetworkLabels	2a9615f39655fc41	e1fe8865743fa213	f212f3db7b90e50f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-010	FiveGLean.TS23003.Ims.homeNetworkLabels	847d891676d96a9d	e1fe8865743fa213	f212f3db7b90e50f	| none => usimOnlyDomain imsi.plmn
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-007	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f3a27918897de0f7	b3f880ca79a143cc	b528566d09bc2907	impiDomain.take (impiDomain.length - 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-008	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f52077e2e6bcdad9	b3f880ca79a143cc	b528566d09bc2907	[pubLabel, l3gppLabel, orgLabel]
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-009	FiveGLean.TS23003.Ims.serviceDomainOfImpi	8a4ede79f071cc5b	b3f880ca79a143cc	b528566d09bc2907	else impiDomain
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.12.2-011	FiveGLean.TS23003.Ims.usimOnlyDomain	f0a07ecb527332f1	52faa1eb388f4bf5	cb0fc09b8f5c4ad7	[imsLabel, mncLabel p, mccLabel p, pubLabel, l3gppLabel, orgLabel]
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.13-001	FiveGLean.TS23003.Ims.imeiIdentity	1889013c339a06b6	f4c512b3c02c8121	9e6fbbbad83dd083	def imeiIdentity (v : Imeival) (isimDomain : Option Labels) (p : PlmnId) : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.13-002	FiveGLean.TS23003.Ims.imeiIdentity	73479ac71b0541fc	f4c512b3c02c8121	9e6fbbbad83dd083	⟨v.toChars, text (homeDomainFor isimDomain p)⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.13-003	FiveGLean.TS23003.Ims.imeiIdentity	49b406477dc64424	f4c512b3c02c8121	9e6fbbbad83dd083	v.toChars
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.13-004	FiveGLean.TS23003.Ims.imeiIdentity	0f09d4edd76080fc	f4c512b3c02c8121	9e6fbbbad83dd083	text (homeDomainFor isimDomain p)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4B-001	FiveGLean.TS23003.Ims.publicIdOf	ab98175356ca66f5	d173a430643e4bfb	38a64535e9d89107	isimPui.getD (tempPublicId i)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4B-002	FiveGLean.TS23003.Ims.tempPublicId	a52e1f1532640057	91bf3c2d39a5e48e	71d393ee7a415847	⟨(privateIdOfImsi i).username, (privateIdOfImsi i).realm⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4B-003	FiveGLean.TS23003.Ims.tempPublicIdSnpn	2e6ecf03c6e9014b	8fe0efd9e7a1ab3e	be7e1905a570772f	⟨(privateIdOfImsiSnpn nid i).username, (privateIdOfImsiSnpn nid i).realm⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-14.2-001	FiveGLean.TS23003.Wlan.homeRealm_isDomain	1a1429a4efd1598e	b022d9886c818bf7	9b2a90236561ea43	theorem homeRealm_isDomain (i : Imsi) : IsDomain (homeRealm i)
