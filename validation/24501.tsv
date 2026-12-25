@@ -16766,3 +16766,18 @@ link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-041	FiveGLean.TS24501.
 link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-042	FiveGLean.TS24501.MM.Upd.Accept.newEquivalentSnpns	bc9d9796ade2de5e	0cb49e55cd701dd4	e5d2e36871635fb7	!cfg.emergencyPdu && cfg.base.kind != .snpnOnboarding
 link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-043	FiveGLean.TS24501.MM.Upd.Accept.newEquivalentSnpns	3e60da8f5e1e325a	0cb49e55cd701dd4	e5d2e36871635fb7	else s ∈ cfg.base.forbiddenSnpns
 link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-044	FiveGLean.TS24501.MM.Upd.Accept.newEquivalentSnpns	6542a56b324d2f6a	0cb49e55cd701dd4	e5d2e36871635fb7	then s ∈ cfg.base.forbiddenSnpnsLs
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-046	FiveGLean.TS24501.MM.Upd.Accept.newEquivalentSnpns	4a53e28d6ae29680	0cb49e55cd701dd4	e5d2e36871635fb7	l1 ++ (if cfg.base.registeredNet ∈ l1 then [] else [cfg.base.registeredNet])
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-047	FiveGLean.TS24501.MM.Upd.Accept.newEquivalentSnpns	9c220a8e2148b18b	0cb49e55cd701dd4	e5d2e36871635fb7	match m.equivalentSnpns with
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-048	FiveGLean.TS24501.MM.Upd.Accept.newEquivalentSnpns	fa82cf4c9110d97c	0cb49e55cd701dd4	e5d2e36871635fb7	| none => []
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-049	FiveGLean.TS24501.MM.Reg.Accept.equivalentPlmnsIe	e6c659ad2bd20063	ddfd5f2a1c23533c	141e64ae1be51c0f	if c.isSnpn || !c.includeEquivalents then none else some c.equivalentPlmns
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-052	FiveGLean.TS24501.MM.Reg.Accept.areaActions	a660d82f27bc32a4	462cd5f6aed49890	d23c8c3255313ba3	[.applyServiceAreaRestrictions ie]
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-053	FiveGLean.TS24501.MM.Reg.Accept.micoIe	ad8c8871625f55c3	b5542c86bd4e03f4	ddf7c15b9f0a3fd7	if c.micoAccepted then
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-054	FiveGLean.TS24501.MM.Reg.Accept.micoIe	51a1e6b3b209d025	b5542c86bd4e03f4	ddf7c15b9f0a3fd7	allPlmnRegistrationArea := c.allPlmnRegistrationArea
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-055	FiveGLean.TS24501.MM.Upd.Accept.taiListIe	a179629a086aebac	b0963f2ab44fa38a	d03c9cc994277e47	if m.allPlmnRegistrationArea then none
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-059	FiveGLean.TS24501.MM.Reg.Accept.t3324Ie	cf1231f40796a31e	9d0d7ccabdec5908	720893a797cc08ab	if c.micoAccepted && c.activeTimeAccepted then some v else none
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-060	FiveGLean.TS24501.MM.AcceptClauses.mico_disabled_without_indication	4296b9a1ccbe2123	3a7b5f7ec72e46e7	511b217c55c2678f	Upd.Accept.micoEnabledAfter c f = false
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-061	FiveGLean.TS24501.MM.Reg.Accept.t3512Ie	7e412d095010b454	f7d94e72ac2f59c9	76042ddaa40d8443	some (c.t3512Policy f.requestedT3512)
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-062	FiveGLean.TS24501.MM.Reg.Accept.t3512Ie	164c5de6e9a64783	f7d94e72ac2f59c9	76042ddaa40d8443	| .nonThreeGpp => none
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-063	FiveGLean.TS24501.MM.Reg.Accept.nonThreeGppTimerIe	2c2332682fb6133c	f14d248baf6404c2	54bb54c2ddeb2fd7	| .threeGpp => none
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-064	FiveGLean.TS24501.MM.Reg.Accept.networkFeatures	e42a3f57bffadc24	b41a7b29aab5c90a	16ae6ebaeb3e9833	let rel := musimOk && f.caps.n1Release && n.n1Release
+link	24501-a2d4644a-7525d1.a.k.f.c	ok	REQ-24501-5.5.1.3.4-065	FiveGLean.TS24501.MM.Reg.Accept.networkFeatures	27f771827dd00325	b41a7b29aab5c90a	16ae6ebaeb3e9833	pagingIndication := musimOk && f.caps.pagingIndication && n.pagingIndication
