@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2476 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2470 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -95,9 +95,10 @@ write next; a data type alone does not cover them.
   stations. Predicates exist, but no selection or deployment check calls them.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
 - Annex D: N16 and I-SMF handling.
-- 7.4.5 and 7.4.6: no sender of a node message is restricted to its function and reference point,
-  and a Session Set Deletion Request deletes no session (the sessions would have to keep their
-  FQ-CSIDs, see TS 23.007).
+- 7.4: the Association Setup and Update senders are not gated by function or reference point
+  (both functions send them on every reference point), and Session Establishment and Modification
+  do not yet carry the FQ-CSIDs that a Session Set Deletion Request matches (they are stored by
+  `NodeSending.CsidState.assign`).
 - 5.8.2 and 5.8.3: the UP function sending load and overload control information, announcing a
   graceful shutdown or an out of service state, and both functions rejecting a session related
   message from a peer without an association (only the establishment is rejected).
@@ -346,17 +347,15 @@ write next; a data type alone does not cover them.
 | 7.4.4.3 | 8 | 002-003 007 015 018 022 027 029 |
 | 7.4.4.3.1 | 6 | 001 004 006-008 012 |
 | 7.4.4.4 | 3 | 003-004 007 |
-| 7.4.5.1.1 | 2 | 001 005 |
+| 7.4.5.1.1 | 1 | 005 |
 | 7.4.5.1.3 | 1 | 001 |
 | 7.4.5.1.4 | 4 | 001-004 |
 | 7.4.5.1.5 | 6 | 001 003-007 |
 | 7.4.5.1.6 | 2 | 001 005 |
 | 7.4.5.1.8 | 7 | 002-005 007 009-010 |
-| 7.4.5.2.1 | 1 | 001 |
-| 7.4.6.1 | 3 | 001-003 |
+| 7.4.6.1 | 1 | 003 |
 | 7.4.6.2 | 1 | 003 |
-| 7.4.7.1 | 6 | 001 003 005 007 009 011 |
-| 7.4.7.2 | 1 | 001 |
+| 7.4.7.1 | 5 | 003 005 007 009 011 |
 | 7.5.2.1 | 69 | 002-003 008 010 012-013 015-022 024-031 033 035 038-039 041-051 053-056 058 060-062 064-067 069-070 072-088 090 |
 | 7.5.2.2 | 105 | 004-010 012-013 015-016 018-023 025-027 029-031 033 035-044 046-053 056-059 061-063 065-067 069-072 074-079 081-082 084-091 093-103 106-108 110-118 120 122-129 131 |
 | 7.5.2.3 | 108 | 003-009 011-014 016-017 019-027 029 031-056 058-074 076-078 080-087 089 091-118 120-121 |
