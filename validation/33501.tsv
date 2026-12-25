@@ -3636,3 +3636,14 @@ link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-002	FiveGLean.TS33501.sidf
 link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-005	FiveGLean.TS33501.sidf_is_at_udm_only	e622e0e9f7f7dc5d	795c6921f74ab60e	699b426943126b33	some (h.privateKeys.map (·.1))
 link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-008	FiveGLean.TS33501.supi_for_suci_only_after_confirmation	f7dfffb43c5048ce	d1073f2d917ae13f	987fd5f09ec571af	res = he.xresStar ∧ x = supi
 link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-009	FiveGLean.TS33501.udm_informed_of_outcome	701a77ab9dd451f9	cff3f8b485735549	d4d58cf7d42189c7	some (ausfOnOutcome supi c now m snn)
+batch	33501-734ede52-687c54.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.7.3.4-002	FiveGLean.TS33501.targetAnswersResume	ce5d7ad6ad9a3f2a	69055d2a810e93d3	9d9f95d3ea6b27d7	if nodeChooseAs c r.caps = some r.used then .rrcResumeOnSrb1 r.used else .rrcSetupOnSrb0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.7.3.4-004	FiveGLean.TS33501.targetAnswersResume	94361e5be71e2ab9	69055d2a810e93d3	9d9f95d3ea6b27d7	else .rrcSetupOnSrb0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.7.3.4-003	FiveGLean.TS33501.targetProtectsResume	1c81215c9740cf0d	03c4d06a05b0b0a2	056d97e4cb3120af	integrityKey := some (algKey kNgRanStar .rrcInt (UInt8.ofNat r.used.integrity.val) 128)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-003	FiveGLean.TS33501.ueResumeMacI	755c3194d697cb7b	70e56e506edfd75a	8cc229c8a143facb	nia stored.algorithms.integrity (resumeMacInput kRrcInt varResumeMacInput)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-013	FiveGLean.TS33501.targetAnswersResume	b302ab9eb670a512	69055d2a810e93d3	9d9f95d3ea6b27d7	if r.used.ciphering ∈ supported.ciphering ∧ r.used.integrity ∈ supported.integrity then
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-014	FiveGLean.TS33501.targetAnswersResume	7453fd1cb0df1ea9	69055d2a810e93d3	9d9f95d3ea6b27d7	if nodeChooseAs c r.caps = some r.used then .rrcResumeOnSrb1 r.used else .rrcSetupOnSrb0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-015	FiveGLean.TS33501.targetDerivesResumeKeys	12c3c16b504ac29d	bf3b2580e24fb5f7	537f63ce32010e07	kRrcInt := algKey k .rrcInt (UInt8.ofNat used.integrity.val) 128
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-020	FiveGLean.TS33501.ueReceivesRrcResume	11718bbbd1bfcac5	8a39042006b7b64e	30724157067877f3	let (message, macI) := decrypt keys.kRrcEnc protectedPdu
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-021	FiveGLean.TS33501.ueReceivesRrcResume	9bcdb9689cbd2954	8a39042006b7b64e	30724157067877f3	if pdcpMac keys.kRrcInt message = macI then
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.14.2.3-017	FiveGLean.TS33501.ausf_resumes_on_new_kausf	447e0ef321ce4177	c7be1c57b4bd3870	65ea865f1b22e16b	ausfSorUse (ausfOnNewKausf k).sor = some (1, ⟨some 2⟩)
