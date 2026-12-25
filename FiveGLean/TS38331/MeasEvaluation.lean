@@ -296,8 +296,7 @@ private def fresh (e : Entry) (items : List Nat) : Bool := !items.all e.triggere
 /-! ## Cells -/
 
 /-- The first cells that fulfil the condition. -/
-@[req "REQ-38331-5.5.4.1-019" "REQ-38331-5.5.4.1-020" "REQ-38331-5.5.4.1-021"
-  "REQ-38331-5.5.4.1-022"]
+@[req "REQ-38331-5.5.4.1-019" "REQ-38331-5.5.4.1-020" "REQ-38331-5.5.4.1-021"]
 def cellFirst (c : Id) (e : Option Entry) : Option Outcome :=
   if c.triggered .cells && c.info.numberOfTriggeringCells.isNone && !c.entering.isEmpty &&
       e.isNone then
@@ -305,7 +304,6 @@ def cellFirst (c : Id) (e : Option Entry) : Option Outcome :=
   else none
 
 /-- A first cell that triggers the event is reported. -/
-@[req "REQ-38331-5.5.4.1-023"]
 theorem cellFirst_reports (c : Id) (ht : c.triggered .cells = true)
     (hn : c.info.numberOfTriggeringCells = none) (he : c.entering ≠ []) :
     ∃ o, cellFirst c none = some o ∧ Act.report ∈ o.acts := by
@@ -313,8 +311,7 @@ theorem cellFirst_reports (c : Id) (ht : c.triggered .cells = true)
   refine ⟨_, by simp [cellFirst, ht, hn, this]; rfl, by simp⟩
 
 /-- Cells not yet listed fulfil the condition. -/
-@[req "REQ-38331-5.5.4.1-024" "REQ-38331-5.5.4.1-025" "REQ-38331-5.5.4.1-026"
-  "REQ-38331-5.5.4.1-027"]
+@[req "REQ-38331-5.5.4.1-024" "REQ-38331-5.5.4.1-025"]
 def cellFurther (c : Id) (e : Option Entry) : Option Outcome :=
   match e with
   | some old =>
@@ -323,6 +320,20 @@ def cellFurther (c : Id) (e : Option Entry) : Option Outcome :=
         t312Acts c ++ [.report]⟩
     else none
   | none => none
+
+/-- Timer T312 as the first cells start it, with the value configured in the
+measurement object of the identity; `t312` gives the configured value of each
+object. -/
+@[req "REQ-38331-5.5.4.1-022"]
+def t312AtCellFirst (t312 : Nat → Nat) (c : Id) (e : Option Entry) : Option Nat :=
+  (cellFirst c e).bind fun o =>
+    if o.acts.contains .startT312 then some (t312 c.object.id) else none
+
+/-- The same when a further cell triggers the event. -/
+@[req "REQ-38331-5.5.4.1-026"]
+def t312AtCellFurther (t312 : Nat → Nat) (c : Id) (e : Option Entry) : Option Nat :=
+  (cellFurther c e).bind fun o =>
+    if o.acts.contains .startT312 then some (t312 c.object.id) else none
 
 /-- With `numberOfTriggeringCells`: the entry is created, the cells collected,
 and a report initiated when the list first reaches that size. -/
@@ -339,7 +350,6 @@ def cellCounting (c : Id) (e : Option Entry) : Option Outcome :=
 
 /-- The report of the counting case leaves exactly when the list, shorter than
 `numberOfTriggeringCells` before, reaches it. -/
-@[req "REQ-38331-5.5.4.1-032"]
 theorem cellCounting_reports (c : Id) (e : Option Entry) (n : Nat)
     (hn : c.info.numberOfTriggeringCells = some n) (ht : c.triggered .cells = true)
     (he : c.entering ≠ []) :
@@ -363,8 +373,7 @@ private def rest (c : Id) (e : Entry) : List Nat :=
   e.triggered.filter fun x => !c.facts.leaving.contains x
 
 /-- Listed cells fulfil the leaving condition. -/
-@[req "REQ-38331-5.5.4.1-033" "REQ-38331-5.5.4.1-034" "REQ-38331-5.5.4.1-035"
-  "REQ-38331-5.5.4.1-036"]
+@[req "REQ-38331-5.5.4.1-033" "REQ-38331-5.5.4.1-034" "REQ-38331-5.5.4.1-036"]
 def cellLeave (c : Id) (e : Option Entry) : Option Outcome :=
   match e with
   | some old =>
@@ -428,23 +437,20 @@ private def itemsLeave (c : Id) (i : Items) (report : Bool) (e : Option Entry) :
     else none
   | none => none
 
-@[req "REQ-38331-5.5.4.1-039" "REQ-38331-5.5.4.1-040" "REQ-38331-5.5.4.1-041"
-  "REQ-38331-5.5.4.1-042"]
+@[req "REQ-38331-5.5.4.1-039" "REQ-38331-5.5.4.1-040" "REQ-38331-5.5.4.1-041"]
 def relayFirst (c : Id) (e : Option Entry) : Option Outcome := itemsFirst c .relays e
 
-@[req "REQ-38331-5.5.4.1-043" "REQ-38331-5.5.4.1-044" "REQ-38331-5.5.4.1-045"]
+@[req "REQ-38331-5.5.4.1-043" "REQ-38331-5.5.4.1-044"]
 def relayFurther (c : Id) (e : Option Entry) : Option Outcome := itemsFurther c .relays e
 
-@[req "REQ-38331-5.5.4.1-046" "REQ-38331-5.5.4.1-047" "REQ-38331-5.5.4.1-048"
-  "REQ-38331-5.5.4.1-049"]
+@[req "REQ-38331-5.5.4.1-046" "REQ-38331-5.5.4.1-048" "REQ-38331-5.5.4.1-049"]
 def relayLeave (c : Id) (e : Option Entry) : Option Outcome :=
   itemsLeave c .relays c.info.reportOnLeave e
 
-@[req "REQ-38331-5.5.4.1-050" "REQ-38331-5.5.4.1-051" "REQ-38331-5.5.4.1-052"
-  "REQ-38331-5.5.4.1-053"]
+@[req "REQ-38331-5.5.4.1-050" "REQ-38331-5.5.4.1-051" "REQ-38331-5.5.4.1-052"]
 def poolFirst (c : Id) (e : Option Entry) : Option Outcome := itemsFirst c .pools e
 
-@[req "REQ-38331-5.5.4.1-054" "REQ-38331-5.5.4.1-055" "REQ-38331-5.5.4.1-056"]
+@[req "REQ-38331-5.5.4.1-054" "REQ-38331-5.5.4.1-055"]
 def poolFurther (c : Id) (e : Option Entry) : Option Outcome := itemsFurther c .pools e
 
 /-- A pool that leaves is removed without a report. -/
@@ -452,13 +458,13 @@ def poolFurther (c : Id) (e : Option Entry) : Option Outcome := itemsFurther c .
 def poolLeave (c : Id) (e : Option Entry) : Option Outcome := itemsLeave c .pools false e
 
 /-- D1, D2, H1 and H2 concern the UE itself: the entry has no item list. -/
-@[req "REQ-38331-5.5.4.1-060" "REQ-38331-5.5.4.1-061" "REQ-38331-5.5.4.1-062"]
+@[req "REQ-38331-5.5.4.1-060" "REQ-38331-5.5.4.1-061"]
 def ueEnter (c : Id) (e : Option Entry) : Option Outcome :=
   if c.triggered .ue && c.facts.positionEntering && e.isNone then
     some ⟨some { sent := 0 }, [.report]⟩
   else none
 
-@[req "REQ-38331-5.5.4.1-063" "REQ-38331-5.5.4.1-064" "REQ-38331-5.5.4.1-065"]
+@[req "REQ-38331-5.5.4.1-064" "REQ-38331-5.5.4.1-065"]
 def ueLeave (c : Id) (e : Option Entry) : Option Outcome :=
   match e with
   | some _ =>
@@ -471,8 +477,7 @@ def ueLeave (c : Id) (e : Option Entry) : Option Outcome :=
 
 /-- The first result of a periodical report: the entry, and what the first
 report waits for. -/
-@[req "REQ-38331-5.5.4.1-069" "REQ-38331-5.5.4.1-070" "REQ-38331-5.5.4.1-071"
-  "REQ-38331-5.5.4.1-072"]
+@[req "REQ-38331-5.5.4.1-069" "REQ-38331-5.5.4.1-070"]
 def periodicalFirst (c : Id) (e : Option Entry) : Option Outcome :=
   if c.kind == .periodical && !c.info.sidelink && c.facts.resultAvailable && e.isNone then
     let w : Wait :=
@@ -486,7 +491,6 @@ def periodicalFirst (c : Id) (e : Option Entry) : Option Outcome :=
 
 /-- With an excess delay configuration the first report waits for the first
 result of each configured DRB. -/
-@[req "REQ-38331-5.5.4.1-073"]
 theorem periodicalFirst_excess (c : Id) (hk : c.kind = .periodical)
     (hs : c.info.sidelink = false) (hr : c.facts.resultAvailable = true)
     (h1 : c.info.rssiConfig = false) (h2 : c.info.ulDelayValue = false)
@@ -497,7 +501,6 @@ theorem periodicalFirst_excess (c : Id) (hk : c.kind = .periodical)
 
 /-- Otherwise a `reportAmount` above 1 waits for the SpCell, and a single
 report for the strongest cell too. -/
-@[req "REQ-38331-5.5.4.1-074" "REQ-38331-5.5.4.1-075"]
 theorem periodicalFirst_amount (c : Id) (hk : c.kind = .periodical)
     (hs : c.info.sidelink = false) (hr : c.facts.resultAvailable = true)
     (h1 : c.info.rssiConfig = false) (h2 : c.info.ulDelayValue = false)
@@ -507,7 +510,7 @@ theorem periodicalFirst_amount (c : Id) (hk : c.kind = .periodical)
         else .spCellAndStrongestAvailable)]⟩ := by
   simp [periodicalFirst, hk, hs, hr, h1, h2, h3]
 
-@[req "REQ-38331-5.5.4.1-076" "REQ-38331-5.5.4.1-077" "REQ-38331-5.5.4.1-078"]
+@[req "REQ-38331-5.5.4.1-076" "REQ-38331-5.5.4.1-077"]
 def sidelinkPeriodical (c : Id) (e : Option Entry) : Option Outcome :=
   if c.kind == .periodical && c.info.sidelink && c.facts.resultAvailable && e.isNone then
     some ⟨some { sent := 0 }, [.reportWhen .spCellAndCbrAvailable]⟩
@@ -518,15 +521,14 @@ def sidelinkPeriodical (c : Id) (e : Option Entry) : Option Outcome :=
 private def cliTriggered (c : Id) : Bool := c.kind == .cliEventTriggered
 
 /-- The first CLI resource that triggers the event. -/
-@[req "REQ-38331-5.5.4.1-079" "REQ-38331-5.5.4.1-080" "REQ-38331-5.5.4.1-081"
-  "REQ-38331-5.5.4.1-082"]
+@[req "REQ-38331-5.5.4.1-079" "REQ-38331-5.5.4.1-080" "REQ-38331-5.5.4.1-081"]
 def cliFirst (c : Id) (e : Option Entry) : Option Outcome :=
   if cliTriggered c && !c.entering.isEmpty && e.isNone then
     some ⟨some { triggered := c.entering, sent := 0 }, [.report]⟩
   else none
 
 /-- A further CLI resource. -/
-@[req "REQ-38331-5.5.4.1-083" "REQ-38331-5.5.4.1-084" "REQ-38331-5.5.4.1-085"]
+@[req "REQ-38331-5.5.4.1-083" "REQ-38331-5.5.4.1-084"]
 def cliFurther (c : Id) (e : Option Entry) : Option Outcome :=
   match e with
   | some old =>
@@ -536,8 +538,7 @@ def cliFurther (c : Id) (e : Option Entry) : Option Outcome :=
     else none
   | none => none
 
-@[req "REQ-38331-5.5.4.1-086" "REQ-38331-5.5.4.1-087" "REQ-38331-5.5.4.1-088"
-  "REQ-38331-5.5.4.1-089"]
+@[req "REQ-38331-5.5.4.1-086" "REQ-38331-5.5.4.1-088" "REQ-38331-5.5.4.1-089"]
 def cliLeave (c : Id) (e : Option Entry) : Option Outcome :=
   match e with
   | some old =>
@@ -548,13 +549,13 @@ def cliLeave (c : Id) (e : Option Entry) : Option Outcome :=
     else none
   | none => none
 
-@[req "REQ-38331-5.5.4.1-090" "REQ-38331-5.5.4.1-091" "REQ-38331-5.5.4.1-092"]
+@[req "REQ-38331-5.5.4.1-090" "REQ-38331-5.5.4.1-091"]
 def cliPeriodical (c : Id) (e : Option Entry) : Option Outcome :=
   if c.kind == .cliPeriodical && c.facts.resultAvailable && e.isNone then
     some ⟨some { sent := 0 }, [.reportWhen .anyCliResource]⟩
   else none
 
-@[req "REQ-38331-5.5.4.1-093" "REQ-38331-5.5.4.1-094" "REQ-38331-5.5.4.1-095"]
+@[req "REQ-38331-5.5.4.1-093" "REQ-38331-5.5.4.1-094"]
 def rxTxPeriodical (c : Id) (e : Option Entry) : Option Outcome :=
   if c.kind == .rxTxPeriodical && c.facts.resultAvailable && e.isNone then
     some ⟨some { sent := 0 }, [.report]⟩
@@ -570,8 +571,7 @@ def sameBest (n : Nat) (c : Id) (e : Entry) : Bool :=
   else cells.head? == c.facts.reportedBest.head?
 
 /-- The periodical reporting timer expires. -/
-@[req "REQ-38331-5.5.4.1-096" "REQ-38331-5.5.4.1-097" "REQ-38331-5.5.4.1-098"
-  "REQ-38331-5.5.4.1-099"]
+@[req "REQ-38331-5.5.4.1-096" "REQ-38331-5.5.4.1-097"]
 def periodicalExpiry (c : Id) (e : Option Entry) : Option Outcome :=
   match e with
   | some old =>
@@ -591,8 +591,7 @@ def periodicalExpiry (c : Id) (e : Option Entry) : Option Outcome :=
 
 /-- SFTD reports: with `drx-SFTD-NeighMeas` on every requested NR pair, which
 stops T322; otherwise also at the maximal reporting delay. -/
-@[req "REQ-38331-5.5.4.1-100" "REQ-38331-5.5.4.1-101" "REQ-38331-5.5.4.1-102"
-  "REQ-38331-5.5.4.1-103"]
+@[req "REQ-38331-5.5.4.1-100"]
 def sftdReport (c : Id) (e : Option Entry) : Option Outcome :=
   match c.kind with
   | .sftd drx =>
@@ -604,19 +603,17 @@ def sftdReport (c : Id) (e : Option Entry) : Option Outcome :=
   | _ => none
 
 /-- CGI reporting once `SIB1` is acquired, or found not to be transmitted. -/
-@[req "REQ-38331-5.5.4.1-104" "REQ-38331-5.5.4.1-105" "REQ-38331-5.5.4.1-106"
-  "REQ-38331-5.5.4.1-107"]
+@[req "REQ-38331-5.5.4.1-104" "REQ-38331-5.5.4.1-105" "REQ-38331-5.5.4.1-106"]
 def cgiAcquired (c : Id) (_e : Option Entry) : Option Outcome :=
   if c.kind == .cgi &&
       (c.facts.sib1Acquired || (isNr c.object.rat && c.facts.notTransmittingSib1)) then
     some ⟨some { sent := 0 }, [.stopT321, .report]⟩
   else none
 
-@[req "REQ-38331-5.5.4.1-108" "REQ-38331-5.5.4.1-109" "REQ-38331-5.5.4.1-110"]
+@[req "REQ-38331-5.5.4.1-108" "REQ-38331-5.5.4.1-109"]
 def t321Expiry (c : Id) (_e : Option Entry) : Option Outcome :=
   if c.facts.t321Expired then some ⟨some { sent := 0 }, [.report]⟩ else none
 
-@[req "REQ-38331-5.5.4.1-111"]
 def t322Expiry (c : Id) (e : Option Entry) : Option Outcome :=
   if c.facts.t322Expired then some ⟨e, [.report]⟩ else none
 
@@ -656,7 +653,7 @@ def evaluate (securityActivated : Bool) (s : VarMeas) (info : Nat → Info) (fac
 
 /-- Fast unknown SCell activation reporting, on the indication from lower
 layers. -/
-@[req "REQ-38331-5.5.4.1-066" "REQ-38331-5.5.4.1-067" "REQ-38331-5.5.4.1-068"]
+@[req "REQ-38331-5.5.4.1-066" "REQ-38331-5.5.4.1-067"]
 def scellActivation (securityActivated indication meetsRequirement : Bool) (s : VarMeas) :
     List (Nat × Outcome) :=
   if securityActivated && indication && meetsRequirement then
