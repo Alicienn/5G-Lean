@@ -260,7 +260,6 @@ def MatchPdi.isAllWildcard (pdi : MatchPdi) : Bool :=
 
 /-- True when the PDI contains at least one session-identifying IE: a Traffic Endpoint ID, if
 the PDI optimisation feature is supported, or a UE IP address, Local F-TEID or Framed-Route. -/
-@[req "REQ-29244-5.2.1-017"]
 def MatchPdi.identifiesSession (pdiOpt : Bool) (pdi : MatchPdi) : Bool :=
   (pdiOpt && pdi.trafficEndpointId.isSome) ||
   pdi.innerUeIp.isSome ||
@@ -1856,7 +1855,6 @@ theorem mbs_sessions_may_overlap (s1 s2 : ForwardingSession) (p1 p2 : Pdr) (mbs 
 
 /-- A Multi-Access Rule is associated only with a downlink PDR of a Multi-Access PDU session,
 and a PDR carries at most one. -/
-@[req "REQ-29244-5.2.1-048"]
 def marAssociationValid (s : ForwardingSession) : Bool :=
   s.pdrs.all (fun p => p.marId.isNone || (s.isMaPdu && p.dir == .downlink))
 
@@ -1906,6 +1904,30 @@ theorem provisionPdr_sound (pdiOpt : Bool) (others : List ForwardingSession)
       subst h
       simp only [Bool.and_eq_true, List.all_eq_true] at hc
       exact ⟨hc.1.1.1.1, hc.1.1.1.2, hc.1.1.2, hc.1.2, hc.2⟩
+
+/-- Every PDR the CP function provisions, a catch-all one apart, carries in its PDI a Traffic
+Endpoint ID (with PDI optimisation), a UE IP address, a Local F-TEID or a Framed-Route that
+identifies the PFCP session. -/
+@[req "REQ-29244-5.2.1-017"]
+theorem provisionPdr_identifies_session (pdiOpt : Bool) (others : List ForwardingSession)
+    (s s' : ForwardingSession) (p : Pdr) (f : Far)
+    (h : provisionPdr pdiOpt others s p f = some s') (hp : p.isCatchAll = false) :
+    p.pdi.identifiesSession pdiOpt = true := by
+  have := (provisionPdr_sound pdiOpt others s s' p f h).1
+  simpa [hp] using this
+
+/-- In a session the CP function has provisioned a PDR in, a PDR with a MAR is a downlink PDR
+of a Multi-Access PDU session. -/
+@[req "REQ-29244-5.2.1-048"]
+theorem provisionPdr_mar_downlink_ma (pdiOpt : Bool) (others : List ForwardingSession)
+    (s s' : ForwardingSession) (p q : Pdr) (f : Far)
+    (h : provisionPdr pdiOpt others s p f = some s') (hq : q ∈ s'.pdrs)
+    (hm : q.marId.isSome = true) : s'.isMaPdu = true ∧ q.dir = .downlink := by
+  have hv := (provisionPdr_sound pdiOpt others s s' p f h).2.1
+  have := List.all_eq_true.mp hv q hq
+  cases hmar : q.marId with
+  | none => simp [hmar] at hm
+  | some _ => simpa [hmar] using this
 
 /-! ## PDR lookup and packet processing pipeline (clause 5.2.1) -/
 
