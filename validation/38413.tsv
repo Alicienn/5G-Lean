@@ -4951,3 +4951,28 @@ link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-8.9.3.2-001	FiveGLean.TS38413.Mi
 link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-8.9.3.2-002	FiveGLean.TS38413.Misc.mkPwsRestart	e9892deb92248669	3c1dbeb325ee3101	57b1a464150f261b	(match emergency with | some e => [(idEmergencyAreaIDListForRestart, e)] | none => []))
 link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-8.9.4.2-001	FiveGLean.TS38413.Misc.pwsIndicationRx	e0e3ca9df869e696	5be79869d35ac9f9	88161ec012967513	def pwsIndicationRx (st : NodeState) (m : NgMsg) : R := (st, effs [.act m])
 link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-8.10.4-001	FiveGLean.TS38413.Misc.nrppaRx	793f3f2f6966f321	ad1c018f80dc00ab	fcf1423a6e42c9cb	| some a => if st.ueRoutes.contains (a, rid) then deliver
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.0-001	FiveGLean.TS38413.General.resolveIEDef	11c2e14fedbac9e8	10d26babed29753d	e0ed1fc955b40c6f	{ crit := asn1.crit, presence := asn1.presence, cond := tabular.cond }
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.1.1-001	FiveGLean.TS38413.General.mandatoryIncluded	0d543d2eec44d378	580e637159f65ec2	d84f884367f1abef	| .mandatory => included
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.1.1-002	FiveGLean.TS38413.General.presenceOk_optional	71d668b73c08749c	7ad8432bdf10169d	1dac61d181483787	presenceOk .optional cond included = true
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.1.1-003	FiveGLean.TS38413.General.conditionalOnlyIfSatisfied	2b7b1297e394c824	81090189fe8468fd	997cfe0af338cdab	| .conditional => !included || cond
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.1.1-004	FiveGLean.TS38413.General.conditionalOtherwiseExcluded	45ed9be0c1e41203	3919a2e47b57c983	21b8708d3e1f888f	| .conditional => cond || !included
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.1.2-001	FiveGLean.TS38413.General.criticalityColumnUsable	a3ed149a9c237b4e	50d1dd442acd8efd	f12bb062383635a3	| .global | .each => repeatable
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.2.2.1-001	FiveGLean.TS38413.General.ctxSetupAmbrRule	054e6d084fab93e4	dc02716f74327c10	b521f7e6c1920d97	trig := fun _ v => lInitialContextSetupRequest.has v "PDUSessionResourceSetupListCxtReq"
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.2.2.12-001	FiveGLean.TS38413.General.relocSnssaiRule	7b0edf948458140e	1f5e63329d390d11	3d7513817e9df72f	kind := .ignoredAlways
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.2.3.2-001	FiveGLean.TS38413.General.hoCommandNasSecRule	e0ab5f716e7a969d	d99380f543978f87	db96d95f4e2034c7	trig := fun _ v => lHandoverCommand.enumIn v "HandoverType" [1, 3]
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.2.6.1-001	FiveGLean.TS38413.General.verifyGnbIdentity	f92ad214539d9069	0b1ceff3176ad442	847082a53520d0b7	(m.find? 27).map verify
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.2.6.13-001	FiveGLean.TS38413.General.errorIndication5gSTmsiRule	8d0582644c656060	032be16771464f01	a59771cb47cd284b	kind := .requiredIfElsePermitted
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.10-001	FiveGLean.TS38413.General.monitorDlThresholdsRule	226d54a0caeeae30	396dbf149cc0dd42	dc5720a91b05da5b	trig := fun _ v => lMonitoringRequestonAvailableBitrate.enumIn v "monitoringRequest" [1, 2]
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.10-002	FiveGLean.TS38413.General.monitorUlThresholdsRule	c78c0887995988e9	3765b8221eb7c054	c5f1e026d5cb940f	trig := fun _ v => lMonitoringRequestonAvailableBitrate.enumIn v "monitoringRequest" [0, 2]
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.12-001	FiveGLean.TS38413.General.gbrInfoRule	47c8cd2427c0c5b2	b69af330364bb719	708d0c4d7744e2af	kind := .requiredIfElseIgnored
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.12-002	FiveGLean.TS38413.General.reflectiveQosRule	62fdcbacf9deab76	d9671568056388df	b600e264a565915b	trig := fun f _ => !f "gbrFlow"
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.14-001	FiveGLean.TS38413.General.shouldTrace	12b91b4e0f7dd64c	0a98d4f3be4cfcb7	5850275fee8da15b	bits.getD i.pos false
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.14-002	FiveGLean.TS38413.General.shouldTrace	a24a2a1eeb886fa9	0a98d4f3be4cfcb7	5850275fee8da15b	bits.getD i.pos false
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.18-001	FiveGLean.TS38413.General.dynMdbvRule	58789634cf496bcd	f6ab73b067ac04a6	ac5ccd73667bf96b	trig := fun _ v => lDynamic5QIDescriptor.enumIn v "delayCritical" [0]
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.18-002	FiveGLean.TS38413.General.dynCnPdbDlRule	b6322d3f3074b6dd	c172d7477f6b911b	0e786c54597b471b	kind := .ignoredUnless
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.18-004	FiveGLean.TS38413.General.dynGbrRules	967bbd414d03dae8	b90bc2d172ce6266	c6222fc0a714b12f	[dynDelayCriticalRule, dynAveragingWindowRule]
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.19-001	FiveGLean.TS38413.General.mayPreempt	ef016e1152e0ce07	883d48172b1bd5e7	2b6a2d20f776da23	capability == 1
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.19-002	FiveGLean.TS38413.General.mayPreempt	2276f2464bd41464	883d48172b1bd5e7	2b6a2d20f776da23	capability == 1
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.19-003	FiveGLean.TS38413.General.mayBePreempted	d2be0bcf676db417	fa259d70e90e106c	2ee60b451637e35b	vulnerability == 1
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.27-001	FiveGLean.TS38413.General.upIntegrityApply	3a8912fa8134211e	98b2369464f79b06	cccdda824955df1b	protectionApply indication
+link	38413-422c44c7-5df0a9.a.k.f.c	ok	REQ-38413-9.3.1.27-002	FiveGLean.TS38413.General.upCipheringApply	6ecf0a99e09ca039	c8718ed1ea02a8c8	8f05464e54ad13f3	protectionApply indication
