@@ -507,18 +507,25 @@ structure ModDataBurstProvision where
   onPathN6Signalling : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- From the information of the AF or else the local operator policies, the PCF may provision Data
+/-- One item of a PCC rule that the PCF provisions from the information of the AF and/or the local
+operator policies: the value of the AF when it gives one, else that of the local policy, else what
+the rule already has. -/
+def modPccItem (fromAf localPolicy current : Option Nat) : Option Nat :=
+  (fromAf.or localPolicy).or current
+
+/-- From the information of the AF and/or the local operator policies, the PCF may provision Data
 Burst Handling Information, the DL Protocol Description and On-path N6 Signalling Information in a
-PCC rule. -/
+PCC rule. Each item is taken separately, so the two sources combine. -/
 @[req "REQ-23502-4.3.3.2-013"]
 def modPcfProvisionDataBurst (provisions : Bool)
     (fromAf localPolicy : Option ModDataBurstProvision) (rule : ModPccRule) : ModPccRule :=
   if provisions then
-    match fromAf.or localPolicy with
-    | some i => { rule with dataBurstHandlingInfo := i.dataBurstHandlingInfo,
-                            protocolDescDl := i.protocolDescription,
-                            onPathN6Info := i.onPathN6Signalling }
-    | none => rule
+    let item (get : ModDataBurstProvision → Option Nat) :=
+      modPccItem (fromAf.bind get) (localPolicy.bind get)
+    { rule with
+      dataBurstHandlingInfo := item (·.dataBurstHandlingInfo) rule.dataBurstHandlingInfo
+      protocolDescDl := item (·.protocolDescription) rule.protocolDescDl
+      onPathN6Info := item (·.onPathN6Signalling) rule.onPathN6Info }
   else rule
 
 /-- The PCF may provision the RAN-controlled UL Bitrate Recommendation Indication for the service
@@ -534,18 +541,19 @@ structure ModPduSetProvision where
   onPathN6Signalling : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- From the information of the AF or else the local operator policies, the PCF may provision PDU
+/-- From the information of the AF and/or the local operator policies, the PCF may provision PDU
 Set Control Information, Protocol Description and On-path N6 Signalling Information in a PCC
-rule. -/
+rule. Each item is taken separately, so the two sources combine. -/
 @[req "REQ-23502-4.3.3.2-012"]
 def modPcfProvisionPduSet (provisions : Bool) (fromAf localPolicy : Option ModPduSetProvision)
     (rule : ModPccRule) : ModPccRule :=
   if provisions then
-    match fromAf.or localPolicy with
-    | some i => { rule with pduSetControlInfo := i.pduSetControlInfo,
-                            protocolDescDl := i.protocolDescription,
-                            onPathN6Info := i.onPathN6Signalling }
-    | none => rule
+    let item (get : ModPduSetProvision → Option Nat) :=
+      modPccItem (fromAf.bind get) (localPolicy.bind get)
+    { rule with
+      pduSetControlInfo := item (·.pduSetControlInfo) rule.pduSetControlInfo
+      protocolDescDl := item (·.protocolDescription) rule.protocolDescDl
+      onPathN6Info := item (·.onPathN6Signalling) rule.onPathN6Info }
   else rule
 
 /-- A change of the Non-3GPP Device Identifier Information notified by the UDR. -/
