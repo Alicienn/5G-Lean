@@ -12559,3 +12559,10 @@ link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-081	FiveGLean.TS38331.Fa
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-082	FiveGLean.TS38331.FailInfo.slLinkFailureType	a94a7cae307ee8b0	50e1cb361aaa2522	9aef25ef48c6750f	| .pc5Release => .slPc5Release
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-083	FiveGLean.TS38331.FailInfo.slLinkFailureType	9f2fb8646ade6cd9	50e1cb361aaa2522	9aef25ef48c6750f	| .relayChangedCell => .indirectPathAddChangeFailure
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-085	FiveGLean.TS38331.FailInfo.n3cFailureType	87bebdbe859ad975	3721ddddb4043310	8dd896228d91405b	| .connectionFailure => .n3cFailure
+batch	38331-3c61655a-b7c6d6.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-086	FiveGLean.TS38331.FailInfo.n3cFailureType	58e7d5a6f06b7124	3721ddddb4043310	8dd896228d91405b	| .relayUuRlf => .relayUeUuRlf
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-087	FiveGLean.TS38331.FailInfo.n3cFailureType	94847c3563f8cc6b	3721ddddb4043310	8dd896228d91405b	| .addChangeFailure => .indirectPathAddChangeFailure
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-089	FiveGLean.TS38331.FailInfo.indirectContents	9e8e54e8b2071510	9e2a2f3dffa7d66c	73ddfff20a835aaf	(indirectType cause).map fun t =>
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-090	FiveGLean.TS38331.FailInfo.indirectContents	bf2e6e0025284083	9e2a2f3dffa7d66c	73ddfff20a835aaf	| .sl _ => ⟨t, m.serving, m.relayObjects.filter fun o => !o.2.isEmpty, []⟩
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-091	FiveGLean.TS38331.FailInfo.indirectContents	0937ddb192195626	9e2a2f3dffa7d66c	73ddfff20a835aaf	m.relayObjects.filter fun o => !o.2.isEmpty
+link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-092	FiveGLean.TS38331.FailInfo.indirectContents	90e3a23a8da2928f	9e2a2f3dffa7d66c	73ddfff20a835aaf	| .n3c _ => ⟨t, none, [], m.n3cRelays⟩
