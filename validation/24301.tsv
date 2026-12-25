@@ -6228,3 +6228,28 @@ link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-035	FiveGLean.TS24301.
 link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-036	FiveGLean.TS24301.Attach.ruleProse	dfba4dc64b12a5d5	87b1916d3c541d89	4f51181c892bafcb	{ r with prose := f.proseDiscovery || f.proseCommunication || f.proseRelay,
 link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-037	FiveGLean.TS24301.Attach.ruleProse	bcc943c727685c36	87b1916d3c541d89	4f51181c892bafcb	proseDd := f.proseDiscovery, proseDc := f.proseCommunication, proseRelay := f.proseRelay }
 link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-038	FiveGLean.TS24301.Attach.ruleProse	e04035fc769fbfb3	87b1916d3c541d89	4f51181c892bafcb	proseDd := f.proseDiscovery, proseDc := f.proseCommunication, proseRelay := f.proseRelay }
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-039	FiveGLean.TS24301.Attach.mustSupportEpco	c6f41fcd04f24e58	e34d89d0bcc1a3e2	6e7aac4aa5caba5b	f.nbS1 || f.nonIpOrEthernet || f.n1Mode || f.uas || f.ursp || f.dnsOverTls
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-040	FiveGLean.TS24301.Attach.ruleEpco	f9815d05004ff205	d930f97771f83e0c	169968247fb32a1b	{ r with epcoBit := f.epco || (f.pduSessionIdInPco && !f.n1Enabled) }
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-041	FiveGLean.TS24301.Attach.ruleEpco	773d787f6e99e08c	d930f97771f83e0c	169968247fb32a1b	{ r with epcoBit := f.epco || (f.pduSessionIdInPco && !f.n1Enabled) }
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-042	FiveGLean.TS24301.Attach.ruleCoverageBackoffUpip	3f8372968e3085ec	c6fb3ceb295d46a6	a0ca4749a8d0a52f	restrictEcBit := f.restrictEc
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-043	FiveGLean.TS24301.Attach.ruleCoverageBackoffUpip	813384b2745ce606	c6fb3ceb295d46a6	a0ca4749a8d0a52f	cpBackoffBit := f.cpBackoff
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-044	FiveGLean.TS24301.Attach.ruleCoverageBackoffUpip	9bd3e649d01d1573	c6fb3ceb295d46a6	a0ca4749a8d0a52f	upipBit := f.epsUpip
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-045	FiveGLean.TS24301.Attach.ruleCpCiot	cc92050934bd503f	42d1bf3ae1350f19	e38470c65cece9c7	cpCiotEpsBit := f.nbS1
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-046	FiveGLean.TS24301.Attach.ruleCpCiot	08fc14d53c876638	42d1bf3ae1350f19	e38470c65cece9c7	cpCiot5gsBit := f.nbN1Capable
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-047	FiveGLean.TS24301.Attach.ruleSmsOnly	68070783d2dcc6fd	d3d511c92698f940	a33312d8a66af137	if f.nbS1 && f.nbS1Only && f.smsOnlyRequested then
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-048	FiveGLean.TS24301.Attach.ruleRegNoPdn	1e66d689eb9bc865	0f808096f1a0e1cc	3984a72200d1568f	{ r with regNoPdnBit := f.ciot && f.emmRegNoPdn }
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-049	FiveGLean.TS24301.Attach.ruleCiotCoverageSatMint	cbe97c1af3b646ff	77c9b08a161f33bf	9949ce796fd5f847	cpOverheadBit := f.cpCiotOverheadReduction
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-050	FiveGLean.TS24301.Attach.ruleCiotCoverageSatMint	dbf499a275b234f2	77c9b08a161f33bf	9949ce796fd5f847	edcBit := f.edc
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-051	FiveGLean.TS24301.Attach.ruleCiotCoverageSatMint	89f7bd4805a44c1e	77c9b08a161f33bf	9949ce796fd5f847	sfsoBit := f.sfso
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-052	FiveGLean.TS24301.Attach.ruleCiotCoverageSatMint	a2380610cfc649c6	77c9b08a161f33bf	9949ce796fd5f847	mintBit := f.mintEps
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-053	FiveGLean.TS24301.Attach.ruleDrbEdt	f23c2c627a1c971d	5f558571e77e4675	1525934cd7691487	multiDrbBit := f.s1uMultiDrb && f.nbS1
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-054	FiveGLean.TS24301.Attach.ruleDrbEdt	5416bd48bd6d8c19	5f558571e77e4675	1525934cd7691487	cpMtEdtBit := f.cpMtEdt
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-055	FiveGLean.TS24301.Attach.ruleDrbEdt	d764deca98c43e74	5f558571e77e4675	1525934cd7691487	upMtEdtBit := f.upMtEdt
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-056	FiveGLean.TS24301.Attach.ruleV2xSgc	d9f9152830a40490	9784dafb0ddc0089	afa5c62870b0b25b	v2xPc5Bit := f.v2xPc5
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-057	FiveGLean.TS24301.Attach.ruleV2xSgc	5e4d8f0a1ed88fd7	9784dafb0ddc0089	afa5c62870b0b25b	v2xNrPc5Bit := f.v2xNrPc5
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-058	FiveGLean.TS24301.Attach.ruleV2xSgc	882e98a1ec62ecc0	9784dafb0ddc0089	afa5c62870b0b25b	sgcBit := f.sgc
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-059	FiveGLean.TS24301.Attach.ruleDcnrN1	42f8956417ad9e03	a31c063da82711fc	6410493c090f908f	additionalSecurityCapability := f.dcnr || f.n1Mode }
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-060	FiveGLean.TS24301.Attach.ruleDcnrN1	e87b49c004e9edc8	a31c063da82711fc	6410493c090f908f	{ r with dcnrBit := f.dcnr, n1ModeBit := f.n1Mode,
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-061	FiveGLean.TS24301.Attach.rule15Bearers	0cc830ba330a9046	7b601fafcc06f6f2	a9af3e6b467f315b	{ r with bearers15Bit := f.bearers15 }
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-062	FiveGLean.TS24301.Attach.ruleMusimRelease	9b74416836026d01	90ca0da47b69dffb	50ea2be4e214bd9b	nasReleaseBit := f.musim && f.nasRelease
+link	24301-429346d7-6e40ca.a.k.f.c	ok	REQ-24301-5.5.1.2.2-063	FiveGLean.TS24301.Attach.ruleMusimRelease	5f76747ac2b1ab5e	90ca0da47b69dffb	50ea2be4e214bd9b	pagingVoiceBit := f.musim && f.pagingVoice
