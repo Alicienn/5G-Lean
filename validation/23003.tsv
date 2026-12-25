@@ -1308,3 +1308,28 @@ link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.9-001	FiveGLean.TS23003.Guti.S
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-002	FiveGLean.TS23003.Guti.Guami	88fd7358a60a2c8c	1fab5d87643fbf84	438448cab57a7ca5	amfi : Amfi
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-003	FiveGLean.TS23003.Guti.Amfi	94ee37b8cc57eb44	bdaff3be9d5d4996	dd2e960d801e2bcb	pointer : AmfPointer
 link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-004	FiveGLean.TS23003.Guti.FiveGGuti	472066d7e6a6d329	a37073a937e3bec1	d4aac4d51201bf97	guami : Guami
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-005	FiveGLean.TS23003.Guti.FiveGSTmsi	8d7fd0c117a86466	37b8b27d14f427a7	dfaf7d4b7af6fe5e	pointer : AmfPointer
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-005	FiveGLean.TS23003.Guti.FiveGGuti.sTmsi	8d7fd0c117a86466	7e3482d0c857d6c4	dfdd569c86cb9b0f	⟨g.guami.amfi.setId, g.guami.amfi.pointer, g.tmsi⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-006	FiveGLean.TS23003.Guti.SetPointerUnique	9bf59be37163416e	ed97375d2484796c	aaeb1d87bf61bc47	(e.region = f.region ∨ ∃ a, a ∈ regionArea e.region ∧ a ∈ regionArea f.region)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-008	FiveGLean.TS23003.Guti.Guami	adc5cfbe99fe70a1	1fab5d87643fbf84	438448cab57a7ca5	plmn : PlmnId
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-008	FiveGLean.TS23003.PlmnId.fieldSizes	adc5cfbe99fe70a1	2c51fe6bc4499e86	3a215939dc262847	p.mcc.digits.length = 3 ∧ (p.mnc.digits.length = 2 ∨ p.mnc.digits.length = 3)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-009	FiveGLean.TS23003.Guti.FiveGTmsi	2831c2ee43a42045	fa1452017be83c4d	c2c568338f1f3a83	abbrev FiveGTmsi := Fin (2 ^ 32)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-010	FiveGLean.TS23003.Guti.AmfRegionId	d31d0a5753545ef3	24d04d29d187cb57	6dd9f0b93c3a7c5b	abbrev AmfRegionId := Fin (2 ^ 8)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-011	FiveGLean.TS23003.Guti.AmfSetId	7782fe4fec46e7bb	f8cca884788df152	fe3ab014613e0da3	abbrev AmfSetId := Fin (2 ^ 10)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.1-012	FiveGLean.TS23003.Guti.AmfPointer	1e2418bda3ccbeb0	11c0a94669a60458	84d9a70aec837a43	abbrev AmfPointer := Fin (2 ^ 6)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.2.1.2-001	FiveGLean.TS23003.Guti.mapFiveGGutiToGuti	487395659b39b948	0ed115505832cb2d	0ffeebd512b3826b	g.guami.amfi.region.val * 2 ^ 8 + g.guami.amfi.setId.val / 2 ^ 2
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.2.1.3-001	FiveGLean.TS23003.Guti.amfReverseMapGuti	30f265285a514065	9b266b64e8e98074	51b556152ccb2c47	mapGutiToFiveGGuti g
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.2.2.2-001	FiveGLean.TS23003.Guti.mapGutiToFiveGGuti	82b0b4362944d411	db6f501816756996	6cb04f910ec10917	g.gummei.mmei.groupId.val % 2 ^ 8 * 2 ^ 2 + g.gummei.mmei.code.val / 2 ^ 6
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.10.2.2.3-001	FiveGLean.TS23003.Guti.amfReverseMapFiveGGuti	8000c1912f01f964	f52c1e9cc6b441d4	5ccf306f3db7f017	mapFiveGGutiToGuti g
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.11-001	FiveGLean.TS23003.Guti.FiveGSTmsi	beec4fde24d5bf2c	37b8b27d14f427a7	dfaf7d4b7af6fe5e	tmsi : FiveGTmsi
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.11-001	FiveGLean.TS23003.Guti.FiveGGuti.sTmsi	beec4fde24d5bf2c	7e3482d0c857d6c4	dfdd569c86cb9b0f	⟨g.guami.amfi.setId, g.guami.amfi.pointer, g.tmsi⟩
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.12-001	FiveGLean.TS23003.Guti.TruncConfig.truncate	2e0860fd5ebd99c7	d2350aae81c8a63b	c085b5fcc28a47d7	cat (cat (s.setId.val % 2 ^ c.n) (s.pointer.val % 2 ^ c.m) c.m) (s.tmsi.val % 2 ^ c.k) c.k
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.12-002	FiveGLean.TS23003.Guti.TruncConfig	9ec93929edd9d4ce	2e628aa14e3e45da	cbb10c4e27b9d739	hnm : 8 ≤ n + m
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2A-001	FiveGLean.TS23003.Subscriber.SupiType	02d76b2006bf1be2	6f706938c19a5ea6	9bbb3ce4390b2baa	| spare (v : Fin 8) (isSpare : 4 ≤ v.val)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2A-001	FiveGLean.TS23003.Subscriber.Supi	02d76b2006bf1be2	f1c461548ba4fec2	4ab8ba75bc6a0a32	| gci (n : Nai)
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-001	FiveGLean.TS23003.Subscriber.Suci.hni_realm	db41e823dda5f8c1	6db526895eda5f75	41eee12eae87df4b	(ofSupi ri s).hni.domain? = s.realm?
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-001	FiveGLean.TS23003.Subscriber.Suci.hni_gli_gci_realm	db41e823dda5f8c1	b40201d4052efd55	00935ca2164ddd5b	(ofSupi ri (.gci n)).hni.domain? = some n.realm
+link	23003-4a2342a6-0b9c6b.a.k.f.c	hollow	REQ-23003-2.2B-002	FiveGLean.TS23003.Subscriber.ri_leading_zero_meaningful	874bf0f7dde6861d	ffa67c8baef97415	b4e0d34b19df574b	Only the single example pair 012 and 12: a routing indicator that dropped any other leading zero would still satisfy the theorem.
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-002	FiveGLean.TS23003.Subscriber.ri_digits_injective	874bf0f7dde6861d	4f084afa636a1997	f4cb04f16f1dad83	(h : a.toChars = b.toChars) : a = b
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-003	FiveGLean.TS23003.Subscriber.riOfConfig	16dfcbe78fd21b7a	27726dd12bdc72e7	9501a5af71dc2f87	cfg.getD defaultRi
+link	23003-4a2342a6-0b9c6b.a.k.f.c	ok	REQ-23003-2.2B-004	FiveGLean.TS23003.Subscriber.Suci.schemeOk	92f560eceb1e4305	798e0016a1c758be	78041213f62a1ff3	| .gli => decide (sch.val = 0)
