@@ -5057,3 +5057,20 @@ link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-002	FiveGLean.TS29500.isRe
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-004	FiveGLean.TS29500.isRetrySafe	266374fe330a4f6f	6272565ff0df7639	d5ff3578a4d99a07	ctx.usesConditionalHeaders ||
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-005	FiveGLean.TS29500.isRetrySafe	86e0a5dd03a1c131	6272565ff0df7639	d5ff3578a4d99a07	ctx.unprocessed.isUnprocessed ||
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-007	FiveGLean.TS29500.decideRetry	17c139690bdbe283	0b038a65585ad997	234f44d42270026b	else if ctx.retriesDone ≥ ctx.maxRetries then .doNotRetry
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-007	FiveGLean.TS29500.decideRetry_limit_reached	17c139690bdbe283	2536c73d89435fad	53649cec6d4a43d7	decideRetry ctx = .doNotRetry
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-008	FiveGLean.TS29500.decideRetry	c7a6e53d4b8b7e82	0b038a65585ad997	234f44d42270026b	else if ctx.initialServerOverloaded && ctx.alternativeAvailable then .retryAlternativeServer
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-009	FiveGLean.TS29500.decideRetry_general_overload	dce18ca0ecb8d763	a4e00fde47a977e6	bbadb3595f188d53	(h : ctx.allServersOverloaded = true)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.8-016	FiveGLean.TS29500.serverLookupIdempotency	636035d5a0806985	3565b0f2a292efbc	3f845916f199c587	nowSec < e.recordedAtSec + expirySec
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-023	FiveGLean.TS29500.percentEncodeBytes	4ae124151fe8779e	af4fbfe904d2f5b7	0b10f6bad4dc868f	if spaceAsPlus then ['+'] else ['%', '2', '0']
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-023	FiveGLean.TS29500.encodeUriComponent	4ae124151fe8779e	11b20019573efb6b	7e345aa8b6b3b3f3	percentEncodeBytes isUriComponentEncoded false s.toUTF8.toList
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-024	FiveGLean.TS29500.encodeStringArrayQueryParam	222b1d4ae5ea2522	8edb3d9398099d14	7512814a270add9b	String.intercalate "," (items.map encodeUriComponent)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-026	FiveGLean.TS29500.percentDecodeBytes	98388efd355e64a5	fbbf5a267754f47f	b62f9dd6e5b595a3	some ((hv * 16 + lv).toUInt8 :: bs)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-026	FiveGLean.TS29500.percentDecodeBytes_percentEncodeBytes	98388efd355e64a5	6398d59e2750e332	a08fc439df751b13	percentDecodeBytes plusAsSpace (percentEncodeBytes shouldEncode spaceAsPlus bs) = some bs
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-026	FiveGLean.TS29500.uriComponent_roundtrip	98388efd355e64a5	ce06529b10a0aa40	479e8363bce4d3d7	percentDecodeBytes true (percentEncodeBytes isUriComponentEncoded false bs) = some bs
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.10.2-026	FiveGLean.TS29500.decodeUriComponent	98388efd355e64a5	c541955bbf4589dc	a64dfb1b50d0f28f	(percentDecodeBytes true s.toList).bind fun bs =>
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.3-002	FiveGLean.TS29500.listeningPort	2aa936113f036c6e	1f1e78f71d0c07d9	ae40810abdf01b23	| .http => registered.getD 80
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.4-002	FiveGLean.TS29500.encodeJsonString	20b87e03e9735a74	6406b1eafc595e6f	1207b703e1575937	def encodeJsonString (s : String) : List UInt8 := s.toUTF8.toList
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.3-001	FiveGLean.TS29500.connectInbound	7eea558cb826cb23	55e7342fb9ae3e52	249b905d9d3a3c73	if cacheHit then .fromCache else if proxy then .connectProxy else .connectAuthority
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.2-005	FiveGLean.TS29500.intraPlmn_fqdn_plmnId_optional	1be34e1d58d9263d	3d969fad7922c828	b325601f03067c87	(Authority.mk (.fqdn name none) port).valid own own = true
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.1-001	FiveGLean.TS29500.Authority.valid	9289b7e303cf3494	1e35620b2c403528	8b49e411cd2ba2b7	| .fqdn _ p => p == some target
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.1-005	FiveGLean.TS29500.Authority.interPlmn_has_plmn	b6616abf63722264	1fbbcf5f4b3acc72	5d2fb58afdcf5d33	∃ n, a.host = .fqdn n (some target)
