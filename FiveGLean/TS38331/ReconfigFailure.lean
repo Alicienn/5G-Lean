@@ -252,8 +252,7 @@ def dapsRestoreSource (e : Expiry) (c : SyncContext) : List Action :=
 
 /-- DAPS fallback: revert the other bearers and the measurements, store the
 failure and report it. -/
-@[req "REQ-38331-5.3.5.8.3-015" "REQ-38331-5.3.5.8.3-016" "REQ-38331-5.3.5.8.3-017"
-  "REQ-38331-5.3.5.8.3-018"]
+@[req "REQ-38331-5.3.5.8.3-015" "REQ-38331-5.3.5.8.3-016" "REQ-38331-5.3.5.8.3-018"]
 def dapsReport (e : Expiry) (c : SyncContext) : List Action :=
   if fallsBack e c then
     c.otherRbs.map .revertNonDapsBearer ++
@@ -264,8 +263,7 @@ def dapsReport (e : Expiry) (c : SyncContext) : List Action :=
 state variables of the MCG SRBs after a failed LTM cell switch with
 `attemptLTM-Switch`; store the failure unless the switch was started during
 re-establishment; re-establish. -/
-@[req "REQ-38331-5.3.5.8.3-019" "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-021"
-  "REQ-38331-5.3.5.8.3-022"]
+@[req "REQ-38331-5.3.5.8.3-019" "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-022"]
 def revertAndReestablish (e : Expiry) (c : SyncContext) : List Action :=
   if e.mcgFailure && !c.dapsFallback then
     [.revertSourceConfiguration (c.attemptLtmSwitch && decide (e = .mcgT304) && c.ltmExecution)] ++
@@ -281,7 +279,7 @@ def scgReleaseRach (e : Expiry) (c : SyncContext) : List Action :=
 /-- T304 of the SCG expires: with MCG transmission the failure is reported and
 the reconfiguration ends; without it the connection is re-established, by the
 NR procedure in NR-DC and the E-UTRA one in (NG)EN-DC. -/
-@[req "REQ-38331-5.3.5.8.3-025" "REQ-38331-5.3.5.8.3-026" "REQ-38331-5.3.5.8.3-027"]
+@[req "REQ-38331-5.3.5.8.3-026" "REQ-38331-5.3.5.8.3-027"]
 def scgT304Expiry (e : Expiry) (c : SyncContext) : List Action :=
   if e ≠ .scgT304 then []
   else if !c.mcgSuspended then [.scgFailureInformation, .reconfigurationEnds]
