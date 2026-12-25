@@ -6257,3 +6257,28 @@ link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.1-006	FiveGLean.TS29244.Med
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.1-009	FiveGLean.TS29244.MediaHandling.stopEcn	dc43cef6e8624769	33c5dfe2c0061d07	26a519825de5a65b	⟨s.enabled.filter (·.1 != qfi)⟩
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.4.2-003	FiveGLean.TS29244.MediaHandling.jitterRequest	62c41f9468ff1c1a	a5f4d4994435ec64	a31220f4dcd43a1b	some ⟨known, true, known.isNone, edb⟩
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.5.4-002	FiveGLean.TS29244.MediaHandling.expeditedPdrs	d0f624253279bd01	0ba87cddfb3a244f	17d5401a3901908f	[(true, { rqi := true }), (false, { rqi := rqiBoth })]
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.5.4-003	FiveGLean.TS29244.MediaHandling.expeditedPdrs	37909b04e8823ac1	0ba87cddfb3a244f	17d5401a3901908f	[(true, { rqi := true }), (false, { rqi := rqiBoth })]
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.6-001	FiveGLean.TS29244.MediaHandling.mediaFlow	d1238516c11ef462	3d7918e736c32739	f37c90f5e206c38f	if f.muxmf then (filters.find? (·.1 == identifier)).map (·.2) else none
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.7.2-005	FiveGLean.TS29244.MediaHandling.moqControl	13019fe62cc074c1	bfb1c55e3b785b81	e4772f2a480f166f	if f.moq then some ⟨true, wantAddress⟩ else none
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-008	FiveGLean.TS29244.QosMonitoring.onResult	2406ca1b418a7c8a	91e572dbf098d0da	a4df559192fdd65b	else if w.until_ ≤ now then (⟨now + wait, none⟩, some v)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-009	FiveGLean.TS29244.QosMonitoring.onResult	bc54ab31cffe7ab5	91e572dbf098d0da	a4df559192fdd65b	else ({ w with pending := some v }, none)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-011	FiveGLean.TS29244.QosMonitoring.onResult	298018eb9819e245	91e572dbf098d0da	a4df559192fdd65b	else if w.until_ ≤ now then (⟨now + wait, none⟩, some v)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-010	FiveGLean.TS29244.QosMonitoring.onWaitEnd	3d94e90bae766148	7f2427a0d71fbb1d	383f579e829a251b	| some v => if w.until_ ≤ now then (⟨now + wait, none⟩, some v)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-017	FiveGLean.TS29244.QosMonitoring.destinations	a5e14ff46e2d6b3a	6a238b80fe455814	82dd7bca13c8c84b	| none => (false, true)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-021	FiveGLean.TS29244.QosMonitoring.update	660e0fc35d11c81f	57c7334ce40402b5	43080a4bc3bf085b	| none => s.filter (·.id != id)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.2-022	FiveGLean.TS29244.QosMonitoring.update	80753edaff46ca64	57c7334ce40402b5	43080a4bc3bf085b	| none => s.filter (·.id != id)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.3-004	FiveGLean.TS29244.QosMonitoring.congestionControl	b6ce12c73315c9b7	c56157809f5cee29	dd0f33deff727d73	[.congestionUl, .congestionDl]
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.3-005	FiveGLean.TS29244.QosMonitoring.congestionControl	9f1a875646046604	c56157809f5cee29	dd0f33deff727d73	.eventTriggered
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.3-006	FiveGLean.TS29244.QosMonitoring.congestionControl	3ff30722c49fb690	c56157809f5cee29	dd0f33deff727d73	some wait, none, false, false, none
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.3-008	FiveGLean.TS29244.QosMonitoring.onResult	aaf28541f00aef8e	91e572dbf098d0da	a4df559192fdd65b	if v < threshold then (w, none)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.5-006	FiveGLean.TS29244.QosMonitoring.bitrateControl	1757944920def71a	b90507da42dc21fb	50a9aee70951d237	[.bitrateUl, .bitrateDl]
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.5-007	FiveGLean.TS29244.QosMonitoring.bitrateControl	1d028d753198a0c5	b90507da42dc21fb	50a9aee70951d237	.eventTriggered
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.5-008	FiveGLean.TS29244.QosMonitoring.bitrateControl	fb378d69ab92affe	b90507da42dc21fb	50a9aee70951d237	.eventTriggered, [], some minimumWait
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.3.5-009	FiveGLean.TS29244.QosMonitoring.bitrateControl_no_period	3ff30722c49fb690	7dd06c44336098d7	b76f1cb91d189d1b	(bitrateControl q w t).1.period = none
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.39.4-003	FiveGLean.TS29244.QosMonitoring.concatenate	574c7451db5eabde	e68c8c0f25af0279	c6217d2b05ab7307	if reports.isEmpty then [] else [reports]
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-008	FiveGLean.TS29244.Misc.resolve	6b114da5d972385c	e3d5bfa293fe23c0	2bdb8624c629b537	{ id := c.id, reference := c.reference
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-009	FiveGLean.TS29244.Misc.resolve	e6e9ae8e94e81df9	e3d5bfa293fe23c0	2bdb8624c629b537	action := c.action.orElse fun _ => preconfigured.action
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-018	FiveGLean.TS29244.Misc.modifyControl	d2714fa4052b9652	80a67b757fd7a01c	40720eb218288b93	{ r with controls := upsert (·.id) r.controls id c }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-020	FiveGLean.TS29244.Misc.modifyReporting	af32ad2ab49c9f59	af84ba88924ffb86	6b13f6d2eefc26b7	{ r with reporting := upsert (·.endpoint) r.reporting id x }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-025	FiveGLean.TS29244.Misc.applyRules	4d3704b4c1dae84b	e266e682a983ce14	44723fc2d512dd33	| .delete i => upsert (·.id) l i none
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.41.2-026	FiveGLean.TS29244.Misc.applyRules	9006ee62d6e1909a	e266e682a983ce14	44723fc2d512dd33	| .put r => upsert (·.id) l r.id (some r)
