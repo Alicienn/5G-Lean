@@ -646,6 +646,12 @@ Registration. -/
 def selectDisasterPlmnId (inp : RegUeBuildInput) : Option Nat :=
   if inp.regType.isDisaster then inp.disasterPlmnId else none
 
+/-- Whether the UE may attempt re-registration with a given S-NSSAI while
+Network Slice-Specific Authentication and Authorization (NSSAA) is pending. -/
+@[req "REQ-23502-4.2.2.2.2-097"]
+def ueCanReregisterWithSnssai (s : RegUeState) (snssai : RegSnssai) : Bool :=
+  !s.pendingNssai.contains snssai
+
 /-- UE step 1: produce AN parameters and Registration Request. -/
 @[req "REQ-23502-4.2.2.2.2-021" "REQ-23502-4.2.2.2.2-030" "REQ-23502-4.2.2.2.2-031"
   "REQ-23502-4.2.2.2.2-033"]
@@ -656,7 +662,7 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
   let anParams := buildRegAnParams inp.regType ueId inp
   let (followOn, ulStatus) := selectFollowOnAndUplinkData s inp
   let (ladnDnns, reqLadn) := selectLadnRequest inp
-  let reqNssai := selectRequestedNssai inp
+  let reqNssai := (selectRequestedNssai inp).filter (ueCanReregisterWithSnssai s)
   let prefBeh := selectPreferredNetworkBehaviour inp
   let req : RegRequest := {
     regType := inp.regType
@@ -687,12 +693,6 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
     pagingRestrictionInfo := inp.pagingRestrictionInfo
   }
   (anParams, req)
-
-/-- Whether the UE may attempt re-registration with a given S-NSSAI while
-Network Slice-Specific Authentication and Authorization (NSSAA) is pending. -/
-@[req "REQ-23502-4.2.2.2.2-097"]
-def ueCanReregisterWithSnssai (s : RegUeState) (snssai : RegSnssai) : Bool :=
-  !s.pendingNssai.contains snssai
 
 /-- Whether the UE may attempt a normal PLMN service (non-emergency) given its
 current registration and NSSAA wait state. -/
@@ -729,7 +729,7 @@ def ueApplySlicingAndCapUpdates (s : RegUeState) (acc : RegAccept) :
 
 /-- Apply a Registration Accept message at the UE (steps 21-22), reusing
 `ueRmStep` from TS 23.501. -/
-@[req "REQ-23502-4.2.2.2.2-099" "REQ-23502-4.2.2.2.2-104" "REQ-23502-4.2.2.2.2-106"]
+@[req "REQ-23502-4.2.2.2.2-104" "REQ-23502-4.2.2.2.2-106"]
 def ueApplyRegAccept (s : RegUeState) (acc : RegAccept) : RegUeState :=
   let newRm :=
     if s.rm.get acc.access == .deregistered then
@@ -816,8 +816,6 @@ def ranApplyContextSetup (s : RegRanState) (epsFallback : Bool)
 /-! ## Steps 4-14e: Old AMF, AUSF, UDM, PCF, and SMF models -/
 
 /-- Subscription data returned by UDM to AMF (steps 14b). -/
-@[req "REQ-23502-4.2.2.2.2-076" "REQ-23502-4.2.2.2.2-077" "REQ-23502-4.2.2.2.2-078"
-  "REQ-23502-4.2.2.2.2-079"]
 structure RegSubscriptionData where
   subscribedSnssais : List RegSnssai := []
   defaultSnssais : List RegSnssai := []
@@ -941,7 +939,6 @@ structure RegUdmState where
 
 /-- UDM step 14a/19a: register serving AMF for one access, optionally persist
 in UDR, and return any previously registered AMF on the same access. -/
-@[req "REQ-23502-4.2.2.2.2-075" "REQ-23502-4.2.2.2.2-092"]
 def udmRegisterAmf (s : RegUdmState) (access : Access) (amfId : Nat)
     (disasterRoamingInd storeInUdr subscribeSdm : Bool) : RegUdmState × Option Nat :=
   let oldAmf :=
@@ -1273,7 +1270,6 @@ def amfEvaluateSignallingRelease (effectiveFollowOn : Bool) (signallingPending :
   | none => (releaseRequested || !keep, false)
 
 /-- Check whether the new AMF may proceed to send Registration Accept (step 17/18). -/
-@[req "REQ-23502-4.2.2.2.2-091"]
 def amfReadyForAccept (cfg : RegAmfConfig) : Bool :=
   !cfg.amfChanged || cfg.smfUpdatesCompleted
 
