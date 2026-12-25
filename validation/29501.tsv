@@ -726,3 +726,28 @@ link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.4-002	FiveGLean.TS29501.a
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.1.4-003	FiveGLean.TS29501.enumValueOk	18cb935fea0d31df	0c1258d9987d260a	27e539339f9ded83	isUpperWithUnderscoreStrict v
 link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.1.4-004	FiveGLean.TS29501.dataTypeNameOk	309780b13a1daebd	4472508e4d46b3bb	0465e260b23bab23	Rejects data type names whose first word starts with a digit, such as 5QiPriorityLevel.
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.0-001	FiveGLean.TS29501.presenceOk	4030e852dcb803cd	6a3b5a900c620071	8aa78be100f4d207	| .O => true
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.0-002	FiveGLean.TS29501.presenceOk	8a4b83c85f1d771e	6a3b5a900c620071	8aa78be100f4d207	| .C => !conditionHolds || present
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.0-003	FiveGLean.TS29501.presenceOk	9963332f790f4109	6a3b5a900c620071	8aa78be100f4d207	| .M => present
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-006	FiveGLean.TS29501.queryRowsOk	1a42e05b059e0760	761308dec46e40e7	fa58618cb72b8e1b	r.name != "n/a" || rows.length == 1
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-009	FiveGLean.TS29501.queryRowsOk	fec91719f904857a	761308dec46e40e7	fa58618cb72b8e1b	!featureOnly r || !r.applicability.isEmpty
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-007	FiveGLean.TS29501.parsePresence_isSome	ef26498c21d302b3	0693493ac9e82b82	48fab527a8b9e413	s = "M" ∨ s = "C" ∨ s = "O"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-015	FiveGLean.TS29501.parsePresence_isSome	ef26498c21d302b3	0693493ac9e82b82	48fab527a8b9e413	s = "M" ∨ s = "C" ∨ s = "O"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-023	FiveGLean.TS29501.parsePresence_isSome	ef26498c21d302b3	0693493ac9e82b82	48fab527a8b9e413	s = "M" ∨ s = "C" ∨ s = "O"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-008	FiveGLean.TS29501.parseCardinality_isSome	b4916022cb3e4e6f	69d6810714a2e4d2	2d340c1838a9ad97	s = "0..1" ∨ s = "1" ∨ s = "0..N" ∨ s = "1..N"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-011	FiveGLean.TS29501.requestBodyOk	2757d596b86441d3	0d5a35d096a8948f	f80c0d6e9ccf2223	| .plain d => elemOk d v
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-012	FiveGLean.TS29501.requestBodyOk	438302ee958d6a0d	0d5a35d096a8948f	f80c0d6e9ccf2223	es.all (elemOk d)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-013	FiveGLean.TS29501.requestBodyOk	c3ec2862799f3017	0d5a35d096a8948f	f80c0d6e9ccf2223	fs.all (fun kv => elemOk d kv.2)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-014	FiveGLean.TS29501.dataTypeColumnOk	6d86d6945252aa3a	20c20c92736b2fca	c0ed69ad7c1b664b	bodyAllowed || column == "n/a"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-022	FiveGLean.TS29501.dataTypeColumnOk	4c42e2cde3065429	20c20c92736b2fca	c0ed69ad7c1b664b	bodyAllowed || column == "n/a"
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-016	FiveGLean.TS29501.bodyCardinalityOk	0c33f95da46c22ef	085c5736714c6cd0	2477756a650b61ef	if p == .M then .one else .zeroOrOne
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-017	FiveGLean.TS29501.bodyCardinalityOk	24582244c64dbcc1	085c5736714c6cd0	2477756a650b61ef	| .none => c.isNone
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-024	FiveGLean.TS29501.bodyCardinalityOk	0c33f95da46c22ef	085c5736714c6cd0	2477756a650b61ef	if p == .M then .one else .zeroOrOne
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-025	FiveGLean.TS29501.bodyCardinalityOk	7083b03b243116f7	085c5736714c6cd0	2477756a650b61ef	| .none => c.isNone
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-019	FiveGLean.TS29501.responseBodyOk	2d61aee7ffdcba6c	77d8b31712203e8e	fd8793a9ee91dfef	requestBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-020	FiveGLean.TS29501.responseBodyOk	a08dd8a1c4c64592	77d8b31712203e8e	fd8793a9ee91dfef	requestBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-021	FiveGLean.TS29501.responseBodyOk	78c6fd3d7cd49528	77d8b31712203e8e	fd8793a9ee91dfef	requestBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-026	FiveGLean.TS29501.statusTableOk	f3a10f0df3f8bf4a	c3bc0eab1ab92be6	e879a66932b87353	!mandatory.contains s || clarified.contains s
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-027	FiveGLean.TS29501.statusTableOk	f4d61d4dd68aa434	c3bc0eab1ab92be6	e879a66932b87353	additional.all (fun s => table.contains s)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-003	FiveGLean.TS29501.customRequestBodyOk	2757d596b86441d3	943d0008d4dc2d13	58a77a331896c48f	requestBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-004	FiveGLean.TS29501.customRequestBodyOk	438302ee958d6a0d	943d0008d4dc2d13	58a77a331896c48f	requestBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-005	FiveGLean.TS29501.customRequestBodyOk	c3ec2862799f3017	943d0008d4dc2d13	58a77a331896c48f	requestBodyOk elemOk t b
