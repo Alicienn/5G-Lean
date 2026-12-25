@@ -8814,3 +8814,28 @@ link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.6-002	FiveGLean.TS38321.bchRec
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.6-003	FiveGLean.TS38321.bchReceive	f39f2ce7276d159f	2e9769f5ed491813	82fca460a27bcfd3	(if decoded then [.deliverToUpperLayers] else [])
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-004	FiveGLean.TS38321.short_cycle_followed_for_shortCycleTimer	635eee443b2be413	5e5e87109bd5a9b6	944ae1e5b84eaa83	= [.start .shortCycle (c.shortCycleTimerCycles * sc)]
 link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-007	FiveGLean.TS38321.mbs_monitor_unicast_without_drx	0a15bf3b1d755f20	de3891775c116f83	7f92b38b2b373bcb	= [.monitorPdcchUnicast]
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-008	FiveGLean.TS38321.mbs_unicastDl_stops_retxPtm	5d33f72aceeb7186	56d41ec9b392845f	4cf1b7def20a8e1b	= [.stop (.retxPtm h)]
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-017	FiveGLean.TS38321.mbs_monitor_in_active_time	3a0cd3938b5983cb	e828a7425161cba7	dd4da98118b2475b	(mbsHandle c ctx s (.input .occasion)).2.2 = [.monitorPdcch]
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-043	FiveGLean.TS38321.mbs_monitor_in_active_time	146f6364dee1796b	e828a7425161cba7	dd4da98118b2475b	(h : mbsActiveTime c ctx.timers = true)
+link	38321-ec1b10cb-e659f5.a.k.f.c	hollow	REQ-38321-5.7-018	FiveGLean.TS38321.mbs_mcNew_starts_inactivity	f44a2fe8f11ad073	a212784411fa537f	351237d1687467d7	broadcast restarts the timer on any PDCCH indicating a DL broadcast transmission; the model only raises its input for a new transmission
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-058	FiveGLean.TS38321.mbs_mcNew_starts_inactivity	f44a2fe8f11ad073	a212784411fa537f	351237d1687467d7	= [.start .inactivityPtm c.inactivityTicks]
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-021	FiveGLean.TS38321.mbs_monitor_without_multicast_drx	0a15bf3b1d755f20	0a6fc8f97d9a70e3	a677dc1cfa8391ab	(h : c.mode = .multicastUnicastDrx)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-022	FiveGLean.TS38321.mcDl_unicast_stops_retx	2f4be87907ba430c	40537b54714b9835	2f9ad9f2169fefcb	TimerCmd.stop (MbsTimer.retxUni h) ∈ mcDlCmds c src x h
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-023	FiveGLean.TS38321.mcDl_unicast_rtt_ntn	2c863821dd4e1a19	80014ae23fcb2a3b	da2816d71d36189b	TimerCmd.start (MbsTimer.rttUniNtn h) (c.rttUniTicks + x.rtt) ∈ mcDlCmds c src x h
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-027	FiveGLean.TS38321.mcDl_ntn_value	c993f00cd7024318	808088f02f1a5967	7ff91fc0d639ab23	TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-030	FiveGLean.TS38321.mcDl_cfg_uni_ntn	2c863821dd4e1a19	41cc76aa7cfeca5b	2b2f9a3b7bba9607	(hcs : c.csRntiConfigured = true)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-033	FiveGLean.TS38321.mcDl_cfg_nofb_ntn	c993f00cd7024318	1379e2e347a6f5d5	fe16f762f5ec13f3	(hf : x.feedbackEnabled = false)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-036	FiveGLean.TS38321.mcDl_stops_retx	f1ab24ed62c3bf80	db1b8c9ae6809c30	b85a11ab26b6ff23	TimerCmd.stop (MbsTimer.retxPtm h) ∈ mcDlCmds c src x h
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-037	FiveGLean.TS38321.mcDl_stops_retx	2f4be87907ba430c	db1b8c9ae6809c30	b85a11ab26b6ff23	TimerCmd.stop (MbsTimer.retxUni h) ∈ mcDlCmds c src x h
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-038	FiveGLean.TS38321.mbs_rttPtm_expiry_starts_retx	44c6a8896af86ce0	24da9dad44296eb4	acbf10d8e4146b2f	= [.start (.retxPtm h) c.retxPtmTicks]
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-039	FiveGLean.TS38321.mbs_rttPtmNtn_expiry_starts_retx	b6142e30f972c7d2	b1731cee28260614	94af83f4ee16958f	(.expiry (.rttPtmNtn h))).2.1
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-040	FiveGLean.TS38321.mbs_drxCommand_stops	f56a7c8d473c2845	48a88d16c6ac410b	4caa3ed71aa27673	.stop .onDurationPtm, .stop .slotOffsetPtm
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-041	FiveGLean.TS38321.mbs_drxCommand_stops	c92df930cb0989e6	48a88d16c6ac410b	4caa3ed71aa27673	.stop .inactivityPtm
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-044	FiveGLean.TS38321.mcDl_pdcch_fb_ptm_ntn	c993f00cd7024318	b28c6a366df06704	b89ac76701b61613	(v + x.rtt)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-047	FiveGLean.TS38321.mcDl_pdcch_fb_uni_ntn	2c863821dd4e1a19	4a17fc9e6f779615	3b35c5fab0e6661b	(hsrc : src ≠ .configured) (hu : mcUniAllowed c src = true)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-050	FiveGLean.TS38321.mcDl_pdcch_inactive_ntn	c993f00cd7024318	01a89c93dec01265	40861e9644070dd3	(hr : x.rrcInactive = true)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-053	FiveGLean.TS38321.mcDl_pdcch_nofb_ntn	c993f00cd7024318	fa1cf125af961a6a	0fc82af1c3f81aaf	(hr : x.rrcInactive = false)
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-056	FiveGLean.TS38321.mcDl_pdcch_stops_retx	f1ab24ed62c3bf80	0d5edf5ee548127b	6e94bdf1bf0d605b	TimerCmd.stop (MbsTimer.retxPtm h) ∈ (mbsHandle c ctx s
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.7-057	FiveGLean.TS38321.mcDl_pdcch_stops_retx	2f4be87907ba430c	0d5edf5ee548127b	6e94bdf1bf0d605b	TimerCmd.stop (MbsTimer.retxUni h) ∈ (mbsHandle c ctx s
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-002	FiveGLean.TS38321.no_autonomous_retx_after_cgRetx_transmission	e38430812ffd0eec	7858ada61dbfda5e	a2169e15d1a72447	autonomousRetxAllowed c ts h .normal = false
+link	38321-ec1b10cb-e659f5.a.k.f.c	ok	REQ-38321-5.8.2-003	FiveGLean.TS38321.no_autonomous_retx_after_sdtRetx_transmission	00e04d4504a2d0b8	2d92fc83e6c29488	20c9f533a9093d6b	autonomousRetxAllowed c ts h .sdtInitial = false
