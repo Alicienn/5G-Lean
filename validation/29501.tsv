@@ -751,3 +751,28 @@ link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.2-027	FiveGLean.TS29501.stat
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-003	FiveGLean.TS29501.customRequestBodyOk	2757d596b86441d3	943d0008d4dc2d13	58a77a331896c48f	requestBodyOk elemOk t b
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-004	FiveGLean.TS29501.customRequestBodyOk	438302ee958d6a0d	943d0008d4dc2d13	58a77a331896c48f	requestBodyOk elemOk t b
 link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-005	FiveGLean.TS29501.customRequestBodyOk	c3ec2862799f3017	943d0008d4dc2d13	58a77a331896c48f	requestBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-006	FiveGLean.TS29501.customDataTypeColumnOk	6d86d6945252aa3a	088580fafd7d8f31	e10c93e72344249b	dataTypeColumnOk bodyAllowed column
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-014	FiveGLean.TS29501.customDataTypeColumnOk	4c42e2cde3065429	088580fafd7d8f31	e10c93e72344249b	dataTypeColumnOk bodyAllowed column
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-007	FiveGLean.TS29501.customParsePresence	ef26498c21d302b3	c64b7d86072069f7	0e92e46ced25f0d7	parsePresence column
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-015	FiveGLean.TS29501.customParsePresence	ef26498c21d302b3	c64b7d86072069f7	0e92e46ced25f0d7	parsePresence column
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-008	FiveGLean.TS29501.customBodyCardinalityOk	0c33f95da46c22ef	48147b0dfd896a92	f259fa5cb2686533	bodyCardinalityOk t p c
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-009	FiveGLean.TS29501.customBodyCardinalityOk	24582244c64dbcc1	48147b0dfd896a92	f259fa5cb2686533	bodyCardinalityOk t p c
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-016	FiveGLean.TS29501.customBodyCardinalityOk	0c33f95da46c22ef	48147b0dfd896a92	f259fa5cb2686533	bodyCardinalityOk t p c
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-017	FiveGLean.TS29501.customBodyCardinalityOk	7083b03b243116f7	48147b0dfd896a92	f259fa5cb2686533	bodyCardinalityOk t p c
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-011	FiveGLean.TS29501.customResponseBodyOk	2d61aee7ffdcba6c	342b4b58e64991fe	e28605613ac2b36f	responseBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-012	FiveGLean.TS29501.customResponseBodyOk	a08dd8a1c4c64592	342b4b58e64991fe	e28605613ac2b36f	responseBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-013	FiveGLean.TS29501.customResponseBodyOk	78c6fd3d7cd49528	342b4b58e64991fe	e28605613ac2b36f	responseBodyOk elemOk t b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-018	FiveGLean.TS29501.customStatusTableOk	f3a10f0df3f8bf4a	15dfb3e23c94d5ed	2ce3fa7b2f6ff59b	statusTableOk mandatory clarified additional table
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.3-019	FiveGLean.TS29501.customStatusTableOk	f4d61d4dd68aa434	15dfb3e23c94d5ed	2ce3fa7b2f6ff59b	statusTableOk mandatory clarified additional table
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.1-009	FiveGLean.TS29501.stringsEqual	73a1949d52ca8eba	2c63924f279e3333	7c5c4a866065ac17	| .text false => a == b
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.1-010	FiveGLean.TS29501.stringsEqual	b03737cc6130fa5e	2c63924f279e3333	7c5c4a866065ac17	a.toLower == b.toLower
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.2.4.2-001	FiveGLean.TS29501.StructType.conforms	c257c0be50e10fd3	b325420c29f765af	3b218978fb3c2c17	Rejects an object carrying an attribute the type does not declare, although unknown attributes are ignored for forward compatibility.
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.2.4.2-007	FiveGLean.TS29501.StructType.conforms	1467b8ee9ed91aae	b325420c29f765af	3b218978fb3c2c17	Rejects an object carrying an attribute the type does not declare, although unknown attributes are ignored for forward compatibility.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-004	FiveGLean.TS29501.arrayOrMapOk	9bd204e93da38865	29f1da58314fcb8a	6e0a9ed2142f0cc3	es.all elemOk
+link	29501-4a2342a6-ff077b.a.k.f.c	wrong	REQ-29501-5.2.4.2-005	FiveGLean.TS29501.arrayOrMapOk	530584f4613e522e	29f1da58314fcb8a	6e0a9ed2142f0cc3	An array passes this check, although a map shall be represented by an object.
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-008	FiveGLean.TS29501.attributeValueOk	a9b7b44860a81f74	bf0058f8e7f2501f	5fcf26cc59abf7d7	requestBodyOk elemOk a.dtype (some v)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-009	FiveGLean.TS29501.attributeValueOk	889133cbdddb6ee4	bf0058f8e7f2501f	5fcf26cc59abf7d7	requestBodyOk elemOk a.dtype (some v)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-010	FiveGLean.TS29501.attributeValueOk	d4e5a36af436332c	bf0058f8e7f2501f	5fcf26cc59abf7d7	requestBodyOk elemOk a.dtype (some v)
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-011	FiveGLean.TS29501.attributeParsePresence	ef26498c21d302b3	958aca02c1b65986	d1ac72a9118bf30f	parsePresence column
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-012	FiveGLean.TS29501.attrCardinalityOk	d53170b8dc044989	9e43c9cb8f882d38	cf8ddde2c8e0432f	bodyCardinalityOk a.dtype a.presence c
+link	29501-4a2342a6-ff077b.a.k.f.c	ok	REQ-29501-5.2.4.2-014	FiveGLean.TS29501.applicabilityOk	b8cd7973e501fd09	d188adb4c71216ee	64a5dda71e2be4af	dependsOnFeatures.all (fun f => indicated.contains f)
