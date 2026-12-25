@@ -9,7 +9,7 @@ Executable tests for the NAS signalling connection.
 
 namespace FiveGLean.TS24301.Conn
 
-#guard routing { n26Required := true, has5gGuti := true, interSystemFromN1 := true } = .mappedGummeiFrom5gs
+#guard routing { n26Required := true, has5gGuti := true, interSystemFromN1 := true } = .nativeGummeiMappedFrom5gs
 #guard routing { n26Required := true, has5gGuti := true, wasRegisteredInN1 := true,
                   message := .tauRequest } = .none
 #guard routing { tin := .ptmsi, validPtmsiRai := true } = .mappedGummeiFromPtmsi

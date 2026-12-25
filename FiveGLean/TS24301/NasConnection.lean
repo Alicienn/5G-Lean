@@ -60,8 +60,11 @@ def requestFor (mode : Mode) (p : Procedure) (m : InitialMessage) (mustCarry may
 /-- Identity given to the lower layers to route the initial message. -/
 inductive Routing where
   | sTmsi
-  | registeredGummei
-  | mappedGummeiFrom5gs
+  /-- MME identifier part of the valid GUTI, indicated as a native GUMMEI. -/
+  | nativeGummei
+  /-- MME identifier part of the GUTI mapped from the 5G-GUTI, indicated as a native GUMMEI and
+  as mapped from 5GS. -/
+  | nativeGummeiMappedFrom5gs
   | mappedGummeiFromPtmsi
   | none
   deriving DecidableEq, Repr
@@ -103,11 +106,11 @@ def Tin.allowsGuti (t : Tin) : Bool := t == .guti || t == .ratRelated || t == .u
 /-- The routing identity, rules of clause 5.3.1.1 in order. -/
 @[req "REQ-24301-5.3.1.1-004", req "REQ-24301-5.3.1.1-008"]
 def routing (i : RoutingInput) : Routing :=
-  if i.n26Required && i.has5gGuti && i.comesFromN1 then .mappedGummeiFrom5gs
+  if i.n26Required && i.has5gGuti && i.comesFromN1 then .nativeGummeiMappedFrom5gs
   else if i.tin.allowsGuti && i.validGuti then
     if i.loadBalancingTau then .none
     else if i.currentTaInList then .sTmsi
-    else .registeredGummei
+    else .nativeGummei
   else if (i.tin = .ptmsi || i.tin = .unavailable) && i.validPtmsiRai then .mappedGummeiFromPtmsi
   else .none
 
@@ -136,7 +139,7 @@ theorem routing_inTaiList (i : RoutingInput)
 theorem routing_outsideTaiList (i : RoutingInput)
     (h5 : (i.n26Required && i.has5gGuti && i.comesFromN1) = false)
     (ht : i.tin.allowsGuti = true) (hg : i.validGuti = true) (hl : i.loadBalancingTau = false)
-    (hc : i.currentTaInList = false) : routing i = .registeredGummei := by
+    (hc : i.currentTaInList = false) : routing i = .nativeGummei := by
   unfold routing
   simp [h5, ht, hg, hl, hc]
 

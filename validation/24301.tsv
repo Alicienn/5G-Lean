@@ -5544,3 +5544,29 @@ link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.3.2.7-004	FiveGLean.TS24301.
 link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.3.2.7-005	FiveGLean.TS24301.States.movesForCmRequest	23ff098b4abcbbe7	eadd948b191840ee	8459fecfe3068447	(emergencyCall || !t3402ForCongestion)
 link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.3.2.7-006	FiveGLean.TS24301.States.movesForCmRequest	c45421e71389b149	eadd948b191840ee	8459fecfe3068447	emergencyCall || !t3402ForCongestion
 link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.3.2.7-007	FiveGLean.TS24301.States.ecallInactivityDue	88a60980a0f7c5b7	35423b96ab9ca773	65428069052c8e1b	ecallOnly && t3444or3445Expired
+batch	24301-429346d7-cb7c9e.a.k.f.c	aud-429346d7	2026-12-25
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.2.3.2.8-001	FiveGLean.TS24301.States.exchangesDataAndSignalling	812122a5b64dab61	48e136302650b8a9	6f0e2ae4e48a1a47	s == .attemptingToUpdateMm || s == .imsiDetachInitiated
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.2.3.2.8-003	FiveGLean.TS24301.States.ecallInactivityDueWhileUpdating	88a60980a0f7c5b7	3d8e05bbded5e684	a57081ebcdc07707	s == .imsiDetachInitiated) && ecallOnly && t3444or3445Expired
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-001	FiveGLean.TS24301.Conn.requestFor	ab7c0cd632821abf	c1697c3b07bb5df6	606b3bd90b79f88f	some (.establish (RrcCause.select p) (if mustCarry || mayCarry then some m else none))
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-002	FiveGLean.TS24301.Conn.requestFor	d147bf4dabe19daa	c1697c3b07bb5df6	606b3bd90b79f88f	(.establish (RrcCause.select p) (if mustCarry || mayCarry then some m else none))
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-003	FiveGLean.TS24301.Conn.requestFor	144137291168e685	c1697c3b07bb5df6	606b3bd90b79f88f	| .idleSuspended => some .suspendedBehaviour
+link	24301-429346d7-cb7c9e.a.k.f.c	hollow	REQ-24301-5.3.1.1-004	FiveGLean.TS24301.Conn.routing	fbb42ccbc2dd6b03	70a6f4235a225ad1	1564cc94496ca78f	the indication that the identifier is a native GUMMEI is left out: the constructor calls it mapped only
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-008	FiveGLean.TS24301.Conn.routing	4b8d688328766839	70a6f4235a225ad1	1564cc94496ca78f	else if (i.tin = .ptmsi || i.tin = .unavailable) && i.validPtmsiRai then .mappedGummeiFromPtmsi
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-005	FiveGLean.TS24301.Conn.routing_loadBalancing	7a5044d1c305df87	e9ee59e6ae8807d0	1df6b73a5e2a1d5b	routing i = .none := by
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-006	FiveGLean.TS24301.Conn.routing_inTaiList	b84a9ba74f0e498f	73703e32507a6ead	733a7724a3cce5ef	(hc : i.currentTaInList = true) : routing i = .sTmsi
+link	24301-429346d7-cb7c9e.a.k.f.c	hollow	REQ-24301-5.3.1.1-007	FiveGLean.TS24301.Conn.routing_outsideTaiList	64f2d489bc85b469	05e3b84aae146f1e	2616ea613a498b83	the indication that the identifier is a native GUMMEI is left out of the constructor
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-009	FiveGLean.TS24301.Conn.selectPlmn	916e69552ea449ac	7e8e9b07e9745dcf	9443fbf44fc63923	if broadcast.contains preferred then some preferred else broadcast.head?
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-010	FiveGLean.TS24301.Conn.dcnId	1d07e5fbf7d92ab9	0f38174636be30d8	d7d87553b5047ab7	forPlmn.or dflt
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-011	FiveGLean.TS24301.Conn.dcnId	0a40d7c67c983fd5	0f38174636be30d8	d7d87553b5047ab7	forPlmn.or dflt
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-012	FiveGLean.TS24301.Conn.indications	fe093a08d7d49877	9021f7e77161124b	f38fbe3ae79f2447	(if r.relayNode && k == .attach then [.relayNode] else [])
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-013	FiveGLean.TS24301.Conn.indications	f9027f5df02e3a35	9021f7e77161124b	f38fbe3ae79f2447	(if r.iabNode then [.iabNode] else [])
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-016	FiveGLean.TS24301.Conn.indications	2562886c45579cff	9021f7e77161124b	f38fbe3ae79f2447	(if r.disasterRoaming && !r.emergencyPdn then [.disasterRoaming] else [])
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-014	FiveGLean.TS24301.Conn.onLowerUp	cd9b608b4f4b8d46	9ba3890283326881	1a31445b5d621f07	| false, .rrcConnectionEstablished => { mode := .connected, established := true }
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.1-015	FiveGLean.TS24301.Conn.onLowerUp	ad92d7a188aca8e5	9ba3890283326881	1a31445b5d621f07	| true, .hrpdTunnelResourcesAvailable => { mode := .connected, established := true }
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-001	FiveGLean.TS24301.Conn.onLowerDown	a306bf7fea5cf0a4	8c2d0ceec2890801	99051fa14ebce3af	| false, .rrcConnectionReleased => { mode := .idle, established := false }
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-002	FiveGLean.TS24301.Conn.release_ecall_timers	06d2017f2204ca17	9bf5d681a2f18d1a	75324b8b5681f18f	(i.forEcall = true → (onRelease i).restartT3444 = true)
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-003	FiveGLean.TS24301.Conn.release_ecall_timers	a0bb36fb614b4bc5	9bf5d681a2f18d1a	75324b8b5681f18f	(i.forTestCall = true → (onRelease i).restartT3445 = true)
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-004	FiveGLean.TS24301.Conn.release_t3447	96147af292ec3412	7625a467b6b413b3	e9166df4e3ff6107	(onRelease i).startT3447 = some g
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-005	FiveGLean.TS24301.Conn.release_t3447	767df6e52ffa3b62	7625a467b6b413b3	e9166df4e3ff6107	i.sgcSupported = true ∧ i.serviceGap = some g ∧ g ≠ 0
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-006	FiveGLean.TS24301.Conn.release_t3447	dfafac9f17a365f5	7625a467b6b413b3	e9166df4e3ff6107	i.forMoUplinkData = true
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.1.2.1-007	FiveGLean.TS24301.Conn.extendedWaitTime	6eb1e34c2da31265	280377dc6dca7418	4ec38e49da68362f	ongoing.map fun _ => value
