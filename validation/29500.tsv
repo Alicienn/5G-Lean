@@ -4101,3 +4101,28 @@ link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-002	FiveGLean.TS29500.di
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-004	FiveGLean.TS29500.peerChanged	273cdd2c97a211fe	693f22a81f48aebe	bfa04195cb70675b	| .errorResponse s _ => decide (300 ≤ s)
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-005	FiveGLean.TS29500.ChangeSignal.namesNewPeer	70607905a84a9eb2	63fc3fd46500d82b	0f9bb30d7f21deb7	if 300 ≤ s ∧ s < 400 then some target else none
 link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-006	FiveGLean.TS29500.reselectProducer	542b1d199779642d	b644ba9f96ee83d8	403aab04f3e594b7	def reselectProducer := reselect
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-007	FiveGLean.TS29500.request_uses_new_producer	a8302d212e79005f	7757374d3d5ef181	abe06524534d8933	(uriFor s k).map (moveResourceUri · new)
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-008	FiveGLean.TS29500.producerAnswer	07012f708247f361	03707531ed3fd70a	4ac20f8e1701335b	memberAnswer canHandle newUri
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.2.3-009	FiveGLean.TS29500.acceptNotificationFromSet	57c25f9a6dbf82fe	03646667b7abc2c3	6d5bb7a2ef6caa5b	def acceptNotificationFromSet := acceptFromSet
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.1-001	FiveGLean.TS29500.storeAllowed	761f17bb3599a8a7	53bf4728557ca819	1a0733ae9154768f	| .udsf => !structured
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.1-002	FiveGLean.TS29500.storeAllowed	9b4b6058d8b3fd64	53bf4728557ca819	1a0733ae9154768f	structured && (nfType == "UDM" || nfType == "PCF" || nfType == "NEF")
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.1-004	FiveGLean.TS29500.canFormServiceSet_iff	3f883a8586266180	5a9a7344cdc71c99	89dc7a69a642de23	a.serviceName = b.serviceName ∧ a.contextStore = b.contextStore
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-002	FiveGLean.TS29500.nrfForConsumerReselection	eb6fbaf451d2371a	275b00a4db73e417	de893728cef86c13	callbackHeader.head?.getD configured
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-003	FiveGLean.TS29500.discoverSet	e46c05f1f7e9ed3c	7b7f97f745ea7fc0	2718751b551d51cb	((nrf.find? (·.setId == setId)).map (·.members)).getD []
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-004	FiveGLean.TS29500.discoveryUri	71c4cf7fbf9de075	41ec12004543bdd6	669a8f30ad9c66cb	info.nrfDiscoveryUri.getD default
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-005	FiveGLean.TS29500.noticesPeerChange	bfdb91752725f292	492833b3b38f50cb	3426afcad4d11797	| .updatedBinding => bindingLevelEntity new != bindingLevelEntity old
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-006	FiveGLean.TS29500.ChangeSignal.namesNewPeer	a196889efb0236dc	63fc3fd46500d82b	0f9bb30d7f21deb7	if 300 ≤ s ∧ s < 400 then some target else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-007	FiveGLean.TS29500.reselect	9bd82f57ea25a936	77a549bce7bc774c	647f3425d75c98c7	set.find? (·.available)).orElse fun _ => backup
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-008	FiveGLean.TS29500.reselect	d654830330e1847c	77a549bce7bc774c	647f3425d75c98c7	if bindingSupported then bound.find? (·.available) else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-009	FiveGLean.TS29500.notificationUriAfterChange	51d1e315d9813aba	d9b032349aaec706	91af08431b22becb	| .otherSubscription => moveNotificationUri old new
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-010	FiveGLean.TS29500.moveNotificationUri	5c7176cdb149b22d	b131f2fbc73ce367	aadf1a26d9da1a07	pathPrefix := new.pathPrefix.getD old.pathPrefix
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-011	FiveGLean.TS29500.notification_uses_new_consumer	bbe26c4e62bfd70a	68d1f95ee7d79855	1b9bf7f07f2ff907	(uriFor s k).map (notificationUriAfterChange kind · new)
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-014	FiveGLean.TS29500.memberAnswer	f9869d26b94e9150	3ae33484d7e57602	1c8b9b1bf0c4ec6f	| some t => .redirect t
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.2-015	FiveGLean.TS29500.acceptFromSet	ae9ec6ed1e11a21b	187bbfca76b377fd	c33ed1dd6bbc2d73	set.any (·.instanceId == sender)
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-002	FiveGLean.TS29500.discoverSet	8411e26166967a4c	7b7f97f745ea7fc0	2718751b551d51cb	((nrf.find? (·.setId == setId)).map (·.members)).getD []
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-003	FiveGLean.TS29500.noticesPeerChange	2f13203100ced1c5	492833b3b38f50cb	3426afcad4d11797	| s => peerChanged s
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-004	FiveGLean.TS29500.ChangeSignal.namesNewPeer	3182418bff170f61	63fc3fd46500d82b	0f9bb30d7f21deb7	if 300 ≤ s ∧ s < 400 then some target else none
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-005	FiveGLean.TS29500.reselectProducer	c913b5871f2d8a02	b644ba9f96ee83d8	403aab04f3e594b7	def reselectProducer := reselect
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-006	FiveGLean.TS29500.reselectProducer	42f79cc308674a34	b644ba9f96ee83d8	403aab04f3e594b7	def reselectProducer := reselect
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	dc7363f570abc8c9	7757374d3d5ef181	abe06524534d8933	(uriFor s k).map (moveResourceUri · new)
+link	29500-4a2342a6-7336f6.a.k.f.c	ok	REQ-29500-6.5.3.3-009	FiveGLean.TS29500.producerAnswer	bed3cc649ac722a8	03707531ed3fd70a	4ac20f8e1701335b	memberAnswer canHandle newUri
