@@ -177,6 +177,14 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
 #guard modPccItem (some 1) (some 2) (some 3) == some 1
 #guard modPccItem none none (some 3) == some 3
 
+-- With only the N1 SM container, or when no reconfiguration is needed, only the container is sent.
+private def toRan (n2 : Option ModN2SmInfo) : ModAmfToRanMsg :=
+  { pduSessionId := 1, n2Info := n2, n1Command := { pduSessionId := 1, ruleChanges := [], sessionAmbr := 1 } }
+private def n2Info : ModN2SmInfo := { pduSessionId := 1, sessionAmbr := 1, flows := [] }
+#guard (modRanSendToUe (toRan none) (fun _ => some 7)).anReconfiguration == none
+#guard (modRanSendToUe (toRan (some n2Info)) (fun _ => some 7)).anReconfiguration == some 7
+#guard (modRanSendToUe (toRan (some n2Info)) (fun _ => none)).anReconfiguration == none
+
 -- Restricted again: the trigger is sent without the extended NAS-SM indication.
 #guard modAmfNasSmTimerTrigger ⟨true, false, true, true⟩ [5] ==
   [{ pduSessionId := 5, includesExtendedTimerIndication := false }]
