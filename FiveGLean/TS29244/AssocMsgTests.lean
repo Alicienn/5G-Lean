@@ -160,6 +160,15 @@ private def setupRes := recvAssocSetupRequest sampleUpState {} cpCtx upCtx valid
   { nodeId := some "smf1.example", cause := some .requestAccepted,
     upFeatures := some validUpFeats }).2 == .ok
 
+-- An update without CP Function Features does not withdraw the features advertised earlier
+#guard checkUpdateReqAltSmfAddrs { altSmfAddrs := [{ ipv4 := some "10.0.0.2" }] } == .ok
+#guard checkUpdateReqAltSmfAddrs { cpFeatures := some {}, altSmfAddrs := [{ ipv4 := some "10.0.0.2" }] }
+  == .err (.unexpectedIe ieTypeAlternativeSmfIp)
+#guard checkUpdateReqSmfSetId { cpCtx with smfSetIdChanged := true }
+  { smfSetId := some "smf-set.example" } == .ok
+#guard (discardUnexpectedUpdateReq cpCtx
+  { altSmfAddrs := [{ ipv4 := some "10.0.0.2" }] }).altSmfAddrs.length == 1
+
 -- An optional IE with an invalid value is treated as absent (clause 7.6.8)
 #guard checkAssocSetupReq cpCtx { validSetupReqCp with altSmfAddrs := [{}] } != .ok
 private def setupInvalidOptional := recvAssocSetupRequest sampleUpState {} cpCtx upCtx
