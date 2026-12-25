@@ -329,15 +329,22 @@ or an RI identifier. -/
 def addAnchor (store : List TrustAnchor) (a : TrustAnchor) : List TrustAnchor :=
   if store.all (anchorsDisjoint a) then a :: store else store
 
-/-- A PLMN ID or RI identifier stays in at most one trust anchor. -/
+/-- A PLMN ID and an RI identifier stay in at most one trust anchor when an anchor is added. -/
 @[req "REQ-33501-13.1.2-004"]
-theorem addAnchor_disjoint (store : List TrustAnchor) (a : TrustAnchor)
-    (h : store.Pairwise fun x y => anchorsDisjoint x y = true) :
-    (addAnchor store a).Pairwise fun x y => anchorsDisjoint x y = true := by
+theorem addAnchor_keeps_each_identifier_in_one_anchor (store : List TrustAnchor)
+    (a : TrustAnchor)
+    (h : store.Pairwise fun x y =>
+      (∀ plmnId ∈ x.plmnIds, plmnId ∉ y.plmnIds) ∧ ∀ riId ∈ x.riIds, riId ∉ y.riIds) :
+    (addAnchor store a).Pairwise fun x y =>
+      (∀ plmnId ∈ x.plmnIds, plmnId ∉ y.plmnIds) ∧ ∀ riId ∈ x.riIds, riId ∉ y.riIds := by
+  have key : ∀ x y : TrustAnchor, anchorsDisjoint x y = true →
+      (∀ plmnId ∈ x.plmnIds, plmnId ∉ y.plmnIds) ∧ ∀ riId ∈ x.riIds, riId ∉ y.riIds := by
+    intro x y hxy
+    simpa [anchorsDisjoint] using hxy
   unfold addAnchor
   split
   · rename_i ha
-    exact List.pairwise_cons.mpr ⟨List.all_eq_true.mp ha, h⟩
+    exact List.pairwise_cons.mpr ⟨fun y hy => key a y (List.all_eq_true.mp ha y hy), h⟩
   · exact h
 
 /-- The anchors that list one of the identifiers of a certificate. -/
@@ -347,7 +354,7 @@ def anchorsFor (ids : TrustAnchor → List String) (anchors : List TrustAnchor)
 
 /-- The anchor of the PLMN IDs of a SEPP certificate: the certificate is rejected
 when they map to different anchors. -/
-@[req "REQ-33501-13.1.2-005" "REQ-33501-13.1.2-007"]
+@[req "REQ-33501-13.1.2-005"]
 def selectAnchor (anchors : List TrustAnchor) (certPlmnIds : List String) : Option TrustAnchor :=
   match anchorsFor (·.plmnIds) anchors certPlmnIds with
   | [a] => some a
@@ -377,6 +384,27 @@ def classifyN32Certificate (anchors : List TrustAnchor) (certPlmnIds certRiIds :
     Option N32Peer :=
   if certRiIds.isEmpty then (selectAnchor anchors certPlmnIds).map .peerSepp
   else (selectRiAnchor anchors certRiIds).map .roamingIntermediary
+
+/-- A certificate whose PLMN IDs belong to two different trust anchors is rejected. -/
+@[req "REQ-33501-13.1.2-007"]
+theorem certificate_spanning_two_anchors_rejected (anchors : List TrustAnchor)
+    (certPlmnIds : List String) (first second : TrustAnchor) (hFirst : first ∈ anchors)
+    (hSecond : second ∈ anchors) (p q : String) (hp : p ∈ certPlmnIds) (hq : q ∈ certPlmnIds)
+    (pFirst : p ∈ first.plmnIds) (qSecond : q ∈ second.plmnIds) (different : first ≠ second) :
+    selectAnchor anchors certPlmnIds = none := by
+  have mem : ∀ x ∈ anchors, ∀ plmnId ∈ certPlmnIds, plmnId ∈ x.plmnIds →
+      x ∈ anchorsFor (·.plmnIds) anchors certPlmnIds := by
+    intro x hx plmnId hc hm
+    simp only [anchorsFor, List.mem_filter, List.any_eq_true]
+    exact ⟨hx, plmnId, hc, by simpa using hm⟩
+  have m1 := mem first hFirst p hp pFirst
+  have m2 := mem second hSecond q hq qSecond
+  unfold selectAnchor
+  split
+  · rename_i a heq
+    rw [heq, List.mem_singleton] at m1 m2
+    exact absurd (m1.trans m2.symm) different
+  · rfl
 
 @[req "REQ-33501-13.1.2-006"]
 def verifyChain (anchors : List TrustAnchor) (certIds : List String) (root : String) : Bool :=

@@ -178,9 +178,17 @@ theorem interconnect_interfaces_protected :
         m.gives.integrity = true ∧ m.gives.confidentiality = true ∧ m.gives.antiReplay = true := by
   refine ⟨by decide, fun m _ => by cases m <;> exact ⟨rfl, rfl, rfl⟩⟩
 
-@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002"]
+@[req "REQ-33501-5.9.2.3-002"]
 theorem nef_af_uses_tls : mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full :=
   ⟨rfl, rfl⟩
+
+/-- The NEF - AF interface uses TLS, which gives integrity, replay and confidentiality
+protection. -/
+@[req "REQ-33501-12.3-001"]
+theorem nef_af_tls_gives_the_three_protections :
+    mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives.integrity = true ∧
+      Mechanism.tls.gives.antiReplay = true ∧ Mechanism.tls.gives.confidentiality = true :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 theorem air_side_never_skipped (p : Bool) : useMechanism .n2 p = mandatory .n2 := by
   cases p <;> decide
@@ -298,14 +306,71 @@ theorem distinct_classes_distinct_sa (a b : Nat) (l : List Nat) (ha : a ∈ l)
 /-! ## NEF exposure (clause 12) -/
 
 /-- NEF and an external AF authenticate each other with certificates over TLS. -/
-@[req "REQ-33501-12.2-003" "REQ-33501-5.9.2.3-003"]
+@[req "REQ-33501-5.9.2.3-003"]
 def nefAfAuthentication (nefAllowed afAllowed : List String) (nef af : PeerCheck) : Bool :=
   mutualAuthentication nefAllowed afAllowed nef af
 
 /-- AF requests are authorized with OAuth; with CAPIF the core function picks the
 CAPIF-2e method. -/
-@[req "REQ-33501-12.4-001"]
 def nefServes (authenticated tokenValid : Bool) : Bool := authenticated && tokenValid
+
+/-- What the NEF does with a request of an AF. -/
+inductive NefAfReply where
+  | served
+  | refused
+  deriving DecidableEq, Repr
+
+/-- The NEF serves an operation of an external AF after the mutual authentication, and its
+policy, which lists the permitted operations per certificate identity, allows it. -/
+def nefAdmitsAfOperation (nefAllowed afAllowed : List String)
+    (permitted : List (String × String)) (nef af : PeerCheck) (operation : String) :
+    NefAfReply :=
+  if nefAfAuthentication nefAllowed afAllowed nef af &&
+      permitted.contains (af.certificateIdentity, operation) then .served
+  else .refused
+
+/-- An operation is served only if the identities of the two end entity certificates passed the
+authentication and the identity of the AF certificate passed the policy check. -/
+@[req "REQ-33501-12.2-003"]
+theorem certificate_identities_authenticate_and_pass_policy (nefAllowed afAllowed : List String)
+    (permitted : List (String × String)) (nef af : PeerCheck) (operation : String)
+    (served : nefAdmitsAfOperation nefAllowed afAllowed permitted nef af operation = .served) :
+    af.certificateIdentity ∈ nefAllowed ∧ nef.certificateIdentity ∈ afAllowed ∧
+      (af.certificateIdentity, operation) ∈ permitted := by
+  unfold nefAdmitsAfOperation at served
+  split at served
+  · rename_i h
+    simp only [nefAfAuthentication, mutualAuthentication, acceptPeer, Bool.and_eq_true,
+      List.contains_eq_mem, decide_eq_true_eq] at h
+    exact ⟨h.1.2.2, h.1.1.2, h.2⟩
+  · cases served
+
+/-- An OAuth 2.0 (RFC 6749) access token that the authorization server issued to an AF. -/
+structure AfAccessToken where
+  clientId : String
+  scope : List String
+  expiry : Nat
+  deriving DecidableEq, Repr
+
+/-- The NEF authorizes a request of an AF with the access token it presents: one that the
+authorization server issued, to this AF, with the operation in its scope, and not expired. -/
+def nefAuthorizesAfRequest (issued : List AfAccessToken) (now : Nat) (afId operation : String)
+    (token : AfAccessToken) : NefAfReply :=
+  if issued.contains token && token.clientId == afId && token.scope.contains operation &&
+      decide (now < token.expiry) then .served
+  else .refused
+
+@[req "REQ-33501-12.4-001"]
+theorem nef_serves_only_with_oauth_token (issued : List AfAccessToken) (now : Nat)
+    (afId operation : String) (token : AfAccessToken)
+    (served : nefAuthorizesAfRequest issued now afId operation token = .served) :
+    token ∈ issued ∧ token.clientId = afId ∧ operation ∈ token.scope ∧ now < token.expiry := by
+  unfold nefAuthorizesAfRequest at served
+  split at served
+  · rename_i h
+    simp only [Bool.and_eq_true, List.contains_eq_mem, decide_eq_true_eq, beq_iff_eq] at h
+    exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+  · cases served
 
 /-- Between the NEF and an AF outside the operator domain, TLS is used after mutual
 authentication with client and server certificates; `none` when that authentication fails. -/
