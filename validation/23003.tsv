@@ -3227,3 +3227,5 @@ link	23003-ce611a55-c9ec97.a.k.f.c	ok	REQ-23003-E-007	FiveGLean.TS23003.Annexes.
 link	23003-ce611a55-c9ec97.a.k.f.c	ok	REQ-23003-E-008	FiveGLean.TS23003.Annexes.LsContent.hasContext	7611d06f4a17c7bb	df54483d6bd6ae1d	da77c08ff1f78847	l.context ≠ []
 link	23003-ce611a55-c9ec97.a.k.f.c	ok	REQ-23003-E-009	FiveGLean.TS23003.Annexes.LsContent.hasService	310fdb894dcae1e2	caea59a7447ed7af	7a1cfd07ee15f59b	l.service ≠ []
 link	23003-ce611a55-c9ec97.a.k.f.c	ok	REQ-23003-E-010	FiveGLean.TS23003.Annexes.LsContent.hasIntendedUse	249edf3f9f2f0636	215e2f0cb0583724	c6e074d3559af513	l.intendedUse ≠ []
+link	23003-ce611a55-c9ec97.a.k.f.c	ok	REQ-23003-E-011	FiveGLean.TS23003.Annexes.LsContent.hasActors	1b14c8eed9b5a71d	e4cbd950596485d1	b46c013a1b845b97	l.involvedActors ≠ []
+link	23003-ce611a55-c9ec97.a.k.f.c	ok	REQ-23003-E-012	FiveGLean.TS23003.Annexes.LsContent.hasProposedName	e51bbcd0fcb0bf12	8bb77c4e6edcef86	9d8f6321b1daf1a3	l.proposedName = cr.subdomain.text
