@@ -912,7 +912,6 @@ def SuciNai.ofNsi (s : SupiNai) (rid : DigitString 1 4) (schid : DigitString 1 2
 
 /-- In an SNPN the realm of the SUCI may include the MCC, the MNC and the NID of the
 SNPN: the realm of the SUPI that uses the Home Network Domain of the SNPN. -/
-@[req "REQ-23003-28.7.3-003"]
 def SuciNai.ofNsiSnpn (u : Username) (s : SnpnId) (rid : DigitString 1 4)
     (schid : DigitString 1 2) (output : SchemeOutput) : SuciNai :=
   SuciNai.ofNsi (SupiNai.ofSnpn u s) rid schid output
@@ -933,7 +932,6 @@ abbrev ImsiSuciNai := NetNai k5gc SuciUsername
 
 /-- The SUCI NAI of an IMSI of PLMN `p`: the realm is built from the MNC and MCC
 of the IMSI, with the NID of the SNPN when it is available. -/
-@[req "REQ-23003-28.7.3-004" "REQ-23003-28.7.3-005" "REQ-23003-28.7.3-006"]
 def ImsiSuciNai.ofImsi (p : PlmnId) (nid : Option Nid) (u : SuciUsername) : ImsiSuciNai :=
   ⟨u, ⟨Plmn3.ofPlmnId p, nid⟩⟩
 
@@ -1008,7 +1006,7 @@ end EmergencyId
 
 /-- The Emergency NAI for Limited Service State: `imei<IMEI>@sos.invalid` or
 `mac<MAC>@sos.invalid`. -/
-@[req "REQ-23003-28.7.4-001" "REQ-23003-28.7.4-002"]
+@[req "REQ-23003-28.7.4-001"]
 def EmergencyNai.toChars (e : EmergencyId) : List Char :=
   UserCodec.print e ++ '@' :: kSos
 
@@ -1040,7 +1038,6 @@ structure AlternativeNai where
 namespace AlternativeNai
 
 /-- The Alternative NAI as a NAI `any_username@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-28.7.5-004" "REQ-23003-28.7.5-005"]
 def toNai (n : AlternativeNai) : Nai := ⟨n.user.val, kUnreachable⟩
 
 /-- `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
@@ -1080,12 +1077,10 @@ for a selected PLMN (no NID) or SNPN (with NID). -/
 abbrev TnapNai := NetNai kNai5gc Username
 
 /-- The NAI derived from the identity of the selected PLMN. -/
-@[req "REQ-23003-28.7.6-001"]
 def TnapNai.ofPlmn (u : Username) (_ : u.val ≠ []) (p : PlmnId) : TnapNai :=
   ⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
 
 /-- The NAI derived from the identity of the selected SNPN. -/
-@[req "REQ-23003-28.7.6-002"]
 def TnapNai.ofSnpn (u : Username) (_ : u.val ≠ []) (s : SnpnId) : TnapNai :=
   ⟨u, ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩⟩
 
@@ -1127,7 +1122,6 @@ structure TngfNai where
 namespace TngfNai
 
 /-- The printed NAI. -/
-@[req "REQ-23003-28.7.6-003" "REQ-23003-28.7.6-005"]
 def toChars (n : TngfNai) : List Char :=
   n.user.val ++ '@' :: (kTngfid ++ n.tngf.val ++ '.' :: n.net.realm kNai5gc)
 
@@ -1748,5 +1742,89 @@ example : isNaiLabel "tngf-".toList = false := by decide
 #guard (GutiUsername.parse? "tmsi06666666.pt7f.set001.region48".toList).isNone
 
 end Examples
+
+/-! ## Written-out NAI forms (clauses 28.7.3 to 28.7.6) -/
+
+/-- In an SNPN the realm of the SUCI of a network specific identifier may include MCC, MNC
+and NID: it is then the Home Network Domain of the SNPN. -/
+@[req "REQ-23003-28.7.3-003"]
+theorem SuciNai.ofNsiSnpn_realm (u : Username) (s : SnpnId) (rid : DigitString 1 4)
+    (schid : DigitString 1 2) (output : SchemeOutput) :
+    (SuciNai.ofNsiSnpn u s rid schid output).realm = snpnHomeNetworkDomain s := rfl
+
+/-- The SUCI of an IMSI in NAI format is `username@realm`, the realm being
+`5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, or
+`5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org` for an SNPN whose NID is available. -/
+@[req "REQ-23003-28.7.3-004" "REQ-23003-28.7.3-006"]
+theorem ImsiSuciNai.ofImsi_toChars (p : PlmnId) (d : Nid) (u : SuciUsername) :
+    NetNai.toChars (ImsiSuciNai.ofImsi p none u) = UserCodec.print u ++ '@' ::
+      ("5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList) ∧
+    NetNai.toChars (ImsiSuciNai.ofImsi p (some d) u) = UserCodec.print u ++ '@' ::
+      ("5gc.nid".toList ++ d.toChars ++ ".".toList ++ p.labels ++ ".3gppnetwork.org".toList) := by
+  constructor <;>
+    simp [ImsiSuciNai.ofImsi, NetNai.toChars, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId,
+      realmSuffix, k5gc]
+
+/-- In an SNPN the realm part additionally includes the NID, when it is available. -/
+@[req "REQ-23003-28.7.3-005"]
+theorem ImsiSuciNai.ofImsi_realm_nid (p : PlmnId) (d : Nid) (u : SuciUsername) :
+    (ImsiSuciNai.ofImsi p (some d) u).net.realm k5gc =
+      "5gc.nid".toList ++ d.toChars ++ ".".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  simp [ImsiSuciNai.ofImsi, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, k5gc]
+
+/-- The exact format of the Emergency NAI: `imei<IMEI>@sos.invalid`, or
+`mac<MAC>@sos.invalid` when there is no IMEI. -/
+@[req "REQ-23003-28.7.4-002"]
+theorem EmergencyNai.toChars_form (d : DigitString 15 15) (a : Fin (2 ^ 48)) :
+    EmergencyNai.toChars (.imei d) = "imei".toList ++ d.toChars ++ "@sos.invalid".toList ∧
+    EmergencyNai.toChars (.mac a) = "mac".toList ++ hexFixed 12 a.val ++
+      "@sos.invalid".toList := by
+  constructor <;>
+    simp [EmergencyNai.toChars, UserCodec.print, EmergencyId.toChars, kImei, kMacp, kSos]
+
+/-- The realm part of the Alternative NAI is `unreachable.3gppnetwork.org`, and the NAI is
+`any_username@unreachable.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.5-004" "REQ-23003-28.7.5-005"]
+theorem AlternativeNai.toNai_form (n : AlternativeNai) :
+    n.toNai.realm = "unreachable.3gppnetwork.org".toList ∧
+    n.toNai.toChars = n.user.val ++ "@unreachable.3gppnetwork.org".toList := by
+  constructor <;> simp [AlternativeNai.toNai, Nai.toChars, kUnreachable]
+
+/-- The NAI derived from a selected PLMN is
+`<any_non_null_string>@nai.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.6-001"]
+theorem TnapNai.ofPlmn_toChars (u : Username) (h : u.val ≠ []) (p : PlmnId) :
+    NetNai.toChars (TnapNai.ofPlmn u h p) =
+      u.val ++ "@nai.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  simp [TnapNai.ofPlmn, NetNai.toChars, UserCodec.print, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gc]
+
+/-- The NAI derived from a selected SNPN is
+`<any_non_null_string>@nai.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.6-002"]
+theorem TnapNai.ofSnpn_toChars (u : Username) (h : u.val ≠ []) (s : SnpnId) :
+    NetNai.toChars (TnapNai.ofSnpn u h s) = u.val ++ "@nai.5gc.nid".toList ++ s.nid.toChars ++
+      ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList := by
+  simp [TnapNai.ofSnpn, NetNai.toChars, UserCodec.print, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gc]
+
+/-- The NAI derived from a selected TNGF of a PLMN is
+`<any_non_null_string>@tngfid<TNGF ID>.nai.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.6-003"]
+theorem TngfNai.toChars_plmn (u : Username) (h : u.val ≠ []) (t : TngfId) (p : PlmnId) :
+    TngfNai.toChars ⟨u, h, t, ⟨Plmn3.ofPlmnId p, none⟩⟩ = u.val ++ "@tngfid".toList ++ t.val ++
+      ".nai.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  simp [TngfNai.toChars, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, kNai5gc,
+    kTngfid]
+
+/-- The NAI derived from a selected SNPN and TNGF is
+`<any_non_null_string>@tngfid<TNGF ID>.nai.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.6-005"]
+theorem TngfNai.toChars_snpn (u : Username) (h : u.val ≠ []) (t : TngfId) (s : SnpnId) :
+    TngfNai.toChars ⟨u, h, t, ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩⟩ =
+      u.val ++ "@tngfid".toList ++ t.val ++ ".nai.5gc.nid".toList ++ s.nid.toChars ++
+      ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList := by
+  simp [TngfNai.toChars, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, kNai5gc,
+    kTngfid]
 
 end FiveGLean.TS23003.Nai

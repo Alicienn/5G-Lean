@@ -283,10 +283,20 @@ inductive SdSupport where
 
 /-- The support an NF instance indicates for several S-NSSAIs with a common SST value and
 different SDs. -/
-@[req "REQ-23003-28.4.3-001"]
 structure SnssaiSupport where
   sst : Sst
   sds : SdSupport
+
+/-- The support is indicated by the common SST value and either a list of ranges of SDs or
+the wildcard flag standing for all SD values. -/
+@[req "REQ-23003-28.4.3-001"]
+theorem SnssaiSupport.ranges_or_wildcard (x : SnssaiSupport) :
+    (∃ (sst : Sst) (l : List (Sd × Sd)), x = ⟨sst, .ranges l⟩) ∨
+    (∃ sst : Sst, x = ⟨sst, .wildcard⟩) := by
+  obtain ⟨sst, sds⟩ := x
+  cases sds with
+  | ranges l => exact Or.inl ⟨sst, l, rfl⟩
+  | wildcard => exact Or.inr ⟨sst, rfl⟩
 
 /-- A common SST value together with a list-free description of SDs: the form
 in which an NF instance registers support for several S-NSSAIs. -/
