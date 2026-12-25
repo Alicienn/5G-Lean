@@ -660,10 +660,20 @@ def mayStoreCapabilities (t : CapabilityTransfer) : Bool :=
 /-- What the network does with capabilities in hand: it returns what it then stores for later
 use and what it sends to other network entities. Those acquired before AS security, outside the
 two exceptions, are neither stored nor sent. -/
-@[req "REQ-33501-6.5.3-002"]
 def useCapabilities (t : CapabilityTransfer) (capabilities : Octets) (stored : Option Octets) :
     Option Octets × Option Octets :=
   if mayStoreCapabilities t then (some capabilities, some capabilities) else (stored, none)
+
+/-- Outside unauthenticated emergency calls and Control Plane CIoT optimisation, capabilities
+acquired before AS security was activated are neither stored nor sent: the stored ones stay as
+they were. -/
+@[req "REQ-33501-6.5.3-002"]
+theorem capabilities_before_as_security_not_kept (t : CapabilityTransfer)
+    (capabilities : Octets) (stored : Option Octets)
+    (he : t.emergencyUnauthenticated = false) (hc : t.cpCiot = false)
+    (hs : t.acquiredUnderAsSecurity = false) :
+    useCapabilities t capabilities stored = (stored, none) := by
+  simp [useCapabilities, mayStoreCapabilities, he, hc, hs]
 
 /-- After a successful AS SMC the network runs the capability transfer again for capabilities it
 could not store. -/
