@@ -66,6 +66,10 @@ private def afSubscription : AfEventSubscription :=
 #guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true true 3 == ⟨1, 2, some 3⟩
 #guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true false 3 == ⟨1, 2, none⟩
 #guard afHnefHplmnParams none (some (1, 2)) == some (1, 2)
+#guard (afVsmfOnNotification { transaction := 1, dnais := [7] } false false) == (none, none)
+#guard (afVsmfOnNotification { transaction := 1, dnais := [7] } true false).2 == none
+#guard (afVsmfOnNotification { transaction := 1, dnais := [7] } false true).2 ==
+  some { targetDnai := some 7 }
 
 #guard (afDeactivateUp { alwaysOn := true } .inactivity true false).reportInactivity == false
 #guard (afDeactivateUp { alwaysOn := false } .inactivity true false).reportInactivity

@@ -791,12 +791,14 @@ def afChoosePcfOperation (ipChanged : Bool) : AfTrafficInfluenceOperation :=
 
 /-! ## Clause 4.3.6.5: HR-SBO -/
 
-/-- On a notification from the V-NEF, the V-SMF takes the actions on the user plane and sends
-`Nsmf_PDUSession_SMContextStatusNotify` to the AMF. -/
+/-- On a notification from the V-NEF, the V-SMF may take the actions on the user plane, and as in
+step 7 of Figure 4.3.6.2-1 it sends `Nsmf_PDUSession_SMContextStatusNotify` to the AMF when the
+AMF needs the target DNAI. -/
 @[req "REQ-23502-4.3.6.5.2-001"]
-def afVsmfOnNotification (data : AfInfluenceRequest) :
-    AfPolicyActions × AfSmContextStatusNotify :=
-  (afApplyUpdatedPolicy (afPolicyFromRequest data), { targetDnai := data.dnais.head? })
+def afVsmfOnNotification (data : AfInfluenceRequest) (takesActions amfNeedsDnai : Bool) :
+    Option AfPolicyActions × Option AfSmContextStatusNotify :=
+  (if takesActions then some (afApplyUpdatedPolicy (afPolicyFromRequest data)) else none,
+    if amfNeedsDnai then data.dnais.head?.map fun d => { targetDnai := some d } else none)
 
 /-- The V-SMF reconfigures traffic routing from the Traffic Influence data that it received. -/
 @[req "REQ-23502-4.3.6.5.3-001" "REQ-23502-4.3.6.5.4-003"]
