@@ -18,6 +18,7 @@ import FiveGLean.TS38331.ReleaseContent
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.Mbs
+import FiveGLean.TS38331.LinkFailure
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -418,5 +419,52 @@ def releaseAppliesPtm (m : ReleaseContent.Multicast) (s : Mbs.Established)
       Mbs.establishMulticast
         { s with mrbs := Mbs.releaseEntities s.mrbs .multicast i.mrbId i.sessionId } i cell) s
   else s
+
+/-- The bearers of the source MCG whose transmission and reception a source RLF
+suspends: all DRBs and all multicast MRBs. -/
+@[req "REQ-38331-5.3.10.3-003"]
+def sourceRlfSuspends (sourceMcg : List ReleaseContent.Bearer) : List ReleaseContent.Bearer :=
+  sourceMcg.filter fun b =>
+    match b.kind with
+    | .drb | .multicastMrb _ => true
+    | _ => false
+
+inductive ScgDetection where
+  | ignored
+  | reportRlcFailure
+  | scgRlf (follow : List LinkFail.ScgFollow)
+  deriving Repr, DecidableEq
+
+/-- What an SCG trigger leads to: T310 or T312 expiry in the PSCell, a random
+access problem or a consistent uplink LBT failure from the SCG MAC, the maximum
+number of retransmissions from the SCG RLC, or a BH RLF indication from the SCG
+at an IAB node. `scellDuplication` says that CA duplication is configured and
+activated for the SCG and that the logical channel of an RLC indication may only
+use SCells. -/
+@[req "REQ-38331-5.3.10.3-015" "REQ-38331-5.3.10.3-016"]
+def detectScg (c : LinkFail.ScgCtx) (iabNode scellDuplication : Bool)
+    (t : LinkFail.Trigger) : ScgDetection :=
+  if t = .bhRlf ∧ iabNode = false then .ignored
+  else if t = .rlcMaxRetx ∧ scellDuplication = true then .reportRlcFailure
+  else .scgRlf (LinkFail.afterScgRlf { c with duplicationReportOnly := false })
+
+/-- The SCG failure cause of 5.7.3.5 for what the UE detected. -/
+def scgReportCause : LinkFail.Trigger → FailInfo.ScgCause
+  | .t310 => .t310Expiry
+  | .t312 => .t312Expiry
+  | .randomAccess true => .beamFailureRecovery
+  | .randomAccess false => .randomAccess
+  | .rlcMaxRetx => .rlcMaxRetx
+  | .lbt => .lbtFailure
+  | .bhRlf => .bhRlf
+
+/-- `scg-FailureCause` of the `VarRLF-Report` for an SCG failure that follows the
+MCG failure while T316 runs. -/
+@[req "REQ-38331-5.3.10.3-021"]
+def scgCauseAfterMcg (c : LinkFail.ScgCtx) (supported t316Running : Bool)
+    (pscell : RlfReport.CellId) (t : LinkFail.Trigger) (mcgAt scgAt : Nat) :
+    Option FailInfo.ScgCause :=
+  (LinkFail.scgAfterMcg c supported t316Running pscell 0 mcgAt scgAt).map fun _ =>
+    scgReportCause t
 
 end FiveGLean.TS38331.ReconfigSteps

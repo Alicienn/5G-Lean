@@ -108,8 +108,7 @@ def onSourceOutOfSync (reachedN310 : Bool) (d : Daps) : Daps :=
 
 /-- Radio link failure of the source cell during a DAPS handover only drops
 the source. -/
-@[req "REQ-38331-5.3.10.3-002" "REQ-38331-5.3.10.3-003" "REQ-38331-5.3.10.3-004"
-  "REQ-38331-5.3.10.3-005"]
+@[req "REQ-38331-5.3.10.3-002" "REQ-38331-5.3.10.3-004" "REQ-38331-5.3.10.3-005"]
 def onSourceRlf (d : Daps) : Daps :=
   { d with sourceRlf := true, sourceDrbsSuspended := true,
            sourceMacResets := d.sourceMacResets + 1, sourceConnected := false }
@@ -200,7 +199,6 @@ inductive ScgFollow where
   | reestablishEutra
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.10.3-015" "REQ-38331-5.3.10.3-016"]
 def afterScgRlf (c : ScgCtx) : List ScgFollow :=
   if c.duplicationReportOnly then [.rlcFailureReport]
   else (if c.deactivated then [.stopRlm, .stopBfd] else []) ++ [scgPath c]
@@ -238,8 +236,7 @@ structure ScgAfterMcg where
 
 /-- In NR-DC with the MCG suspended, a UE that supports the report and detects
 the SCG failure while T316 runs records it. -/
-@[req "REQ-38331-5.3.10.3-020" "REQ-38331-5.3.10.3-021" "REQ-38331-5.3.10.3-022"
-  "REQ-38331-5.3.10.3-023"]
+@[req "REQ-38331-5.3.10.3-020" "REQ-38331-5.3.10.3-022" "REQ-38331-5.3.10.3-023"]
 def scgAfterMcg (c : ScgCtx) (supported t316Running : Bool) (pscell : RlfReport.CellId)
     (cause mcgAt scgAt : Nat) :
     Option ScgAfterMcg :=
