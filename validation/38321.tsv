@@ -9521,3 +9521,28 @@ link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-006	FiveGLean.TS38321.l1S
 link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-007	FiveGLean.TS38321.l1Serve_full_reports_entering	ea3bfa6b067e271a	75f312029d4ec414	555c3bdd4061a1ef	r ∈ (l1Serve cfg s true true c).1.reported
 link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-008	FiveGLean.TS38321.l1Serve_full_clears	ed1f55042905799a	681af14364c76ff3	1ffe88c1f345b62f	r.entering = [] ∧ r.leaving = []
 link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-009	FiveGLean.TS38321.l1Serve_full_clears	73a9b56790124b30	681af14364c76ff3	1ffe88c1f345b62f	r.entering = [] ∧ r.leaving = []
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-010	FiveGLean.TS38321.l1Serve_full_empty	a71485096bc4bbbb	e4273acc1d96588b	3b290e85fc9ff6cb	(l1Serve cfg s true true c).1.mrEntry = false
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-011	FiveGLean.TS38321.l1Serve_full_empty	f9704c8e6e0d9879	e4273acc1d96588b	3b290e85fc9ff6cb	TimerCmd.stop L1Timer.periodicReportingTimer ∈
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-012	FiveGLean.TS38321.l1Serve_full_clears	18f20f1b71583a36	681af14364c76ff3	1ffe88c1f345b62f	r.entering = [] ∧ r.leaving = [] ∧ r.pending = []
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-013	FiveGLean.TS38321.l1TruncatedReport	52bc35020a249105	2167bfca58e6ac81	29c210b17f1233a3	if !s.pending.isEmpty && newTx && !fitsFull && fitsTruncated
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-014	FiveGLean.TS38321.l1Serve	fc2d0bacac3b47a3	1a7584c3561f43d5	fe58293a73d098c3	else (s, [.stop .periodicReportingTimer], [.triggerSr])
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.35.4-015	FiveGLean.TS38321.l1Serve	f9704c8e6e0d9879	1a7584c3561f43d5	fe58293a73d098c3	else (s, [.stop .periodicReportingTimer], [.triggerSr])
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.1-001	FiveGLean.TS38321.cltmTrigger	c057c44e0818739d	4ef424a12f074ebe	bbff34f4cbe6e14b	if cltmFulfilled es ≠ [] then some .l1 else if l3Indicated
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.1-002	FiveGLean.TS38321.cltmResetTtt	d2f6f9e7f705d53f	946614b2fd1567c1	103a023f7fa2510f	if cltmTttAffected indicated resourceOf reports resources i then (i, 0)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.2-004	FiveGLean.TS38321.cltmFulfilled	0619286e020e20e8	4090a05f12e5e5f8	04e28ac2153e8c0f	es.filter fun e => e.l1Conditions && e.fulfilledForTtt
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.2-005	FiveGLean.TS38321.cltmSelect	877d4dcb148d84c2	29df43582d1506cb	131b72fea82e4a83	if pick ∈ cltmFulfilled es then some pick else none
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-003	FiveGLean.TS38321.cltmTargetConfig	c76f92433618aa99	dbf73496e66f21d8	5bcbe8e4d06698c7	| .l3 => if macReset then fromUpper else none
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-004	FiveGLean.TS38321.cltmDecide_l1_stored_oneTag	9ad75af786d4ff57	242ad3f8aafb6446	bab52070b18817ef	cltmDecide c = .rachLess .stored (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-005	FiveGLean.TS38321.cltmDecide_l1_stored_oneTag	a3baf36ad5078ba4	242ad3f8aafb6446	bab52070b18817ef	cltmDecide c = .rachLess .stored (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-006	FiveGLean.TS38321.cltmDecide_l1_stored_oneTag	1b22740f08013b16	242ad3f8aafb6446	bab52070b18817ef	cltmDecide c = .rachLess .stored (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-007	FiveGLean.TS38321.cltmDecide_l1_stored_twoTags	9ad75af786d4ff57	2594f61c4aad26d9	12235bd9044281f3	cltmDecide c = .rachLess .stored (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-008	FiveGLean.TS38321.cltmDecide_l1_stored_twoTags	d3a5d7fbdc4c360f	2594f61c4aad26d9	12235bd9044281f3	cltmDecide c = .rachLess .stored (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-009	FiveGLean.TS38321.cltmDecide_l1_stored_twoTags	09284f61d35b5858	2594f61c4aad26d9	12235bd9044281f3	cltmDecide c = .rachLess .stored (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-010	FiveGLean.TS38321.cltmDecide_l1_measured	9ad75af786d4ff57	07cd481c042d30c1	ff436141ff13b45b	cltmDecide c = .rachLess .measured (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-011	FiveGLean.TS38321.cltmDecide_l1_measured	cd58b07e42dba10a	07cd481c042d30c1	ff436141ff13b45b	cltmDecide c = .rachLess .measured (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-012	FiveGLean.TS38321.cltmDecide_l1_measured	09284f61d35b5858	07cd481c042d30c1	ff436141ff13b45b	cltmDecide c = .rachLess .measured (some c.l1Rs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-013	FiveGLean.TS38321.cltmDecide_l1_ra	aa1999f6506688ca	3e62614679784e1f	d266776462b0058f	cltmDecide c = .rachBased true
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-5.36.3-014	FiveGLean.TS38321.cltmDecide_l1_ra	5cc8159dd85e577b	3e62614679784e1f	d266776462b0058f	cltmDecide c = .rachBased true
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-6.1.1-001	FiveGLean.TS38321.Layout.unpack	4c3a8ac14618ba6c	8b9f3df17da933f0	6efec66a604f9183	| .r _ :: fs, n => unpack fs (n % 2 ^ width fs)
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-6.1.3.1-001	FiveGLean.TS38321.bufferAfterLcp	8f18de48d2e5c397	b589883f4faf24d6	4f09c44283358c8f	(channels.map fun c => c.1 - c.2).sum
+link	38321-ec1b10cb-852dd1.a.k.f.c	ok	REQ-38321-6.1.3.1-002	FiveGLean.TS38321.bsrBufferSizeField	a93064bf1fb67a7c	5326d94602961b93	6520545878a61393	if format = .refinedLong then some (bufferSizeChoice
