@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38331.AccessControl
 
 /-!
 # TS 38.331 clause 5.3.3.2: initiating the RRC connection establishment
@@ -39,14 +40,11 @@ structure Ue where
   deriving Repr, DecidableEq
 
 /-- Through a relay: SRAP, `SL-RLC0` and the SDAP and PDCP of SRB0. -/
-@[req "REQ-38331-5.3.3.2-005" "REQ-38331-5.3.3.2-006" "REQ-38331-5.3.3.2-007"]
 def relaySteps (u : Ue) : List Step :=
   (if u.srapEstablished then [] else [.establishSrap]) ++ [.applySlRlc0, .applySrb0SdapPdcp]
 
 /-- Directly: the default L1 parameters where `SIB1` gives none, the default
 MAC, the CCCH and the common time alignment timer of `SIB1`. -/
-@[req "REQ-38331-5.3.3.2-008" "REQ-38331-5.3.3.2-009" "REQ-38331-5.3.3.2-010"
-  "REQ-38331-5.3.3.2-011"]
 def directSteps (u : Ue) : List Step :=
   [.applyDefaultL1 (u.l1Defaults.filter fun d => !u.l1FromSib1.contains d.1), .applyDefaultMac,
     .applyCcch, .applyTimeAlignmentCommon u.timeAlignmentCommon]
@@ -64,11 +62,44 @@ theorem remote_ue_takes_no_direct_defaults (u : Ue) (h : u.relayed = true) :
     Step.applyDefaultMac ∉ steps u := by
   cases hs : u.srapEstablished <;> simp [steps, relaySteps, h, hs]
 
+/-- A remote or intermediate relay UE establishes SRAP when it has none, and
+applies the configuration of `SL-RLC0` and the SDAP and PDCP of SRB0. -/
+@[req "REQ-38331-5.3.3.2-005" "REQ-38331-5.3.3.2-006" "REQ-38331-5.3.3.2-007"]
+theorem relayed_prepares (u : Ue) (h : u.relayed = true) :
+    (.establishSrap ∈ steps u ↔ u.srapEstablished = false) ∧
+      .applySlRlc0 ∈ steps u ∧ .applySrb0SdapPdcp ∈ steps u := by
+  cases hs : u.srapEstablished <;> simp [steps, relaySteps, h, hs]
+
+/-- Any other UE applies the default L1 values that `SIB1` does not provide, the
+default MAC, the CCCH and the common time alignment timer of `SIB1`, before it
+starts T300 and sends the request. -/
+@[req "REQ-38331-5.3.3.2-008" "REQ-38331-5.3.3.2-009" "REQ-38331-5.3.3.2-010"
+  "REQ-38331-5.3.3.2-011"]
+theorem direct_applies (u : Ue) (h : u.relayed = false) :
+    steps u = [.applyDefaultL1 (u.l1Defaults.filter fun d => !u.l1FromSib1.contains d.1),
+      .applyDefaultMac, .applyCcch, .applyTimeAlignmentCommon u.timeAlignmentCommon,
+      .startT300, .sendSetupRequest] := by
+  simp [steps, directSteps, h]
+
+/-- The initiation of the procedure. When upper layers give an Access Category
+and Access Identities, the unified access control of 5.3.14 runs first, and a
+barred attempt ends the procedure. -/
+@[req "REQ-38331-5.3.3.2-003"]
+def initiate (s : Uac.Sib1Uac) (st : Uac.State) (request : Option (Nat × Uac.Attempt))
+    (rand timerRand : Fin 100) (u : Ue) : Uac.State × List Step :=
+  match request with
+  | some (category, attempt) =>
+    let check := Uac.apply s st category false attempt rand timerRand
+    if check.2 then (check.1, steps u) else (check.1, [])
+  | none => (st, steps u)
+
 /-! ## Examples -/
 
 #guard (steps {}).length = 6
 #guard (directSteps { l1Defaults := [(1, 2), (3, 4)], l1FromSib1 := [1] }).head?
   = some (.applyDefaultL1 [(3, 4)])
 #guard (steps { relayed := true }).head? = some .establishSrap
+#guard (initiate {} { t302 := true } (some (3, {})) 0 0 {}).2 = []
+#guard (initiate {} {} (some (3, {})) 0 0 {}).2 = steps {}
 
 end FiveGLean.TS38331.SetupInitiation

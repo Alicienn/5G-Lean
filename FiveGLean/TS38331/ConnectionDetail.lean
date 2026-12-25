@@ -46,13 +46,16 @@ def mustKeepMeasuring (redCap initialBwpHasCdSsb : Bool) : Bool := !redCap || in
 
 /-- The slice group of highest priority among those that `SIB1` includes (as
 pairs of identity and priority) and that are associated with the slices that
-trigger the access. -/
+trigger the access. A lower priority value is a higher priority, 0 the highest
+(TS 24.501 clause 9.11.3.87). -/
 @[req "REQ-38331-5.3.3.2-004" "REQ-38331-5.3.13.2-006"]
 def nsagToApply (sib1Nsags : List (Nat × Nat)) (associated : List Nat) : Option (Nat × Nat) :=
   (sib1Nsags.filter fun c => associated.contains c.1).foldl (fun best c =>
     match best with
     | none => some c
-    | some b => if b.2 < c.2 then some c else some b) none
+    | some b => if c.2 < b.2 then some c else some b) none
+
+#guard nsagToApply [(1, 5), (2, 0), (3, 7)] [1, 2, 3] = some (2, 0)
 
 /-! ## Receiving `RRCSetup` (5.3.3.4) -/
 
@@ -94,15 +97,13 @@ structure Fallback where
   deriving Repr, DecidableEq
 
 /-- What a fallback from resume or re-establishment undoes first. -/
-@[req "REQ-38331-5.3.3.4-002" "REQ-38331-5.3.3.4-003" "REQ-38331-5.3.3.4-004"
-  "REQ-38331-5.3.3.4-005"]
 def timingSteps (f : Fallback) : List Step :=
   (if f.ncrMt then [.ceaseForwarding] else [])
     ++ (if f.cgSdt then .stopCgSdtTat :: (if f.ptagTatRunning then [] else [.startPtagTat])
       else [])
     ++ (if f.posSrs then [.stopPosSrsTat] else [])
 
-@[req "REQ-38331-5.3.3.4-006" "REQ-38331-5.3.3.4-007" "REQ-38331-5.3.3.4-011"]
+@[req "REQ-38331-5.3.3.4-011"]
 def fallbackSteps (f : Fallback) : List Step :=
   timingSteps f ++ (if f.posValidityArea then [.stopPosSrsValidityTat] else [])
     ++ (if f.multicastInactive then [.resetMac] else [])
@@ -111,6 +112,44 @@ def fallbackSteps (f : Fallback) : List Step :=
 theorem fallback_releases (f : Fallback) : .releaseConfiguration
     [.defaultL1, .defaultMacCellGroup, .ccch, .broadcastMrbs] ∈ fallbackSteps f := by
   simp [fallbackSteps]
+
+/-- The message that an `RRCSetup` answers. -/
+inductive SetupAnswers where
+  | setupRequest
+  | reestablishmentRequest
+  /-- `RRCResumeRequest` or `RRCResumeRequest1`. -/
+  | resumeRequest
+  deriving Repr, DecidableEq
+
+/-- What an `RRCSetup` undoes: only one that answers a re-establishment or a
+resume request has something to fall back from. -/
+def onSetupFallback (answers : SetupAnswers) (f : Fallback) : List Step :=
+  if answers = .setupRequest then [] else fallbackSteps f
+
+/-- An NCR-MT tells NCR-Fwd to stop, and the time alignment timers of CG-SDT and
+of positioning SRS are handled. -/
+@[req "REQ-38331-5.3.3.4-002" "REQ-38331-5.3.3.4-003" "REQ-38331-5.3.3.4-004"
+  "REQ-38331-5.3.3.4-005"]
+theorem fallback_stops_timers (answers : SetupAnswers) (h : answers ≠ .setupRequest)
+    (f : Fallback) :
+    (f.ncrMt = true → .ceaseForwarding ∈ onSetupFallback answers f) ∧
+      (f.cgSdt = true → .stopCgSdtTat ∈ onSetupFallback answers f ∧
+        (f.ptagTatRunning = false → .startPtagTat ∈ onSetupFallback answers f)) ∧
+      (f.posSrs = true → .stopPosSrsTat ∈ onSetupFallback answers f) := by
+  simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps, timingSteps]
+  refine ⟨fun a => by simp [a], fun a => ⟨by simp [a], fun b => by simp [a, b]⟩,
+    fun a => by simp [a]⟩
+
+/-- The validity area timer of positioning SRS stops, and a UE that receives
+multicast in inactive resets MAC. -/
+@[req "REQ-38331-5.3.3.4-006" "REQ-38331-5.3.3.4-007"]
+theorem fallback_resets (answers : SetupAnswers) (h : answers ≠ .setupRequest) (f : Fallback) :
+    (f.posValidityArea = true → .stopPosSrsValidityTat ∈ onSetupFallback answers f) ∧
+      (f.multicastInactive = true → .resetMac ∈ onSetupFallback answers f) := by
+  simp only [onSetupFallback, h, ↓reduceIte, fallbackSteps]
+  exact ⟨fun a => by simp [a], fun a => by simp [a]⟩
+
+#guard onSetupFallback .setupRequest { ncrMt := true } = []
 
 @[req "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
 def onSetupTimers (t319a : Bool) : List Step :=
