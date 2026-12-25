@@ -16740,3 +16740,13 @@ link	24501-a2d4644a-12da2d.a.k.f.c	hollow	REQ-24501-5.5.1.3.4-002	FiveGLean.TS24
 link	24501-a2d4644a-12da2d.a.k.f.c	hollow	REQ-24501-5.5.1.3.4-003	FiveGLean.TS24501.MM.Upd.Accept.timersOnRequest	5f77d37cef3360f5	b66ce088ac60d1f7	f020d34d30b8080f	No machine calls this helper; the notification machine is what stops T3565 on a REGISTRATION REQUEST.
 link	24501-a2d4644a-12da2d.a.k.f.c	hollow	REQ-24501-5.5.1.3.4-004	FiveGLean.TS24501.MM.Reg.Accept.storeCapabilityOctets	dec5f2694319c6b7	84f3ffb465639ddb	dae89b1c759c0bef	Nothing stores the result: no AMF context receives the octets, only a truncation helper with no caller.
 link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-007	FiveGLean.TS24501.MM.Upd.Accept.gutiIe	121d727533540c0f	d813407f5f088490	24ad2eaf820ea487	else c.base.newGuti
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-008	FiveGLean.TS24501.MM.Reg.Accept.cagIe	d7352192a2699ddf	ebaa09d9d94fa111	6f110bfafdfa9ba3	if f.caps.cag then c.cagUpdate.map
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-009	FiveGLean.TS24501.MM.Reg.Accept.cagIe	d409649bb518064a	ebaa09d9d94fa111	6f110bfafdfa9ba3	extended := f.caps.extendedCag
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-010	FiveGLean.TS24501.MM.AcceptClauses.t3550_guti_or_sor	e091e3d20b99d69f	59e1858c0666150e	aa78356fdcb0c75b	Started c.base.t3550 (Upd.Accept.amfAfterSend c f a m)
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-011	FiveGLean.TS24501.MM.AcceptClauses.t3550_access_categories_emergency_cag	3f0b72b5f4d03852	3edfe8fc2f814f06	1d865cce85be63d7	m.base.cagInformation.isSome
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-014	FiveGLean.TS24501.MM.AcceptClauses.t3550_peips	5b3cf0e0d4e9a4b4	9332f942c5b4c056	6593d644d651f537	f.base.caps.rcmap = true
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-015	FiveGLean.TS24501.MM.Reg.Accept.radioCapabilityIe	7786b2c22a626ad1	7cd95edc077774aa	0eb918f6afe98223	if !f.nbN1Mode && f.caps.racs then
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-016	FiveGLean.TS24501.MM.AcceptClauses.t3550_radio_capability_id	ec0b88f6338f33aa	6bdbb0fbd4e10832	10cdee342f8acb0f	m.base.ueRadioCapabilityIdDeletion = true
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-021	FiveGLean.TS24501.MM.Upd.Accept.taiListIe	1fa6bf3519abbbb5	b0963f2ab44fa38a	d03c9cc994277e47	if c.includeTaiList then
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-023	FiveGLean.TS24501.MM.Reg.Accept.newTaiList	8f1dc464d5d67abf	d71f18633f048659	702e229429ee4a0f	else m.taiList.getD old
+link	24501-a2d4644a-12da2d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-024	FiveGLean.TS24501.MM.Reg.Accept.newTaiList	8f79fb37e475d776	d71f18633f048659	702e229429ee4a0f	else m.taiList.getD old
