@@ -12551,3 +12551,11 @@ link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-071	FiveGLean.TS38331.Fa
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-072	FiveGLean.TS38331.FailInfo.reestablishOnT316Expiry	9744e6238309a89f	c7d59dde5c400088	c1614d636971826b	Reest.initiate c d
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-074	FiveGLean.TS38331.FailInfo.indirectInitiation	259519caea1d7075	83fd717a1daff89f	682a3269b67bf9ef	[.resetRelaySidelinkMac, .stopT421]
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-075	FiveGLean.TS38331.FailInfo.indirectInitiation	de34c5b2fd29bc7c	83fd717a1daff89f	682a3269b67bf9ef	[.resetRelaySidelinkMac, .stopT421]
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-076	FiveGLean.TS38331.FailInfo.indirectInitiation	1486d93069057963	83fd717a1daff89f	682a3269b67bf9ef	++ [.suspendIndirectPath, .sendReport]
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-077	FiveGLean.TS38331.FailInfo.onIndirectFailure	e8985f7396e1417f	5c288e601cd12205	4511e6ef873283cb	indirectContents cause m)
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-079	FiveGLean.TS38331.FailInfo.slFailureType	d6cd93be804d1a28	57d26d13cbf41d79	2b238b3bc1df166f	| .t421Expiry => some .t421Expiry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-080	FiveGLean.TS38331.FailInfo.slFailureType	cc4f4f6df7a4c2f4	57d26d13cbf41d79	2b238b3bc1df166f	| .notification i => if i = .cellReselection then none else some (.notified i)
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-081	FiveGLean.TS38331.FailInfo.slLinkFailureType	c1ebf55cc594455e	50e1cb361aaa2522	9aef25ef48c6750f	| .radioLinkFailure => .slFailure
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-082	FiveGLean.TS38331.FailInfo.slLinkFailureType	a94a7cae307ee8b0	50e1cb361aaa2522	9aef25ef48c6750f	| .pc5Release => .slPc5Release
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-083	FiveGLean.TS38331.FailInfo.slLinkFailureType	9f2fb8646ade6cd9	50e1cb361aaa2522	9aef25ef48c6750f	| .relayChangedCell => .indirectPathAddChangeFailure
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-085	FiveGLean.TS38331.FailInfo.n3cFailureType	87bebdbe859ad975	3721ddddb4043310	8dd896228d91405b	| .connectionFailure => .n3cFailure
