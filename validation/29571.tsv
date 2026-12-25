@@ -3273,3 +3273,29 @@ link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.2.4.6-004	FiveGLean.TS29571.In
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.2.4.6-005	FiveGLean.TS29571.InvalidParamKind.format	326b95801b034b97	34a22dd23161fdeb	fd7e5e5ca2d16e9b	| .accessTokenClaim name => formatAccessTokenClaimParam name
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.4.2-011	FiveGLean.TS29571.encodeN3IwfId	2449b549bc2ef23b	183077fa3c43d28a	4654e232b8c50033	encodeHexFixed ((bitLength + 3) / 4) val
 link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.4.2-012	FiveGLean.TS29571.encodeN3IwfId	f9205c71b9a21268	183077fa3c43d28a	4654e232b8c50033	encodeHexFixed ((bitLength + 3) / 4) val
+batch	29571-4a2342a6-b9f2fc.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-013	FiveGLean.TS29571.encodeN3IwfId	1bdedc17c68fa766	183077fa3c43d28a	4654e232b8c50033	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-013	FiveGLean.TS29571.encodeN3IwfId_example	1bdedc17c68fa766	f117ab1170aadce8	16ff73364eaf524b	encodeN3IwfId 16 0x5BD6 = "5BD6"
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-014	FiveGLean.TS29571.encodeWAgfId	2449b549bc2ef23b	e33602a2ee0543ec	17e32f17cf761d9b	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-015	FiveGLean.TS29571.encodeWAgfId	290b0edfb7313738	e33602a2ee0543ec	17e32f17cf761d9b	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-016	FiveGLean.TS29571.encodeWAgfId	56baa91ab7e6efa6	e33602a2ee0543ec	17e32f17cf761d9b	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-016	FiveGLean.TS29571.encodeWAgfId_example	56baa91ab7e6efa6	60ea12a542afe64a	3639d2bbca9aa033	encodeWAgfId 16 0x5BD6 = "5BD6"
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-017	FiveGLean.TS29571.encodeTngfId	2449b549bc2ef23b	a5039c8f7269e2df	f24f987b75e8fe8f	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-018	FiveGLean.TS29571.encodeTngfId	5c10d2977c634292	a5039c8f7269e2df	f24f987b75e8fe8f	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-019	FiveGLean.TS29571.encodeTngfId	9852d67694fcae9e	a5039c8f7269e2df	f24f987b75e8fe8f	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-019	FiveGLean.TS29571.encodeTngfId_example	9852d67694fcae9e	2f46f0d98bb9cea1	d37b8fa21c1be483	encodeTngfId 16 0x5BD6 = "5BD6"
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-037	FiveGLean.TS29571.isHrSboOffloadIdentifier	341593dac27019ac	68069d57af60ae2d	ece708a4dba86cc7	p.mcc == hplmnMcc && p.mnc == hplmnMnc && isValidOffloadUniqueId p.uniqueId
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-038	FiveGLean.TS29571.isLocalOffloadIdentifier	605106ed353d2b0b	d7d149594b6f06c0	f400873fc8f7c98f	p.mcc == providingMcc && p.mnc == providingMnc && isValidOffloadUniqueId p.uniqueId
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-039	FiveGLean.TS29571.isValidOffloadIdentifier	033c795dde805a5c	e17684e490660cf5	f25abf1f9fc2c443	(parseOffloadIdentifier? s).isSome
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-040	FiveGLean.TS29571.isValidOffloadIdentifier	862814b88e660a9d	e17684e490660cf5	f25abf1f9fc2c443	(parseOffloadIdentifier? s).isSome
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-041	FiveGLean.TS29571.isValidOffloadIdentifier	c789da358bf46439	e17684e490660cf5	f25abf1f9fc2c443	(parseOffloadIdentifier? s).isSome
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-042	FiveGLean.TS29571.isValidOffloadIdentifier	a69c2f57f9055ad2	e17684e490660cf5	f25abf1f9fc2c443	(parseOffloadIdentifier? s).isSome
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-041	FiveGLean.TS29571.parseOffloadVersion?	c789da358bf46439	b5de9dd4ea56d91a	adcd77180f5d335b	if v ≤ 99 then some v else none
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.2-042	FiveGLean.TS29571.parseOffloadVersion?	a69c2f57f9055ad2	b5de9dd4ea56d91a	adcd77180f5d335b	1 ≤ digits.length && digits.length ≤ 2 && digits.all isAsciiDigit
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.3.42-001	FiveGLean.TS29571.SubscriptionAction.applyOnException	868dc93db93fca2e	26d7ec395f1d5d87	58927fa11641e397	if st.muted then { st with active := false, muted := false, buffered := [] } else st
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.3.42-002	FiveGLean.TS29571.SubscriptionAction.applyOnException	90617e91bf29676f	26d7ec395f1d5d87	58927fa11641e397	| .continueWithMuting => { st with active := true, muted := true }
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.3.42-003	FiveGLean.TS29571.SubscriptionAction.applyOnException	be524b945d2f0f62	26d7ec395f1d5d87	58927fa11641e397	| .continueWithoutMuting => { st with active := true, muted := false }
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.4.2-003	FiveGLean.TS29571.Snssai.sdPresenceValid	0adff22a626ac0fc	94a7d0c6549b9a62	6456cf2b7916978f	hasSd || s.sd.isNone
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.4.10-005	FiveGLean.TS29571.encodeN3IwfId	f9205c71b9a21268	183077fa3c43d28a	4654e232b8c50033	encodeHexFixed ((bitLength + 3) / 4) val
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.4.10-006	FiveGLean.TS29571.encodeN3IwfId_example	1bdedc17c68fa766	f117ab1170aadce8	16ff73364eaf524b	encodeN3IwfId 16 0x5BD6 = "5BD6"
+link	29571-4a2342a6-b9f2fc.a.k.f.c	ok	REQ-29571-5.4.4.10-011	FiveGLean.TS29571.N3gaLocation.protocol_permitted	59a998845f73bb61	85c28a16ddf6e457	eed8e1cef9abc7d3	({ l with protocol := some t }).validInContext ctx = true
