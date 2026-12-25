@@ -10616,3 +10616,28 @@ link	38331-3c61655a-4135f7.a.k.f.c	hollow	REQ-38331-5.8.9.10.4-006	FiveGLean.TS3
 link	38331-3c61655a-4135f7.a.k.f.c	hollow	REQ-38331-5.8.9.10.4-007	FiveGLean.TS38331.SlRelayMsg.idle_considers_events	12aba7f629b5b2f0	ace003ec96e8714b	54315546696a4833	the condition "L2 U2N Remote UE or child UE" is absent: an L3 U2N Remote UE would get the same reaction
 link	38331-3c61655a-4135f7.a.k.f.c	hollow	REQ-38331-5.8.9.10.4-008	FiveGLean.TS38331.SlRelayMsg.idle_considers_events	effeef578306a666	ace003ec96e8714b	54315546696a4833	the condition "L2 U2N Remote UE or child UE" is absent: an L3 U2N Remote UE would get the same reaction
 link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-002	FiveGLean.TS38331.SlMeas.configureObjects	21b166562e4fd63e	dce0fab3d6a14dc8	6a3fd78abad3c3d7	r.removeObjects.foldl removeObject v
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-003	FiveGLean.TS38331.SlMeas.configureObjects	64023238f0a7617c	dce0fab3d6a14dc8	6a3fd78abad3c3d7	r.addObjects.foldl addObject
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-004	FiveGLean.TS38331.SlMeas.configureObjects	4689605f3f958cf1	dce0fab3d6a14dc8	6a3fd78abad3c3d7	r.removeReports.foldl removeReport
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-005	FiveGLean.TS38331.SlMeas.configure	a0475b260ee15a3a	44f56d6e7542a511	e5951f9815f052af	configureObjects v r
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-006	FiveGLean.TS38331.SlMeas.configure	46c1f039ac0cc968	44f56d6e7542a511	e5951f9815f052af	| some q => setQuantity v q
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-007	FiveGLean.TS38331.SlMeas.configure	a102193209c01776	44f56d6e7542a511	e5951f9815f052af	removeIds v r.removeIds
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.1-008	FiveGLean.TS38331.SlMeas.configure	bba057a56beedde2	44f56d6e7542a511	e5951f9815f052af	r.addIds.foldl addId
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.2-002	FiveGLean.TS38331.SlMeas.removeIds	a183c4ab52920898	6abc380f60f74896	9599ecb64647775b	remove.contains m.id
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.2-003	FiveGLean.TS38331.SlMeas.removeIds	c22036a074075747	6abc380f60f74896	9599ecb64647775b	dropIds v fun m => remove.contains m.id
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.2-004	FiveGLean.TS38331.SlMeas.removeIds	455a0bf2544569cf	6abc380f60f74896	9599ecb64647775b	dropIds v fun m => remove.contains m.id
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.3-004	FiveGLean.TS38331.SlMeas.addId	21717ac1296d8412	c3b38b800e2d2546	5d2932ca5d67e447	dropIds v fun x => x.id == m.id
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.4-002	FiveGLean.TS38331.SlMeas.removeObject	69fcfbc6e267d4d8	69febfd9eabb63d0	cde51f130319e847	objects := v'.objects.filter (· != o)
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.4-003	FiveGLean.TS38331.SlMeas.removeObject	e46fde533ab6210b	69febfd9eabb63d0	cde51f130319e847	dropIds v fun m => m.object == o
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.4-004	FiveGLean.TS38331.SlMeas.removeObject	21717ac1296d8412	69febfd9eabb63d0	cde51f130319e847	dropIds v fun m => m.object == o
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.5-002	FiveGLean.TS38331.SlMeas.addObject	21717ac1296d8412	32fe6fc416ce16e6	ef2964c5b9c32443	resetEntries v fun m => m.object == o
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.5-003	FiveGLean.TS38331.SlMeas.addObject	db70bf128162facb	32fe6fc416ce16e6	ef2964c5b9c32443	resetEntries v fun m => m.object == o
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.5-005	FiveGLean.TS38331.SlMeas.addObject	5ede385c9653ff6e	32fe6fc416ce16e6	ef2964c5b9c32443	objects := o :: v'.objects
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.6-002	FiveGLean.TS38331.SlMeas.removeReport	58616f839f636e86	b649f2004df0f2fc	8bdc01dce06271f3	reports := v'.reports.filter (· != r)
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.6-003	FiveGLean.TS38331.SlMeas.removeReport	367eff5c1d125255	b649f2004df0f2fc	8bdc01dce06271f3	dropIds v fun m => m.report == r
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.6-004	FiveGLean.TS38331.SlMeas.removeReport	21717ac1296d8412	b649f2004df0f2fc	8bdc01dce06271f3	dropIds v fun m => m.report == r
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.7-003	FiveGLean.TS38331.SlMeas.addReport	21717ac1296d8412	ee52408b585114eb	e629d07285a594b7	resetEntries v fun m => m.report == r
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.7-004	FiveGLean.TS38331.SlMeas.addReport	db70bf128162facb	ee52408b585114eb	e629d07285a594b7	resetEntries v fun m => m.report == r
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.7-005	FiveGLean.TS38331.SlMeas.addReport	22a7d2a371c0f3ce	ee52408b585114eb	e629d07285a594b7	reports := r :: v'.reports
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.8-002	FiveGLean.TS38331.SlMeas.setQuantity	2c5f5482d96c2895	b6b2303a6eac7013	9f8f8253bd9de2ab	filterCoefficient := coefficient
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.8-003	FiveGLean.TS38331.SlMeas.setQuantity	21717ac1296d8412	b6b2303a6eac7013	9f8f8253bd9de2ab	resetEntries v fun _ => true
+link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.8-004	FiveGLean.TS38331.SlMeas.setQuantity	455a0bf2544569cf	b6b2303a6eac7013	9f8f8253bd9de2ab	resetEntries v fun _ => true
