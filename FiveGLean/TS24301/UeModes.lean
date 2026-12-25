@@ -286,13 +286,6 @@ def onSmsConfiguration (m : Mode) (preferIp : Bool) (imsSms : Bool) (pref : Pref
     if preferIp && imsSms && (!f.csVoiceCapable || pref = .imsOnly) then [.mayToPsAndDetachNonEps]
     else []
 
-/-! ## Relay nodes -/
-
-/-- A relay node supports every procedure mandatory for an S1 mode only UE. -/
-@[req "REQ-24301-4.6.1-001"]
-def relaySupports (mandatoryS1 : List String) (supported : List String) : Bool :=
-  mandatoryS1.all (· ∈ supported)
-
 /-! ## NAS timer values -/
 
 /-- The side that computes the timer, which selects the table. -/
@@ -312,30 +305,61 @@ def nbExtra : Family → Nat
   | .emm => 240
   | .esm => 180
 
-/-- NB-S1 mode, UE: the table value plus the extension. -/
+/-- The value that a UE takes: in NB-S1 mode the value of the table plus the extension. -/
 @[req "REQ-24301-4.7-001", req "REQ-24301-4.7-002", req "REQ-24301-4.7-003"]
-def nbUeValue (f : Family) (table : Nat) : Nat := table + nbExtra f
+def nbUeValue (nbS1 : Bool) (f : Family) (table : Nat) : Nat :=
+  if nbS1 then table + nbExtra f else table
 
-/-- NB-S1 mode, MME: the network table value plus the extension. -/
+/-- The value that the MME takes: the network table value plus the extension when the MME
+supports NB-S1 mode and the UE it talks to uses it. -/
 @[req "REQ-24301-4.7-005", req "REQ-24301-4.7-006", req "REQ-24301-4.7-007"]
-def nbMmeValue (f : Family) (networkTable : Nat) : Nat := networkTable + nbExtra f
+def nbMmeValue (mmeSupportsNbS1 ueUsesNbS1 : Bool) (f : Family) (networkTable : Nat) : Nat :=
+  if mmeSupportsNbS1 && ueUsesNbS1 then networkTable + nbExtra f else networkTable
 
 /-- A running procedure keeps the value computed when it started. -/
 structure Procedure where
   value : Option Nat
   deriving DecidableEq, Repr
 
-/-- Compute at start only; kept until completion, restart or abort. -/
+/-- What happens to a NAS procedure, as far as its timer value goes. `conditionsChanged` is any
+change of what the value is computed from while the procedure runs. -/
+inductive ProcedureEvent where
+  | start
+  | restart
+  | completion
+  | abort
+  | conditionsChanged
+  deriving DecidableEq, Repr
+
+/-- The timer value is calculated when the procedure starts or restarts, is not recalculated while
+it runs and is dropped when it completes or aborts. `computed` is what would be calculated now. -/
 @[req "REQ-24301-4.7-004", req "REQ-24301-4.7-008", req "REQ-24301-4.8.1-003",
   req "REQ-24301-4.8.1-006"]
+def Procedure.after (p : Procedure) (computed : Nat) : ProcedureEvent → Procedure
+  | .start | .restart => ⟨some computed⟩
+  | .completion | .abort => ⟨none⟩
+  | .conditionsChanged => p
+
+/-- The value in use: that of the running procedure, else the one computed now. -/
 def valueDuring (p : Procedure) (current : Nat) : Nat := p.value.getD current
 
-/-- Over satellite access too, a value computed at the start of a procedure is kept until the
-procedure ends, whatever the value that would be computed now. -/
-@[req "REQ-24301-4.8.2-002" "REQ-24301-4.8.2-004"]
-theorem value_kept_until_end (p : Procedure) (started current : Nat) (h : p.value = some started) :
-    valueDuring p current = started := by
-  simp [valueDuring, h]
+/-- Over satellite access too: the value calculated at the start of a procedure stays through any
+later change of what it would be computed from, is dropped at completion or abort, and is
+calculated again at a restart. -/
+@[req "REQ-24301-4.8.2-002", req "REQ-24301-4.8.2-004"]
+theorem value_kept_until_end (p : Procedure) (atStart later : Nat) (changes : List Nat) :
+    let running := changes.foldl (fun q now => q.after now .conditionsChanged)
+      (p.after atStart .start)
+    valueDuring running later = atStart ∧ (running.after later .completion).value = none ∧
+      (running.after later .abort).value = none ∧
+      (running.after later .restart).value = some later := by
+  have kept : ∀ q : Procedure,
+      changes.foldl (fun q now => q.after now .conditionsChanged) q = q := by
+    induction changes with
+    | nil => intro q; rfl
+    | cons x xs ih => intro q; simpa [Procedure.after] using ih q
+  simp only [kept]
+  exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- What decides between the normal and the WB-S1/CE timer tables. -/
 structure CeConditions where
