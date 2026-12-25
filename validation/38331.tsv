@@ -10667,3 +10667,28 @@ link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.2-001	FiveGLean.TS38331.Mb
 link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.2-002	FiveGLean.TS38331.Mbs.acquiresBroadcast	55bdd65ebda416a9	924c2cdac41b5fbb	4975a068f4399fcb	| .enteredSib20Cell | .sCellSib20 => u.interestedBroadcast
 link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.2-003	FiveGLean.TS38331.Mbs.acquiresBroadcast	69a2ba2c337e58c9	924c2cdac41b5fbb	4975a068f4399fcb	(n.otherChange && u.receivingBroadcast)
 link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.3-001	FiveGLean.TS38331.Mbs.acquisitionStart	5c81c410d465b6c8	e0404401b6a5c345	1556f6bffa26435b	if u.mbsCapable && (u.interestedBroadcast || u.receivingBroadcast) then
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.3-002	FiveGLean.TS38331.Mbs.acquisitionStart	0fb331b4d5350495	e0404401b6a5c345	1556f6bffa26435b	some (.fromSlot s)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.3-003	FiveGLean.TS38331.Mbs.acquisitionStart	d56b850ae5634faa	e0404401b6a5c345	1556f6bffa26435b	| .enteredSib20Cell | .sCellSib20 => some .nextRepetition
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.3-002	FiveGLean.TS38331.Mbs.establishBroadcast	85eececba636fd5b	80eaaa1235c86fc5	4d92cf638dbd0ad7	pdcp := ⟨i.pdcp, some 18, some 0⟩, rlc := ⟨i.rlc, some 12, some 0⟩
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.3-005	FiveGLean.TS38331.Mbs.establishBroadcast	7352e6c8cccc0031	80eaaa1235c86fc5	4d92cf638dbd0ad7	addMrb s
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.3-006	FiveGLean.TS38331.Mbs.establishBroadcast	e24b9aebff693308	80eaaa1235c86fc5	4d92cf638dbd0ad7	addMrb s
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.3-003	FiveGLean.TS38331.Mbs.lowerLayers	948de53a39525ff9	450cc41f5d54e2d1	a5bc8fb841187e17	i.schedulingInfo, ⟨i.gRnti, i.searchSpace, i.pdschConfig⟩
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.3-004	FiveGLean.TS38331.Mbs.lowerLayers	b2fe211223efa070	450cc41f5d54e2d1	a5bc8fb841187e17	⟨i.gRnti, i.searchSpace, i.pdschConfig⟩
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.3-007	FiveGLean.TS38331.Mbs.broadcastReception	80760b9dab72ac02	0e3eca95c5e0a40a	90708b9c653cbbd7	⟨m.cell, m.phy.gRnti, m.mac⟩
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.4-002	FiveGLean.TS38331.Mbs.releaseEntities	a29414ef788d1777	e57bd056c5711177	0881561e5bce6d1b	mrbs.filter fun m => !(m.kind == kind && m.mrbId == mrbId && m.sessionId == session)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.4-003	FiveGLean.TS38331.Mbs.releaseUnusedSdap	f58c181a5c6fe78a	f06f054e3963e6cc	543363f43009eb8f	sdap := s.sdap.filter (· != session)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.3.4-004	FiveGLean.TS38331.Mbs.releaseUnusedSdap	e0c3be6aa5fb1c79	f06f054e3963e6cc	543363f43009eb8f	toUpper := s.toUpper ++ [.released session]
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.2-001	FiveGLean.TS38331.Mbs.mayInitiate	cd95b1b1a1fc7232	8eb8772645f3591e	cd5c53c50bb09487	after.connected && capable &&
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.2-003	FiveGLean.TS38331.Mbs.mustAcquireSib21	81f456b83d82b78f	cfa8380fc585a552	f81f512ffd46506f	x.sib21 && !x.validSib21
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.3-002	FiveGLean.TS38331.Mbs.isFrequencyOfInterest	0a14a5bd44faaa5e	889302efdafc62bd	6fa655e5116586b7	x.wanted && x.ongoing && mapsFrequency sib x f
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.3-003	FiveGLean.TS38331.Mbs.capableOf	98137bf3451abd9e	f2b531fa3e34fc5d	b5e9be0b2a86160f	combinations.any (·.contains frequency)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.4-002	FiveGLean.TS38331.Mbs.isServiceOfInterest	470295daf013986f	77b459dcd094c10a	9c8d8cfd3103f833	x.wanted && x.ongoing &&
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.4-003	FiveGLean.TS38331.Mbs.isServiceOfInterest	7af240c9a10a4089	77b459dcd094c10a	9c8d8cfd3103f833	x.wanted && x.ongoing &&
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.4-004	FiveGLean.TS38331.Mbs.isServiceOfInterest	cb3434e84bfb77d5	77b459dcd094c10a	9c8d8cfd3103f833	!x.fsais.any (fun a => sib.any (·.2 == a))
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.5-002	FiveGLean.TS38331.Mbs.servingFields	3d910eb5585905da	37764dbff07b600d	50b34e692ebb291b	frequencies := some (x.frequencies.map fun f => (x.servingSsb.lookup f).getD f)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.5-003	FiveGLean.TS38331.Mbs.servingFields	cea0acbf79609bad	37764dbff07b600d	50b34e692ebb291b	priority := x.prioritised
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.5-005	FiveGLean.TS38331.Mbs.contents	b26a1c167eea913c	725e76a7b9aafa83	f075ef5ff3dabb33	nonServing := some x.nonServingFrequencies
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.4.5-006	FiveGLean.TS38331.Mbs.contents	4ef6b63cce3db078	725e76a7b9aafa83	f075ef5ff3dabb33	cfr := x.nonServingCfr
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.10.1.3-001	FiveGLean.TS38331.Mbs.contentAt	c98e9fe8cb7b352d	51b32fb647e94567	7ee8779b54635e1b	versions (frame / period)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.10.2.2-001	FiveGLean.TS38331.Mbs.multicastApplies	b1a3e022f6bef1da	0bce87aef1d918b6	fa2ce9c26d2453b7	if u.configured && cell != u.configuringCell && sib24 && !unavailable then .shall else .no
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.10.2.2-002	FiveGLean.TS38331.Mbs.multicastApplies	450c93aca1175513	0bce87aef1d918b6	fa2ce9c26d2453b7	| .changeNotification _ => if u.receivingData then .shall else .no
