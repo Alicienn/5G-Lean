@@ -90,22 +90,35 @@ maximum length. -/
 def storedCapabilityOctets (received : List UInt8) (maxLength : Nat) : List UInt8 :=
   received.take maxLength
 
-/-- The received UE specific DRX parameter replaces the stored one. -/
+/-- The UE specific DRX parameter the MME stores, and the one it uses for the downlink transfer
+of signalling and user data in the mode concerned. -/
+structure DrxStored where
+  stored : Option Nat
+  usedForDownlink : Option Nat
+  deriving DecidableEq, Repr
+
+/-- A received UE specific DRX parameter replaces the stored one, and in WB-S1 mode the MME uses
+it for the downlink transfer. -/
 @[req "REQ-24301-5.5.1.2.4-016"]
-def mmeStoredDrx (stored received : Option Nat) : Option Nat := received.orElse (fun _ => stored)
+def mmeStoredDrx (stored received : Option Nat) (inWbS1 : Bool) : DrxStored :=
+  let kept := received.orElse (fun _ => stored)
+  { stored := kept, usedForDownlink := if inWbS1 then kept else none }
 
 /-- The Negotiated DRX parameter in NB-S1 mode IE sent to the UE, and the parameter the MME
 stores afterwards. -/
 structure NbDrxOutcome where
   provided : Option Nat
   stored : Option Nat
+  usedForDownlinkInNbS1 : Option Nat
   deriving DecidableEq, Repr
 
-/-- NB-S1 DRX: the negotiated DRX parameter is returned and replaces the stored one. -/
+/-- NB-S1 DRX: the negotiated DRX parameter is returned, replaces the stored one and is used for
+the downlink transfer. -/
 @[req "REQ-24301-5.5.1.2.4-017" "REQ-24301-5.5.1.2.4-018"]
 def mmeNegotiatedNbDrx (stored requested : Option Nat) (negotiated : Nat) (nbS1 : Bool) :
     NbDrxOutcome :=
-  if nbS1 && requested.isSome then ⟨some negotiated, some negotiated⟩ else ⟨none, stored⟩
+  if nbS1 && requested.isSome then ⟨some negotiated, some negotiated, some negotiated⟩
+  else ⟨none, stored, if nbS1 then stored else none⟩
 
 /-- What the ATTACH ACCEPT message says when "SMS only" is accepted. -/
 structure SmsOnlyAccept where
@@ -149,10 +162,16 @@ def wusAssistanceAtAttach (ueSupports mmeAccepts emergencyAttach : Bool) (determ
            negotiatedIe := if emergencyAttach then none else some determined }
   else none
 
-/-- A TAI list of tracking areas of one mode only is assigned (`true` for NB-S1 areas). -/
+/-- Radio mode of a tracking area. -/
+inductive AreaMode where
+  | nbS1
+  | wbS1
+  deriving DecidableEq, Repr
+
+/-- The MME does not assign a TAI list that contains both NB-S1 and WB-S1 tracking areas. -/
 @[req "REQ-24301-5.5.1.2.4-024"]
-def taiListAssignable (areas : List Bool) : Bool :=
-  !areas.isEmpty && !(areas.any id && areas.any not)
+def taiListAssignable (areas : List AreaMode) : Bool :=
+  !areas.isEmpty && !(areas.contains .nbS1 && areas.contains .wbS1)
 
 /-- The UE replaces its TAI list with the received one. -/
 def ueTaiListAfterAccept (_old received : List Nat) : List Nat := received

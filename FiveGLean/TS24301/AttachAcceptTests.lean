@@ -21,10 +21,11 @@ open FiveGLean.TS24301.Attach
 #guard !mayActivateDedicatedBearers false true
 #guard !emcBsBit true true
 #guard storedCapabilityOctets [1, 2, 3, 4] 2 == [1, 2]
-#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 true == ⟨some 3, some 3⟩
-#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 false == ⟨none, some 1⟩
-#guard taiListAssignable [true, true]
-#guard !taiListAssignable [true, false]
+#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 true == ⟨some 3, some 3, some 3⟩
+#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 false == ⟨none, some 1, none⟩
+#guard taiListAssignable [.nbS1, .nbS1]
+#guard !taiListAssignable [.nbS1, .wbS1]
+#guard (mmeStoredDrx (some 1) (some 2) true).usedForDownlink = some 2
 #guard mayIncludeT3412Extended true true && !mayIncludeT3412Extended false true
 #guard includesT3324 true true && !includesT3324 false true
 #guard (setEpco {} true true).epco
