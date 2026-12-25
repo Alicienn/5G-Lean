@@ -251,7 +251,7 @@ structure ConsentProcessor where
 
 /-- On notification of a revocation the NF halts processing and collection, and
 handles the data as local policy says. -/
-@[req "REQ-33501-V.4-005" "REQ-33501-V.4-006"]
+@[req "REQ-33501-V.4-005"]
 def haltOnRevocation (policy : DataDisposition) (k : ProcessingKey) (x : ConsentProcessor) :
     ConsentProcessor :=
   { processing := x.processing.filter (· != k)
@@ -259,6 +259,18 @@ def haltOnRevocation (policy : DataDisposition) (k : ProcessingKey) (x : Consent
     data := match policy with
       | .delete => x.data.filter (·.1 != k)
       | d => x.data.map fun e => if e.1 == k then (e.1, d) else e }
+
+/-- On revocation the data of the revoked consent is deleted, or kept marked as quarantined or
+as temporarily retained, as the local policy says. -/
+@[req "REQ-33501-V.4-006"]
+theorem revoked_data_is_deleted_quarantined_or_retained (key : ProcessingKey)
+    (processor : ConsentProcessor) :
+    (haltOnRevocation .delete key processor).data = processor.data.filter (·.1 != key) ∧
+      (haltOnRevocation .quarantine key processor).data =
+        processor.data.map (fun item => if item.1 == key then (item.1, .quarantine) else item) ∧
+      (haltOnRevocation .retain key processor).data =
+        processor.data.map (fun item => if item.1 == key then (item.1, .retain) else item) :=
+  ⟨rfl, rfl, rfl⟩
 
 theorem revocation_halts (p : DataDisposition) (k : ProcessingKey) (x : ConsentProcessor) :
     k ∉ (haltOnRevocation p k x).processing ∧ k ∉ (haltOnRevocation p k x).collecting := by
@@ -268,9 +280,15 @@ theorem revocation_halts (p : DataDisposition) (k : ProcessingKey) (x : ConsentP
 
 /-- UP security on the air interface for MBS data: off with the 5GC shared
 delivery method, to avoid redundant protection. -/
-@[req "REQ-33501-W.4.1.1-001"]
 def mbsUuSecurity (sharedDelivery : Bool) (activation : UpActivation) : UpActivation :=
   if sharedDelivery then ⟨false, false⟩ else activation
+
+/-- With the 5GC shared delivery method neither integrity nor confidentiality protection is
+activated between the UE and the RAN. -/
+@[req "REQ-33501-W.4.1.1-001"]
+theorem shared_mbs_delivery_deactivates_air_interface_security (activation : UpActivation) :
+    mbsUuSecurity (sharedDelivery := true) activation =
+      { integrity := false, confidentiality := false } := rfl
 
 /-- The multicast session security context. -/
 structure MbsContext where
@@ -293,8 +311,7 @@ inductive MbsMessage where
 /-- If protection applies, at session creation the MBSF generates the MSK and
 its key ID, takes the MTK of the MBSTF, and distributes the MSK to the MB-SMF
 and, possibly with its lifetime, to the MBSTF. -/
-@[req "REQ-33501-W.4.1.2-001" "REQ-33501-W.4.1.2-002" "REQ-33501-W.4.1.2-003"
-  "REQ-33501-W.4.1.2-007"]
+@[req "REQ-33501-W.4.1.2-001" "REQ-33501-W.4.1.2-003" "REQ-33501-W.4.1.2-007"]
 def mbsfCreate (protect : Bool) (session mskId : Nat) (msk : Octets) (lifetime : Option Nat)
     (mtkOfMbstf : Octets) : Option (MbsContext × List MbsMessage) :=
   if protect then
@@ -395,6 +412,21 @@ def mbsfUpdateMsk (c : MbsContext) (msk : Octets) (lifetime : Option Nat) :
   ({ c with mskId := c.mskId + 1, msk },
     [.mskToMbSmf c.sessionId (c.mskId + 1) msk, .sessionUpdate c.sessionId,
       .mskToMbstf c.sessionId (c.mskId + 1) msk lifetime])
+
+/-- What the MBSF sends the MB-SMF when the MB-SMF asks for the key of a session. -/
+def mbsfOnMbSmfMskRequest (context : MbsContext) : MbsMessage :=
+  .mskToMbSmf context.sessionId context.mskId context.msk
+
+/-- The MBSF gives the MB-SMF the MSK when the MB-SMF asks for it, and sends it a new MSK when
+one is generated. -/
+@[req "REQ-33501-W.4.1.2-002"]
+theorem mbsf_distributes_msk_to_mbsmf_on_pull_and_push (context : MbsContext) (newMsk : Octets)
+    (lifetime : Option Nat) :
+    mbsfOnMbSmfMskRequest context =
+        .mskToMbSmf context.sessionId context.mskId context.msk ∧
+      .mskToMbSmf context.sessionId (context.mskId + 1) newMsk ∈
+        (mbsfUpdateMsk context newMsk lifetime).2 := by
+  simp [mbsfOnMbSmfMskRequest, mbsfUpdateMsk]
 
 /-- An MBSTF without a valid MSK may request one; the request names the MBS
 session. -/
