@@ -508,19 +508,26 @@ theorem restore_scells (c : Reception.Ctx) (m : Message) (d : Config)
       exact this _ s hs
 
 /-- Without a full configuration the master cell group of the context comes
-back, and so does the stored MR-DC cell group when `restoreSCG` keeps it. -/
+back with the radio bearers and their `pdcp-Config`, and so does the stored
+MR-DC cell group when `restoreSCG` keeps it. -/
 @[req "REQ-38331-5.3.13.4-010"]
 theorem restored (c : Reception.Ctx) (m : Message) (d : Config)
     (h : m.content.fullConfig = false) :
     (restore c m d).1.mcg.bearers = d.mcg.bearers ∧
+      (restore c m d).1.bearers = d.bearers ∧
       (m.restoreScg = true → (restore c m d).1.scg.bearers = d.scg.bearers ∧
         (restore c m d).1.scgConfigured = d.scgConfigured) := by
   have mrdc : ∀ x, (Reception.mrdcRelease c x).1.mcg = x.mcg := fun x => by
     unfold Reception.mrdcRelease
     rfl
-  refine ⟨?_, fun b => ?_⟩
+  have kept : ∀ x, (Reception.mrdcRelease c x).1.bearers = x.bearers := fun x => by
+    unfold Reception.mrdcRelease
+    rfl
+  refine ⟨?_, ?_, fun b => ?_⟩
   · cases ha : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
       simp [restore, h, ha, hr, Stage.then, deactivate, mrdc]
+  · cases ha : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
+      simp [restore, h, ha, hr, Stage.then, deactivate, kept]
   · cases ha : m.restoreMcgSCells <;> simp [restore, h, ha, b, Stage.then, deactivate]
 
 /-- Without `restoreSCG` the MR-DC configuration of the context is released. -/
