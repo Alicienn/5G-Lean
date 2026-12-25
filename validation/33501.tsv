@@ -4899,3 +4899,28 @@ link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.2-001	FiveGLean.TS33501.tr
 link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.2-002	FiveGLean.TS33501.segAllowed	62579c863a233daf	c8873978a3366c11	de6fe2b53e47108f	N2 is hidden behind the catch-all case
 link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.2-003	FiveGLean.TS33501.mandatory	d81b3aaab3905e6f	41a51e6ea257571f	9cf5bdcd1421576f	| .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
 link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.2-005	FiveGLean.TS33501.acceptPeer	43deba64b2467cf9	082996a8b08e5295	ff211abda417056b	allowed.contains c.certificateIdentity
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.2-006	FiveGLean.TS33501.mutualAuthOn	c347ded428315368	2bbd9583e55279ab	e3f33415273fefaf	N2 and the two mechanisms are hidden behind mutualAuthMechanisms
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.3-001	FiveGLean.TS33501.transport_protected	7e432150781be423	16bc5f44a362cb0e	63af085a41e35907	neither N3 nor the three protections appear, they are hidden behind required
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.3-002	FiveGLean.TS33501.segAllowed	62579c863a233daf	c8873978a3366c11	de6fe2b53e47108f	N3 is hidden behind the catch-all case
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.4-001	FiveGLean.TS33501.transport_protected	55c03d4f3ce74f65	16bc5f44a362cb0e	63af085a41e35907	neither Xn nor the three protections appear, they are hidden behind required
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.4-002	FiveGLean.TS33501.mandatory	465d1fdda381f367	41a51e6ea257571f	9cf5bdcd1421576f	| .n3 | .xnU | .f1U | .diameterGtp | .internal5gc | .interPlmnNotN32 | .w5gan => [.ipsecEspIkev2]
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.4-003	FiveGLean.TS33501.mandatory	59aaafb9c2f9000c	41a51e6ea257571f	9cf5bdcd1421576f	| .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.4-005	FiveGLean.TS33501.acceptPeer	43deba64b2467cf9	082996a8b08e5295	ff211abda417056b	c.chainValid && allowed.contains c.certificateIdentity
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.4-006	FiveGLean.TS33501.mutualAuthOn	f1f72a567fde8a56	2bbd9583e55279ab	e3f33415273fefaf	Xn and the two mechanisms are hidden behind mutualAuthMechanisms
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.5-003	FiveGLean.TS33501.diameterSuiteAllowed	d11c4138c0ac08f8	2b482aecf98c7378	ff589c7d5a2fef53	the predicate on a Bool is called by no behaviour
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.5-004	FiveGLean.TS33501.segAllowed	26f69514f9c53de9	c8873978a3366c11	de6fe2b53e47108f	the DIAMETER and GTP interfaces are hidden behind the catch-all case
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.8.2-003	FiveGLean.TS33501.seg_on_these	a9dfe4e33dbe2b4c	9429a5f80d117d65	4389f36ec897ded7	only F1-C is stated, not F1-U
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.8.2-004	FiveGLean.TS33501.f1_e1_mechanisms	be7ba04ef034b276	86b112b8507cf593	c106edbc2a7c93d7	.dtls ∈ mandatory .f1C
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.8.2-006	FiveGLean.TS33501.mutualAuthentication	ad606148592437ec	a0a2e0349640103c	fc52515017540d37	acceptPeer allowedB a && acceptPeer allowedA b
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.8.2-007	FiveGLean.TS33501.mutualAuthOn	8da938ce020c15c5	2bbd9583e55279ab	e3f33415273fefaf	F1-C and the two mechanisms are hidden behind mutualAuthMechanisms
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.8.3-002	FiveGLean.TS33501.e1_dtls	d81b3aaab3905e6f	f2cc726180c342e0	a16b6c1fc259158f	.dtls ∈ mandatory .e1
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.8.3-004	FiveGLean.TS33501.acceptPeer	43deba64b2467cf9	082996a8b08e5295	ff211abda417056b	c.chainValid && allowed.contains c.certificateIdentity
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.8.3-005	FiveGLean.TS33501.mutualAuthOn	0a643124f4055912	2bbd9583e55279ab	e3f33415273fefaf	E1 and the two mechanisms are hidden behind mutualAuthMechanisms
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.8.3-006	FiveGLean.TS33501.seg_on_these	71c837bbfe30af77	9429a5f80d117d65	4389f36ec897ded7	segAllowed .e1
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.9-001	FiveGLean.TS33501.transport_protected	6ea99a32fb5a47eb	16bc5f44a362cb0e	63af085a41e35907	neither the internal interfaces nor the three protections appear, they are hidden behind required
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.9-002	FiveGLean.TS33501.interconnect_uses_ipsec	aa07c98259b2d184	ec4b7013b73926cc	c4960c575876ff5b	the three protections are hidden behind the constant full
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-9.9-005	FiveGLean.TS33501.segAllowed	944c075a70801033	c8873978a3366c11	de6fe2b53e47108f	the interfaces internal to the 5GC and between PLMNs are hidden behind the catch-all case
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-9.10-001	FiveGLean.TS33501.seg_on_these	c1bab513bef65d04	9429a5f80d117d65	4389f36ec897ded7	segAllowed .w5gan
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-10.2.1.1-003	FiveGLean.TS33501.redirect_protected	368f3621f49fa4e1	e616af13f346d2fc	93f29f0fb3a79037	that the AS security context is not yet set up is the unnamed literal false
+link	33501-734ede52-dbf7fb.a.k.f.c	hollow	REQ-33501-10.2.1.2-001	FiveGLean.TS33501.ue_registers_normally_first	d22b065557836e6e	b9645996f73534aa	876851c7d41e2333	that the UE can register normally is the unnamed literal true
+link	33501-734ede52-dbf7fb.a.k.f.c	ok	REQ-33501-10.2.1.2-004	FiveGLean.TS33501.emergency_after_normal_registration	60c5fb2004aca576	7d083d274569a962	79e0b7710fd3cf0f	(if auth = .succeeded ∨ auth = .currentContextOnly then .normal else .rejected)
