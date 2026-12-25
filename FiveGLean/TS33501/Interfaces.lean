@@ -96,10 +96,26 @@ def ipsecCertificatesSupported (i : Interface) (s : InterfaceSupport) : Bool :=
 
 /-- Where another protection, for example physical security, is in place, the NDS/IP
 mechanism may be left unused on the interfaces of clauses 9.5 and 9.9. -/
-@[req "REQ-33501-9.5-001" "REQ-33501-9.9-004"]
 def useMechanism (i : Interface) (otherwiseProtected : Bool) : List Mechanism :=
   if otherwiseProtected && (i == .diameterGtp || i == .internal5gc || i == .interPlmnNotN32)
   then [] else mandatory i
+
+/-- On the DIAMETER and GTP interfaces the NDS/IP mechanism, IPsec ESP with IKEv2, is used unless
+security is provided by other means, for example physical security. -/
+@[req "REQ-33501-9.5-001"]
+theorem diameter_gtp_protected_by_nds_ip (otherwiseProtected : Bool) :
+    useMechanism .diameterGtp otherwiseProtected =
+      if otherwiseProtected then [] else [.ipsecEspIkev2] := by
+  cases otherwiseProtected <;> rfl
+
+/-- On the non-SBA interfaces internal to the 5GC and between PLMNs (except N32), IPsec ESP with
+IKEv2 is used unless security is provided by other means, for example physical security. -/
+@[req "REQ-33501-9.9-004"]
+theorem non_sba_ipsec_used_unless_otherwise_protected (i : Interface)
+    (nonSba : i = .internal5gc ∨ i = .interPlmnNotN32) (otherwiseProtected : Bool) :
+    useMechanism i otherwiseProtected =
+      if otherwiseProtected then [] else [.ipsecEspIkev2] := by
+  rcases nonSba with rfl | rfl <;> cases otherwiseProtected <;> rfl
 
 /-- Without other means of security, a mechanism that gives integrity, confidentiality and
 replay protection is in use on every interface. -/
@@ -200,10 +216,17 @@ def nefServes (authenticated tokenValid : Bool) : Bool := authenticated && token
 
 /-- Between the NEF and an AF outside the operator domain, TLS is used after mutual
 authentication with client and server certificates; `none` when that authentication fails. -/
-@[req "REQ-33501-12.2-001"]
 def nefExternalAfChannel (nefAllowed afAllowed : List String) (nef af : PeerCheck) :
     Option (List Mechanism) :=
   if nefAfAuthentication nefAllowed afAllowed nef af then some (mandatory .nefAf) else none
+
+/-- The NEF and an AF outside the operator domain use TLS, and only after each side has accepted
+the certificate of the other (valid chain and allowed identity). -/
+@[req "REQ-33501-12.2-001"]
+theorem nef_external_af_mutual_certificates_over_tls (nefAllowed afAllowed : List String)
+    (nef af : PeerCheck) :
+    nefExternalAfChannel nefAllowed afAllowed nef af =
+      if acceptPeer afAllowed nef && acceptPeer nefAllowed af then some [.tls] else none := rfl
 
 /-- The NEF determines whether the AF may interact with a network function. -/
 @[req "REQ-33501-5.9.2.3-006"]
