@@ -110,7 +110,7 @@ def slEstablishSbj (sbj : Nat → Int) (j : Nat) : Nat → Int := fun i => if i 
 
 /-- Increment `SBj` by `sPBR x T` before an LCP instance and cap it at the
 sidelink bucket size `sPBR x sBSD`. -/
-@[req "REQ-38321-5.22.1.4.1.1-003" "REQ-38321-5.22.1.4.1.1-004"]
+@[req "REQ-38321-5.22.1.4.1.1-004"]
 def slRefill (c : SlLch) (sbj : Int) (elapsed : Nat) : Int := refill c.toLcp sbj elapsed
 
 /-- After a refill `SBj` does not exceed the sidelink bucket size. -/
@@ -177,7 +177,6 @@ theorem slChanOkNoCot_discovery (g : SlGrantCtx) (c : SlLchState) (hp : g.pool =
   simp [hf, ht] at hc
 
 /-- Grant in an A2X pool: the channel has data of a service that the pool allows. -/
-@[req "REQ-38321-5.22.1.4.1.2-006"]
 theorem slChanOkNoCot_a2x (g : SlGrantCtx) (c : SlLchState) (allowed : List SlService)
     (hp : g.pool = .a2x allowed) (h : slChanOkNoCot false false g c = some true) :
     0 < c.avail ∧ c.cfg.service ∈ allowed := by

@@ -1411,6 +1411,7 @@ import FiveGLean.TS38321.PduSl
 import FiveGLean.TS38321.PduTests
 import FiveGLean.TS38321.SlCommon
 import FiveGLean.TS38321.SlLcp
+import FiveGLean.TS38321.SlLcpInstance
 import FiveGLean.TS38321.SlGrant
 import FiveGLean.TS38321.SlHarq
 import FiveGLean.TS38321.SlDtxReinit
