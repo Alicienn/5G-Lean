@@ -4956,3 +4956,20 @@ link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.2-008	FiveGLean.TS29500.s
 link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.2-009	FiveGLean.TS29500.scpError	449251a2475a1be7	c8b0aa5b12b6f0df	661e44fee86c484b	| .nrfUnreachable => originate "SCP" fqdn 504 (some "NRF_NOT_REACHABLE")
 link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.2-010	FiveGLean.TS29500.scpError	97a994d8855dbf85	c8b0aa5b12b6f0df	661e44fee86c484b	if 500 ≤ s ∨ s = 429 then originate "SCP" fqdn 502 (some "NF_DISCOVERY_ERROR")
 link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.2-011	FiveGLean.TS29500.scpError_nrf_client_error	71f2b08947e1b0c6	64c06d25254c11fa	38e1776e533fde17	(scpError f (.nrfError s c)).status = s ∧ (scpError f (.nrfError s c)).cause = c
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-4.1-001	FiveGLean.TS29500.NetworkFunction.wellFormed	8ae4e64b1f8445aa	c28365c5c15344ea	04766ca68ad2cb0f	!nf.controlPlane || nf.usesSbi
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-4.1-002	FiveGLean.TS29500.NetworkFunction.wellFormed	cb9afdfe31d223c2	c28365c5c15344ea	04766ca68ad2cb0f	!s.operations.isEmpty && s.selfContained
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-4.1-004	FiveGLean.TS29500.NfService.selfContained	d1f54aa64a54d74a	90ace1f52d978652	2ad87b0f866787f3	s.managedWith.isEmpty
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-4.3.2-001	FiveGLean.TS29500.advertisementBody	ca64d56f8ad4023c	534c50793aeee6b5	cf0b07ea15ce9c43	if m.hasBody && policy && expectsConsumption then uris else []
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.1-001	FiveGLean.TS29500.HopSecurity.ok	9b5199046cfa9a6d	1b3397643fb72a7d	f5476a6ea0c561a3	h.tlsSupported && (!(h.withinPlmn && !h.protectedOtherwise) || h.tlsUsed)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkHeaderCaps	0f1f320b5aa1b0e7	826b808cd9b582e8	e231878e894167d7	if caps.version.isHttp2 then [] else [.notHttp2 caps.version]
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.1-001	FiveGLean.TS29500.checkHeaderCaps	d0900e05f20c1c62	826b808cd9b582e8	e231878e894167d7	mandatoryReqHeaders.filter (fun h => !caps.supportedReqHeaders.contains h)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-004	FiveGLean.TS29500.hasValidUserAgentPattern	6c4108056599a018	f0f73c3c8389be4c	006271b0efddcdc3	allowedNfTypes.any (fun t => t.toUpper == prefixTok)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.hasValidUserAgentPattern	df47db77ebe2372d	f0f73c3c8389be4c	006271b0efddcdc3	if mustBeScp then prefixTok == "SCP"
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-005	FiveGLean.TS29500.userAgentObligation	49f3fb7a550f30bb	d81ad3d37aa05ca3	4365e072cc8b9e5b	| .indirectSelectionAtScp | .scpToNrf => .shall
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.parseCacheDirective	7d470e1819bfc614	d4c3a85410f2ddb3	11b65efaee34862f	some .mustRevalidate
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.extractCacheDirectives	7d470e1819bfc614	967bd989fe4c8919	99ff1ea7a95dfdc7	(headerValue.splitOn ",").filterMap parseCacheDirective
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.2-012	FiveGLean.TS29500.scpError_no_producer	d57f3bac3cf3e012	4b6e557f52f26109	4ee9e7c18fc3fd37	(scpError f .noMatchingProducer).status = 400
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-001	FiveGLean.TS29500.insertVia	d876717f5788666f	8b44d963199fa0f8	8fc8d2b67434b0d7	via ++ [viaValue receivedProtocol r]
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-002	FiveGLean.TS29500.viaValue	d3aab9b590b5e8b5	372a132ad8de53c2	1bef43bb3839af87	receivedProtocol ++ " SCP-" ++ f
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-003	FiveGLean.TS29500.viaValue	4e86bf039822f2ad	372a132ad8de53c2	1bef43bb3839af87	| .sepp f => receivedProtocol ++ " SEPP-" ++ f
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-004	FiveGLean.TS29500.viaValue	b334ed24839fe81c	372a132ad8de53c2	1bef43bb3839af87	| .scp f => receivedProtocol ++ " SCP-" ++ f
