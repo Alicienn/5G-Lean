@@ -279,6 +279,7 @@ each other's declarations). They are now on the right ones.
 | 5.8.9.3-018, 5.8.9.5-012 | The actions of 5.8.9.3a are only a tag although remoteUeE2eFailure models them |
 | 5.8.9.3-025, 5.8.9.5-021 | The message of 5.8.9.8.2 is only a tag although the library models it |
 | 5.8.9.3-026 | The condition that the PC5 link is not needed for U2U relay operation but not released is not tested |
+| 5.8.9.3-029 | The channel derivation of 5.8.9.7.0 is only a tag and is not performed |
 | 5.8.9.3-030 | The sidelink UE information procedure of 5.8.3.2 is only a tag although the library models it |
 | 5.8.9.4.1-003 | Returns the received block: no selected SyncRef UE condition and no validity of a stored version |
 | 5.8.9.4.2-002 | Identity function: none of the values of the received block is applied to anything |

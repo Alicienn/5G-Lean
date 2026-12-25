@@ -203,9 +203,16 @@ def referenceCellMain (primary secondary coveredPaired : Bool) : Option Referenc
   else if secondary then some .scell
   else if coveredPaired then some .pairedDownlink else none
 
+/-- Out of coverage on the frequency, the PCell or the serving cell serves as
+reference only if the UE needs one. -/
 @[req "REQ-38331-5.8.6.3-005"]
-def referenceCell (primary secondary coveredPaired : Bool) : ReferenceCell :=
-  (referenceCellMain primary secondary coveredPaired).getD .pcellOrServing
+def referenceCell (primary secondary coveredPaired needed : Bool) : Option ReferenceCell :=
+  match referenceCellMain primary secondary coveredPaired with
+  | some c => some c
+  | none => if needed then some .pcellOrServing else none
+
+#guard referenceCell false false false true = some .pcellOrServing
+#guard referenceCell false false false false = none
 
 /-! ## Reception pools (5.8.7) -/
 
