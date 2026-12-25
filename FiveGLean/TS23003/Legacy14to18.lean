@@ -150,9 +150,15 @@ theorem addressable_by_each (a : SaiAllocation Cell Loc) (c : Cell) (hc : c ∈ 
 /-- The MBMS Service Area defined by a list of SAIs and the cells reachable by
 the receiving RNC/BSS/MCE: SAI 0 covers all reachable cells; any other SAI
 covers the cells of its group. -/
-@[req "REQ-23003-15.3-005"]
 def covers (a : SaiAllocation Cell Loc) (reachable : Cell → Prop) (sa : List Sai) : Cell → Prop :=
   fun c => reachable c ∧ (Sai.wholePlmn ∈ sa ∨ ∃ s ∈ sa, a.groupOf s c)
+
+/-- With the value 0 in the Service Area, its cells are all the cells that the
+receiving RNC/BSS/MCE reaches. -/
+@[req "REQ-23003-15.3-005"]
+theorem covers_zero (a : SaiAllocation Cell Loc) (reachable : Cell → Prop) (sa : List Sai)
+    (h : (0 : Sai) ∈ sa) (c : Cell) : a.covers reachable sa c ↔ reachable c := by
+  simp [covers, Sai.wholePlmn, h]
 
 /-- SAI 0 indicates that all cells reachable by the receiving node belong to the
 MBMS Service Area. -/
@@ -184,12 +190,22 @@ def SaiPlanValid {Cell : Type} (plan : List (Sai × List Cell)) (capable : Cell 
 
 /-- Step 1: first 5 or 6 digits of the IMSI, split into MCC and MNC, with a
 leading zero added to a two digit MNC. -/
-@[req "REQ-23003-15.4-005"]
 def mbmsStep1 (i : Imsi) : List Digit × List Digit := derivStep1 i
 
+/-- Step 1 gives the MCC and the MNC of the IMSI, a two digit MNC with a zero
+at the beginning. -/
+@[req "REQ-23003-15.4-005"]
+theorem mbmsStep1_digits (i : Imsi) :
+    mbmsStep1 i = (i.plmn.mcc.digits, i.plmn.mnc.padded) := rfl
+
 /-- Step 2: `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-15.4-006"]
 def mbmsStep2 (p : PlmnId) : List Char := mncMccDomain false p
+
+/-- Step 2 gives the realm name `mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-15.4-006"]
+theorem mbmsStep2_form (p : PlmnId) :
+    mbmsStep2 p = "mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++ p.mcc.toChars ++
+      ".3gppnetwork.org".toList := rfl
 
 /-- Step 3: the label `mbms.` is added at the beginning. -/
 @[req "REQ-23003-15.4-007"]
