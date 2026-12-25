@@ -358,12 +358,24 @@ def toRan (nbIot forward : Bool) (p : Parameter) : Option Parameter :=
 
 /-- The AMF may use the Maximum Response Time as a guide for the Extended
 Connected time of MICO mode. -/
-@[req "REQ-23502-4.15.6.3-011" "REQ-23502-4.15.6.3-012"]
+@[req "REQ-23502-4.15.6.3-012"]
 def extendedConnectedTime (use micoMode : Bool) (maxResponse : Option Nat) (guide : Nat → Nat)
     (configured : Nat) : Nat :=
   match maxResponse with
   | some t => if use && micoMode then guide t else configured
   | none => configured
+
+/-- The AMF may use the Maximum Response Time as a guide to configure both the Extended Connected
+time of MICO mode and the time at which it sends reachability notifications to the AF: the
+Extended Connected time and the notification time. -/
+@[req "REQ-23502-4.15.6.3-011"]
+def maxResponseGuides (use micoMode : Bool) (maxResponse : Option Nat)
+    (connectedGuide notificationGuide : Nat → Nat)
+    (configuredConnected configuredNotification : Nat) : Nat × Nat :=
+  (extendedConnectedTime use micoMode maxResponse connectedGuide configuredConnected,
+    match maxResponse with
+    | some t => if use then notificationGuide t else configuredNotification
+    | none => configuredNotification)
 
 /-- Several network configurations are accepted inside the operator range; the
 periodic timer uses the minimum latency and the Active Time the maximum response

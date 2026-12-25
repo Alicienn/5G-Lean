@@ -28,8 +28,7 @@ structure Report where
 
 /-- What goes in the response: asked for, stored, and the registered PLMN is
 among the stored ones. A stored report of that kind is then copied. -/
-@[req "REQ-38331-5.7.10.3-001" "REQ-38331-5.7.10.3-026" "REQ-38331-5.7.10.3-033"
-  "REQ-38331-5.7.10.3-048"]
+@[req "REQ-38331-5.7.10.3-001"]
 def included (securityActivated requested : Bool) (rplmn : Nat) (s : Option Report) :
     Option Report :=
   s.filter fun r => securityActivated && requested && r.plmns.contains rplmn
@@ -73,8 +72,7 @@ private def discardIf (b : Bool) (r : Option Report) : Option Report := if b the
 
 /-- A random access, radio link failure or connection establishment failure
 report is discarded once its delivery is confirmed. -/
-@[req "REQ-38331-5.7.10.3-024" "REQ-38331-5.7.10.3-027" "REQ-38331-5.7.10.3-031"
-  "REQ-38331-5.7.10.3-035"]
+@[req "REQ-38331-5.7.10.3-024" "REQ-38331-5.7.10.3-027" "REQ-38331-5.7.10.3-031"]
 def discardFailureReports (delivered : Bool) (c : Carried) (v : Reports) : Reports :=
   { v with
     ra := discardIf (delivered && c.ra) v.ra, rlf := discardIf (delivered && c.rlf) v.rlf,
@@ -97,7 +95,7 @@ theorem nothing_without_security (req : Bool) (p : Nat) (s : Option Report) :
 
 /-- `timeSinceFailure`: for a report that goes in the response, the time
 elapsed since the failure. -/
-@[req "REQ-38331-5.7.10.3-025" "REQ-38331-5.7.10.3-032" "REQ-38331-5.7.10.3-034"]
+@[req "REQ-38331-5.7.10.3-025" "REQ-38331-5.7.10.3-032"]
 def timeSinceFailure (securityActivated requested : Bool) (rplmn now : Nat)
     (s : Option Report) : Option Nat :=
   (included securityActivated requested rplmn s).map fun r => now - r.at_
@@ -155,15 +153,31 @@ def validatedOnly (validatedRequested : Bool) (validityDuration : Option Nat)
   | true, some d => (rs.filter (·.stillValid)).map fun r => ⟨r.frequency, some d⟩
   | _, _ => rs.map fun r => ⟨r.frequency, none⟩
 
-/-- The idle measurement results, when asked for and the stored report concerns
-cells other than the PCell. -/
+/-- `VarMeasIdleReport`: the E-UTRA and the NR idle results are kept apart. -/
+structure IdleReport where
+  measReportIdleEUTRA : List IdleResult := []
+  measReportIdleNR : List IdleResult := []
+  deriving Repr, DecidableEq
+
+structure IdleResponse where
+  measResultIdleEUTRA : List SentResult := []
+  measResultIdleNR : List SentResult := []
+  deriving Repr, DecidableEq
+
+/-- The idle measurement results of the response, when asked for and the stored
+report concerns cells other than the PCell: each list of the variable goes to
+its own field, restricted to valid results with their validity status when
+validated ones are asked for. -/
 @[req "REQ-38331-5.7.10.3-002" "REQ-38331-5.7.10.3-003" "REQ-38331-5.7.10.3-006"
   "REQ-38331-5.7.10.3-007"]
-def idleResults (q : Request) (concernsOtherCells : Bool) (validityDuration : Option Nat)
-    (rs : List IdleResult) : List SentResult :=
+def idleResponse (q : Request) (concernsOtherCells : Bool) (validityDuration : Option Nat)
+    (v : IdleReport) : IdleResponse :=
   if q.idleModeMeasurement && concernsOtherCells then
-    validatedOnly q.validatedMeasurements validityDuration rs
-  else []
+    { measResultIdleEUTRA :=
+        validatedOnly q.validatedMeasurements validityDuration v.measReportIdleEUTRA,
+      measResultIdleNR :=
+        validatedOnly q.validatedMeasurements validityDuration v.measReportIdleNR }
+  else {}
 
 structure IdleVars where
   report : List IdleResult
@@ -289,14 +303,26 @@ theorem log_more_iff {α : Type} (log : List α) (n : Nat) :
     (pieces log n).2 = true ↔ n < log.length := by
   simp [pieces]
 
-/-- Which kinds of location information remain to be fetched: those of the
-entries left out. Each entry says whether it has Bluetooth and WLAN
-locations. -/
+/-- The location information stored with a logged measurement entry. -/
+structure LocationInfo where
+  btLocationInfo : Bool := false
+  wlanLocationInfo : Bool := false
+  deriving Repr, DecidableEq
+
+structure MoreLocation where
+  logMeasAvailableBT : Bool := false
+  logMeasAvailableWLAN : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The kinds of location information that remain to be fetched: those of the
+entries left out of the response. -/
 @[req "REQ-38331-5.7.10.3-020" "REQ-38331-5.7.10.3-021"]
-def remainingKinds (q : Request) (rplmn : Nat) (v : LogVar (Bool × Bool)) (fits : Nat) :
-    Bool × Bool :=
-  if logDue q rplmn v then ((v.log.drop fits).any (·.1), (v.log.drop fits).any (·.2))
-  else (false, false)
+def remainingKinds (q : Request) (rplmn : Nat) (v : LogVar LocationInfo) (fits : Nat) :
+    MoreLocation :=
+  if logDue q rplmn v then
+    { logMeasAvailableBT := (v.log.drop fits).any (·.btLocationInfo),
+      logMeasAvailableWLAN := (v.log.drop fits).any (·.wlanLocationInfo) }
+  else {}
 
 /-! ### Random access, success reports, location and flight path -/
 
@@ -529,8 +555,7 @@ def clearIfForeign {α : Type} (current : Nat) (v : RaVar α) : RaVar α :=
 
 /-- A new entry is appended while there is room for it, and for the identities
 or the equivalent ones are all stored already. -/
-@[req "REQ-38331-5.7.10.4-012" "REQ-38331-5.7.10.4-013" "REQ-38331-5.7.10.4-023"
-  "REQ-38331-5.7.10.4-024"]
+@[req "REQ-38331-5.7.10.4-012" "REQ-38331-5.7.10.4-023"]
 def newEntry {α : Type} (lim : RaLimits) (equivalents : List Nat) (p : RaProcedure α)
     (v : RaVar α) : Option (RaEntry α) :=
   if v.entries.length < lim.maxReports ∧
@@ -665,7 +690,6 @@ def cfraMsg1Spacing (contentionFree : Bool) (configured : Option Nat) (fromIndex
 
 /-- With contention based resources, a 4-step frequency start or FDM value is
 given only when it differs from the 2-step one. -/
-@[req "REQ-38331-5.7.10.5-008" "REQ-38331-5.7.10.5-009"]
 def differingValue (contentionBased : Bool) (msg1 msgA : Option Nat) : Option Nat :=
   if !contentionBased || msg1 = msgA then none else msg1
 
@@ -720,9 +744,15 @@ information. -/
 def onDemandSi (siRequest success : Bool) (sibs ssbs : List Nat) : Option OnDemandSi :=
   if siRequest then some ⟨sibs, ssbs, if success then some () else none⟩ else none
 
-/-- The preamble partition of the last used feature combination. -/
+/-- The preamble partition of a feature combination. -/
+structure Partition where
+  startPreambleForThisPartition : Nat
+  numberOfPreamblesPerSsbForThisPartition : Nat
+  deriving Repr, DecidableEq
+
+/-- Both values are those of the last used `FeatureCombinationPreambles`. -/
 @[req "REQ-38331-5.7.10.5-027" "REQ-38331-5.7.10.5-028"]
-def partitionFields (used : List (Nat × Nat)) : Option (Nat × Nat) := used.getLast?
+def partitionFields (used : List Partition) : Option Partition := used.getLast?
 
 structure Attempt where
   /-- SS/PBCH block (or CSI-RS) used. -/
@@ -905,8 +935,7 @@ structure ChoScgCells where
 
 /-- After a CHO with candidate SCGs: the source PSCell with its measurements,
 and the target PSCell. -/
-@[req "REQ-38331-5.7.10.6-008" "REQ-38331-5.7.10.6-009" "REQ-38331-5.7.10.6-010"
-  "REQ-38331-5.7.10.6-011"]
+@[req "REQ-38331-5.7.10.6-008" "REQ-38331-5.7.10.6-009" "REQ-38331-5.7.10.6-010"]
 def choScgCells (choWithScg : Bool) (sourceGlobalId : Option (Nat × Nat))
     (cellResults : List Int) (rsIndexResults : List (Nat × Int)) (targetGlobalId : Option Nat)
     (pci arfcn : Nat) : Option ChoScgCells :=
@@ -961,7 +990,6 @@ def newSprReport (stored : Option SprReport) (t : PsTiming) (content : Nat) : Op
   if (sprCauses t).isEmpty then stored else some ⟨sprCauses t, content⟩
 
 /-- The random access of a slow change is reported with it. -/
-@[req "REQ-38331-5.7.10.7-015"]
 def sprRaInformation {α : Type} (t : PsTiming) (common : α) : Option α :=
   if (sprCauses t).contains .t304 then some common else none
 
@@ -973,8 +1001,7 @@ structure PCellInfo where
 
 /-- After a CHO with candidate SCGs, the source and target PCells and the new
 C-RNTI; else the PCell. -/
-@[req "REQ-38331-5.7.10.7-003" "REQ-38331-5.7.10.7-004" "REQ-38331-5.7.10.7-005"
-  "REQ-38331-5.7.10.7-006"]
+@[req "REQ-38331-5.7.10.7-005"]
 def pCellInfo (choWithScg : Bool) (sourcePCell pCell : Nat) (targetGlobalId : Option Nat)
     (pci arfcn cRnti : Nat) : PCellInfo :=
   if choWithScg then
@@ -988,7 +1015,7 @@ def measuredCell (globalId : Option Nat) (pci arfcn : Nat) (cellResults : List I
   ⟨some (SuccessHoContent.cellIdentity globalId pci arfcn), cellResults, rsIndexResults⟩
 
 /-- The source PSCell is reported for a PSCell change. -/
-@[req "REQ-38331-5.7.10.7-007" "REQ-38331-5.7.10.7-008" "REQ-38331-5.7.10.7-009"]
+@[req "REQ-38331-5.7.10.7-008" "REQ-38331-5.7.10.7-009"]
 def sourcePsInfo (change : Bool) (globalId : Option Nat) (pci arfcn : Nat)
     (cellResults : List Int) (rsIndexResults : List (Nat × Int)) : Option MeasuredCell :=
   if change then some (measuredCell globalId pci arfcn cellResults rsIndexResults) else none
@@ -1000,8 +1027,7 @@ structure TargetPsInfo where
 
 /-- The target PSCell; for a conditional change also the time from the start of
 its execution to the reception of the configuration. -/
-@[req "REQ-38331-5.7.10.7-010" "REQ-38331-5.7.10.7-011" "REQ-38331-5.7.10.7-012"
-  "REQ-38331-5.7.10.7-013"]
+@[req "REQ-38331-5.7.10.7-011" "REQ-38331-5.7.10.7-012" "REQ-38331-5.7.10.7-013"]
 def targetPsInfo (globalId : Option Nat) (pci arfcn : Nat) (cellResults : List Int)
     (rsIndexResults : List (Nat × Int)) (conditional : Bool) (received executionStart : Nat) :
     TargetPsInfo :=
@@ -1032,6 +1058,194 @@ structure SprConfig where
 def releaseSprConfig (c : SprConfig) : SprConfig :=
   { c with sourceSuccessPsConfig := false, targetT304ScgThreshold := none }
 
+/-! ## The fields of the response and of the reports, by name -/
+
+/-- The reports of a `UEInformationResponse`, under the names of its fields. -/
+structure ReportFields where
+  rlfReport : Option Nat := none
+  successPSCellReport : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- Each report asked for and stored under the registered PLMN goes, after
+security activation, into its own field. -/
+@[req "REQ-38331-5.7.10.3-026" "REQ-38331-5.7.10.3-048"]
+def reportFields (securityActivated rlfReportReq successPSCellReportReq : Bool) (rplmn : Nat)
+    (v : Reports) : ReportFields :=
+  { rlfReport := (included securityActivated rlfReportReq rplmn v.rlf).map (·.content),
+    successPSCellReport :=
+      (included securityActivated successPSCellReportReq rplmn v.successPsCell).map (·.content) }
+
+/-- `VarConnEstFailReport` and `VarConnEstFailReportList`. -/
+structure CefVars where
+  report : Option Report := none
+  list : List Report := []
+  deriving Repr, DecidableEq
+
+structure CefEntry where
+  timeSinceFailure : Nat
+  content : Nat
+  deriving Repr, DecidableEq
+
+structure CefResponse where
+  connEstFailReport : Option CefEntry := none
+  connEstFailReportList : List CefEntry := []
+  deriving Repr, DecidableEq
+
+/-- Asked for, and the registered PLMN is that of the stored report or of one
+entry of the list: the report goes with the time since its failure, and a UE
+that supports multiple reports adds each entry of the list, with its own. -/
+@[req "REQ-38331-5.7.10.3-033" "REQ-38331-5.7.10.3-034"]
+def connEstFailFields (securityActivated requested multipleCefSupported : Bool) (rplmn now : Nat)
+    (v : CefVars) : CefResponse :=
+  if securityActivated && requested &&
+      (v.report.any (·.plmns.contains rplmn) || v.list.any (·.plmns.contains rplmn)) then
+    { connEstFailReport := v.report.map fun r => ⟨now - r.at_, r.content⟩,
+      connEstFailReportList :=
+        if multipleCefSupported then v.list.map fun r => ⟨now - r.at_, r.content⟩ else [] }
+  else {}
+
+/-- A confirmed delivery of the response discards the report and the list. -/
+@[req "REQ-38331-5.7.10.3-035"]
+def cefAfterDelivery (delivered carried : Bool) (v : CefVars) : CefVars :=
+  if delivered && carried then { report := none, list := [] } else v
+
+structure Msg1Ro where
+  msg1FrequencyStart : Option Nat
+  msg1Fdm : Option Nat
+  deriving Repr, DecidableEq
+
+/-- The 4-step frequency start and FDM, each compared with the 2-step one. -/
+@[req "REQ-38331-5.7.10.5-008" "REQ-38331-5.7.10.5-009"]
+def msg1Ro (contentionBased : Bool) (msg1FrequencyStart msg1Fdm : Option Nat)
+    (msgARo : Option (Nat × Nat)) : Msg1Ro :=
+  { msg1FrequencyStart := differingValue contentionBased msg1FrequencyStart (msgARo.map (·.1)),
+    msg1Fdm := differingValue contentionBased msg1Fdm (msgARo.map (·.2)) }
+
+/-- What clause 5.7.10.5 reads from a finished random access procedure. -/
+structure RaFacts where
+  pointA : Nat
+  bwps : List UlBwp
+  usedBwp : Nat
+  contentionBased : Bool := false
+  contentionFree : Bool := false
+  msgARo : Option (Nat × Nat) := none
+  msgAScs : Option Nat := none
+  onlyTwoStep : Bool := false
+  msgAFromIndex : Nat := 0
+  msg1Scs : Nat := 0
+  msg1FrequencyStart : Option Nat := none
+  msg1Fdm : Option Nat := none
+  msg1ScsConfigured : Option Nat := none
+  msg1FromIndex : Nat := 0
+  cfraMsg1 : Option (Nat × Nat) := none
+  cfraMsgARo : Option (Nat × Nat) := none
+  msgAPusch : Option MsgAPusch := none
+  twoStep : Bool := false
+  pathlossRsrp : Int := 0
+  syncOrLtm : Bool := false
+  dedicatedTransMax : Option Nat := none
+  commonTransMax : Option Nat := none
+  payload : Nat := 0
+  siRequest : Bool := false
+  siSuccess : Bool := false
+  sibs : List Nat := []
+  ssbs : List Nat := []
+  partitions : List Partition := []
+  /-- The successive attempts on each reference signal, in order. -/
+  runs : List (RsKind × List Attempt) := []
+  selectedBwps : List UplinkBwp := []
+
+/-- `ra-InformationCommon`. -/
+structure RaInformationCommon where
+  frequency : Option FrequencyInfo
+  msgASpacing : Option MsgASpacing
+  msg1Ro : Msg1Ro
+  msg1Spacing : Option Msg1Spacing
+  cfra : CfraResources
+  cfraMsg1Spacing : Option Msg1Spacing
+  cfraMsgASpacing : Option MsgASpacing
+  twoStep : Option TwoStepFields
+  onDemandSi : Option OnDemandSi
+  partition : Option Partition
+  perRAInfoList : List PerRs
+  numberOfLbtFailures : Option Nat
+  attemptedBwpInfoList : List (Nat × Nat)
+
+/-- The content of `ra-InformationCommon` as clause 5.7.10.5 determines it. -/
+def raInformationCommon (f : RaFacts) : RaInformationCommon :=
+  let msgAFromIndex := match msgASpacing f.contentionBased f.msgAScs f.onlyTwoStep
+      f.msgAFromIndex f.msg1Scs with
+    | some (.msgAFromPrachIndex _) => some f.msgAFromIndex
+    | _ => none
+  { frequency := frequencyInfo f.pointA f.bwps f.usedBwp f.contentionBased f.msgARo f.msgAScs,
+    msgASpacing :=
+      msgASpacing f.contentionBased f.msgAScs f.onlyTwoStep f.msgAFromIndex f.msg1Scs,
+    msg1Ro := msg1Ro f.contentionBased f.msg1FrequencyStart f.msg1Fdm f.msgARo,
+    msg1Spacing := msg1Spacing f.contentionBased f.msg1ScsConfigured f.msg1FromIndex f.msgAScs
+      msgAFromIndex,
+    cfra := cfraResources f.contentionFree f.cfraMsg1 f.cfraMsgARo f.msgAPusch,
+    cfraMsg1Spacing := cfraMsg1Spacing f.contentionFree f.msg1ScsConfigured f.msg1FromIndex,
+    cfraMsgASpacing :=
+      cfraMsgASpacing f.contentionFree f.msgAScs f.onlyTwoStep f.msgAFromIndex f.msg1Scs,
+    twoStep := twoStepFields f.twoStep f.pathlossRsrp f.syncOrLtm f.dedicatedTransMax
+      f.commonTransMax f.payload,
+    onDemandSi := onDemandSi f.siRequest f.siSuccess f.sibs f.ssbs,
+    partition := partitionFields f.partitions,
+    perRAInfoList := f.runs.map fun r =>
+      match r.1 with
+      | .ssb => perBeam r.2
+      | .csiRs => perCsiRs r.2,
+    numberOfLbtFailures := lbtFailureCount (f.runs.flatMap (·.2)),
+    attemptedBwpInfoList := attemptedBwps f.selectedBwps }
+
+/-- The new entry of `VarRA-Report` carries the information of clause 5.7.10.5
+built from the procedure. -/
+@[req "REQ-38331-5.7.10.4-013" "REQ-38331-5.7.10.4-024"]
+def newEntryOfProcedure (lim : RaLimits) (equivalents : List Nat) (p : RaProcedure RaFacts)
+    (v : RaVar RaInformationCommon) : Option (RaEntry RaInformationCommon) :=
+  newEntry lim equivalents { p with information := raInformationCommon p.information } v
+
+/-- The PSCell report of a change over the T304 threshold carries the
+information of clause 5.7.10.5 of the random access in the target PSCell. -/
+@[req "REQ-38331-5.7.10.7-015"]
+def sprRaInformationCommon (t : PsTiming) (target : RaFacts) : Option RaInformationCommon :=
+  sprRaInformation t (raInformationCommon target)
+
+/-- After a CHO with candidate SCGs, the target PSCell with its tracking area
+code if the global identity is available. -/
+@[req "REQ-38331-5.7.10.6-011"]
+def choTargetPsCellId (choWithScg : Bool) (global : Option (Nat × Nat)) (pci arfcn : Nat) :
+    Option RaCellId :=
+  if choWithScg then some (cellIdentity global pci arfcn) else none
+
+/-- The PCell identities of the PSCell report. -/
+structure PCellIds where
+  /-- Global cell identity, and the tracking area code if available. -/
+  pCellId : Nat × Option Nat
+  targetPCellId : Option RaCellId
+  deriving Repr, DecidableEq
+
+/-- After a CHO with candidate SCGs, the source and target PCells; else the
+PCell. -/
+@[req "REQ-38331-5.7.10.7-003" "REQ-38331-5.7.10.7-004" "REQ-38331-5.7.10.7-006"]
+def pCellIds (choWithScg : Bool) (sourcePCell pCell : Nat × Option Nat)
+    (targetGlobal : Option (Nat × Nat)) (pci arfcn : Nat) : PCellIds :=
+  if choWithScg then
+    { pCellId := sourcePCell, targetPCellId := some (cellIdentity targetGlobal pci arfcn) }
+  else { pCellId := pCell, targetPCellId := none }
+
+/-- The source PSCell of a PSCell change, by global identity and tracking area
+code, else by physical identity and carrier. -/
+@[req "REQ-38331-5.7.10.7-007"]
+def sourcePsCellId (change : Bool) (global : Option (Nat × Nat)) (pci arfcn : Nat) :
+    Option RaCellId :=
+  if change then some (cellIdentity global pci arfcn) else none
+
+/-- The target PSCell, identified the same way. -/
+@[req "REQ-38331-5.7.10.7-010"]
+def targetPsCellId (global : Option (Nat × Nat)) (pci arfcn : Nat) : RaCellId :=
+  cellIdentity global pci arfcn
+
 /-! ## Examples -/
 
 #guard responseSrb false true = .srb6
@@ -1039,5 +1253,8 @@ def releaseSprConfig (c : SprConfig) : SprConfig :=
 #guard ((group [⟨1, false, none, false, none⟩, ⟨1, true, none, false, none⟩,
   ⟨2, false, none, false, none⟩]).map fun g => (perBeam g).sent) = [2, 1]
 #guard overThreshold 81 100 80 = true
+#guard (connEstFailFields true true true 1 10
+  { list := [{ at_ := 4, plmns := [1], content := 7 }] }).connEstFailReportList = [⟨6, 7⟩]
+#guard (msg1Ro true (some 5) (some 2) (some (5, 3))) = ⟨none, some 2⟩
 
 end FiveGLean.TS38331.UeInfo

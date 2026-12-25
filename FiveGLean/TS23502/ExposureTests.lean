@@ -35,6 +35,9 @@ open FiveGLean.TS23502
 #guard !Provisioning.validGroupParameterRequest true (some 1) none (some 2)
 #guard Provisioning.usableBy .movingTrajectory == [.amf]
 #guard Provisioning.extendedBuffer true false true true (some 3) == some (.nef, 3)
+#guard Provisioning.maxResponseGuides true true (some 10) (· + 1) (· + 2) 0 0 == (11, 12)
+#guard Provisioning.maxResponseGuides true false (some 10) (· + 1) (· + 2) 3 0 == (3, 12)
+#guard Provisioning.maxResponseGuides false true (some 10) (· + 1) (· + 2) 3 4 == (3, 4)
 #guard TimeSync.sendToRan .other ⟨true, none, none, none, false⟩ == none
 #guard UeIdExposure.verify 33600000000 33600000000
 #guard !UeIdExposure.validUeIdRequest ⟨none, some 1, none, none, none, none, none, none⟩
@@ -78,6 +81,11 @@ open FiveGLean.TS23502
 #guard !TimeSync.validSpatialCondition true (.geographic 1)
 #guard TimeSync.replyFrom false .tsctsf == none
 #guard TimeSync.portReport true false (some .failure) == some (false, .failure)
+#guard TimeSync.updateUeCapabilities true .other 1 2 [(1, 0)] == [(1, 2)]
+#guard TimeSync.updateUeCapabilities true .release 1 2 [(1, 0)] == []
+#guard (TimeSync.configUpdateNotify false true true [(1, 0)] 1 2 true true) == ([(1, 2)], none)
+#guard (TimeSync.configUpdateNotify true false true [] 1 2 true false).2 ==
+  some ⟨1, 2, none, some false⟩
 #guard TimeSync.amfAsksNodes (fun _ => false) (fun _ => true) [1] [30] [(10, 1), (20, 2), (30, 3)]
   == [10, 30]
 #guard TimeSync.removeImprovedScope true true [1, 2, 3] [2] == [1, 3]
