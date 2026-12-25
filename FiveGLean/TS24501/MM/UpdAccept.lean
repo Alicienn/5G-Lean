@@ -502,7 +502,6 @@ structure UpdConfig where
 /-- On receiving the REGISTRATION REQUEST the AMF stops T3565 if it runs, and
 T3513 if it runs and a paging request was sent with access type non-3GPP and the
 request includes the Allowed PDU session status IE. -/
-@[req "REQ-24501-5.5.1.3.4-002" "REQ-24501-5.5.1.3.4-003"]
 def timersOnRequest (c : UpdConfig) (f : UpdFacts) : List (TimerCmd AmfTimer) :=
   (if c.t3513Running && c.pagedNon3gpp && f.allowedPduSessionStatus.isSome then [.stop .t3513] else []) ++
   (if c.t3565Running then [.stop .t3565] else [])

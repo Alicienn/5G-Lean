@@ -317,7 +317,6 @@ def Config.triggers (cfg : Config) : List Trigger := cfg.sit.triggers
 
 /-- The access over which the REGISTRATION REQUEST is sent: for case zp the new
 non-3GPP access. -/
-@[req "REQ-24501-5.5.1.3.2-210"]
 def requestAccess (cfg : Config) : Access :=
   if cfg.sit.triggers.contains .zp then .nonThreeGpp else cfg.base.access
 

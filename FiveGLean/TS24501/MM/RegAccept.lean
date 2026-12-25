@@ -574,7 +574,6 @@ def checksRestrictions (c : AmfConfig) (f : ReqFacts) : Bool :=
 
 /-- The AMF stores all octets received of the 5GMM capability, S1 UE network
 capability and UE security capability IEs, up to the maximum length of each IE. -/
-@[req "REQ-24501-5.5.1.3.4-004"]
 def storeCapabilityOctets (c : AmfConfig) (cap s1 sec : Bytes) : Bytes × Bytes × Bytes :=
   (cap.take c.maxLen5gmmCap, s1.take c.maxLenS1Cap, sec.take c.maxLenSecCap)
 
