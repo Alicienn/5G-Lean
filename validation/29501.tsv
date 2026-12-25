@@ -827,3 +827,28 @@ link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.2-004	FiveGLean.TS29501.me
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.2-005	FiveGLean.TS29501.mergePatch_additional_optional	f8e313b27204e2c1	a671261a18bc4f50	fbc85fcb51bf868f	mergePatchBodyOk { b with noAdditional := flag } = mergePatchBodyOk b
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.3-001	FiveGLean.TS29501.jsonPatchItemAllowed	e8717ffbc56b9802	3d5ab7de5da9f413	7017cfe432adce73	mediaType == "application/json-patch+json"
 link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.3-002	FiveGLean.TS29501.jsonPatchItemAllowed	6916dc989b927c68	3d5ab7de5da9f413	7017cfe432adce73	p == i.path && ops.contains i.op && v == i.valueType
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.3-003	FiveGLean.TS29501.jsonPatchItemAllowed	ed0888d41b7df02a	3d5ab7de5da9f413	7017cfe432adce73	openAlternative ||
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.4-001	FiveGLean.TS29501.multipartPatchOk	5ca402260b916b0e	8fcc968455a27006	45dda1d088570c5b	mediaType == "multipart/mixed"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.4-002	FiveGLean.TS29501.multipartPatchOk	d6365c9922dd9031	8fcc968455a27006	45dda1d088570c5b	boundaryOk boundary
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.8.4-003	FiveGLean.TS29501.multipartPatchOk	cb93a3fe4b8ff31c	8fcc968455a27006	45dda1d088570c5b	p.contentId == "patch" && p.contentType == "application/json-patch+json"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.9-003	FiveGLean.TS29501.structuredSchema	7435e010a53acf63	d43763ed37a5d375	452b9c70b7460d73	.object descr
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.9-004	FiveGLean.TS29501.structuredSchema	272db9c5bf5ab28e	d43763ed37a5d375	452b9c70b7460d73	.object descr (attrs.filterMap
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.9-007	FiveGLean.TS29501.notationSchema_plain_simple	9942be831d77e7f1	50e28637e655934d	2fb4154302cc5f83	some (.simple n descr)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.9-008	FiveGLean.TS29501.notationSchema_plain_simple	2857448344cff3ae	50e28637e655934d	2fb4154302cc5f83	some (.simple n descr)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.9-009	FiveGLean.TS29501.notationSchema_array_structured	bc5d4bfe16117b79	5b223e10bb02fa26	2c3ec6517c418d97	some (.array (typeSchema n none) lo hi descr)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.10-002	FiveGLean.TS29501.alternativesSchema	2f45f40234aec6e4	45d812947032a056	f55232cdbd10b7d3	(.composed k)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.10-003	FiveGLean.TS29501.notationSchema_plain_simple	9942be831d77e7f1	50e28637e655934d	2fb4154302cc5f83	some (.simple n descr)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.10-004	FiveGLean.TS29501.notationSchema_plain_simple	2857448344cff3ae	50e28637e655934d	2fb4154302cc5f83	some (.simple n descr)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.10-005	FiveGLean.TS29501.notationSchema_array_structured	bc5d4bfe16117b79	5b223e10bb02fa26	2c3ec6517c418d97	some (.array (typeSchema n none) lo hi descr)
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.11-003	FiveGLean.TS29501.pathResponsesOk	c623be1b94ab5dd9	585390c80a47d2da	13a4e8d4d642188f	mandatory.all fileCodes.contains && tableCodes.all fileCodes.contains
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.12-002	FiveGLean.TS29501.enumSchema	5ef337fe54a8bf76	4f521f4fb2c02110	c4d1a695e3015beb	.composed .anyOf
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.12-003	FiveGLean.TS29501.enumSchema	170c0209790789e4	4f521f4fb2c02110	c4d1a695e3015beb	.enumeration values
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.12-004	FiveGLean.TS29501.enumSchema	d5cdabb11b1d177e	4f521f4fb2c02110	c4d1a695e3015beb	.forwardCompat
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.13-003	FiveGLean.TS29501.queryFormatOk	25a2fdf6b3fafb2c	9d2e60d6b9b2be99	133eeb6d73fadda3	f == .content "application/json"
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.13-005	FiveGLean.TS29501.queryFormatOk	0e4264bcb394e0de	9d2e60d6b9b2be99	133eeb6d73fadda3	f == .form "form" false
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.13-004	FiveGLean.TS29501.queryFormatFor	7c9634fefb6fd074	62ca5524c926ea67	caadb9fbe508a48f	if structured then .content "application/json" else .form "form" false
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.13-006	FiveGLean.TS29501.queryFormatFor	19bd05ea4f63acf1	62ca5524c926ea67	caadb9fbe508a48f	else .form "form" false
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.13-007	FiveGLean.TS29501.formatArray	0e3f04a196b23c69	ba3af96b1a1d6dda	ad95e71621b820d3	(vs.map encodeValue)
+link	29501-4a2342a6-a20ad5.a.k.f.c	wrong	REQ-29501-5.3.13-008	FiveGLean.TS29501.formatArray	572213a57ae18830	ba3af96b1a1d6dda	ad95e71621b820d3	Separators are lost when trailing values are empty strings: the two values a and empty are written like the single value a.
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.14-003	FiveGLean.TS29501.schemaHolds	23c5686a1dd3822f	2df6dac0f7955698	13b46c34535a9a47	| .requiredA => x.a
+link	29501-4a2342a6-a20ad5.a.k.f.c	ok	REQ-29501-5.3.14-004	FiveGLean.TS29501.schemaHolds	e3a000b43cf9b3d9	2df6dac0f7955698	13b46c34535a9a47	| .atLeastOne => x.a || x.b
