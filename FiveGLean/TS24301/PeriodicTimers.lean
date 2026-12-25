@@ -83,9 +83,17 @@ def onT3412 (attachedForEmergency isr t3346Running : Bool) (s : Substate) : Expi
 def mayReattach (locallyDetachedFromEmergency suitableCell : Bool) : Bool :=
   locallyDetachedFromEmergency && suitableCell
 
-/-- With ISR both T3412 and T3312 are kept. -/
+/-- The periodic update timers of a UE: T3412 for the MME and T3312 for the SGSN. -/
+structure UpdateTimers where
+  t3412 : Option Nat := none
+  t3312 : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- A T3412 value from the MME: with ISR the T3312 of the SGSN is kept beside it, each timer with
+its own value. -/
 @[req "REQ-24301-5.3.5-006"]
-def keptTimers (isr : Bool) : List String := if isr then ["T3412", "T3312"] else ["T3412"]
+def storeT3412 (isr : Bool) (value : Nat) (t : UpdateTimers) : UpdateTimers :=
+  { t3412 := some value, t3312 := if isr then t.t3312 else none }
 
 /-- The temporary identity used in the next update. -/
 inductive Tin where

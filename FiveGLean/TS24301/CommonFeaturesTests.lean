@@ -15,11 +15,16 @@ namespace FiveGLean.TS24301
 #guard Areas.onReceivedTais false ⟨[], []⟩ [1] [⟨1, 2⟩] [] = ⟨[], []⟩
 #guard Areas.removeReceived ⟨[⟨1, 2⟩], [⟨1, 3⟩]⟩ false [⟨1, 2⟩] = ⟨[], [⟨1, 3⟩]⟩
 #guard Areas.removeReceived ⟨[⟨1, 2⟩], []⟩ true [⟨1, 2⟩] = ⟨[⟨1, 2⟩], []⟩
-#guard Areas.s101Add 0 [7] 11 8 = [8]
+#guard Areas.s101Add true 0 [7] 11 8 = [8]
+#guard Areas.s101Add false 0 [7] 11 8 = [7]
+#guard Areas.s101List true none = some []
+#guard Areas.s101List false (some [7]) = none
 #guard Areas.onPlmnEvent [1] .switchOff = [1]
 #guard (Periodic.onT3412 false true false .noCell).startT3423
 #guard !(Periodic.onT3412 false false true .noCell).startT3423
 #guard (Periodic.onT3412 false false false .normalService).periodicTauDue
+#guard Periodic.storeT3412 true 60 { t3312 := some 30 } = { t3412 := some 60, t3312 := some 30 }
+#guard Periodic.storeT3412 false 60 { t3312 := some 30 } = { t3412 := some 60 }
 #guard (Periodic.onT3412 true true false .noCell).localDetach
 #guard (Periodic.onNormalService (Periodic.onT3423Expiry { t3423Running := true })).initiateTau
 #guard Periodic.t3402After (.fromReject 9) (.attachReject (.seconds 3) false) = .fromReject 9

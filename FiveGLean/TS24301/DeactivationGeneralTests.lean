@@ -33,20 +33,37 @@ namespace FiveGLean.TS24301.General
 
 #guard isEmergency ⟨[112], [911], []⟩ 911
 #guard setupFor .cs ⟨[112], [], [999]⟩ 999 = .setup
+#guard csCall true ⟨[112], [], []⟩ 112 = ⟨some .emergencyCall, .emergencySetup⟩
+#guard csCall true ⟨[112], [], []⟩ 5 = ⟨some .call, .setup⟩
+#guard csCall false ⟨[112], [], []⟩ 112 = ⟨none, .emergencySetup⟩
 #guard (receive {} ⟨some (List.range 12), none, .country⟩).1.localList.length = 10
 #guard extendedAfterAccept ⟨[1], [2], .plmnOnly⟩ ⟨none, none, .country⟩ true false = some []
 #guard extendedAfterAccept ⟨[1], [2], .country⟩ ⟨none, none, .country⟩ true false = some [2]
-#guard (onBarring { t3245 := some 3 } 9).t3245 = some 3
+#guard (onBarring true { t3245 := some 3 } 9).t3245 = some 3
+#guard (onBarring false {} 9).t3245 = none
 #guard (onT3245Expiry { plmns := [1], invalidEps := true } false).plmns = []
-#guard startT3247 .attachReject false false false 3 100 = some 37
-#guard startT3247 .attachReject true false false 3 0 = none
-#guard (deregisterOnUsimCause {} (some 2) none 3 7).isSome
-#guard deregisterOnUsimCause { counters := { invalidGprs := 2 } } (some 2) none 3 7 = none
-#guard gmmAsCause true true 35 = some 11
-#guard (countVisitedReject {} false none (some 3) 208 14).psAttempts = [(208, 1)]
-#guard (onDisasterReject .serviceReject false false {} 3 208 80).disaster = [(208, 1)]
-#guard (onDisasterReject .serviceReject false true {} 3 208 80).disaster = []
+#guard startT3247 { message := .attachReject } false 3 100 = some 37
+#guard startT3247 { message := .attachReject, secure := true } false 3 0 = none
+#guard startT3247 { message := .attachReject, usesT3245 := true } false 3 0 = none
+#guard (deregisterOnUsimCause { message := .attachReject } {} (some 2) none 3 7).isSome
+#guard deregisterOnUsimCause { message := .attachReject }
+  { counters := { invalidGprs := 2 } } (some 2) none 3 7 = none
+#guard deregisterOnUsimCause { message := .attachReject, isProtected := true }
+  {} (some 2) none 3 7 = none
+#guard gmmAsCause { message := .serviceReject } true true 35 = some 11
+#guard gmmAsCause { message := .serviceReject, isProtected := true } true true 35 = none
+#guard (countVisitedReject { message := .attachReject } {} false none (some 3) 208 14).psAttempts
+  = [(208, 1)]
+#guard (onDisasterReject { message := .serviceReject } {} 3 208 80).disaster = [(208, 1)]
+#guard (onDisasterReject { message := .serviceReject, isProtected := true } {} 3 208 80).disaster
+  = []
 #guard removeCounted 3 [(1, 1), (2, 3)] [1, 2] = [2]
-#guard validForEps 3 (some 3) = false
+#guard afterSwitchOn true 10 (some 4) = some (.restart 6)
+#guard afterSwitchOn true 10 (some 12) = some .asOnExpiry
+#guard afterSwitchOn false 10 (some 4) = none
+#guard (setUsimEpsValidAtT3247Expiry (some 3)
+  { usimEpsValid := false, counters := { invalidGprs := 3 } }).usimEpsValid = false
+#guard (setUsimEpsValidAtT3247Expiry none { usimEpsValid := false }).usimEpsValid
+#guard (setUsimNonEpsValidAtT3247Expiry (some 3) { usimNonEpsValid := false }).usimNonEpsValid
 
 end FiveGLean.TS24301.General
