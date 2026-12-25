@@ -8314,3 +8314,28 @@ link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-051	FiveGLean.TS23502.mo
 link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-054	FiveGLean.TS23502.modSmfInformUeOfFulfilledQos	81908db87a434ddc	f08f67a6cd490fd7	66ce306a2da8752f	notificationReceived && needed && changed
 link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-055	FiveGLean.TS23502.modSmfEdcIndication	b131cbdf2e031e18	3774cfb565464bba	8fbc118711a9349b	if required then .required else .allowed
 link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-056	FiveGLean.TS23502.modSmfProvideNon3gppAssist	5afaf248b2a69d45	101ed245445c3b2a	69e1a1cf8328fdf3	sNssaiAndDnnForPin && provides
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-057	FiveGLean.TS23502.modSmfAreaUnsubscribe	3828ce51c88417f7	ba6c074ffa38b5c5	eb231087ed5537a3	!subjectToAreaRestriction && ctx.mobilityEventSubscribed && unsubscribes
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-059	FiveGLean.TS23502.modRanFlowRequest	ee41aa1327949f59	99ab2d4f3934a649	ab033d72da519197	choice.filter fun feature
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-060	FiveGLean.TS23502.modRanFlowRequest	eecdaf9916e9024f	99ab2d4f3934a649	ab033d72da519197	| .ecnL4sAtNgRan => l4sInRan
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-061	FiveGLean.TS23502.modRanFlowRequest	e213b46e6e7530e8	99ab2d4f3934a649	ab033d72da519197	| .congestionInfoMonitoring => true
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-062	FiveGLean.TS23502.modRanFlowRequest	b4f012597b41062d	99ab2d4f3934a649	ab033d72da519197	| .ecnL4sAtUpfInfo => l4sByPsaUpf
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-059	FiveGLean.TS23502.modSmfBuildN2Info	ee41aa1327949f59	f60a3e9d5f77a77f	30e660eb3e7214c3	ngRanFeature := ngRanFeat c.qfi
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-066	FiveGLean.TS23502.modSmfBuildN2Info	d05164e0e936a1d0	f60a3e9d5f77a77f	30e660eb3e7214c3	dlPduSetMarkingSupport := dlPduSetSupport
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-063	FiveGLean.TS23502.modSmfNon3gppRequest	cdd5c9279b0bf1b8	b06fa6621a4dd80f	233bf84518ddbd8f	requests && l4sInNon3gppAccess
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-064	FiveGLean.TS23502.modSmfNon3gppRequest	95084bde51c1678e	b06fa6621a4dd80f	233bf84518ddbd8f	some .ecnL4sAtNon3gpp
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-065	FiveGLean.TS23502.modSmfInstructRanDistinctN3	73f3662296fe4b79	a7927cb2f3c699bf	50819b2e129ea62f	trigger == .pcfInitiated && pcc.tscAssistance && tsnInterworking
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-067	FiveGLean.TS23502.modSmfRedundantTxIndicators	d63b759e97cc5398	404e067330714c2d	1e77d9151b75c48f	(indicates q).map (q, ·)
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-068	FiveGLean.TS23502.modSmfN1AttachUlProtoDesc	fa6d34e99d62b3d1	5e6b29cde39a8996	1cd89d722c7c1c43	if provideUlProtoDesc then rc else
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-069	FiveGLean.TS23502.modSmfProvideCnTuning	e08256800bf6702b	08f8288d3b2b9b6e	3bb84acc97fb579b	trigger == .udmSubscriptionUpdate && provides
+link	23502-ec1b10cb-cca9f3.a.k.f.c	hollow	REQ-23502-4.3.3.2-070	FiveGLean.TS23502.modAmfForwardToRan	5b4666370b6c4853	e0b463681a98f4d5	2b8f4336cd630ab7	The may is not a choice: the function takes no input saying whether the AMF sends the N2 message, it always sends it unless the UE is idle with ATC.
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-071	FiveGLean.TS23502.modRanIssueAnSignalling	955ea9661bad6c5f	b4e1bfced4ee4214	1c2b25bbd80f8fab	if issues then n2.map signallingFor
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-073	FiveGLean.TS23502.modRanReconfigureFromTuning	fdaadc6cee99b1c8	5d0a31c02b84bafa	61dde4df9cca57d7	| true, some t => reconfigure t asParameters
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-074	FiveGLean.TS23502.modRanAcknowledge	394e181a058bcb3f	1ab263d248d19904	fe8387b938bf3937	some ⟨msg.pduSessionId, accepted, rejected
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-075	FiveGLean.TS23502.modMasterAssignQfis	ca62383b7dc7c632	289885a5a036dc84	f1db6f7c15aa8e1b	dualConnectivity && !assigned.isEmpty
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-076	FiveGLean.TS23502.modRemoveQfis	4340acfab8b8b6fd	332a7e15441a4019	0e236dc2c93aa723	if releasesNode then remaining.filter
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-077	FiveGLean.TS23502.modRanRejectForSecurity	a213c9884e3832cd	e4f35a4fd33d71df	ce7875f86186ad8f	!canFulfilSecurity && rejects
+link	23502-ec1b10cb-cca9f3.a.k.f.c	hollow	REQ-23502-4.3.3.2-077	FiveGLean.TS23502.modRanPartitionFlows	a213c9884e3832cd	e7c12eb01ba18eb3	35dd8f7be0204e2f	The condition that the NG-RAN cannot fulfil the User Plane Security Enforcement information is nowhere in the partition, which rejects whatever rejectFn says.
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-079	FiveGLean.TS23502.modRanPartitionFlows	4f7475c5e1a91289	e7c12eb01ba18eb3	35dd8f7be0204e2f	if f.op == .delete then none else rejectFn f.qfi
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-078	FiveGLean.TS23502.modRanRejectQosMonitoring	403a8282beadf317	5556273dacdd5423	3af1f08ce7f20843	requested && rejects
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-079	FiveGLean.TS23502.modRanRejectFlow	4f7475c5e1a91289	9f6f1851b3079ca1	785297ecc55a6def	if rejects then some (qfi, cause)
+link	23502-ec1b10cb-cca9f3.a.k.f.c	ok	REQ-23502-4.3.3.2-080	FiveGLean.TS23502.modRanProvideUsageReport	2aad016384da13de	ce39563169cb8ec7	0ff469bb7e4f5bcb	configured && provides

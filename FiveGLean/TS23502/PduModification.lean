@@ -1285,13 +1285,21 @@ structure ModAmfToRanMsg where
   deriving DecidableEq, Repr
 
 /-- AMF step forwarding N2/N1 to (R)AN; buffers N1 when UE is CM-IDLE with ATC activated. -/
-@[req "REQ-23502-4.3.3.2-045" "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-070"]
+@[req "REQ-23502-4.3.3.2-045" "REQ-23502-4.3.3.2-050"]
 def modAmfForwardToRan (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
     (n1 : ModN1SmCommand) : Option ModAmfToRanMsg × Option ModN1SmCommand :=
   if ctx.cmState == .idle && ctx.atcActive then
     (none, some n1)
   else
     (some { pduSessionId := ctx.pduSessionId, n2Info := n2, n1Command := n1 }, none)
+
+/-- The AMF may send (`sends`) to the (R)AN the N2 message of step 4, with the N2 SM information
+received from the SMF and the NAS message carrying the PDU Session Modification Command. No message
+is built for a UE in CM-IDLE with ATC activated. -/
+@[req "REQ-23502-4.3.3.2-070"]
+def modAmfMaySendToRan (sends : Bool) (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
+    (n1 : ModN1SmCommand) : Option ModAmfToRanMsg :=
+  if sends then (modAmfForwardToRan ctx n2 n1).1 else none
 
 /-- N2 PDU Session Ack returned by (R)AN to AMF in step 6. -/
 structure ModN2Ack where
@@ -1328,7 +1336,7 @@ def modRanN1OnlyAck (pduSessionId : Nat) (uli : ModUserLocationInfo)
 
 /-- Partition requested QoS flows into accepted and rejected QFIs based on (R)AN checks. A
 release cannot fail: TS 38.413 clause 8.2.3.2 reports failures only for flows to add or modify. -/
-@[req "REQ-23502-4.3.3.2-077" "REQ-23502-4.3.3.2-079"]
+@[req "REQ-23502-4.3.3.2-079"]
 def modRanPartitionFlows (flows : List ModN2FlowRequest)
     (rejectFn : Nat → Option ModQfiRejectReason) : List Nat × List (Nat × ModQfiRejectReason) :=
   let verdict := fun (f : ModN2FlowRequest) =>
