@@ -838,7 +838,6 @@ theorem fallbackClientAction_500_stop (resp : HttpResponse) (h : resp.status = 5
 
 /-- A non-loop, non-oversized, non-congested request redirected by SCP/SEPP emits 307 or 308
 with a `Location` header requirement. -/
-@[req "REQ-29500-5.2.7.4-006"]
 theorem decideScpSeppRequest_redirect_307_308 (cause : String) (perm : Bool) :
     decideScpSeppRequest { redirectToOther := some cause } perm =
       .reject (if perm then 308 else 307) (some cause) (needsLocation := true) := by

@@ -959,3 +959,24 @@ withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.5.2.3-007	FiveGLean.TS29500.reques
 withdrawn	29500-4a2342a6-7336f6.a.k.f.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
 withdrawn	29500-4ee324d4-a60ca1.a.k.f.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
 withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-25	counter-check: the replacement of the apiRoot was not stated
+withdrawn	29500-4a2342a6-ecc730.a.k.f.c	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-641cc2.k.f.c	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-ecc730.a.k.f.c	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isUnescapedTchar	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-641cc2.k.f.c	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isUnescapedTchar	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isUnescapedTchar	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-8aa6f7.a.k.f.c	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.decideScpSeppRequest_redirect_307_308	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-a5bddd.a.k.f.c	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.decideScpSeppRequest_redirect_307_308	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.decideScpSeppRequest_redirect_307_308	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.3.3.1-003	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.3.3.1-003	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.3.3.1-003	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.3.3.1-005	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.3.3.1-005	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.3.3.1-005	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-e7774e.a.k.f.c	REQ-29500-6.3.3.1-008	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-87d69f.a.k.f.c	REQ-29500-6.3.3.1-008	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-d1c83466-7d0d89.c	REQ-29500-6.3.3.1-008	FiveGLean.TS29500.balance_share	2026-12-25	counter-check: hollow
+withdrawn	29500-4a2342a6-b360df.a.k.f.c	REQ-29500-6.7.5.2-008	FiveGLean.TS29500.checkCcaHeaders_source_mismatch	2026-12-25	counter-check: hollow
+withdrawn	29500-4ee324d4-a60ca1.a.k.f.c	REQ-29500-6.7.5.2-008	FiveGLean.TS29500.checkCcaHeaders_source_mismatch	2026-12-25	counter-check: hollow
+withdrawn	29500-b66a68e9-03586b	REQ-29500-6.7.5.2-008	FiveGLean.TS29500.checkCcaHeaders_source_mismatch	2026-12-25	counter-check: hollow

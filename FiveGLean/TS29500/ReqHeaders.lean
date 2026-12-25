@@ -613,7 +613,6 @@ def isToken (s : String) : Bool :=
 
 /-- Whether a character is allowed unescaped in a 3GPP custom header `token`/`tchar` field
 (clause 5.2.3.1: `tchar` excluding literal `'%'`, which must be encoded as `%25`). -/
-@[req "REQ-29500-5.2.3.1-021"]
 def isUnescapedTchar (c : Char) : Bool :=
   isTchar c && c != '%'
 
@@ -626,7 +625,6 @@ def hexVal (c : Char) : Option Nat :=
   else none
 
 /-- Whether a character is a valid case-insensitive hexadecimal digit (`HEXDIG`). -/
-@[req "REQ-29500-5.2.3.1-019"]
 def isHexDig (c : Char) : Bool :=
   (hexVal c).isSome
 

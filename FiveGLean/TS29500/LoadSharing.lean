@@ -67,15 +67,23 @@ def effectiveWeight (c : LoadedCandidate) : Nat :=
 def balance (cands : List LoadedCandidate) (ticket : Nat) : Option String :=
   weightedPick (cands.map (fun c => (c.id, effectiveWeight c))) ticket
 
-/-- Requests are shared between the candidates in proportion to their effective load, computed
-from the load information with the most recent timestamp. -/
+/-- Requests are shared between the candidates in proportion to their spare capacity, computed
+from the load metric received for each. Of two records, from the NRF and received directly in
+either order, the one with the most recent timestamp is the one used. -/
 @[req "REQ-29500-6.3.3.1-003" "REQ-29500-6.3.3.1-005" "REQ-29500-6.3.3.1-008"]
 theorem balance_share (cands : List LoadedCandidate) :
     (List.range (cands.map effectiveWeight).sum).filterMap (balance cands) =
-      cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id) := by
-  have h := weightedPick_cycle (cands.map (fun c => (c.id, effectiveWeight c)))
-  simp only [List.map_map, Function.comp_def, List.flatMap_map] at h
-  exact h
+      cands.flatMap (fun c => List.replicate
+        (c.capacity * (100 - ((latestLoad c.fromNrf c.direct).map (·.metric)).getD 0)) c.id) ∧
+    ∀ older newer : LoadRecord, older.time < newer.time →
+      latestLoad (some older) (some newer) = some newer ∧
+      latestLoad (some newer) (some older) = some newer := by
+  refine ⟨?_, fun older newer h => ⟨?_, ?_⟩⟩
+  · have h := weightedPick_cycle (cands.map (fun c => (c.id, effectiveWeight c)))
+    simp only [List.map_map, Function.comp_def, List.flatMap_map] at h
+    exact h
+  · simp [latestLoad, h]
+  · simp [latestLoad, Nat.not_lt.mpr (Nat.le_of_lt h)]
 
 /-! ## Clauses 6.3.3.1, 6.4.3.1: SCPs and SEPPs -/
 
