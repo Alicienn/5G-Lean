@@ -130,9 +130,6 @@ def disableNbAfterReject (nbS1Mode : Bool) (m : Reject) (cause : Nat)
     some ⟨true, plmn :: memory⟩
   else none
 
-/-- The memorized identities that later PLMN selections take as input. -/
-def plmnSelectionInput (memory : List Nat) : List Nat := memory
-
 /-! ## Disabling the satellite E-UTRAN capability (clause 4.9A) -/
 
 /-- The satellite state of the UE. -/
@@ -151,14 +148,6 @@ def disableSatellite (idle : Bool) (plmn : Nat) (s : SatelliteState) : List Sate
       { s with memory := plmn :: s.memory }]
   else []
 
-/-- Every way of disabling leaves the PLMN as input of later PLMN selections. -/
-@[req "REQ-24301-4.9A-004"]
-theorem satellite_memory_used (plmn : Nat) (s : SatelliteState) :
-    ∀ t ∈ disableSatellite true plmn s, plmn ∈ plmnSelectionInput t.memory := by
-  intro t ht
-  simp [disableSatellite] at ht
-  rcases ht with rfl | rfl <;> simp [plmnSelectionInput]
-
 /-- The UE may start the enabling timer for a memorized PLMN. -/
 def satelliteTimerChoices (plmn : Nat) (s : SatelliteState) : List SatelliteState :=
   [s, { s with timerFor := some plmn }]
@@ -169,10 +158,11 @@ def onSatelliteTimer (s : SatelliteState) : SatelliteState :=
   | some p => { s with memory := s.memory.filter (· ≠ p), timerFor := none }
   | none => s
 
-/-- The timer is optional, and once it expires the PLMN is removed. -/
+/-- The UE may start the timer or leave it out, and once it expires the PLMN is removed. -/
 @[req "REQ-24301-4.9A-005"]
 theorem satellite_timer (plmn : Nat) (s : SatelliteState) :
     s ∈ satelliteTimerChoices plmn s ∧
+      { s with timerFor := some plmn } ∈ satelliteTimerChoices plmn s ∧
       plmn ∉ (onSatelliteTimer { s with timerFor := some plmn }).memory := by
   simp [satelliteTimerChoices, onSatelliteTimer]
 

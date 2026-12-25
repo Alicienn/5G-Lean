@@ -311,3 +311,11 @@ states nothing about it.
 4.11.1-002 lets an MME determine that a UE uses satellite access and enforce a mobility
 restriction as specified in TS 23.401. Neither the determination nor the restriction is modelled
 here.
+
+## Link-by-link validation of clauses 4.9A and 5.1
+
+4.9A-004 has the UE use the memorized PLMN identities in later PLMN selections as specified in
+TS 23.122. PLMN selection is not modelled, and handing the list on unchanged states nothing.
+
+5.1.4-001 has a UE with GMM and EMM both enabled maintain one common registration. A record with
+one registration flag does not state it; the consistency of that record is linked to 5.1.4-002.

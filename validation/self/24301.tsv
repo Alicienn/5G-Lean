@@ -263,6 +263,8 @@ self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-009	FiveGLean.TS24301.SecCt
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-019	FiveGLean.TS24301.SecCtx.reestablishmentChoices
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-022	FiveGLean.TS24301.SecCtx.reestablishmentChoices
 self	24301-429346d7-49f6a4.a.k.f.c	REQ-24301-4.4.3.5-001	FiveGLean.TS24301.NasProt.onCloseToWrap
+self	24301-429346d7-be127f.a.k.f.c	REQ-24301-4.11.5.3-002	FiveGLean.TS24301.Coverage.storeParameters
+self	24301-429346d7-be127f.a.k.f.c	REQ-24301-5.1.4-005	FiveGLean.TS24301.EmmExtra.toS1
 self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.11.2-012	FiveGLean.TS24301.Satellite.removes
 self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.11.2-014	FiveGLean.TS24301.Satellite.removes
 self	24301-429346d7-c8242b.a.k.f.c	REQ-24301-4.5-021	FiveGLean.TS24301.Eutra.stayInGsm
