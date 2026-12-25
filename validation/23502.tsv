@@ -7178,3 +7178,28 @@ link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-003	FiveGLean.TS23502.
 link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-004	FiveGLean.TS23502.selectPlmnInitialUeId	b651d02ec89fdd9f	91b800445028dfdb	54cd03f8bfac59ef	| some (v, g) => .mappedEpsGuti v g
 link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-005	FiveGLean.TS23502.selectPlmnInitialUeId	4ecb5141118b8388	91b800445028dfdb	54cd03f8bfac59ef	selectBestNativeGuti ids.nativeGutis
 link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-004	FiveGLean.TS23502.selectPlmnInitialUeId_prefers_epsGuti	b651d02ec89fdd9f	9b842fec178cf795	310716a758fb7aab	selectPlmnInitialUeId ids = .mappedEpsGuti v g
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-006	FiveGLean.TS23502.selectPlmnInitialUeId	cf1afcfcdf9a6424	91b800445028dfdb	54cd03f8bfac59ef	| none => .suci (ids.suci.getD 0)
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-007	FiveGLean.TS23502.selectSnpnInitialUeId	7a11f7e0961f7c01	17679d2b45c66f02	7d5c2e35d2d9c707	match selectBestNativeGuti ids.nativeGutis with
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-008	FiveGLean.TS23502.selectSnpnInitialUeId	a53501e3cea36e36	17679d2b45c66f02	7d5c2e35d2d9c707	| some g => .nativeGuti g
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-009	FiveGLean.TS23502.selectSnpnInitialUeId	02bb4bdfde1dede3	17679d2b45c66f02	7d5c2e35d2d9c707	| some g => .nativeGuti g
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-010	FiveGLean.TS23502.selectSnpnInitialUeId	cf1afcfcdf9a6424	17679d2b45c66f02	7d5c2e35d2d9c707	| none => .suci (ids.suci.getD 0)
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-011	FiveGLean.TS23502.selectAdditionalGuti	69b4985f761ca9bc	57b21c4dcd38b852	ca8a051faa607a83	| .initial, .plmn _, some _ => selectBestNativeGuti ids.nativeGutis
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-012	FiveGLean.TS23502.selectAdditionalGuti	9cd03a6ec3344442	57b21c4dcd38b852	ca8a051faa607a83	selectBestNativeGuti ids.nativeGutis
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-012	FiveGLean.TS23502.selectBestNativeGuti	9cd03a6ec3344442	b5fd0f35c03cd845	944bea9cac0ad58f	if g.scope.rank < cur.scope.rank then some g else some cur
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-014	FiveGLean.TS23502.computeNasMessageContainer	a4a0becec504a591	d8a94abe616ed772	314a8c5b1842cb07	if hasValidNasSecCtx && needsNonCleartextIes then some payload else none
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-015	FiveGLean.TS23502.computeNasMessageContainer	1d2b5420428c1473	d8a94abe616ed772	314a8c5b1842cb07	if hasValidNasSecCtx && needsNonCleartextIes then some payload else none
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-016	FiveGLean.TS23502.securityModeCompleteContainer	b80e88feedcdb209	b160ce1eb04c663f	7406a197bb8f67d7	if !hadValidNasSecCtx then some req else none
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-017	FiveGLean.TS23502.selectAnGuami	f6450a093cb812d1	e87bd7b299dbeaa7	9e4fb6f2b84cb90f	| .initial, .nativeGuti g => some g.guami
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-018	FiveGLean.TS23502.selectAnGuami	2212d976657dd862	e87bd7b299dbeaa7	9e4fb6f2b84cb90f	| .initial, .suci _ => none
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-017	FiveGLean.TS23502.selectAnGuami_initial_native	f6450a093cb812d1	9f59b6be8e556ed6	b19cf83c8bf875ef	selectAnGuami .initial (.nativeGuti g) = some g.guami
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-018	FiveGLean.TS23502.selectAnGuami_initial_suci	2212d976657dd862	f2825a407ed30c62	0a334937d3d905ab	selectAnGuami .initial (.suci v) = none
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-019	FiveGLean.TS23502.selectPreferredNetworkBehaviour	ba7f1a113ed1c6b3	41a16b8f939518c3	3745773a64054837	then inp.preferredNetworkBehaviour
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-020	FiveGLean.TS23502.selectEmergencyUeId	2e97bc9381f2c59b	2e8db3253d0041ea	46ba792e7d32b96b	| none, _, some p => .pei p
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-022	FiveGLean.TS23502.selectRequestedNssai	67648adbd417a3eb	6e5819181797cc3f	ed70d221e3a8ff33	inp.requestedNssai ++ inp.alternativeSnssais
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-023	FiveGLean.TS23502.buildInterPlmnMapping	49ec1fb808d7fd39	fef99c763918ca7f	cc69d55a50a0f9ef	if !s.servingPlmnPresent then
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-024	FiveGLean.TS23502.filterRequestedNssai	9123e405fb60d2ad	56ce429c6e5ccec6	6e2a2f06045c8ed7	!onDemandSlices.contains s || appActiveSlices.contains s
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-027	FiveGLean.TS23502.buildPduSessionsToActivate	42cf00252909ec70	b40a64f47e222bd6	8936efca41a8d00f	s.access == access
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-028	FiveGLean.TS23502.buildPduSessionsToActivate	0b4fe1ecc2790bae	b40a64f47e222bd6	8936efca41a8d00f	(s.hasPendingUplink || s.alwaysOn)
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-029	FiveGLean.TS23502.selectLadnRequest	834a4fbcc18a935e	09e4f9e57e5dafb3	9bcafce84d239d37	if inp.ladnDnns.isEmpty then ([], inp.requestLadnInfo) else (inp.ladnDnns, false)
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-034	FiveGLean.TS23502.selectFollowOnAndUplinkData	7c7e81cab16eb4eb	983a6adea419ad67	1e6b3400d0ca5a8f	s.serviceGapTimerRunning && !inp.regulatoryPriority
+link	23502-4594dc00-bff3a0.a.k.f.c	ok	REQ-23502-4.2.2.2.2-034	FiveGLean.TS23502.ue_service_gap_suppresses_followOn	7c7e81cab16eb4eb	9ad244028124e11f	009e8ab5d266006f	(ueBuildRegRequest s inp).2.followOnRequest = false
