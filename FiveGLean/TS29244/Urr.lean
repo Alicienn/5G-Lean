@@ -1713,7 +1713,7 @@ def terminateSessionReports (features : UrrFeatures) (urrs : List UrrState)
 until `PSDBU = 1` is received, the declared total count of additional reports has arrived, or an
 implementation timer expires. A response with `PURU = 1` is also held until the timer
 expires. -/
-@[req "REQ-29244-5.2.2.3.1-055" "REQ-29244-5.2.2.3.1-057"]
+@[req "REQ-29244-5.2.2.3.1-057"]
 def cpCanFinalizeSessionDeletion (resp : SessionDelReportResponse)
     (receivedPsdbu : Bool) (receivedAdditionalCount : Nat) (timerExpired : Bool) : Bool :=
   match resp.cause with
@@ -1724,6 +1724,33 @@ def cpCanFinalizeSessionDeletion (resp : SessionDelReportResponse)
       | some total => receivedAdditionalCount >= total
       | none => false
     (receivedPsdbu || countSatisfied || timerExpired) && (!resp.puru || timerExpired)
+
+/-- What the CP function keeps of a PFCP session once it has the Session Deletion Response and
+what followed it: nothing when it can delete the session. -/
+def cpSessionAfterDeletionResponse {α : Type} (session : α) (resp : SessionDelReportResponse)
+    (receivedPsdbu : Bool) (receivedAdditionalCount : Nat) (timerExpired : Bool) : Option α :=
+  if cpCanFinalizeSessionDeletion resp receivedPsdbu receivedAdditionalCount timerExpired then
+    none
+  else some session
+
+/-- With "More Usage Report to send", the CP function keeps the session while it has neither the
+PSDBU flag, nor the announced number of reports, nor the expiry of its timer. -/
+@[req "REQ-29244-5.2.2.3.1-055"]
+theorem cp_keeps_session_for_more_reports {α : Type} (session : α)
+    (resp : SessionDelReportResponse) (received : Nat)
+    (cause : resp.cause = .moreUsageReportToSend)
+    (awaited : ∀ total, resp.additionalInfo.bind (·.totalAdditionalReports) = some total →
+      received < total) :
+    cpSessionAfterDeletionResponse session resp false received false = some session := by
+  have notYet : cpCanFinalizeSessionDeletion resp false received false = false := by
+    unfold cpCanFinalizeSessionDeletion
+    rw [cause]
+    cases h : resp.additionalInfo.bind (·.totalAdditionalReports) with
+    | none => simp
+    | some total =>
+      have := awaited total h
+      simp [Nat.not_le.2 this]
+  simp [cpSessionAfterDeletionResponse, notYet]
 
 /-- Indicate whether the CP should wait before deleting the session due to `PURU = 1`. -/
 def cpShouldWaitBeforeDelete (resp : SessionDelReportResponse) : Bool :=
