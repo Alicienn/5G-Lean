@@ -3636,3 +3636,145 @@ link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-002	FiveGLean.TS33501.sidf
 link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-005	FiveGLean.TS33501.sidf_is_at_udm_only	e622e0e9f7f7dc5d	795c6921f74ab60e	699b426943126b33	some (h.privateKeys.map (·.1))
 link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-008	FiveGLean.TS33501.supi_for_suci_only_after_confirmation	f7dfffb43c5048ce	d1073f2d917ae13f	987fd5f09ec571af	res = he.xresStar ∧ x = supi
 link	33501-734ede52-8077b6.a.k.f.c	ok	REQ-33501-5.8.2-009	FiveGLean.TS33501.udm_informed_of_outcome	701a77ab9dd451f9	cff3f8b485735549	d4d58cf7d42189c7	some (ausfOnOutcome supi c now m snn)
+batch	33501-734ede52-687c54.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.7.3.4-002	FiveGLean.TS33501.targetAnswersResume	ce5d7ad6ad9a3f2a	69055d2a810e93d3	9d9f95d3ea6b27d7	if nodeChooseAs c r.caps = some r.used then .rrcResumeOnSrb1 r.used else .rrcSetupOnSrb0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.7.3.4-004	FiveGLean.TS33501.targetAnswersResume	94361e5be71e2ab9	69055d2a810e93d3	9d9f95d3ea6b27d7	else .rrcSetupOnSrb0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.7.3.4-003	FiveGLean.TS33501.targetProtectsResume	1c81215c9740cf0d	03c4d06a05b0b0a2	056d97e4cb3120af	integrityKey := some (algKey kNgRanStar .rrcInt (UInt8.ofNat r.used.integrity.val) 128)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-003	FiveGLean.TS33501.ueResumeMacI	755c3194d697cb7b	70e56e506edfd75a	8cc229c8a143facb	nia stored.algorithms.integrity (resumeMacInput kRrcInt varResumeMacInput)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-013	FiveGLean.TS33501.targetAnswersResume	b302ab9eb670a512	69055d2a810e93d3	9d9f95d3ea6b27d7	if r.used.ciphering ∈ supported.ciphering ∧ r.used.integrity ∈ supported.integrity then
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-014	FiveGLean.TS33501.targetAnswersResume	7453fd1cb0df1ea9	69055d2a810e93d3	9d9f95d3ea6b27d7	if nodeChooseAs c r.caps = some r.used then .rrcResumeOnSrb1 r.used else .rrcSetupOnSrb0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-015	FiveGLean.TS33501.targetDerivesResumeKeys	12c3c16b504ac29d	bf3b2580e24fb5f7	537f63ce32010e07	kRrcInt := algKey k .rrcInt (UInt8.ofNat used.integrity.val) 128
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-020	FiveGLean.TS33501.ueReceivesRrcResume	11718bbbd1bfcac5	8a39042006b7b64e	30724157067877f3	let (message, macI) := decrypt keys.kRrcEnc protectedPdu
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-021	FiveGLean.TS33501.ueReceivesRrcResume	9bcdb9689cbd2954	8a39042006b7b64e	30724157067877f3	if pdcpMac keys.kRrcInt message = macI then
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.14.2.3-017	FiveGLean.TS33501.ausf_resumes_on_new_kausf	447e0ef321ce4177	c7be1c57b4bd3870	65ea865f1b22e16b	ausfSorUse (ausfOnNewKausf k).sor = some (1, ⟨some 2⟩)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.17.1-001	FiveGLean.TS33501.ltmPrepare	4b79abddd4e324ad	41a807ff3f0e094b	08895c242ffe46ab	cells.map fun c => ⟨(derive c, ncc), caps, algs, policy⟩
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.17.1-002	FiveGLean.TS33501.ltmAck	9190115c1eeeff8e	c3d104e6bfc26f5c	1493344ac43d5e17	(cells.filter accept).map fun c => ⟨c, select c, up c⟩
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.17.1-004	FiveGLean.TS33501.ltm_update_when_key_changes	8711f7b41bc4ec4c	5769dcfb5d2a6029	38ab88dceaf72553	ltmUpdate n u base p a ncc cells ≠ none ↔ n = true ∨ u = true
+link	33501-734ede52-687c54.a.k.f.c	hollow	REQ-33501-6.17.1-005	FiveGLean.TS33501.ltm_update_keys	4e6a4e27fe1effa8	103b0a6ad0907372	eaa3613c7340deb7	only the case of a new key without an unused pair is stated, nothing about an update triggered by an unused pair
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-001	FiveGLean.TS33501.resume_request_uses_stored	e0a9c61656973b2e	7edf2806f988eb0e	a4dd9b21dce37907	c.iRnti = some i ∧ ∃ k, c.krrcInt = some k ∧ m = lsb 2 (e (shortResumeInputs k v))
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-002	FiveGLean.TS33501.resume_request_uses_stored	2f562e6a27f69de3	7edf2806f988eb0e	a4dd9b21dce37907	c.iRnti = some i
+link	33501-734ede52-687c54.a.k.f.c	hollow	REQ-33501-6.16.2.3-003	FiveGLean.TS33501.resume_request_uses_stored	f784d8bd76555d59	7edf2806f988eb0e	a4dd9b21dce37907	the algorithm is a free function e, nothing takes the integrity algorithm from the stored AS security context
+link	33501-734ede52-687c54.a.k.f.c	hollow	REQ-33501-6.16.2.3-004	FiveGLean.TS33501.shortResume_inputs	5fcc4fd076c71170	7fced3918424ee81	fb504f2e755a992f	the key field equals an arbitrary argument k, nothing says it is the current K_RRCint
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-005	FiveGLean.TS33501.shortResume_inputs	fac1dda93599b241	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).bearer = 31
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-006	FiveGLean.TS33501.shortResume_inputs	506f5d4a6b012716	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).direction = 1
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-007	FiveGLean.TS33501.shortResume_inputs	9ef92abc9976cef9	7fced3918424ee81	fb504f2e755a992f	(shortResumeInputs k v).count = 2 ^ 32 - 1
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-008	FiveGLean.TS33501.shortResume_message	af89c6dc01cc19af	766a475d4f076df6	ccd839a99a43a037	(shortResumeInputs k ⟨c, p, r, t⟩).message = ⟨c, p, r, t⟩
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-009	FiveGLean.TS33501.resume_key_derivation	91aaaac6a76541cc	91bc499383dbb1ef	90f8bd119c2e47ef	resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-010	FiveGLean.TS33501.resumeAsKeys	febe7e45fd640678	9ad5917f4a730ca2	1544fea09dbf716f	krrcInt := some (algKey kng .rrcInt integrity 128)
+link	33501-734ede52-687c54.a.k.f.c	hollow	REQ-33501-6.16.2.3-015	FiveGLean.TS33501.target_resume_plan	5b0bbcf2bc06676c	8728c6649e16ce38	a03ac08511b9525b	the condition that the target supports and chooses the algorithms of the source cell is left out, the plan derives the keys for any context
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-016	FiveGLean.TS33501.target_resume_plan	8e141f9ce898eae2	8728c6649e16ce38	a03ac08511b9525b	(ciotTargetResume r).pdcpCounts = 0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-017	FiveGLean.TS33501.target_resume_plan	d9d6a1ec4ff847c7	8728c6649e16ce38	a03ac08511b9525b	(ciotTargetResume r).ciphered = true ∧ (ciotTargetResume r).integrityProtected = true
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.3-021	FiveGLean.TS33501.resume_complete_protection	11648f3d7621e279	e49d918f4002902a	07c4352208875e9b	⟨1, r.derived.krrcInt, r.derived.krrcEnc, up⟩
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.16.2.4-002	FiveGLean.TS33501.resume_key_derivation	90cb14b27344177e	91bc499383dbb1ef	90f8bd119c2e47ef	resumeKey c pci earfcn = some (kngranStarEutra base pci earfcn)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-13.2.4.4.1-004	FiveGLean.TS33501.n32Kdf	2aaf5d9d4c3a11f0	c0f82d970f11be24	d656b6a7dab4d75b	hkdfExpand master (utf8 "N32" ++ contextId ++ utf8 label) len
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-001	FiveGLean.Crypto.Kdf.kausf	c133cbd942691381	ff32ec5eb175034c	84544f72604b0c2f	kdf (ck ++ ik) [fcKausf] [snn, sqnXorAk]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-002	FiveGLean.Crypto.Kdf.kausf	2ec9fc4bbd5967b4	ff32ec5eb175034c	84544f72604b0c2f	[fcKausf]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-003	FiveGLean.Crypto.Kdf.kausf	a8c8672041e0b08c	ff32ec5eb175034c	84544f72604b0c2f	[snn, sqnXorAk]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-004	FiveGLean.Crypto.Kdf.kausf	b675adb8ffeb5dbd	ff32ec5eb175034c	84544f72604b0c2f	kdf (ck ++ ik) [fcKausf] [snn, sqnXorAk]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-005	FiveGLean.Crypto.Kdf.kausf	d49e1e617e3c1bc8	ff32ec5eb175034c	84544f72604b0c2f	[snn, sqnXorAk]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-006	FiveGLean.Crypto.Kdf.kausf	f18abce91255ce9b	ff32ec5eb175034c	84544f72604b0c2f	kdf (ck ++ ik) [fcKausf] [snn, sqnXorAk]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-009	FiveGLean.Crypto.Kdf.kausf	a67e8ef8ad49281c	ff32ec5eb175034c	84544f72604b0c2f	(ck ++ ik)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.2-007	FiveGLean.Crypto.Kdf.concealSqn	43f97e2c534a539c	38625d502095f614	6b3eeb5809b191a3	ak.getD (List.replicate sqn.length 0)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.3-001	FiveGLean.Crypto.Kdf.ckIkPrime	327d628c56486093	3be3e9f649d350ab	b3826edb0d7e45c7	let out := kdf (ck ++ ik) [fcCkIkPrime] [snn, sqnXorAk]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.4-001	FiveGLean.Crypto.Kdf.resStar	5c6c8be3a2a81681	82ed63b9c58d95f6	d609f5f672b914c3	lsb 16 (kdf (ck ++ ik) [fcResStar] [snn, rand, res])
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.4-002	FiveGLean.Crypto.Kdf.resStar	a67e8ef8ad49281c	82ed63b9c58d95f6	d609f5f672b914c3	(ck ++ ik)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.5-001	FiveGLean.Crypto.Kdf.hresStar	5a5bf8973027f76a	4028ede87b2c8ec9	1e5673a264b69a47	lsb 16 (sha256 (rand ++ resStar))
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.5-002	FiveGLean.Crypto.Kdf.hresStar	ef90a609ce4813a7	4028ede87b2c8ec9	1e5673a264b69a47	sha256 (rand ++ resStar)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.5-003	FiveGLean.Crypto.Kdf.hresStar	e6c7c02456bbd09a	4028ede87b2c8ec9	1e5673a264b69a47	sha256 (rand ++ resStar)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.5-004	FiveGLean.Crypto.Kdf.hresStar	f678f345fcadaeaf	4028ede87b2c8ec9	1e5673a264b69a47	rand ++ resStar
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.6-001	FiveGLean.Crypto.Kdf.kseaf	993ba9b1b67f57cf	c892a2d21bc84ecf	45df7fdbcba1f1af	kdf kausf [fcKseaf] [snn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.6-002	FiveGLean.Crypto.Kdf.kseaf	1d65b06db5fd3248	c892a2d21bc84ecf	45df7fdbcba1f1af	[fcKseaf]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.6-003	FiveGLean.Crypto.Kdf.kseaf	794911793b2ff624	c892a2d21bc84ecf	45df7fdbcba1f1af	[snn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.6-004	FiveGLean.Crypto.Kdf.kseaf	0ff6046ae29a5d2a	c892a2d21bc84ecf	45df7fdbcba1f1af	kdf kausf [fcKseaf] [snn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.6-005	FiveGLean.Crypto.Kdf.kseaf	a29a91264eefd455	c892a2d21bc84ecf	45df7fdbcba1f1af	kdf kausf [fcKseaf] [snn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.7.0-001	FiveGLean.Crypto.Kdf.kamf	30e167bb7eae1f0a	5975ba24887723e8	caa8afbf343cb587	kdf kseaf [fcKamf] [supi, abba]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.7.0-002	FiveGLean.Crypto.Kdf.kamf	fd7b9effc7f63c29	5975ba24887723e8	caa8afbf343cb587	kdf kseaf [fcKamf]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-001	FiveGLean.Crypto.Kdf.algKey	61b99408adaf8e31	95a18fc21cf72601	03343b8b5d9f38c3	(key : List UInt8) (t : AlgType) (algId : UInt8)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-002	FiveGLean.Crypto.Kdf.algKey	cb778f9e068e5d3a	95a18fc21cf72601	03343b8b5d9f38c3	[[t.code], [algId &&& 0x0F]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-003	FiveGLean.Crypto.Kdf.algKey	50bf461bfc015865	95a18fc21cf72601	03343b8b5d9f38c3	[[t.code], [algId &&& 0x0F]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-004	FiveGLean.Crypto.Kdf.algKey	4c73358509e10610	95a18fc21cf72601	03343b8b5d9f38c3	[algId &&& 0x0F]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-005	FiveGLean.Crypto.Kdf.algKey	321e6217cd70c18f	95a18fc21cf72601	03343b8b5d9f38c3	[algId &&& 0x0F]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-008	FiveGLean.Crypto.Kdf.algKey	fdcd12e0a608ecea	95a18fc21cf72601	03343b8b5d9f38c3	lsb (nBits / 8) (kdf key [fcAlgKey]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-006	FiveGLean.Crypto.Kdf.algKeyFor	cb27d86032eb200d	4ac9c26a6ccd7a69	729951e78b1d6b6f	algKey (if t.isNas then kamf else kgnbOrKsn) t algId nBits
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.8-007	FiveGLean.Crypto.Kdf.algKeyFor	8c5fdf344501f818	4ac9c26a6ccd7a69	729951e78b1d6b6f	algKey (if t.isNas then kamf else kgnbOrKsn) t algId nBits
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-001	FiveGLean.Crypto.Kdf.kgnb	4377c8a3d8f0c58f	852daf7787cfbc06	f02926ca6cda9607	kdf kamf [fcKgnb] [natBE 4 nasCount.toNat, [accessType.code]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-004	FiveGLean.Crypto.Kdf.kgnb	46d594d8b6955cd8	852daf7787cfbc06	f02926ca6cda9607	kdf kamf [fcKgnb]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-002	FiveGLean.Crypto.Kdf.kgnbThreeGpp	55c059d1a06b2a35	6f83090efc34b63a	eeeacfa044901baf	kgnb kamf ulCount .threeGpp
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-003	FiveGLean.Crypto.Kdf.keyNonThreeGpp	6ba9f825694650df	4d3db7a808256cd2	84bbd7933bf05e93	kgnb kamf ulCount .nonThreeGpp
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-005	FiveGLean.Crypto.Kdf.ktwifN5cw	b3cc4b7517e9bb18	f0f35f54b37540d7	fdb2d628d162e5af	keyNonThreeGpp kamf 0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.9-006	FiveGLean.Crypto.Kdf.kwagfAun3	1b7929e2034d6e90	c4ff299b0fff7339	2e694401a4700a37	keyNonThreeGpp kamf 0
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.10-001	FiveGLean.Crypto.Kdf.nextHop	391a8a5e2931120c	0caa65b214a61b3d	be904720669c754b	kdf kamf [fcNh] [sync]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.10-003	FiveGLean.Crypto.Kdf.nextHop	46d594d8b6955cd8	0caa65b214a61b3d	be904720669c754b	kdf kamf [fcNh]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.11-001	FiveGLean.Crypto.Kdf.kngranStarNr	217ca7ee8a2e289d	aab4eb0ca253c4af	28f1e8af04132deb	kdf key [fcKngranNr] [pci, arfcn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.12-001	FiveGLean.Crypto.Kdf.kngranStarEutra	217ca7ee8a2e289d	f2c6f4c628b2e135	81ff2338d093754b	kdf key [fcKngranEutra] [pci, earfcn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-001	FiveGLean.Crypto.Kdf.kamfPrime	e5b61109c86d5c08	932edc260354fbbf	e043c31dbd2d031b	kdf kamf [fcKamfPrime] [[0x01], natBE 4 c.toNat]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-002	FiveGLean.Crypto.Kdf.kamfPrime	0c78749f34e19147	932edc260354fbbf	e043c31dbd2d031b	kdf kamf [fcKamfPrime]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-003	FiveGLean.Crypto.Kdf.kamfPrimeInHandover	883c87ec6411a240	227830cbd0af0707	f51a85de5ba58a5b	kamfPrime kamf (.handover (downlinkCount .threeGpp))
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.13-004	FiveGLean.Crypto.Kdf.kamfPrimeInIdleMobility	c0ed7f0dd344c843	2e401d7825078f2a	5cc2cfdd3e449d1b	kamfPrime kamf (.idle (registrationRequestCount .threeGpp))
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.1-001	FiveGLean.Crypto.Kdf.kasmeIdle	19d218530c21c30e	293891d3dee022bf	477c5e702a3b9b5b	kdf kamf [fcKasmeIdle] [ulCount]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.1-002	FiveGLean.Crypto.Kdf.kasmeIdle	0c78749f34e19147	293891d3dee022bf	477c5e702a3b9b5b	kdf kamf [fcKasmeIdle]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.2-001	FiveGLean.Crypto.Kdf.kasmeHo	19d218530c21c30e	a9b07903533e235b	580df84f116a93a3	kdf kamf [fcKasmeHo] [dlCount]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.14.2-002	FiveGLean.Crypto.Kdf.kasmeHo	0c78749f34e19147	a9b07903533e235b	580df84f116a93a3	kdf kamf [fcKasmeHo]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.15.1-001	FiveGLean.Crypto.Kdf.kamfFromKasmeIdle	19d218530c21c30e	416c12869d02adee	5845107d48d23def	kdf kasme [fcKamfIdle] [ulCount]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.15.1-002	FiveGLean.Crypto.Kdf.kamfFromKasmeIdle	c505992fb3edbaff	416c12869d02adee	5845107d48d23def	kdf kasme [fcKamfIdle]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.15.2-001	FiveGLean.Crypto.Kdf.kamfFromKasmeHo	19d218530c21c30e	8afa052ec5c0ba9a	d188a673ea532673	kdf kasme [fcKamfHo] [nh]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.15.2-002	FiveGLean.Crypto.Kdf.kamfFromKasmeHo	c505992fb3edbaff	8afa052ec5c0ba9a	d188a673ea532673	kdf kasme [fcKamfHo]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.16-001	FiveGLean.Crypto.Kdf.ksn	78ef6ca2ea87b6f0	09dfefae3096c6ba	9d6893e11c21c0d3	kdf key [fcKsn] [snCounter]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.16-002	FiveGLean.Crypto.Kdf.ksn	814467d467b43de7	09dfefae3096c6ba	9d6893e11c21c0d3	[fcKsn]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.17-001	FiveGLean.Crypto.Kdf.sorMacIAusf	f3a79973c931ff21	854af9e1251b21c4	18630914902370b7	kdf kausf [fcSorAusf] ([header, counter]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.17-002	FiveGLean.Crypto.Kdf.sorMacIAusf	a29a91264eefd455	854af9e1251b21c4	18630914902370b7	kdf kausf [fcSorAusf]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.18-001	FiveGLean.Crypto.Kdf.sorMacIUe	de2803730a8e17ee	2ecdd225a61d4d34	2e437da3a6d018c3	kdf kausf [fcSorUe] [[0x01], counter]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.18-002	FiveGLean.Crypto.Kdf.sorMacIUe	a29a91264eefd455	2ecdd225a61d4d34	2e437da3a6d018c3	kdf kausf [fcSorUe]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.19-001	FiveGLean.Crypto.Kdf.upuMacIAusf	34d0b0f43a54d0d0	fb63f898e96ec2fc	e53968df27291983	kdf kausf [fcUpuAusf] [data, counter]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.19-002	FiveGLean.Crypto.Kdf.upuMacIAusf	a6e2e2609307cf85	fb63f898e96ec2fc	e53968df27291983	kdf kausf [fcUpuAusf]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.20-001	FiveGLean.Crypto.Kdf.upuMacIUe	8147181fbadbc7cc	e340f0a3a2c3dd78	66f55a0e12d91117	kdf kausf [fcUpuUe] [[0x01], counter]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.20-002	FiveGLean.Crypto.Kdf.upuMacIUe	a6e2e2609307cf85	e340f0a3a2c3dd78	66f55a0e12d91117	kdf kausf [fcUpuUe]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.21-001	FiveGLean.Crypto.Kdf.kasmeSrvcc	19d218530c21c30e	377984eccdb366df	fe3293b5f25879c3	kdf kamf [fcSrvcc] [dlCount]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.21-002	FiveGLean.Crypto.Kdf.kasmeSrvcc	0c78749f34e19147	377984eccdb366df	fe3293b5f25879c3	kdf kamf [fcSrvcc]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-001	FiveGLean.Crypto.Kdf.ktnap	12fba504a0cd6842	fca60e530adb97df	6c72a2652066bfd7	kdf key [fcTnap] [[usage.code]]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-005	FiveGLean.Crypto.Kdf.ktnap	bba5600065b526bb	fca60e530adb97df	6c72a2652066bfd7	kdf key [fcTnap]
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-002	FiveGLean.Crypto.Kdf.ktipsec	0237b75b1622185e	d3cfa7eff8fb1cac	80790d292c2c635b	ktnap ktngf .ipsec
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-003	FiveGLean.Crypto.Kdf.ktnapKey	e365b8f4a0049cf7	4368a2eb3dd5bc21	e3f068efe9d1986b	ktnap key .tnap
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.22-004	FiveGLean.Crypto.Kdf.kft	383fab232a4fda11	58fa33b11cba0a35	b4267f0ada5ec30f	ktnap key .tnapFtRefresh
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-A.23-001	FiveGLean.Crypto.Kdf.kiab	c9e27721d69a07e9	ed69e4e010ee1394	a0e90636ab7ee787	kdf key [fcKiab] [cuIp, duIp]
+batch	33501-734ede52-7e7879.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-002	FiveGLean.Crypto.Kdf.kiab	2f22d54721784144	ed69e4e010ee1394	a0e90636ab7ee787	[fcKiab]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-003	FiveGLean.Crypto.Kdf.kiab	5cc6b41087967b89	ed69e4e010ee1394	a0e90636ab7ee787	[cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-004	FiveGLean.Crypto.Kdf.kiab	9d352f69022b1f1a	ed69e4e010ee1394	a0e90636ab7ee787	kdf key [fcKiab] [cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-005	FiveGLean.Crypto.Kdf.kiab	06a1808b346c9a87	ed69e4e010ee1394	a0e90636ab7ee787	[cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-006	FiveGLean.Crypto.Kdf.kiab	c754e4ad6c51bab1	ed69e4e010ee1394	a0e90636ab7ee787	kdf key [fcKiab] [cuIp, duIp]
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-007	FiveGLean.Crypto.Kdf.iabInputKey	25d3b92ddb110e02	2363925ca4d52b1a	bfb491aba62c5787	| .setup => kgnbKey
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-008	FiveGLean.Crypto.Kdf.iabInputKey	c094a63c44f2f4e2	2363925ca4d52b1a	bfb491aba62c5787	| .enDcSn => sKgnb
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-009	FiveGLean.Crypto.Kdf.iabInputKey	92b5a5883a44ba0c	2363925ca4d52b1a	bfb491aba62c5787	| .nrDcSn => ksnKey
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-010	FiveGLean.Crypto.Kdf.kiabCuCp	90d2c0a202aa939e	148a86bee520197d	363c41d607652e93	kiab key cuCpIp duIp
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-A.23-011	FiveGLean.Crypto.Kdf.kiabCuUp	b2ae7a827f2f7db4	a9ce43c45c6b1197	7dd7e0941a3b8847	kiab key cuUpIp duIp
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.1-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.1-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.2-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.2-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-017	FiveGLean.TS33501.UeAs.handover	954fb5dda907e111	dee14ccad949d73e	6d4ceeba31722eaf	{ u with current := { key := kngStar u.current.key t, ncc := received } }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-018	FiveGLean.TS33501.UeAs.handover	bde26e79a26bf25b	dee14ccad949d73e	6d4ceeba31722eaf	let nh' := ueSync u.asKamf u.nh received
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-019	FiveGLean.TS33501.UeAs.handover	862639c7c50f330d	dee14ccad949d73e	6d4ceeba31722eaf	{ u with current := { key := kngStar nh'.key t, ncc := received }, nh := nh' }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-020	FiveGLean.TS33501.UeAs.handover	70467bf622d75687	dee14ccad949d73e	6d4ceeba31722eaf	current := { key := kngStar nh'.key t, ncc := received }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-017	FiveGLean.TS33501.ueHandover	954fb5dda907e111	e7e2aa4760c5459c	d5ef8db79b294dc3	if received = current.ncc then { key := kngStar current.key t, ncc := received }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-019	FiveGLean.TS33501.ueHandover	862639c7c50f330d	e7e2aa4760c5459c	d5ef8db79b294dc3	{ key := kngStar (ueSync kamf nh received).key t, ncc := received }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-020	FiveGLean.TS33501.ueHandover	70467bf622d75687	e7e2aa4760c5459c	d5ef8db79b294dc3	if received = current.ncc then { key := kngStar current.key t, ncc := received }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.4.4-007	FiveGLean.TS33501.onTheFlyHandover	5c0e96d0d5a36978	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.4.4-009	FiveGLean.TS33501.onTheFlyHandover	4a7731277676d9af	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.4.5-001	FiveGLean.TS33501.onTheFlyHandover	4a7731277676d9af	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.3.2-002	FiveGLean.TS33501.amfPrepareHandoverToEps	fb2c5c11e858619b	e741b42b08a832b5	5894fbd1f54367c3	if accessAllowed && capabilitiesOk then
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.3.2-003	FiveGLean.TS33501.amfPrepareHandoverToEps	cab2e9af37b3380e	e741b42b08a832b5	5894fbd1f54367c3	the derivation of K'ASME from K_AMF and the downlink NAS COUNT is not visible, it happens inside amfForwardEps
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.3.2-004	FiveGLean.TS33501.amfPrepareHandoverToEps	8ee8dda197db796d	e741b42b08a832b5	5894fbd1f54367c3	amfForwardEps kamf ksi c stored
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.3.2-006	FiveGLean.TS33501.amfPrepareHandoverToEps	79536dab484e04c6	e741b42b08a832b5	5894fbd1f54367c3	only the EPS capabilities are visible, the other items of the message are built inside amfForwardEps
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.3.2-010	FiveGLean.TS33501.amfHandoverCommandToEps	43b4cd7e23b22391	466d8ec6030a5487	ee54bbe2dacc538f	{ targetContainer, countLsb := downlinkUsed % 256 }
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.3.2-014	FiveGLean.TS33501.ueHandoverToEps	9461aa88f5371d73	3128d7dad74a85ce	8106c65e20f5da13	the derivation of K'ASME from K_AMF with the estimated count is not visible, it happens inside amfForwardEps
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.3.2-015	FiveGLean.TS33501.ueHandoverToEps	65c88eb0a5697d11	3128d7dad74a85ce	8106c65e20f5da13	(amfForwardEps kamf ksi ⟨c.uplink, e⟩ algs, ⟨c.uplink, e⟩)
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.3.2-017	FiveGLean.TS33501.ueHandoverToEps	d0fb9565028fc90e	3128d7dad74a85ce	8106c65e20f5da13	neither the K_eNB derivation nor the value 2^32 - 1 appears, both are inside amfForwardEps
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.3.2-021	FiveGLean.TS33501.ueHandoverCompleteToEps	c8bc35b925d9610b	a771716a955b5906	eeae375eb647610f	({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.4.2-021	FiveGLean.TS33501.ueHandoverFromEps	72b8b1df01125612	169ab1dd431dec13	da38a654188a0c13	the verification of the NAS MAC is a Bool parameter macOk, nothing verifies a MAC
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.4.2-022	FiveGLean.TS33501.ueHandoverFromEps	387d5fc7e9f2dbf6	169ab1dd431dec13	da38a654188a0c13	the failure branch only returns the old contexts, nothing says that the handover is aborted
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.4.2-023	FiveGLean.TS33501.ueHandoverFromEps	06ffdb47f1101f9f	169ab1dd431dec13	da38a654188a0c13	else u
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.4.2-024	FiveGLean.TS33501.ueHandoverFromEps	6b54e50d6d306394	169ab1dd431dec13	da38a654188a0c13	current := some ⟨mapped, true⟩
+link	33501-734ede52-7e7879.a.k.f.c	hollow	REQ-33501-8.4.2-026	FiveGLean.TS33501.uePostHandoverRegistration	b9e56edd03a1531d	896d983e2584f84d	f1bfb1a687530e4b	the anonymous constructor does not show that the GUTI is sent as the additional GUTI
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-8.4.2-027	FiveGLean.TS33501.ueProtectAfterHandover	9cec9c4cd1d309de	713a12fda04f6201	5ec870bc1e6232cb	(u.current.filter (·.mapped)).map fun c => protect c.data message
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-10.2.2.1-007	FiveGLean.TS33501.emergencyAfterHandover	debc54001871eb13	2b499ba1ea6cd3ca	502e955db636d5b7	else if policyAllows then .nullAlgorithms else .rejected

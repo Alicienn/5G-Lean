@@ -278,8 +278,7 @@ structure ShortMacInputs where
 def shortResumeInputs (krrcInt : Octets) (v : VarShortResumeInput) : ShortMacInputs :=
   { key := krrcInt, message := v }
 
-@[req "REQ-33501-6.16.2.3-004" "REQ-33501-6.16.2.3-005" "REQ-33501-6.16.2.3-006"
-  "REQ-33501-6.16.2.3-007"]
+@[req "REQ-33501-6.16.2.3-005" "REQ-33501-6.16.2.3-006" "REQ-33501-6.16.2.3-007"]
 theorem shortResume_inputs (k : Octets) (v : VarShortResumeInput) :
     (shortResumeInputs k v).key = k ∧ (shortResumeInputs k v).bearer = 31 ∧
       (shortResumeInputs k v).direction = 1 ∧ (shortResumeInputs k v).count = 2 ^ 32 - 1 :=
@@ -295,7 +294,7 @@ def ueCiotResumeRequest (c : CiotAsContext) (eia : ShortMacInputs → Octets)
     (v : VarShortResumeInput) : Option (Nat × Octets) :=
   c.iRnti.bind fun i => c.krrcInt.map fun k => (i, lsb 2 (eia (shortResumeInputs k v)))
 
-@[req "REQ-33501-6.16.2.3-001" "REQ-33501-6.16.2.3-002" "REQ-33501-6.16.2.3-003"]
+@[req "REQ-33501-6.16.2.3-001" "REQ-33501-6.16.2.3-002" "REQ-33501-6.16.2.3-004"]
 theorem resume_request_uses_stored (c : CiotAsContext) (e : ShortMacInputs → Octets)
     (v : VarShortResumeInput) (i : Nat) (m : Octets) (h : ueCiotResumeRequest c e v = some (i, m)) :
     c.iRnti = some i ∧ ∃ k, c.krrcInt = some k ∧ m = lsb 2 (e (shortResumeInputs k v)) := by
@@ -303,6 +302,19 @@ theorem resume_request_uses_stored (c : CiotAsContext) (e : ShortMacInputs → O
   cases hi : c.iRnti <;> simp [hi] at h
   obtain ⟨k, hk, rfl, rfl⟩ := h
   exact ⟨rfl, k, hk, rfl⟩
+
+/-- What the UE keeps of the AS security context for the ShortResumeMAC-I: the integrity
+algorithm negotiated with the source ng-eNB and the current K_RRCint. -/
+structure StoredShortResumeContext where
+  algorithm : AlgId
+  krrcInt : Octets
+
+/-- The 16-bit ShortResumeMAC-I: computed with the integrity algorithm of the stored AS
+security context and its K_RRCint. `eia` applies the algorithm that the identity names. -/
+@[req "REQ-33501-6.16.2.3-003"]
+def ueShortResumeMacI (eia : AlgId → ShortMacInputs → Octets) (stored : StoredShortResumeContext)
+    (v : VarShortResumeInput) : Octets :=
+  lsb 2 (eia stored.algorithm (shortResumeInputs stored.krrcInt v))
 
 /-- K_NG-RAN* for the target cell from the unused NH (vertical) or K_gNB (horizontal),
 derived even when the UE resumes in the cell where it was suspended. -/
@@ -408,12 +420,23 @@ structure ResumePlan where
 def ciotTargetResume (r : RetrievedContext) : ResumePlan :=
   ⟨resumeAsKeys r.kng r.ciphering r.integrity, 0, 1, true, true, r.upActivation⟩
 
-@[req "REQ-33501-6.16.2.3-015" "REQ-33501-6.16.2.3-016" "REQ-33501-6.16.2.3-017"]
+@[req "REQ-33501-6.16.2.3-016" "REQ-33501-6.16.2.3-017"]
 theorem target_resume_plan (r : RetrievedContext) :
     (ciotTargetResume r).keys = resumeAsKeys r.kng r.ciphering r.integrity ∧
       (ciotTargetResume r).pdcpCounts = 0 ∧ (ciotTargetResume r).srb = 1 ∧
       (ciotTargetResume r).ciphered = true ∧ (ciotTargetResume r).integrityProtected = true ∧
       (ciotTargetResume r).upActivation = r.upActivation := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- When the target supports the algorithms of the source cell and prefers no other ones, it
+resumes, and it derives the new AS keys with these algorithms from the received K_NG-RAN*. -/
+@[req "REQ-33501-6.16.2.3-015"]
+theorem target_derives_keys_when_same_algorithms (sc si : List UInt8) (pc pig : UInt8)
+    (r : RetrievedContext) (hc : r.ciphering ∈ sc) (hi : r.integrity ∈ si)
+    (hpc : pc = r.ciphering) (hpi : pig = r.integrity) :
+    targetOnContextCiot sc si pc pig r = .rrcResume ∧
+      (ciotTargetResume r).keys = resumeAsKeys r.kng r.ciphering r.integrity := by
+  refine ⟨?_, rfl⟩
+  simp [targetOnContextCiot, hc, hi, hpc, hpi]
 
 /-- UE state during a resume attempt: the stored context and the new keys. -/
 structure Resuming where
@@ -612,9 +635,11 @@ theorem ltm_update_when_key_changes (n u : Bool) (base : Octets) (p a : Nat → 
   cases n <;> cases u <;> simp [ltmUpdate]
 
 @[req "REQ-33501-6.17.1-005"]
-theorem ltm_update_keys (base : Octets) (p a : Nat → Octets) (ncc : Nat) (cells : List Nat) :
-    ltmUpdate true false base p a ncc cells =
-      some (cells.map fun c => (c, kngranStarNr base (p c) (a c), ncc)) := rfl
+theorem ltm_update_keys (n u : Bool) (base : Octets) (p a : Nat → Octets) (ncc : Nat)
+    (cells : List Nat) (h : n = true ∨ u = true) :
+    ltmUpdate n u base p a ncc cells =
+      some (cells.map fun c => (c, kngranStarNr base (p c) (a c), ncc)) := by
+  rcases h with h | h <;> simp [ltmUpdate, h]
 
 /-- With DC, on the cell switch command the UE derives the SN key with the existing SN
 counter and activates it with the SN. -/

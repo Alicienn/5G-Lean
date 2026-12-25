@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.CiotLtm
+import FiveGLean.TS33501.N2Mobility
 import FiveGLean.TS38323.Security
 import FiveGLean.Crypto.KdfEps
 
@@ -416,8 +417,7 @@ theorem forwarded_key (kamf : Octets) (k : Nat) (c : Counts) (a : Nat × Nat) :
 and security capabilities allow the move: the mapped EPS context with K'_ASME from the current
 downlink COUNT, the eKSI, the COUNTs, the UE's EPS security capabilities and the stored EPS
 algorithms. It then increments its downlink COUNT. -/
-@[req "REQ-33501-8.3.2-002" "REQ-33501-8.3.2-003" "REQ-33501-8.3.2-004"
-  "REQ-33501-8.3.2-006"]
+@[req "REQ-33501-8.3.2-002" "REQ-33501-8.3.2-004"]
 def amfPrepareHandoverToEps (accessAllowed capabilitiesOk : Bool) (kamf : Octets) (ksi : Nat)
     (c : Counts) (stored : Nat × Nat) (epsCapabilities : Octets) :
     Option (ForwardedEps × Counts) :=
@@ -425,6 +425,23 @@ def amfPrepareHandoverToEps (accessAllowed capabilitiesOk : Bool) (kamf : Octets
     some ({ amfForwardEps kamf ksi c stored with epsCapabilities := some epsCapabilities },
       { c with downlink := c.downlink + 1 })
   else none
+
+/-- The Forward Relocation Request carries K'_ASME derived from K_AMF with the current downlink
+NAS COUNT, the eKSI, the COUNTs, the UE's EPS security capabilities and the selected EPS NAS
+algorithms; the source AMF then increments its downlink NAS COUNT by one. -/
+@[req "REQ-33501-8.3.2-003" "REQ-33501-8.3.2-006"]
+theorem forwarded_request_contents (accessAllowed capabilitiesOk : Bool) (kamf : Octets)
+    (ksi : Nat) (c c' : Counts) (stored : Nat × Nat) (caps : Octets) (f : ForwardedEps)
+    (h : amfPrepareHandoverToEps accessAllowed capabilitiesOk kamf ksi c stored caps =
+      some (f, c')) :
+    f.kasme = kasmeHo kamf (natBE 4 c.downlink) ∧ f.eksi = ⟨ksi, true⟩ ∧ f.counts = c ∧
+      f.epsCapabilities = some caps ∧ f.epsAlgs = stored ∧ c'.downlink = c.downlink + 1 := by
+  unfold amfPrepareHandoverToEps at h
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · simp at h
 
 /-- The EPS NAS keys (K_NASenc, K_NASint) from K_ASME and the EPS algorithms (TS 33.401
 Annex A.7). -/
@@ -526,11 +543,21 @@ theorem estimate_wrong_outside_window (s : Nat) :
 
 /-- The UE derives the same mapped context from the estimate, keeps the received
 COUNT, and derives the initial K_eNB and the NH (NCC 2) like the MME. -/
-@[req "REQ-33501-8.3.2-014" "REQ-33501-8.3.2-015" "REQ-33501-8.3.2-017"]
+@[req "REQ-33501-8.3.2-015"]
 def ueHandoverToEps (kamf : Octets) (ksi : Nat) (c : Counts) (stored lsb : Nat)
     (algs : Nat × Nat) : Option (ForwardedEps × Counts) :=
   (ueEstimateCount stored lsb).map fun e =>
     (amfForwardEps kamf ksi ⟨c.uplink, e⟩ algs, ⟨c.uplink, e⟩)
+
+/-- With the estimated downlink NAS COUNT the UE derives K'_ASME from K_AMF, and from K'_ASME
+the initial K_eNB with the uplink NAS COUNT value 2^32 - 1. -/
+@[req "REQ-33501-8.3.2-014" "REQ-33501-8.3.2-017"]
+theorem ue_derives_mapped_keys_at_handover (kamf : Octets) (ksi : Nat) (c : Counts)
+    (stored lsb : Nat) (algs : Nat × Nat) (e : Nat) (h : ueEstimateCount stored lsb = some e) :
+    (ueHandoverToEps kamf ksi c stored lsb algs).map (fun r => (r.1.kasme, r.1.keNb)) =
+      some (kasmeHo kamf (natBE 4 e),
+        Crypto.KdfEps.keNB (kasmeHo kamf (natBE 4 e)) 0xFFFFFFFF) := by
+  simp [ueHandoverToEps, h, amfForwardEps, mapToEps]
 
 /-- The UE derives the EPS NAS keys as the MME did, with the EPS algorithms stored in the
 ME. -/
@@ -848,7 +875,7 @@ theorem container_verifies (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
 /-- The UE verifies the NAS MAC; on failure it aborts and keeps the old
 contexts. On success the mapped context becomes current and a native current context
 becomes the non-current one. -/
-@[req "REQ-33501-8.4.2-021" "REQ-33501-8.4.2-022" "REQ-33501-8.4.2-023" "REQ-33501-8.4.2-024"]
+@[req "REQ-33501-8.4.2-023" "REQ-33501-8.4.2-024"]
 def ueHandoverFromEps {α : Type} (u : UeContexts α) (macOk : Bool) (mapped : α) : UeContexts α :=
   if macOk then
     { current := some ⟨mapped, true⟩,
@@ -856,6 +883,15 @@ def ueHandoverFromEps {α : Type} (u : UeContexts α) (macOk : Bool) (mapped : �
         | some c => if c.mapped then u.nonCurrent else some c.data
         | none => u.nonCurrent }
   else u
+
+/-- The UE computes the NAS MAC over the content of the NAS Container with K_NASint and compares
+it with the received one. Only when they are equal does the handover go on with the mapped
+context; otherwise it is aborted (`none`). -/
+@[req "REQ-33501-8.4.2-021" "REQ-33501-8.4.2-022"]
+def ueCheckContainerFromEps {α : Type} (nia : NascMacInput → BitVec 32) (kNasInt content : Octets)
+    (receivedMac : BitVec 32) (u : UeContexts α) (mapped : α) : Option (UeContexts α) :=
+  if nascMac nia kNasInt content = receivedMac then some (ueHandoverFromEps u true mapped)
+  else none
 
 theorem failed_mac_keeps {α : Type} (u : UeContexts α) (m : α) :
     ueHandoverFromEps u false m = u := rfl
@@ -872,9 +908,14 @@ structure PostHandoverRegistration where
   protectedByMapped : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-8.4.2-026"]
 def uePostHandoverRegistration (nativeGuti : Option Nat) : PostHandoverRegistration :=
-  ⟨nativeGuti, true⟩
+  { additionalGuti := nativeGuti, protectedByMapped := true }
+
+/-- A UE that holds a native context of an earlier visit provides the 5G-GUTI associated with it
+as additional GUTI in the Registration Request that follows the handover. -/
+@[req "REQ-33501-8.4.2-026"]
+theorem native_guti_is_additional_guti (nativeGuti : Nat) :
+    (uePostHandoverRegistration (some nativeGuti)).additionalGuti = some nativeGuti := rfl
 
 /-- The UE protects the Registration Request that follows the handover with its current,
 mapped, 5G security context. -/
