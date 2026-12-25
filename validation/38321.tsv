@@ -9773,3 +9773,28 @@ link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-032	FiveGLean.TS38321.mcTime
 link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-034	FiveGLean.TS38321.mcTimed_cfg_nofb_ntn	846f156a368668ff	a1807565145cfa60	ebba99a4e4b084c3	(hf : x.feedbackEnabled = false) (hn : x.ntn = true)
 link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-035	FiveGLean.TS38321.mcTimed_cfg_nofb_plain	db8b8917a441d1cd	f49f35fe400f5f34	e16fab0914d85023	mcDl_cfg_nofb_plain c hm v hv x h hf hn
 link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-045	FiveGLean.TS38321.mcTimed_pdcch_fb_ptm_ntn	c6a47e39abe76e7a	005e5e1d5b883b71	aabe06ce10418447	(ha : mbsActiveTime c ctx.timers = true)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-046	FiveGLean.TS38321.mcTimed_pdcch_fb_ptm_plain	10cc685b65e9a0a9	ec17754d9e238369	7cad0dadf223175b	TimerCmd.start (MbsTimer.rttPtm h) v
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-048	FiveGLean.TS38321.mcTimed_pdcch_fb_uni_ntn	3f666f1352fb7cff	f3dd8a06fc8f2785	0997dc3fd7d62173	TimerCmd.start (MbsTimer.rttUniNtn h) (c.rttUniTicks + x.rtt)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-049	FiveGLean.TS38321.mcTimed_pdcch_fb_uni_plain	53746a7d956dcadf	d81bb2d7360dc848	1c22064a5e909f83	TimerCmd.start (MbsTimer.rttUni h) c.rttUniTicks
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-051	FiveGLean.TS38321.mcTimed_pdcch_inactive_ntn	60921bc8217298fc	a3b20df8975423d1	7d59fee770ea9f87	TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-052	FiveGLean.TS38321.mcTimed_pdcch_inactive_plain	aebdf5c596b4722b	cf45ff914ef0367f	cef254c0f461db5b	TimerCmd.start (MbsTimer.rttPtm h) v
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-054	FiveGLean.TS38321.mcTimed_pdcch_nofb_ntn	846f156a368668ff	803c7da43b0f5fda	30e3795ec475fd53	TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.7-055	FiveGLean.TS38321.mcTimed_pdcch_nofb_plain	db8b8917a441d1cd	02d02483f37a0213	a83cacbaa4df8837	TimerCmd.start (MbsTimer.rttPtm h) v
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.8.2-001	FiveGLean.TS38321.ulSchDataGrants	255b2e1a63ec338f	6931c3838d62a883	968020101eef14d3	grants.filter fun g => !(g.type1 && g.modeBResource)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.8.2-042	FiveGLean.TS38321.cgGrantSymbols	527d930345b8d569	21ec227fa92e8101	e43c72866b8ba61b	first + slot * a.symbolsPerSlot + i * a.length
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.8.3-002	FiveGLean.TS38321.storeSlType1Grants	f553a65f9d2d2199	528c1d1022db8ed9	68f2cec974211583	storeSlType1Grants
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.9-003	FiveGLean.TS38321.scellTrsToLowerLayers	35f33f7a3462daf6	782fc9cf83bbf8c1	019d250fd12ac787	if !wasDeactivated then none
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.9-013	FiveGLean.TS38321.scellReinitCgType1	72330ae8ebde4d39	4eceed469c4e019e	81ce3318dcd2639b	reinitSuspendedCgType1
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.15.1-052	FiveGLean.TS38321.pdcch_switch_during_ra_any_direction	f36418d8eedf89b2	c1cf3c05cd13ae19	14009963f0e5fd5b	bwpHandle cfg ctx s (.input (.pdcchSwitch target false false dir)) = (s, [], [])
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.18.32-002	FiveGLean.TS38321.ncrAccessLinkApply	29ba2b68a477feb9	03326114934e2c79	7839a93c1a49450f	l.resourceSetId != receivedByNcrMt.resourceSetId
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.18.34-002	FiveGLean.TS38321.psiEffects	3fb92bf750d05fd1	aef5adc305c6079c	d8e43c64bd3ee36f	indicateDiscardToUpperLayers p.1 (received.activated p.2)
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.18.34-003	FiveGLean.TS38321.psiEffects	edfa72c4ff4752cb	aef5adc305c6079c	d8e43c64bd3ee36f	filter cfg.psiDrbConfigured).take 8
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.22.1.3.3-001	FiveGLean.TS38321.slDtx_reinitialised	1d15eb4489f7124e	522043d681a4b735	b791fe6cef78210f	counts'.lookup c = some 0
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.22.1.4.1.1-003	FiveGLean.TS38321.slLcpInstance	bb89451af0780625	d7ed23618a0bc1cd	2e4b633d6a309a37	slIncrementSbj now chs
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.22.1.4.1.2-006	FiveGLean.TS38321.slChanOkNoCot_a2xData	b9a9615984d78f5a	c8a6d619bc5fdf8a	8c174b202baf0d6f	slChanOkNoCot false false g c = some true
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.29-003	FiveGLean.TS38321.scgStep_activate_ra_iff	2efe05e0d2ad39bf	f4bb6057fef2239d	a1ce73173d7b6e6f	b = true ∨ t = false
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.35.2-002	FiveGLean.TS38321.l1_uses_filtered_result	a5030c325a46b2b5	fe39d89452233546	706653c74b1951ef	a.deriveCurrentBeam lookup
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-5.36.3-002	FiveGLean.TS38321.cltmIndicate_l1_event	723a20ea48d789d9	61fc99cecfaf1a85	629a19402794098f	.ltmEventTriggered (pick - 1)
+link	38321-ec1b10cb-88fb07.a.k.f.c	hollow	REQ-38321-6.1.1-001	FiveGLean.TS38321.decodeSubPdu_dl_reserved	4c3a8ac14618ba6c	8397ed552bf6deee	54379f23b6c547d7	covers only the most significant bit; the second R bit of an R/R/LCID downlink subheader is not in the statement
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-6.1.1-001	FiveGLean.TS38321.decodeRarOne_bi_reserved	4c3a8ac14618ba6c	070fd5a1cc693580	17a9ff8e75ef484b	a.toNat % 16 = b.toNat % 16
+link	38321-ec1b10cb-88fb07.a.k.f.c	ok	REQ-38321-6.1.3.43-002	FiveGLean.TS38321.truncatedBfrSpTwoSets	1689a31811be0fef	46aa1876942dfffa	e4de08264a674bab	(set0Failed || set1Failed) && evaluationCompleted
