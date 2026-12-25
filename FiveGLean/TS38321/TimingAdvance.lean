@@ -946,7 +946,6 @@ theorem taHandle_startPtagTimer (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaSta
 
 /-- (Enhanced) LTM Cell Switch Command MAC CE with a Timing Advance Command not set as `FFF`: the
 command is applied for the PTAG and its `timeAlignmentTimer` is started or restarted. -/
-@[req "REQ-38321-5.2-040" "REQ-38321-5.2-041"]
 theorem taHandle_ltmSwitch_command (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (cmd : Nat)
     (measured : Bool) :
     let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
