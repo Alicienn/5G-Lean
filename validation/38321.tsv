@@ -9687,3 +9687,13 @@ link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-056	FiveGLean.TS38321.prio
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-002	FiveGLean.TS38321.select4_bfr_selects	742e0c5806317866	92ad84e0b938d87e	e2ff517b6a461daf	∃ rs ∈ bfrCandidates b m,
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-003	FiveGLean.TS38321.select4_bfr_qcl	0462e6bef93d8d39	41c4a800286d58be	f7bad1fe95b7c137	preambleOf f.bfrPreambles (.ssb s)
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-004	FiveGLean.TS38321.select4_bfr_preamble	173c43aafeb77d7a	e903f5313f3cb5d3	859f07d977194ba3	(hl : f.bfrPreambles.lookup rs = some p)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-007	FiveGLean.TS38321.select4_ltmCe_measured	a231c3e36304711f	c19320691388d1a8	629a3aedbcf76acb	w.preamble = p ∧ w.ssb = some s
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-008	FiveGLean.TS38321.select4_ltmCe_measured	5b598ccbf5caf63b	c19320691388d1a8	629a3aedbcf76acb	(hs : s ∈ rsAbove m.ssb thrSsb)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-009	FiveGLean.TS38321.select4_dedicatedSsb_measured	9de9501264a5ad31	6b9010b838378081	014624a64c89cfaf	∃ s ∈ ssbs, s ∈ rsAbove m.ssb thrSsb ∧ w.ssb = some s
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-010	FiveGLean.TS38321.select4_dedicatedSsb_measured	6db0c5766bf0db59	6b9010b838378081	014624a64c89cfaf	w.preamble = preambleOf f.dedicatedPreambles (.ssb s)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-011	FiveGLean.TS38321.select4_dedicatedCsi_measured	2cde272e82d3dbac	e3bb61ef7c92277e	6be5ff7d9986d21b	∃ c ∈ csiRss, c ∈ rsAbove m.csiRs thrCsiRs ∧ w.csiRs = some c
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-012	FiveGLean.TS38321.select4_dedicatedCsi_measured	f7fa77886655da9f	e3bb61ef7c92277e	6be5ff7d9986d21b	w.preamble = preambleOf f.dedicatedPreambles (.csiRs c)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-013	FiveGLean.TS38321.select4_siRequest_measured	fd75b26e0916963a	7fab75fd8dd17ba3	fc890395dbd03923	w.ssb = some (takenSsb m thr draw)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-014	FiveGLean.TS38321.select4_siRequest_measured	b55f4d1d60f268fb	7fab75fd8dd17ba3	fc890395dbd03923	w.ssb = some (takenSsb m thr draw)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-015	FiveGLean.TS38321.select4_siRequest_measured	ec4ea40030d6c9dd	7fab75fd8dd17ba3	fc890395dbd03923	siPreamble start perSsb (ssbs.idxOf (takenSsb m thr draw)) f.preamble
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-017	FiveGLean.TS38321.select4_sib1Request_measured	55f15ec701744bbd	6318764d82058c27	8fe14dc8e42be68f	w.ssb = some (takenSsb m thr draw)
