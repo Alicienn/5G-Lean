@@ -4,7 +4,7 @@ No declaration states the whole sentence of the requirements below. They were ne
 their link was rejected by the review of `validation/29500.tsv`. The note says what the closest
 declaration lacks; it is not the text of the specification.
 
-404 requirements out of 1313. Model the first three groups first.
+405 requirements out of 1313. Model the first three groups first.
 
 ## Redirection and stateless network functions (12)
 
@@ -23,12 +23,13 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.5.3.3-001 | `ProducerResilienceInfo` | only fields of a structure |
 | REQ-29500-6.10.9.1-001 | `redirectToInstance` | only redirection to another instance, not to another SCP |
 
-## Overload and load control (24)
+## Overload and load control (25)
 
 | Requirement | Closest declaration | What it lacks |
 | --- | --- | --- |
 | REQ-29500-6.3.2-001 | `NrfLoadInfo` | only fields of a structure |
 | REQ-29500-6.3.2-002 | `NrfLoadInfo` | only fields of a structure |
+| REQ-29500-6.3.2-003 | `selectLeastLoaded` | imposes the least load and never reads the capacity; the selection of TS 29.510 is not modelled |
 | REQ-29500-6.3.3.1-001 | `lcHApplies` | the identity function |
 | REQ-29500-6.3.3.1-002 | `mayOriginateLci` | says which node may originate, not that a supporting producer signals its load |
 | REQ-29500-6.3.3.4.1-004 | `producerReportScopes` | the S-NSSAI and DNN level reports are not expressed |
