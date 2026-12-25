@@ -434,11 +434,11 @@ def utf8Bytes (s : String) : Nat := s.utf8ByteSize
 
 /-- HNB Name: free text, UTF-8, at most 48 bytes. A Lean `String` is always
 valid Unicode, so the UTF-8 coding requirement is carried by the type. -/
-@[req "REQ-23003-4.8-001" "REQ-23003-4.8-002" "REQ-23003-4.8-003"]
+@[req "REQ-23003-4.8-001" "REQ-23003-4.8-003"]
 def HnbName := { s : String // utf8Bytes s ≤ 48 }
 
 /-- HRNN: broadcast human readable network name, UTF-8, at most 48 bytes. -/
-@[req "REQ-23003-4.11-001" "REQ-23003-4.11-002" "REQ-23003-4.11-003"]
+@[req "REQ-23003-4.11-001" "REQ-23003-4.11-003"]
 def Hrnn := { s : String // utf8Bytes s ≤ 48 }
 
 /-- Builds an HNB Name when the length bound holds. -/
@@ -449,7 +449,9 @@ def HnbName.mk? (s : String) : Option HnbName :=
 def Hrnn.mk? (s : String) : Option Hrnn :=
   if h : utf8Bytes s ≤ 48 then some ⟨s, h⟩ else none
 
-/-- The UTF-8 octets that are broadcast. -/
+/-- The octets that are broadcast: the HNB Name coded in UTF-8, with a variable
+number of octets per character. -/
+@[req "REQ-23003-4.8-002"]
 def HnbName.bytes (n : HnbName) : ByteArray := n.val.toUTF8
 
 theorem HnbName.bytes_size (n : HnbName) : n.bytes.size ≤ 48 := by
@@ -457,6 +459,11 @@ theorem HnbName.bytes_size (n : HnbName) : n.bytes.size ≤ 48 := by
   have : n.bytes.size = n.val.utf8ByteSize := rfl
   unfold utf8Bytes at h
   omega
+
+/-- The octets that are broadcast: the HRNN coded in UTF-8, with a variable number
+of octets per character. -/
+@[req "REQ-23003-4.11-002"]
+def Hrnn.bytes (n : Hrnn) : ByteArray := n.val.toUTF8
 
 example : (HnbName.mk? "Home of Alice").isSome = true := by decide
 example : (HnbName.mk? (String.ofList (List.replicate 49 'a'))).isSome = false := by decide
@@ -471,7 +478,7 @@ inductive Node where
 /-- CSG Type: the type of a CSG identity in a human readable form, possibly
 without a text component. When there is a text component it is UTF-8 coded and
 at most 12 characters long. -/
-@[req "REQ-23003-4.9-001" "REQ-23003-4.9-004"]
+@[req "REQ-23003-4.9-004"]
 def CsgType := { t : Option String // ∀ s, t = some s → s.length ≤ 12 }
 
 /-- The coded text component: UTF-8, with a variable number of octets per character. -/

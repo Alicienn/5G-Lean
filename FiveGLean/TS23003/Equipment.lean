@@ -212,7 +212,6 @@ def SpareDigitValid (i : Imei) : Prop := i.cdsd = 0
 
 /-- Well-formedness of the last digit when transmitted by the MS: the check
 digit if it is the check digit, zero if it is a spare digit. -/
-@[req "REQ-23003-6.2.1-006"]
 def WellFormed (m : LastDigitMode) (i : Imei) : Prop :=
   match m with
   | .checkDigit => i.CheckDigitValid
@@ -223,8 +222,15 @@ def ofTacSnr (tac : Fin (10 ^ 8)) (snr : Fin (10 ^ 6)) : Imei :=
   ⟨tac, snr, checkDigit tac snr⟩
 
 /-- Builds the IMEI with the spare digit set to zero, as transmitted by the MS. -/
-@[req "REQ-23003-6.2.1-006"]
 def withSpare (tac : Fin (10 ^ 8)) (snr : Fin (10 ^ 6)) : Imei := ⟨tac, snr, 0⟩
+
+/-- Clause 6.2.1: the IMEI as the MS transmits it: a spare digit is set to zero, a
+check digit is left as it is. -/
+@[req "REQ-23003-6.2.1-006"]
+def sentByMs (mode : LastDigitMode) (i : Imei) : Imei :=
+  match mode with
+  | .spareDigit => { i with cdsd := 0 }
+  | .checkDigit => i
 
 theorem withSpare_wellFormed (tac : Fin (10 ^ 8)) (snr : Fin (10 ^ 6)) :
     (withSpare tac snr).WellFormed .spareDigit := rfl
