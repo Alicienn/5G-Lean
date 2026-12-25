@@ -228,6 +228,15 @@ def run11 := go [inp (.lower .threeGpp .idleSuspend),
 #guard !run11.2.contains (.sendInitial .registration)
 #guard run11.1.st.pend == some regMsg
 
+/-- Fallback at the RRC connection resume: the pending message is sent and the
+establishment is not requested again. -/
+def run11b := go [inp (.lower .threeGpp .idleSuspend),
+    inp (.initialNas .threeGpp { msg := .serviceRequest } {} srMsg false),
+    inp (.lower .threeGpp .resumeFallback)] cfg { m3 := .connected }
+
+#guard run11b.1.st.m3 == .idle
+#guard run11b.2 == [.requestResume, .sendInitial .serviceRequest]
+
 /-- RRC inactive: the PLMN selection and the paging. -/
 def run12 := go [inp (.plmnSelected true), inp (.requestRrc .nasMessage {}),
     inp (.lower .threeGpp .amfPaging)] cfg { m3 := .connectedInactive }

@@ -741,22 +741,24 @@ policy). -/
 def t3448Value (ueSupportsCpCiot active includes : Bool) (base spread ueIndex : Nat) : Option Nat :=
   if ueSupportsCpCiot && active && includes then some (base + ueIndex % (max spread 1 + 1)) else none
 
-/-- The network stores the control plane data back-off time of the UE when it
-informs the UE of a T3448 value; a message without a value leaves it unchanged. -/
+/-- The stored control plane data back-off time of the UE is replaced by a newly
+selected one and is otherwise unchanged. -/
 def storeCpBackoff (stored : Option Nat) (provided : Option Nat) : Option Nat :=
   match provided with
   | some v => some v
   | none => stored
 
-/-- The network informs the UE of a T3448 value, if it includes one, and stores
-the control plane data back-off time of that UE. The result is the value of the IE
-and the stored back-off time. -/
+/-- With control plane CIoT 5GS optimizations supported by the UE and congestion
+control active, the network may include a T3448 value, and it stores the control
+plane data back-off time of that UE whether or not it includes the value. The
+stored time is the value the network selects for the UE. The result is the value of
+the IE and the stored back-off time. -/
 @[req "REQ-24501-5.3.19-002"]
 def informCpBackoff (ueSupportsCpCiot active includes : Bool) (base spread ueIndex : Nat)
     (stored : Option Nat) : Option Nat × Option Nat :=
-  if ueSupportsCpCiot && active && includes then
-    let v := t3448Value ueSupportsCpCiot active includes base spread ueIndex
-    (v, storeCpBackoff stored v)
+  if ueSupportsCpCiot && active then
+    (t3448Value ueSupportsCpCiot active includes base spread ueIndex,
+      storeCpBackoff stored (t3448Value ueSupportsCpCiot active true base spread ueIndex))
   else (none, stored)
 
 /-- Based on the stored back-off time the network may reject the transfer of user

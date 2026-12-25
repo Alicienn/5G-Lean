@@ -202,7 +202,9 @@ def su : SgcUe := { supports := true, value := some 600 }
 #guard t3448Value true true true 100 10 11 == some 100
 #guard t3448Value true true true 100 0 1 == some 101
 #guard informCpBackoff true true true 100 10 3 (some 5) == (some 103, some 103)
-#guard informCpBackoff true true false 100 10 3 (some 5) == (none, some 5)
+#guard informCpBackoff true true false 100 10 3 (some 5) == (none, some 103)
+#guard informCpBackoff false true true 100 10 3 (some 5) == (none, some 5)
+#guard informCpBackoff true false true 100 10 3 (some 5) == (none, some 5)
 #guard t3448Value false true true 100 10 3 == none
 #guard t3448Value true false true 100 10 3 == none
 #guard t3448Value true true false 100 10 3 == none

@@ -66,8 +66,8 @@ def userDataAllowed : UeState → Bool
 
 /-- In 5GMM-REGISTERED.UPDATE-NEEDED signalling is only sent as a service
 request response to paging, or for emergency services or emergency services
-fallback. -/
-@[req "REQ-24501-5.2.3.2.7-002"]
+fallback. The service request machine does not apply this restriction yet, so the
+sentence is not linked. -/
 def updateNeededMaySignal (pagingResponse emergency : Bool) : Bool :=
   pagingResponse || emergency
 
