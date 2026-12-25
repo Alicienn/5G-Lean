@@ -543,7 +543,6 @@ inductive CellChangeOutcome where
   | nothing
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003" "REQ-38331-5.3.3.6-004"]
 def cellChangeInSetup (t300OrT302 t390 : Bool) : CellChangeOutcome :=
   if t300OrT302 then .goIdle .connectionFailure
   else if t390 then .stopT390AndAlleviate else .nothing
