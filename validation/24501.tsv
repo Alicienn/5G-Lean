@@ -16447,3 +16447,19 @@ link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.4-263	FiveGLean.TS24501.
 link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.4-264	FiveGLean.TS24501.MM.Reg.Accept.upperLayers_atsss	9aebf0084b695a0d	9b448f07aed2bfe5	00ba646685c4506b	p.atsss = n.atsss
 link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.4-266	FiveGLean.TS24501.MM.Reg.Accept.upperLayers_naps	341c4b6d81bbc8ae	37d081971b84a1d2	c68656a72089e6ab	p.naps = n.naps
 link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.4-281	FiveGLean.TS24501.MM.Reg.Accept.restrictEc_ceModeB	7c258af54196d030	7ab4c3c831fe030b	a9cb7993c720c28f	(networkFeatures c f).restrictEc = .ceModeB
+batch	24501-a2d4644a-498280.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-282	FiveGLean.TS24501.MM.Reg.Accept.restrictEc_bothCeModes	3b5a890ea4c58a46	2da6eb8dbace9ba5	434e0ed81d9ad7ef	(networkFeatures c f).restrictEc = .bothCeModes
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-283	FiveGLean.TS24501.MM.Reg.Accept.restrictEc_nbN1	4eb05fe42b545cae	bf95f716025b86c0	6ec619f18da5e3af	(networkFeatures c f).restrictEc = .enhancedCoverage
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-299	FiveGLean.TS24501.MM.Reg.Accept.ueActions	8af8b0f5e12eabb7	268ec7cd4e74f0c9	1afc761b66249b5b	(if releasesAfterSor cfg m then [.releaseN1Locally] else [])
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-302	FiveGLean.TS24501.MM.Reg.Accept.ueActions	8af8b0f5e12eabb7	268ec7cd4e74f0c9	1afc761b66249b5b	(if completeNeeded cfg m then [.sendRegistrationComplete (sorAck cfg m)] else [])
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-307	FiveGLean.TS24501.MM.Reg.Accept.ueActions	88bce4a284e1581c	268ec7cd4e74f0c9	1afc761b66249b5b	(if releasesAfterSor cfg m then [.releaseN1Locally] else [])
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-300	FiveGLean.TS24501.MM.Reg.Accept.release_sor_absent_plmn	bded196f383446f0	5d91b9c4186058fc	c44a1277c3308e73	(hn : m.sorTransparentContainer = none) (ho : cfg.seeksOtherNet = true)
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-301	FiveGLean.TS24501.MM.Reg.Accept.release_sor_integrity_snpn	dbfe76afdb6124f6	b4b283d723956a6c	3bca86f4bd46f2c7	(hs : cfg.snpnAccessMode = true) (hme : me = true) (s : SorContainer)
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-303	FiveGLean.TS24501.MM.Reg.Accept.release_sor_absent_snpn	dbfe76afdb6124f6	81c93bff58976890	0adf8d8f44b61073	(hs : cfg.snpnAccessMode = true) (hme : me = true)
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-304	FiveGLean.TS24501.MM.Reg.Accept.release_sor_absent_snpn	bded196f383446f0	81c93bff58976890	0adf8d8f44b61073	.releaseN1Locally ∈ ueActions cfg u m
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-305	FiveGLean.TS24501.MM.Reg.Accept.sorActions	ef5c578240093345	1afe30dae5ed250c	c04e728b6ee3ebef	[.sorStoreCounter s.counter]
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-306	FiveGLean.TS24501.MM.Reg.Accept.sorActions	d0c3a3077d16f952	1afe30dae5ed250c	c04e728b6ee3ebef	[.sorProceedAnnexC]
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-312	FiveGLean.TS24501.MM.Reg.Accept.sorActions	6cfdd907ba97dbfd	1afe30dae5ed250c	c04e728b6ee3ebef	then [.sorReplaceOperatorControlledPlmnSelector s.payload]
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-314	FiveGLean.TS24501.MM.Reg.Accept.sorActions	b0378ed5f4410104	1afe30dae5ed250c	c04e728b6ee3ebef	.securedPacket => [.sorSecuredPacketToUicc s.payload]
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-310	FiveGLean.TS24501.MM.Reg.Accept.sorAck	a2c9f4326e432d74	cc0c8d63d0ca45ce	970ea7e61f1e71f3	cfg.supportsCredentialsHolderSnpn && !cfg.snpnAccessMode && cfg.setSorSnpnSi
+link	24501-a2d4644a-498280.a.k.f.c	ok	REQ-24501-5.5.1.2.4-311	FiveGLean.TS24501.MM.Reg.Accept.sorAck	83cf1ca6345c7a47	cc0c8d63d0ca45ce	970ea7e61f1e71f3	cfg.supportsSorSnpnSiLs)
