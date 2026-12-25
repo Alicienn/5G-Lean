@@ -5645,3 +5645,31 @@ link	24301-429346d7-cb7c9e.a.k.f.c	hollow	REQ-24301-5.3.2-003	FiveGLean.TS24301.
 link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.2-004	FiveGLean.TS24301.Areas.onMessage	b3cc0449e707701b	13cb6d0dedb76ad5	1f78ed993b74c647	| .rejectCause c t => if s1Mode then onCause l c t else l
 link	24301-429346d7-cb7c9e.a.k.f.c	hollow	REQ-24301-5.3.2-005	FiveGLean.TS24301.Areas.onReceivedTais	bf0d244f9bf70b50	ca06816696208a19	5d0cb9a55953b0b7	the S1 mode condition is decided by the caller, not by the linked function
 link	24301-429346d7-cb7c9e.a.k.f.c	hollow	REQ-24301-5.3.2-006	FiveGLean.TS24301.Areas.capacity	af040bc52a78d64c	eea4796295e434f8	7db88392df11f50f	a bare constant: nothing says a list accepts that many entries
+link	24301-429346d7-cb7c9e.a.k.f.c	ok	REQ-24301-5.3.2-007	FiveGLean.TS24301.Areas.insert	42bc84732516190e	c6d85a46a1c2e4fb	8521a8d4a6e37307	if t ∈ l then l else if l.length < capacity then l ++ [t] else l.drop 1 ++ [t]
+link	24301-429346d7-cb7c9e.a.k.f.c	hollow	REQ-24301-5.3.3-001	FiveGLean.TS24301.Areas.s101Add	b0e5e70086ba62f7	e370b3cf14e79a83	cd18fe4a63bae447	the condition that the UE supports S101 mode is only in the name and the docstring
+batch	24301-429346d7-13c6cb.a.k.f.c	aud-429346d7	2026-12-25
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.3-002	FiveGLean.TS24301.Areas.s101Erase	78e301c97797774b	8c94f663f64af089	103836e75037f00f	if switchOff || usimRemoved then [] else l
+link	24301-429346d7-13c6cb.a.k.f.c	hollow	REQ-24301-5.3.3-003	FiveGLean.TS24301.Areas.s101Add	f9131a3ea0ceaf48	e370b3cf14e79a83	cd18fe4a63bae447	the S101 mode condition of the sentence is left out
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.3-004	FiveGLean.TS24301.Areas.s101Add	ef40d2629c6d44d4	e370b3cf14e79a83	cd18fe4a63bae447	let n := max size 1
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.3-005	FiveGLean.TS24301.Areas.s101Add	bf59e734d97f6b4a	e370b3cf14e79a83	cd18fe4a63bae447	else if l.length < n then l ++ [plmn] else l.drop 1 ++ [plmn]
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.4-001	FiveGLean.TS24301.Areas.onPlmnEvent	cd92f99e95df9277	8cdf987d0dcee9f3	16663be470df46b7	def onPlmnEvent (l : List Nat) : PlmnEvent → List Nat
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.4-003	FiveGLean.TS24301.Areas.onPlmnEvent	ae46bd75edd83b57	8cdf987d0dcee9f3	16663be470df46b7	| .procedureEnd r => r
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.4-004	FiveGLean.TS24301.Areas.onPlmnEvent	42b76a18ad987fdf	8cdf987d0dcee9f3	16663be470df46b7	| .switchOff => l
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.4-005	FiveGLean.TS24301.Areas.onPlmnEvent	d0b7c70c93059d6e	8cdf987d0dcee9f3	16663be470df46b7	| .usimRemoved | .deregisteredEmergencyOrRlos => []
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.4-002	FiveGLean.TS24301.Areas.sameForSelection	5cc20ce5f8aa5bca	afb53de53084a8bc	2716a862f2054983	a = b || (a ∈ equivalent && b ∈ equivalent)
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-001	FiveGLean.TS24301.Periodic.t3412In	3a504148282c36eb	4b5f91579fb0ae34	6d8ff6f8381f0e47	if taiList.contains tai then some (received.getD current) else none
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-002	FiveGLean.TS24301.Periodic.periodicActive	026326bc181206c4	7c21740696c2e121	44b1cdc27cc941f3	| .seconds n => n ≠ 0
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-003	FiveGLean.TS24301.Periodic.onT3412	c4afebba5ac3e06d	e1e99ead8e34c641	ce71568bf92f0e43	if attachedForEmergency then { localDetach := true }
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-005	FiveGLean.TS24301.Periodic.onT3412	5facd007a2a9b1d1	e1e99ead8e34c641	ce71568bf92f0e43	t3412SetToInitial := true
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-007	FiveGLean.TS24301.Periodic.onT3412	34652ad9fe68df22	e1e99ead8e34c641	ce71568bf92f0e43	startT3423 := (isr && t3346Running) || startsT3423InSubstate isr true s }
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-004	FiveGLean.TS24301.Periodic.mayReattach	9518d32606388f13	0b2bc4141de4376d	027986f9bc25abf3	locallyDetachedFromEmergency && suitableCell
+link	24301-429346d7-13c6cb.a.k.f.c	hollow	REQ-24301-5.3.5-006	FiveGLean.TS24301.Periodic.keptTimers	715809b3c6442407	24a107986b23f128	e31901b7bde01793	a list of timer names: no timer is kept
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-008	FiveGLean.TS24301.Periodic.startsT3423InSubstate	6ddb0ff0f3a786cc	75a2c60e79c490c5	4f13966fd2dcd413	| .noCell | .plmnSearch | .updateNeeded | .limitedService => true
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-009	FiveGLean.TS24301.Periodic.startsT3423InSubstate	ab42cde2b85ee354	75a2c60e79c490c5	4f13966fd2dcd413	| .noCell | .plmnSearch | .updateNeeded | .limitedService => true
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-010	FiveGLean.TS24301.Periodic.startsT3423InSubstate	80e976da2ca2c764	75a2c60e79c490c5	4f13966fd2dcd413	| .noCell | .plmnSearch | .updateNeeded | .limitedService => true
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-011	FiveGLean.TS24301.Periodic.startsT3423InSubstate	34ac3294eabc9bd2	75a2c60e79c490c5	4f13966fd2dcd413	| .noCell | .plmnSearch | .updateNeeded | .limitedService => true
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-012	FiveGLean.TS24301.Periodic.onNormalService	e53cfb8534e68e8f	f81e40076ddaf5b0	82b584b4aba079a3	initiateTau := u.t3423Running || u.tauMemorized || u.imsiAttachMemorized
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-013	FiveGLean.TS24301.Periodic.onT3423Expiry	9b0cfea7b1b758c5	c7a61838716fcb78	87928d0a36ec6bab	{ u with t3423Running := false, tin := .ptmsi, tauMemorized := true }
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-014	FiveGLean.TS24301.Periodic.tau_after_t3423_expiry	0b09a1805e35c96c	9c73f92f1d584b78	2fc8f046787628b7	(onNormalService (onT3423Expiry u)).initiateTau = true := by
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-015	FiveGLean.TS24301.Periodic.imsi_attach_after_expiry_without_cell	2c564501a3bc91cf	5f76ddb102aa0990	869c8d784dc62723	a.initiateTau = true ∧ a.updateType = some .combinedTaLaWithImsiAttach := by
+link	24301-429346d7-13c6cb.a.k.f.c	ok	REQ-24301-5.3.5-016	FiveGLean.TS24301.Periodic.reachableSeconds	e62df59053b13d22	af5ee18127200c33	c26bc61081c4b843	if emergency then t3412 else t3412 + margin + 1

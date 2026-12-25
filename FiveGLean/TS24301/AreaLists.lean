@@ -123,13 +123,18 @@ theorem insert_length_le (l : List Tai) (t : Tai) (h : l.length ≤ capacity) :
 /-- The causes that add the PLMN to the S101 list. -/
 def s101Cause (c : Nat) : Bool := c ∈ [11, 12, 13, 14, 15, 35]
 
-/-- A UE supporting S101 mode adds the PLMN of the handover indication on the listed causes. The
-list holds at least one entry and drops its oldest one when full. -/
-@[req "REQ-24301-5.3.3-001", req "REQ-24301-5.3.3-003", req "REQ-24301-5.3.3-004",
-  req "REQ-24301-5.3.3-005"]
-def s101Add (size : Nat) (l : List Nat) (cause plmn : Nat) : List Nat :=
+/-- A UE that supports S101 mode stores the list, empty until a PLMN is added. -/
+@[req "REQ-24301-5.3.3-001"]
+def s101List (supportsS101 : Bool) (stored : Option (List Nat)) : Option (List Nat) :=
+  if supportsS101 then some (stored.getD []) else none
+
+/-- In S101 mode, an ATTACH REJECT with one of the listed causes adds the PLMN of the handover
+indication. The list holds at least one entry and drops its oldest one when full. -/
+@[req "REQ-24301-5.3.3-003", req "REQ-24301-5.3.3-004", req "REQ-24301-5.3.3-005"]
+def s101Add (inS101Mode : Bool) (size : Nat) (l : List Nat) (attachRejectCause plmn : Nat) :
+    List Nat :=
   let n := max size 1
-  if !s101Cause cause || plmn ∈ l then l
+  if !inS101Mode || !s101Cause attachRejectCause || plmn ∈ l then l
   else if l.length < n then l ++ [plmn] else l.drop 1 ++ [plmn]
 
 /-- The S101 list is erased at switch off and on USIM removal. -/
