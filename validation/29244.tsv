@@ -6004,3 +6004,29 @@ link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-001	FiveGLean.TS29244.Fu
 link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-005	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	9fa946a8e101f50d	196c3746eba3e7a2	4d40b58b0114f107	extHeaders := inHdr.extHeaders ++ qerExts
 link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-006	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	0b4c8d8f183f5557	196c3746eba3e7a2	4d40b58b0114f107	extHeaders := inHdr.extHeaders ++ qerExts
 link	29244-16c1aef1-186ce0.a.k.f.c	ok	REQ-29244-5.3.5.2-007	FiveGLean.TS29244.Functions.scenario5ForwardUpToCp	16376982b2bf449e	196c3746eba3e7a2	4d40b58b0114f107	let qerExts := (qer.map (·.extHeadersToCreate)).getD []
+batch	29244-16c1aef1-12d112.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.3.5.3-001	FiveGLean.TS29244.Functions.scenario5ForwardCpToUp	93287453640364fa	548496d74eeb3d60	cce73c6347ff438f	.gPdu hdr payload none
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.3-002	FiveGLean.TS29244.Pcc.flowDirection	414cc4ca1a142ea5	d88696570d13220a	32cfedac559975a3	| some .access => some .ul
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.3-003	FiveGLean.TS29244.Pcc.applyGating	aa3dadf5e17106cf	fb23b0681f1f9bc7	aa3800f69f5761f3	gates.any (fun g => g.forDir dir == .closed)
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.3-004	FiveGLean.TS29244.Pcc.applyGating	62b3d8981f3ccb49	fb23b0681f1f9bc7	aa3800f69f5761f3	then .discard else .forward pkt
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-002	FiveGLean.TS29244.Pcc.ensurePdrsForRules	905c5c2882d51a63	4ef56ffd4dab5de4	5e210f7f502541a3	let already := acc.any
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-003	FiveGLean.TS29244.Pcc.provisionQosControl	dac52e34b856843f	083aa4f14c73e40f	b59b8390578f628f	createSessionQer sessionQerId sessionUl sessionDl
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-004	FiveGLean.TS29244.Pcc.provisionQosControl	2c8a43d4d0bd0862	083aa4f14c73e40f	b59b8390578f628f	rules.filterMap PccRuleSpec.aggregateScope
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-005	FiveGLean.TS29244.Pcc.provisionQosControl	d89d68b6abe6a029	083aa4f14c73e40f	b59b8390578f628f	rules.filter fun r => r.aggregateScope == some p.1
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-006	FiveGLean.TS29244.Pcc.attachSessionQer	6a467ef12420e824	ba7a3ad872cc5d6e	b10c0015ec2a0ba3	qerIds := insertUniqueId p.qerIds qerId
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-007	FiveGLean.TS29244.Pcc.attachSdfAppQer	7cb11cf8b5627db2	1d5c5ac814d56f36	9a73dabde3b7099b	if p.targetId == some targetId then
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-009	FiveGLean.TS29244.Pcc.attachSdfAppQer	e8b9cfd7ca396fc2	1d5c5ac814d56f36	9a73dabde3b7099b	qerIds := insertUniqueId p.qerIds qerId
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-008	FiveGLean.TS29244.Pcc.attachAggregateQer	3052baf070134504	4be50e6448df8316	f3e417035627ae47	if sharedTargets.contains t then
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-010	FiveGLean.TS29244.Pcc.flowDirection	2216741d8b97ec76	d88696570d13220a	32cfedac559975a3	| some .access => some .dl
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-011	FiveGLean.TS29244.Pcc.enforceQosList	0d6887f055d2cf17	a9f7ddf8030af8a4	0dd5fa09f2212e9b	match applyGating (qers.map (·.gate)) dir pkt with
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.4-012	FiveGLean.TS29244.Pcc.mapPccPrecedenceToPdrs	d4da97e4cb213d18	6a29b51d09288cc8	e47f9e35af021d53	{ p with precedence := pccPrecedence }
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.5-001	FiveGLean.TS29244.Pcc.applyDlDscpMarking	b0e134c9c7bb9372	f57a5c0901c849e6	231ac4ee30fd5a07	{ pkt with innerDscp := some dscp }
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.6-002	FiveGLean.TS29244.Pcc.ensureMonitoringPdrs	fd7a61045c12a0ae	1217d7e10f00fe74	44cfaf6f52906c13	if has .access then []
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.6-004	FiveGLean.TS29244.Pcc.associateSessionUrr	5cc7377bb627f24b	5c8f94f6c0f0d8cd	305dbe71dfa6b40f	if excludedTargets.contains t then p
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.6-005	FiveGLean.TS29244.Pcc.associateScopedUrr	b3912db3df92dbc4	0f357a1708d409a6	e2bebfbcc721cfaf	if includedTargets.contains t then
+link	29244-16c1aef1-12d112.a.k.f.c	hollow	REQ-29244-5.4.7-003	FiveGLean.TS29244.Pcc.upRedirectCapabilityValid	81eb7e67dbeccfb1	acfd9d0f91abe82c	8b8366ff30221c5b	a Boolean implication restating the sentence, called by nothing but tests
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.7-005	FiveGLean.TS29244.Pcc.provisionTrafficRedirection	16f084d462eb5fb9	05c3ec11108f9af3	1ce857950cc0cc07	if hasPdr then existingPdrs
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.7-010	FiveGLean.TS29244.Pcc.provisionTrafficRedirection	0b418f3407a02833	05c3ec11108f9af3	1ce857950cc0cc07	{ p with farId := some farId }
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.7-007	FiveGLean.TS29244.Pcc.buildRedirectFar	dcad079006f0ebfd	dda8fbebd26d1d1c	f8199154c0b80323	redirectInfo := some { info with addrType := .url }
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.7-008	FiveGLean.TS29244.Pcc.buildRedirectFar	c8480057a53a46b7	dda8fbebd26d1d1c	f8199154c0b80323	cfg.nonHttpDestCore then some .core else none
+link	29244-16c1aef1-12d112.a.k.f.c	ok	REQ-29244-5.4.7-009	FiveGLean.TS29244.Pcc.buildRedirectFar	efe44f1ec69bcfd3	dda8fbebd26d1d1c	f8199154c0b80323	forwardingPolicyId := cfg.upPreconfiguredPolicyId
