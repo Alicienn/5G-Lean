@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2457 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2459 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -77,6 +77,9 @@ write next; a data type alone does not cover them.
   and no sender procedure builds a message from the presence requirements of its IEs. Nothing
   restricts the IEs of a rejecting response: a rejected Association Setup Response of the
   procedure model carries the Recovery Time Stamp and the UP features.
+- 7.5.2.3-050 and 7.5.4.3-033: "this IE shall not be sent over N4" (Data Network Access
+  Identifier). The table row applies on no interface, but nothing withholds or rejects an IE on
+  an interface where its row does not apply.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
@@ -345,7 +348,7 @@ write next; a data type alone does not cover them.
 | 7.4.7.2 | 1 | 001 |
 | 7.5.2.1 | 69 | 002-003 008 010 012-013 015-022 024-031 033 035 038-039 041-051 053-056 058 060-062 064-067 069-070 072-088 090 |
 | 7.5.2.2 | 105 | 004-010 012-013 015-016 018-023 025-027 029-031 033 035-044 046-053 056-059 061-063 065-067 069-072 074-079 081-082 084-091 093-103 106-108 110-118 120 122-129 131 |
-| 7.5.2.3 | 107 | 003-009 011-014 016-017 019-027 029 031-049 051-056 058-074 076-078 080-087 089 091-118 120-121 |
+| 7.5.2.3 | 108 | 003-009 011-014 016-017 019-027 029 031-056 058-074 076-078 080-087 089 091-118 120-121 |
 | 7.5.2.4 | 43 | 004-005 007 009 011 013 015 017 019 021 023-025 027 029 031 033 035 037 039 042 052 055 057-059 061 063 066 069 073-085 |
 | 7.5.2.5 | 28 | 003 005-012 014-024 026-028 031 033-034 049-050 |
 | 7.5.2.6 | 10 | 003-006 008-013 |
@@ -370,7 +373,7 @@ write next; a data type alone does not cover them.
 | 7.5.4.20 | 8 | 002-004 006-007 010-012 |
 | 7.5.4.21 | 1 | 002 |
 | 7.5.4.22 | 1 | 002 |
-| 7.5.4.3 | 18 | 003-005 007-009 011 014 016 021-022 027 029-032 037 041 |
+| 7.5.4.3 | 19 | 003-005 007-009 011 014 016 021-022 027 029-033 037 041 |
 | 7.5.4.4 | 42 | 003 005-007 009 011 013 015 017 019 021 023 025-028 030 032 034 036 038 040 042-043 045 053-054 056-058 060-064 066 068-069 071-072 075-076 |
 | 7.5.4.5 | 26 | 003-004 006-019 021-022 024 026 028-030 032-034 |
 | 7.5.5.1 | 19 | 003-005 009-010 012 015-018 020 022-023 025 027 029 031 033 039 |
