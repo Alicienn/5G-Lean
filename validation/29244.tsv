@@ -6358,3 +6358,28 @@ link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.1-002	FiveGLean.TS29244.su
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.1-004	FiveGLean.TS29244.supportsAssocSetupInitiator	943852ddba6a534a	419f7435e57b5b23	a3b74c0627f4ef2f	if cpInitiated then true else feats.upInitiatedAssoc
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.1-003	FiveGLean.TS29244.buildCpAssocSetupReq	266b34d3bf8ce3ba	988006e6ec80d122	6f3b43a22c3edc07	nodeId := s.nodeId
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.1-004	FiveGLean.TS29244.buildCpAssocSetupReq	0b116d6531475e0b	988006e6ec80d122	6f3b43a22c3edc07	features := s.features
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.1-005	FiveGLean.TS29244.buildCpAssocSetupReq	9cf6c008916577d0	988006e6ec80d122	6f3b43a22c3edc07	retentionInfo := retentionInfo
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.1-006	FiveGLean.TS29244.cpCanInitiateSession	0d1aebc788e7b0cf	9ef841f2411a4b6a	f0c1c1ebabbd889b	| some a => a.established
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-005	FiveGLean.TS29244.handleUpAssocSetupReq_resp_up_info	8fc6143b83ad7d11	0654376ea604a417	d72bbace18fc664b	r.features = s.features
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-006	FiveGLean.TS29244.handleUpAssocSetupReq_resp_up_info	f91e7c00e9a90ea6	0654376ea604a417	d72bbace18fc664b	r.ueIpPools = s.ueIpPools
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-007	FiveGLean.TS29244.handleUpAssocSetupReq_resp_up_info	b63ef7bc98fdf774	0654376ea604a417	d72bbace18fc664b	r.nfInstanceId = s.nfInstanceId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-008	FiveGLean.TS29244.handleUpAssocSetupReq_resp_up_info	f2018316aff925fb	0654376ea604a417	d72bbace18fc664b	r.packetInspection = s.packetInspection
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-009	FiveGLean.TS29244.handleUpAssocSetupReq_resp_caps_uupsi	954937ac81728654	c9dcef6f23d10c24	37e38824edc2ba47	r.operatorCaps = s.operatorCaps
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-016	FiveGLean.TS29244.handleUpAssocSetupReq_resp_caps_uupsi	e9a6bf3cc043086f	c9dcef6f23d10c24	37e38824edc2ba47	r.uupsi = s.isIpups
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-011	FiveGLean.TS29244.handleUpAssocSetupReq_reject_cause	71d08b33195240f8	7ebe7d09f7c8613c	250c1e779cba4aaf	out = .setupResponse r ∧ r.cause = err
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-014	FiveGLean.TS29244.filterSessionsForRetention	0305bd815a0ba8cc	711d65c87776e482	ae3f77ee63b8774b	p.2.peer != peer || keptByRetention retention (cpIp p)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.2.2-015	FiveGLean.TS29244.handleUpAssocSetupReq_overwrite_retains	33f44802c7ae8680	6eec5f93a8602ad3	a8242f842339730f	r.psrei = (filterSessionsForRetention s.sessions req.nodeId (some ri)).2
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-003	FiveGLean.TS29244.buildUpAssocSetupReq	081a1d42dc86c434	bbabce29db6d846c	29ccbc899a85149b	{ messageType := msgTypeAssocSetupReq
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-004	FiveGLean.TS29244.buildUpAssocSetupReq	19c352a5af8bc6e0	bbabce29db6d846c	29ccbc899a85149b	nodeId := s.nodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-009	FiveGLean.TS29244.buildUpAssocSetupReq	954937ac81728654	bbabce29db6d846c	29ccbc899a85149b	some (upAssocSetupReqOptional s
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-010	FiveGLean.TS29244.buildUpAssocSetupReq	e618cd74d297dad3	bbabce29db6d846c	29ccbc899a85149b	some (upAssocSetupReqOptional s
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-005	FiveGLean.TS29244.upAssocSetupReqOptional	8fc6143b83ad7d11	63f3309c964a9343	1b33209a1ec27ba3	features := advertisedUpFeatures s
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-006	FiveGLean.TS29244.upAssocSetupReqOptional	7b2981c519142158	63f3309c964a9343	1b33209a1ec27ba3	ueIpPools := s.ueIpPools
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-007	FiveGLean.TS29244.upAssocSetupReqOptional	33e1764ed3ee09cd	63f3309c964a9343	1b33209a1ec27ba3	nfInstanceId := s.nfInstanceId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.1-008	FiveGLean.TS29244.upAssocSetupReqOptional	22a9b768d8018cc9	63f3309c964a9343	1b33209a1ec27ba3	uupsi := s.isIpups
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-001	FiveGLean.TS29244.handleCpAssocSetupReq	31a178037034a341	2e967a5253032cb6	ea5c6f5e2d2f73b7	associations := assocSet s.associations req.nodeId rec'
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-002	FiveGLean.TS29244.handleCpAssocSetupReq	b01132aa36130596	2e967a5253032cb6	ea5c6f5e2d2f73b7	cause := .requestAccepted
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-003	FiveGLean.TS29244.handleCpAssocSetupReq	21d37d572d842cf2	2e967a5253032cb6	ea5c6f5e2d2f73b7	(s, .versionNotSupported { header := hdr })
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-004	FiveGLean.TS29244.handleCpAssocSetupReq	71d08b33195240f8	2e967a5253032cb6	ea5c6f5e2d2f73b7	cause := errCause
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-005	FiveGLean.TS29244.cpCanInitiateSession	36715b0bdcaef59d	9ef841f2411a4b6a	f0c1c1ebabbd889b	| some a => a.established
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.2.2-001	FiveGLean.TS29244.handleUpAssocUpdateReq	cc97549c07aac042	508475239b557569	3958ab68fb055c5b	peerFeatures := req.features.getD a.peerFeatures
