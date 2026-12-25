@@ -85,10 +85,18 @@ def uePre (i : UeIn) : List UeOut :=
    then [.abortOwnModification] else []) ++
   (if stopsT3581 i.cmd.pti i.ownPti then [.stopT3581] else [])
 
+/-- The PDU SESSION MODIFICATION REQUEST messages that the UE may send after the COMPLETE to delete
+the erroneous QoS rules (`after`) and mapped EPS bearer contexts (`eps`): a single one for both, or
+separate ones. -/
+@[req "REQ-24501-6.3.2.4-037"]
+def FollowUpPermitted (after : List Reac) (eps : List (Nat × Nat)) (sent : List UeOut) : Prop :=
+  (∃ c, sent = [.followUpRequest c after eps]) ∨
+    (eps ≠ [] ∧ ∃ c₁ c₂, sent = [.followUpRequest c₁ after [], .followUpRequest c₂ [] eps])
+
 /-- The reaction for a PDU session that is not in state PDU SESSION INACTIVE. -/
 @[req "REQ-24501-6.3.2.3-043" "REQ-24501-6.3.2.3-044" "REQ-24501-6.3.2.3-045"
   "REQ-24501-6.3.2.3-112" "REQ-24501-6.3.2.4-001" "REQ-24501-6.3.2.4-004" "REQ-24501-6.3.2.6-003"
-  "REQ-24501-6.3.2.4-037" "REQ-24501-6.3.2.4-038" "REQ-24501-6.3.2.6-002"]
+  "REQ-24501-6.3.2.4-038" "REQ-24501-6.3.2.6-002"]
 def ueActive (i : UeIn) : UeRes :=
   match resourceReject i with
   | some c => { state := .pduSessionActive, outs := uePre i ++ [.commandReject c true] }
@@ -128,13 +136,18 @@ structure StoredQos where
   deriving Repr
 
 /-- The local deletion that goes with a follow-up request: the QoS flow descriptions that are
-deleted together with their QoS rules. -/
+deleted together with their QoS rules, and the QoS rules deleted for want of the QoS flow
+description of a GBR QoS flow (cause #84). -/
 def deleteLocally (s : StoredQos) (after : List Reac) : StoredQos :=
   let gone := after.filterMap fun
     | .deleteFlowAndRules q _ => some q
     | _ => none
+  let goneRules := after.filterMap fun
+    | .deleteRule q 84 => some q
+    | _ => none
   { s with flows := s.flows.filter fun d => !gone.contains d.qfi.val
-           rules := s.rules.filter fun r => !(r.qfi?.any fun q => gone.contains q) }
+           rules := s.rules.filter fun r =>
+             !(r.qfi?.any fun q => gone.contains q) && !goneRules.contains r.qri.toNat }
 
 /-- Outside NB-N1 mode, a stored rule that is not the default one is displaced when a received rule
 with another QoS rule identifier takes its precedence value and the command does not otherwise

@@ -665,4 +665,25 @@ theorem case5_old_rule_deleted (s : StoredQos) (flows : Option (List QosFlowDesc
   · simp [replaceStored, processSequentially, stepRules, hop, displaced, hd, hq', hp, hsame]
     exact fun h => hq (congrArg QosRule.qri h)
 
+open FiveGLean.TS24501.IE.Sm in
+/-- Case 7 of the syntactical errors, rule that is not the default one, another rule valid: after the
+completion, the UE deletes the rule without QoS flow description and requests its deletion with the
+cause #84. -/
+@[req "REQ-24501-6.3.2.4-028"]
+theorem rule_b7_deletion (s : StoredQos) (cur : List QosRule) (r : QosRule) (hd : r.dqr = false)
+    (i : UeIn) (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (ruleReaction cur true r .b7).toList)
+    (heps : i.epsDeletions = []) (h85 : i.ebi85 = false) :
+    (ueActive i).outs = uePre i ++ [.complete i.portToDeliver,
+      .followUpRequest 84 [.deleteRule r.qri.toNat 84] []] ∧
+    (∀ x ∈ (deleteLocally s [.deleteRule r.qri.toNat 84]).rules, x.qri ≠ r.qri) := by
+  have hq : i.qos = .accept [.deleteRule r.qri.toNat 84] := by
+    rw [hqos]
+    simp [ruleReaction, hd, verdictOf, Reac.isTerminal, List.eraseDups_cons]
+  have hc : combinedCause [84] = some 84 := by decide
+  refine ⟨?_, ?_⟩
+  · simp [ueActive, hres, hq, followUpCauses, heps, h85, Reac.cause, Reac.releaseCause?, hc]
+  · intro x hx h
+    simp [deleteLocally, h] at hx
+
 end FiveGLean.TS24501.SM.NetMod
