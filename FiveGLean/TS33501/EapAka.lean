@@ -305,4 +305,27 @@ theorem me_generates_kseaf (k : EapKeys) (usim : Usim) (rand autn res ck ik snn 
   simp [runAuthentication, udmAvPrime, hb, uePeer, hu, ausfEapVerify, seafEapHandOver,
     seafHandOver]
 
+/-- A successful primary authentication creates K_AUSF and K_SEAF with both methods, in the UE
+and in the AUSF. -/
+@[req "REQ-33501-6.2.3.3-001"]
+theorem primary_authentication_creates_kausf_kseaf (k : EapKeys) (usim : Usim)
+    (rand autn res ck ik snn supi identity : Octets) (fromSuci : Bool)
+    (received : SubscriberId) (he : HeAv) (av : AvPrime) (sess : SeafEapSession)
+    (hu : usim rand autn = .ok res ck ik) (hb : separationBit autn = true) :
+    ((∃ answer, ueAuthenticate usim rand autn snn =
+          .response answer (kausf ck ik snn (sqnXorAk autn))
+            (kseaf (kausf ck ik snn (sqnXorAk autn)) snn)) ∧
+      uePeer k usim rand autn snn =
+        .ok (res, k.kausf (ckIkPrime ck ik snn (sqnXorAk autn)).1
+          (ckIkPrime ck ik snn (sqnXorAk autn)).2) ∧
+      ∃ ctx, runAuthentication .eapAkaPrime k usim rand autn res ck ik snn supi sess =
+        some (ueKamf (kseaf (k.kausf (ckIkPrime ck ik snn (sqnXorAk autn)).1
+          (ckIkPrime ck ik snn (sqnXorAk autn)).2) snn) supi sess.abba, ctx)) ∧
+    ((ausfChallenge he snn supi fromSuci identity).2.kseaf = kseaf he.kausf snn ∧
+      ∃ sent, ausfEapVerify k av snn supi received av.xres =
+        .success (kseaf (k.kausf av.ck' av.ik') snn) sent) := by
+  have generated := me_generates_kseaf k usim rand autn res ck ik snn supi sess hu hb
+  exact ⟨⟨generated.1, (me_generates_kausf k usim rand autn snn res ck ik hu hb).2,
+    generated.2⟩, ausf_generates_anchor_key he k av snn supi identity fromSuci received⟩
+
 end FiveGLean.TS33501

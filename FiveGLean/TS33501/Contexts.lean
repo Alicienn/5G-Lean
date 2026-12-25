@@ -56,16 +56,18 @@ theorem transferred_data_deleted_at_old (old new : List SecurityData) (x : Secur
 
 /-- An authentication vector is never transmitted: the old entity keeps what it holds and the
 new one gets nothing. -/
-@[req "REQ-33501-6.3.1.2-001" "REQ-33501-6.3.1.3-001"]
+@[req "REQ-33501-6.3.1.2-001"]
 theorem vector_never_transferred (old new : List SecurityData) (d : Destination) :
     transferTo old new .authenticationVector d = (old, new) := by
   cases d <;> simp [transferTo, mayTransfer]
 
-/-- A non-current context is not transmitted to a different serving network domain. -/
+/-- Neither an authentication vector nor a non-current context is transmitted to a different
+serving network domain. -/
 @[req "REQ-33501-6.3.1.3-001"]
-theorem noncurrent_stays_in_serving_network (old new : List SecurityData) (d : Destination)
-    (h : d ≠ .sameServingNetwork) :
-    transferTo old new .nonCurrentContext d = (old, new) := by
+theorem vector_and_noncurrent_stay_in_serving_network (old new : List SecurityData)
+    (d : Destination) (h : d ≠ .sameServingNetwork) :
+    transferTo old new .authenticationVector d = (old, new) ∧
+      transferTo old new .nonCurrentContext d = (old, new) := by
   cases d <;> simp_all [transferTo, mayTransfer]
 
 /-- Unused vectors received from a legacy MME are dropped. -/

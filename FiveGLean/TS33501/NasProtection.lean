@@ -980,13 +980,14 @@ theorem native_context_kept (native : Nat → Bool) (held : List Nat) (s : TwoAc
     (h : s.ctxNon3gpp ∈ held) : s.ctxNon3gpp ∈ heldAfterRegistrationAccept native held s := by
   simp [heldAfterRegistrationAccept, h, mapped, old]
 
-/-- To take the kept native context into use in place of a mapped one, the AMF runs a NAS SMC
-with it over 3GPP access. -/
+/-- To take into use the native context that it kept from non-3GPP access (`kept`), in place
+of a mapped one, the AMF runs a NAS SMC with that context over 3GPP access. -/
 @[req "REQ-33501-6.4.2.2-014"]
-def amfSmcForKeptContext (native : Nat → Bool) (held : List Nat) (s : TwoAccess) :
+def amfSmcForKeptContext (native : Nat → Bool) (held : List Nat) (kept : Nat) (s : TwoAccess) :
     Option TwoAccess :=
-  if native s.ctx3gpp then none
-  else (held.find? native).map (smcOver s .threeGpp)
+  if !native s.ctx3gpp && native kept && held.contains kept then
+    some (smcOver s .threeGpp kept)
+  else none
 
 /-- Implicit key authentication of the serving network identifier: the UE takes `snId` as
 authenticated when a NAS message from the network carries the integrity code that the keys
