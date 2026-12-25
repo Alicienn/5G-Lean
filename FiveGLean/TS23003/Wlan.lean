@@ -1044,21 +1044,25 @@ theorem defaultOi_lastThree (p : PlmnId) :
     (splitDots (defaultOi p)).drop 3 = ["pub".toList, "3gppnetwork".toList, "org".toList] := by
   rw [defaultOi_labels]; rfl
 
-/-- The second and third labels together identify the PLMN. -/
+/-- The second and third labels together identify the PLMN, two and three digit
+MNCs included, provided the MNCs of one MCC do not overlap (clause 2.2). -/
 @[req "REQ-23003-14.7.2-002"]
-theorem defaultOi_identifies {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
+theorem defaultOi_identifies {p q : PlmnId} (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc)
     (h : ((splitDots (defaultOi p)).drop 1).take 2 = ((splitDots (defaultOi q)).drop 1).take 2) :
     p = q := by
   rw [defaultOi_labels, defaultOi_labels] at h
   simp only [List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
-    List.cons.injEq, and_true] at h
-  obtain ⟨h1, h2⟩ := h
-  have hp := labels_eq p
-  have hq := labels_eq q
-  have : p.labels = q.labels := by rw [hp, hq, h1, h2]
-  have hr : realmChars "w-apn".toList true p = realmChars "w-apn".toList true q := by
-    simp [realmChars, mncMccDomain, this]
-  exact realmChars_injective hl hr
+    List.cons.injEq, and_true, mncLabel, mccLabel] at h
+  have hmnc : p.mnc.padded = q.mnc.padded :=
+    digitsToChars_injective (List.append_cancel_left h.1)
+  have hmcc : p.mcc.digits = q.mcc.digits :=
+    digitsToChars_injective (List.append_cancel_left h.2)
+  obtain ⟨⟨a, b, c⟩, pm⟩ := p
+  obtain ⟨⟨a', b', c'⟩, qm⟩ := q
+  simp only [Mcc.digits, List.cons.injEq, and_true] at hmcc
+  obtain ⟨rfl, rfl, rfl⟩ := hmcc
+  have hn := hn rfl
+  cases pm <;> cases qm <;> simp_all [Mnc.padded, Mnc.Overlaps]
 
 /-- MNC and MCC are coded on exactly three digits. -/
 theorem defaultOi_three_digits (p : PlmnId) :
@@ -1113,7 +1117,7 @@ theorem Wapn.decode_octets (w : Wapn) : decodeName w.octets = some w.chars :=
 /-- The structure of the W-APN follows the Name Syntax (RFC 2181, RFC 1035,
 RFC 1123), the Network Identifier satisfies clause 14.7.1 and the encoding is
 at most 100 octets. -/
-@[req "REQ-23003-14.7-001"]
+@[req "REQ-23003-14.7-001" "REQ-23003-14.7-002" "REQ-23003-14.7-003"]
 def Wapn.Valid (w : Wapn) : Prop :=
   IsDomain w.chars ∧ wapnNiOk w.ni = true ∧ w.octets.length ≤ Wapn.maxOctets
 
@@ -1127,12 +1131,10 @@ theorem IsDomain.wapn_default {ni : List Char} (hni : IsDomain ni) (hlen : ni.le
   exact IsDomain.append_dot hni hoi (by omega)
 
 /-- Labels of a W-APN contain only letters, digits and hyphens. -/
-@[req "REQ-23003-14.7-002"]
 theorem Wapn.labels_alphabet (w : Wapn) (h : IsDomain w.chars) :
     ∀ l ∈ splitDots w.chars, LabelAlphabet l := h.alphabet
 
 /-- Labels of a W-APN begin and end with a letter or a digit. -/
-@[req "REQ-23003-14.7-003"]
 theorem Wapn.labels_bounds (w : Wapn) (h : IsDomain w.chars) :
     ∀ l ∈ splitDots w.chars, LabelBounds l := h.bounds
 
@@ -1282,7 +1284,7 @@ theorem EmergencyId.user_ne_at (e : EmergencyId) : ∀ c ∈ e.user, c ≠ '@' :
 /-- `imei<IMEI>@sos.wlan.mnc<visitedMNC>.mcc<visitedMCC>.3gppnetwork.org`, or
 `mac<MAC>@sos.wlan...` if the IMEI is not available. The realm is built from the
 PLMN selected by network selection, with MNC and MCC on three digits. -/
-@[req "REQ-23003-14.8-003" "REQ-23003-14.8-005" "REQ-23003-14.8-006"]
+@[req "REQ-23003-14.8-005" "REQ-23003-14.8-006"]
 def emergencyIdNai (e : EmergencyId) (visited : PlmnId) : List Char :=
   e.user ++ '@' :: realmChars "sos.wlan".toList false visited
 
@@ -1294,6 +1296,15 @@ def emergencyIdNaiFor (imei : Option (DigitString 15 15)) (mac : Fin (2 ^ 48))
   match imei with
   | some d => emergencyIdNai (.imei d) visited
   | none => emergencyIdNai (.mac mac) visited
+
+/-- The NAI built with the IMEI or the MAC address is the emergency NAI only
+when no IMSI is available; `none` means that this rule does not apply. -/
+@[req "REQ-23003-14.8-003"]
+def emergencyNaiWithoutImsi (imsi : Option Imsi) (id : EmergencyId) (visited : PlmnId) :
+    Option (List Char) :=
+  match imsi with
+  | some _ => none
+  | none => some (emergencyIdNai id visited)
 
 /-- Reads an emergency NAI without IMSI. -/
 def parseEmergencyIdNai? (isTwo : Bool) (cs : List Char) : Option (EmergencyId × PlmnId) := do

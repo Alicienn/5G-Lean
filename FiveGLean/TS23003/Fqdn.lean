@@ -1248,13 +1248,21 @@ theorem parseAmfNameSnpn?_amfNameFqdnSnpn (id : Labels) (s : SnpnId) :
 recovered from it. -/
 @[req "REQ-23003-28.3.2.5-001"]
 theorem amfNameFqdn_injective {id id' : Labels} {p q : PlmnId}
-    (hl : p.mnc.length = q.mnc.length) (h : amfNameFqdn id p = amfNameFqdn id' q) :
+    (hn : p.mcc = q.mcc → ¬ Mnc.Overlaps p.mnc q.mnc) (h : amfNameFqdn id p = amfNameFqdn id' q) :
     id = id' ∧ p = q := by
-  have e1 := parseAmfName?_amfNameFqdn id p
-  have e2 := parseAmfName?_amfNameFqdn id' q
-  rw [h, hl] at e1
+  have hw : ∀ (i : Labels) (r : PlmnId), amfNameFqdn i r = amfNameFqdn i r.widen := by
+    intro i r
+    obtain ⟨c, m⟩ := r
+    cases m <;> rfl
+  have hlen : p.widen.mnc.length = q.widen.mnc.length := by
+    obtain ⟨c, m⟩ := p
+    obtain ⟨d, n⟩ := q
+    cases m <;> cases n <;> rfl
+  have e1 := parseAmfName?_amfNameFqdn id p.widen
+  have e2 := parseAmfName?_amfNameFqdn id' q.widen
+  rw [← hw, h, hlen, hw] at e1
   have := Option.some.inj (e1.symm.trans e2)
-  exact ⟨congrArg Prod.fst this, congrArg Prod.snd this⟩
+  exact ⟨congrArg Prod.fst this, PlmnId.eq_of_widen_eq hn (congrArg Prod.snd this)⟩
 
 theorem amfNameFqdn_isDomainName (id : Labels) (p : PlmnId)
     (hlen : id.toChars.length + 4 + 1 + 33 ≤ 255) :
