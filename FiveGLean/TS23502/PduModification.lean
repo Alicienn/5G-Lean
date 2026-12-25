@@ -1533,13 +1533,18 @@ def modSmfHandleN2Ack (ctx : ModSessionContext) (ueTriggered : Bool)
       scheduleUeSyncMod := !rejQfis.isEmpty
       rejectedQfis := rejQfis }
 
-/-- SMF step 8: update UPF N4 session unless already performed in step 2a; always sends the
-flow-level ECN marking for L4S indicator when enabled at the PSA UPF. -/
+/-- SMF step 8: the SMF may update (`updates`) the UPF with the rules of the new, modified or
+removed QoS flows. The rules of new and modified flows are not sent again if step 2a already did
+it. The flow-level ECN marking for L4S indicator is sent whenever marking at the PSA UPF is
+enabled. -/
 @[req "REQ-23502-4.3.3.2-085" "REQ-23502-4.3.3.2-086" "REQ-23502-4.3.3.2-087"]
-def modSmfStep8N4 (pduSessionId : Nat) (alreadyUpdatedIn2a : Bool)
+def modSmfStep8N4 (pduSessionId : Nat) (updates alreadyUpdatedIn2a : Bool)
     (rules : List ModN4Rule) (enableEcnL4sAtUpf : Bool) (l4sQfi : Nat)
     (ack : ModN2Ack) (portMgmtInfo : Option Nat) : Option ModN4Request :=
-  let baseRules := if alreadyUpdatedIn2a then [] else rules
+  let baseRules :=
+    if !updates then []
+    else if alreadyUpdatedIn2a then rules.filter (fun r => r.op == .delete)
+    else rules
   let finalRules :=
     if enableEcnL4sAtUpf then
       { qfi := l4sQfi, op := .modify, ecnL4sUpf := true } :: baseRules
@@ -2024,9 +2029,9 @@ theorem mod_whole_n2_fail_rejects_ue (ctx : ModSessionContext)
 /-- When ECN marking for L4S at PSA UPF is enabled in step 8, a flow-level indicator rule is
 sent over N4. -/
 @[req "REQ-23502-4.3.3.2-087"]
-theorem mod_n4_ecn_l4s_indicator (pduId : Nat) (already : Bool) (rules : List ModN4Rule)
+theorem mod_n4_ecn_l4s_indicator (pduId : Nat) (updates already : Bool) (rules : List ModN4Rule)
     (l4sQfi : Nat) (ack : ModN2Ack) (pmi : Option Nat) :
-    ∃ req, modSmfStep8N4 pduId already rules true l4sQfi ack pmi = some req ∧
+    ∃ req, modSmfStep8N4 pduId updates already rules true l4sQfi ack pmi = some req ∧
       ∃ r ∈ req.rules, r.qfi = l4sQfi ∧ r.ecnL4sUpf = true := by
   unfold modSmfStep8N4
   dsimp only
