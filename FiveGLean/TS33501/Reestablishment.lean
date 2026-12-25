@@ -113,16 +113,11 @@ def targetAfterRetrieve (supportsSourceAlgs : Bool) (r : Option FetchedSecurityC
     if supportsSourceAlgs then .reestablishment c.pair.key c.pair.ncc.val else .rrcSetup
   | none => .rrcSetup
 
-@[req "REQ-33501-6.11-018"]
-theorem source_refusal_gives_setup (a : Bool) (algs : ChosenAlgs) (caps : UeSecurityCapabilities) :
-    targetAfterRetrieve a (sourceRetrieveReply none algs caps) = .rrcSetup :=
-  rfl
-
 /-- The target's answer. With an entry for the cell it validates the token itself; without
 one it takes what the source returned. It re-establishes, with the NCC of the preparation
 or of the context fetch, only when the token is verified and the source algorithms are
 supported, else it answers RRCSetup. -/
-@[req "REQ-33501-6.11-014" "REQ-33501-6.11-017" "REQ-33501-6.11-018"]
+@[req "REQ-33501-6.11-014"]
 def targetReestablish (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
     (supportsSourceAlgs : Bool) (preparedNcc : Nat)
     (fromSource : Option FetchedSecurityContext) : ReestablishmentReply :=
@@ -131,6 +126,45 @@ def targetReestablish (prepared : List Prepared) (cellId : Octets) (tok : BitVec
     if p.token == tok && supportsSourceAlgs then .reestablishment p.kngranStar preparedNcc
     else .rrcSetup
   | none => targetAfterRetrieve supportsSourceAlgs fromSource
+
+/-- The RRCReestablishment carries the NCC of the preparation for a prepared cell, and the NCC
+of the fetched context after a context fetch. -/
+@[req "REQ-33501-6.11-017"]
+theorem reestablishment_carries_ncc (prepared : List Prepared) (cellId : Octets)
+    (tok : BitVec 16) (preparedNcc : Nat) :
+    (∀ (p : Prepared) (fromSource : Option FetchedSecurityContext),
+      prepared.find? (·.cellId == cellId) = some p →
+        targetReestablish prepared cellId p.token true preparedNcc fromSource =
+          .reestablishment p.kngranStar preparedNcc) ∧
+      (prepared.find? (·.cellId == cellId) = none → ∀ c : FetchedSecurityContext,
+        targetReestablish prepared cellId tok true preparedNcc (some c) =
+          .reestablishment c.pair.key c.pair.ncc.val) := by
+  refine ⟨fun p f h => ?_, fun h c => ?_⟩
+  · simp [targetReestablish, h]
+  · simp [targetReestablish, targetAfterRetrieve, h]
+
+/-- The target answers RRCSetup when the token fails its own verification or that of the
+source gNB, and when it does not support the source algorithms. -/
+@[req "REQ-33501-6.11-018"]
+theorem refused_reestablishment_gets_setup (prepared : List Prepared) (cellId : Octets)
+    (tok : BitVec 16) (preparedNcc : Nat) :
+    (∀ (p : Prepared) (supportsSourceAlgs : Bool) (fromSource : Option FetchedSecurityContext),
+      prepared.find? (·.cellId == cellId) = some p →
+        p.token ≠ tok ∨ supportsSourceAlgs = false →
+          targetReestablish prepared cellId tok supportsSourceAlgs preparedNcc fromSource =
+            .rrcSetup) ∧
+      (prepared.find? (·.cellId == cellId) = none →
+        (∀ (supportsSourceAlgs : Bool) (algs : ChosenAlgs) (caps : UeSecurityCapabilities),
+          targetReestablish prepared cellId tok supportsSourceAlgs preparedNcc
+            (sourceRetrieveReply none algs caps) = .rrcSetup) ∧
+          ∀ fromSource : Option FetchedSecurityContext,
+            targetReestablish prepared cellId tok false preparedNcc fromSource = .rrcSetup) := by
+  refine ⟨fun p s f h hr => ?_, fun h => ⟨fun s algs caps => ?_, fun f => ?_⟩⟩
+  · rcases hr with ht | hs
+    · simp [targetReestablish, h, ht]
+    · simp [targetReestablish, h, hs]
+  · simp [targetReestablish, h, targetAfterRetrieve, sourceRetrieveReply]
+  · cases f <;> simp [targetReestablish, h, targetAfterRetrieve]
 
 /-- A wrong token never re-establishes from a prepared entry. -/
 theorem wrong_token_setup (p : List Prepared) (c : Octets) (t : BitVec 16) (a : Bool) (n : Nat)
@@ -172,7 +206,7 @@ inductive UeReaction where
 
 /-- The UE answers a verified RRCReestablishment with RRCReestablishmentComplete, protected
 with the new RRC keys, and on RRCSetup sets up the connection as from RRC_IDLE. -/
-@[req "REQ-33501-6.11-024" "REQ-33501-6.11-026"]
+@[req "REQ-33501-6.11-026"]
 def ueOnReply (macOk : Bool) (keys : Octets × Octets) (complete : Octets) :
     ReestablishmentReply → UeReaction
   | .reestablishment _ _ =>
@@ -209,6 +243,21 @@ cell. -/
 def reestablishmentRrcKeys (kgnb : Octets) (algs : ChosenAlgs) : Octets × Octets :=
   (algKey kgnb .rrcInt (UInt8.ofNat algs.integrity.val) 128,
     algKey kgnb .rrcEnc (UInt8.ofNat algs.ciphering.val) 128)
+
+/-- A UE that has verified the MAC of the RRCReestablishment with the new K_RRCint answers with
+RRCReestablishmentComplete on SRB1, integrity protected with that key and ciphered with the new
+K_RRCenc. -/
+@[req "REQ-33501-6.11-024"]
+theorem ue_completes_with_new_rrc_keys (mac : Octets → Octets → BitVec 32) (kgnbKey : Octets)
+    (algs : ChosenAlgs) (received complete sentKey : Octets) (ncc : Nat) (tag : BitVec 32)
+    (h : mac (reestablishmentRrcKeys kgnbKey algs).1 received = tag) :
+    ueOnReply (mac (reestablishmentRrcKeys kgnbKey algs).1 received == tag)
+        (reestablishmentRrcKeys kgnbKey algs) complete (.reestablishment sentKey ncc) =
+      .sendComplete
+        { message := complete
+          integrityKey := some (reestablishmentRrcKeys kgnbKey algs).1
+          cipheringKey := some (reestablishmentRrcKeys kgnbKey algs).2 } := by
+  simp [ueOnReply, srb1Pdu, h]
 
 /-- The K_gNB and RRC keys the target uses after a successful token verification, its own
 or that of the source. -/

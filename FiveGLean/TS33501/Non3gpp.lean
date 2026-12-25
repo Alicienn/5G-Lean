@@ -38,12 +38,19 @@ def operatorTrusts (groupsSufficient : List Bool) (toleratesInsufficient otherRe
 
 /-- With an insufficient group the operator may identify the access as untrusted, and it is
 not forced to; reasons unrelated to the groups may also decide. -/
-@[req "REQ-33501-7.1-001" "REQ-33501-7.1-002"]
+@[req "REQ-33501-7.1-001"]
 theorem insufficient_may_be_untrusted (g : List Bool) (h : false ∈ g) :
     operatorTrusts g false false = false ∧ operatorTrusts g true false = true ∧
       operatorTrusts g true true = false := by
   have : g.all id = false := by simpa using h
   simp [operatorTrusts, this]
+
+/-- Reasons that have nothing to do with the security feature groups are enough to make the
+access untrusted, whatever the groups are and whatever the operator tolerates. -/
+@[req "REQ-33501-7.1-002"]
+theorem other_reasons_may_decide (g : List Bool) (tolerates : Bool) :
+    operatorTrusts g (toleratesInsufficient := tolerates) (otherReasons := true) = false := by
+  simp [operatorTrusts]
 
 @[req "REQ-33501-7.2.1-044" "REQ-33501-7.2.1-045"]
 theorem sufficient_groups_may_be_trusted (g : List Bool) (h : ∀ b ∈ g, b = true) :
@@ -66,12 +73,31 @@ structure TrustRule where
 
 /-- A policy is admissible only if no access network is trusted for one data network and
 untrusted for another. -/
-@[req "REQ-33501-7.1-004"]
 def trustPolicyConsistent (rules : List TrustRule) : Bool :=
   rules.all fun a => rules.all fun b => a.access != b.access || a.trusted == b.trusted
 
 #guard trustPolicyConsistent [⟨"a", "internet", true⟩, ⟨"a", "ims", true⟩, ⟨"b", "ims", false⟩]
 #guard !trustPolicyConsistent [⟨"a", "internet", true⟩, ⟨"a", "ims", false⟩]
+
+/-- A trust policy is taken into use only when it is consistent over the data networks. -/
+def acceptTrustPolicy (rules : List TrustRule) : Option (List TrustRule) :=
+  if trustPolicyConsistent rules then some rules else none
+
+/-- In a policy that is taken into use, two rules for the same access network give the same
+trust, whatever their data networks: no data network is reached over it as trusted and another
+one as untrusted. -/
+@[req "REQ-33501-7.1-004"]
+theorem accepted_policy_same_trust_for_all_dns (rules policy : List TrustRule)
+    (h : acceptTrustPolicy rules = some policy) :
+    ∀ a ∈ policy, ∀ b ∈ policy, a.access = b.access → a.trusted = b.trusted := by
+  unfold acceptTrustPolicy at h
+  split at h
+  · rename_i hc
+    cases h
+    intro a ha b hb hab
+    have := List.all_eq_true.mp (List.all_eq_true.mp hc a ha) b hb
+    simpa [hab] using this
+  · cases h
 
 /-- The USIM list of trusted access networks takes precedence over the list
 pre-configured in the ME. -/
@@ -214,11 +240,24 @@ def authAndSmc (device relay : Node) (up down : Via) (auth : An3Auth) (method : 
 
 /-- A verified registration with no newer context reuses the existing one: neither primary
 authentication nor a NAS SMC follows. -/
-@[req "REQ-33501-7.2.1-001" "REQ-33501-7.2.1-016" "REQ-33501-7.2.1-093"]
+@[req "REQ-33501-7.2.1-093"]
 theorem verified_current_context_reused (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration true false false) method kseaf supi
       abba = [] := rfl
+
+/-- When the integrity of the registration is verified and no newer context was activated over
+3GPP access, the AMF reuses the context: no authentication and no NAS SMC follows. It may still
+decide to authenticate. -/
+@[req "REQ-33501-7.2.1-001" "REQ-33501-7.2.1-016"]
+theorem verified_registration_may_skip_authentication (device relay : Node) (up down : Via)
+    (method : AuthMethod) (kseaf supi abba : Octets) :
+    authAndSmc device relay up down
+        (amfOnAn3Registration (verified := true) (newerOn3gpp := false) (decides := false))
+        method kseaf supi abba = [] ∧
+      amfOnAn3Registration (verified := true) (newerOn3gpp := false) (decides := true) =
+        .authenticate :=
+  ⟨rfl, rfl⟩
 
 /-- A verified registration with a newer context activated on the other access: the NAS SMC
 follows, without primary authentication. -/
@@ -346,16 +385,33 @@ def idKeyId : Nat := 11
 @[req "REQ-33501-7.2.1-004"]
 def ueIdi (random : Nat) : IkeId := ⟨idKeyId, random⟩
 
-@[req "REQ-33501-7.2.1-002" "REQ-33501-7.2.1-003" "REQ-33501-7.2.1-005"]
+@[req "REQ-33501-7.2.1-002" "REQ-33501-7.2.1-005"]
 theorem first_ike_auth (c : UntrustedCase) :
     (untrustedTrace c).head? =
       some ⟨.ue, .n3iwf, .ikev2, .ikeAuthRequest false c.randomId c.rootCert⟩ := rfl
 
-@[req "REQ-33501-7.2.1-006" "REQ-33501-7.2.1-007"]
+/-- The first IKE_AUTH request of the UE has no AUTH payload, so that EAP is used. -/
+@[req "REQ-33501-7.2.1-003"]
+theorem first_ike_auth_without_auth_payload (c : UntrustedCase) :
+    (untrustedTrace c).head? =
+      some ⟨.ue, .n3iwf, .ikev2, .ikeAuthRequest (authPayload := false)
+        (randomId := c.randomId) (certReq := c.rootCert)⟩ :=
+  rfl
+
 theorem cert_requested_and_sent (c : UntrustedCase) (h : c.rootCert = true) :
     ⟨.ue, .n3iwf, .ikev2, .ikeAuthRequest false c.randomId true⟩ ∈ untrustedTrace c ∧
       ⟨.n3iwf, .ue, .ikev2, .ikeAuthResponse c.n3iwfName true true⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, n3iwfOpening, ueIkeAuthInit, h]
+
+/-- A UE provisioned with the N3IWF root certificate includes CERTREQ in its IKE_AUTH request,
+and the N3IWF then includes the CERT payload in its response. -/
+@[req "REQ-33501-7.2.1-006" "REQ-33501-7.2.1-007"]
+theorem certreq_answered_with_cert (c : UntrustedCase) (provisioned : c.rootCert = true) :
+    ⟨.ue, .n3iwf, .ikev2, .ikeAuthRequest (authPayload := false) (randomId := c.randomId)
+        (certReq := true)⟩ ∈ untrustedTrace c ∧
+      ⟨.n3iwf, .ue, .ikev2, .ikeAuthResponse (identity := c.n3iwfName) (cert := true)
+        (start5g := true)⟩ ∈ untrustedTrace c :=
+  cert_requested_and_sent c provisioned
 
 @[req "REQ-33501-7.2.1-010"]
 theorem request_with_suci (c : UntrustedCase) (hg : c.guti = none)
@@ -387,7 +443,6 @@ def ueOnIdentityRequest (ignore : Bool) (sent : RegRequest) : Option Msg :=
   | _ => none
 
 /-- The only identity a UE answers with is the SUCI of its Registration Request. -/
-@[req "REQ-33501-7.2.1-013"]
 theorem identity_reply_is_sent_suci (i : Bool) (sent : RegRequest) (v : UeId)
     (h : ueOnIdentityRequest i sent = some (.identityResponse v)) :
     v = sent.identity ∧ ∃ scheme value, v = .suci scheme value := by
@@ -398,6 +453,15 @@ theorem identity_reply_is_sent_suci (i : Bool) (sent : RegRequest) (v : UeId)
     subst h
     exact ⟨rfl, _, _, hs⟩
   · cases h
+
+/-- A UE that gets an EAP Identity request may ignore it, and otherwise answers with the SUCI
+that it sent in the Registration Request. -/
+@[req "REQ-33501-7.2.1-013"]
+theorem ue_may_ignore_or_repeat_suci (sent : RegRequest) (scheme value : Nat)
+    (h : sent.identity = .suci scheme value) :
+    ueOnIdentityRequest (ignore := true) sent = none ∧
+      ueOnIdentityRequest (ignore := false) sent = some (.identityResponse sent.identity) := by
+  simp [ueOnIdentityRequest, h]
 
 @[req "REQ-33501-7.2.1-024"]
 theorem authentication_delivers_anchor_key (c : UntrustedCase) (ha : c.auth = .authenticate)

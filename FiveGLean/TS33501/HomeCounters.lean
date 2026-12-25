@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Privacy
 import FiveGLean.TS33501.HomeControl
+import FiveGLean.TS24501.IE.Mm2C
 
 /-!
 # TS 33.501 clauses 6.13 to 6.15: counter check, Steering of Roaming and UE
@@ -460,7 +461,7 @@ def UeKausfCounters.receive (upu : Bool) (macOf ackOf : Nat → Octets → Octet
 
 /-- Both sides hold CounterSoR with K_AUSF: using it keeps the key, moves the AUSF counter
 on from the value used and never lowers the UE counter. -/
-@[req "REQ-33501-6.14.2.3-001" "REQ-33501-6.14.2.3-012"]
+@[req "REQ-33501-6.14.2.3-012"]
 theorem sor_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     (k k' : KausfCounters) (s : UeKausfCounters) (p : Octets) (ack : Bool) (m m' : HomeMessage)
     (h : k.protect false macOf p ack = some (m, k')) :
@@ -477,8 +478,30 @@ theorem sor_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     refine ⟨rfl, rfl, ?_⟩
     by_cases hv : v < 0xFFFF <;> simp [hv]
 
+/-- The AUSF and the UE each hold CounterSoR with K_AUSF, and it is a 16-bit counter: every
+value that the AUSF issues for a new K_AUSF, and every value that the UE accepts and stores,
+is below 2 ^ 16. -/
+@[req "REQ-33501-6.14.2.3-001"]
+theorem counter_sor_is_16_bit_with_kausf (k : Octets) :
+    (ausfOnNewKausf k).kausf = k ∧ (ueOnStoreKausf k).kausf = k ∧
+      (∀ n, ∀ x ∈ (ausfOnNewKausf k).sor.issued n, x < 2 ^ 16) ∧
+      ∀ (u u' : UeCounter) (counter : Nat) (macOk : Bool),
+        ueSorAccept u counter macOk = some u' → u'.stored < 2 ^ 16 := by
+  refine ⟨rfl, rfl, fun n x hx => ?_, fun u u' c m h => ?_⟩
+  · have := AusfCounter.issued_le n (ausfOnNewKausf k).sor (by
+      intro w hw
+      simp [ausfOnNewKausf, AusfCounter.onNewKausf] at hw
+      omega) x hx
+    omega
+  · unfold ueSorAccept UeCounter.accept at h
+    split at h
+    · cases h
+      show c < 2 ^ 16
+      omega
+    · cases h
+
 /-- The same for CounterUPU. -/
-@[req "REQ-33501-6.15.2.2-001" "REQ-33501-6.15.2.2-012"]
+@[req "REQ-33501-6.15.2.2-012"]
 theorem upu_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     (k k' : KausfCounters) (s : UeKausfCounters) (p : Octets) (ack : Bool) (m m' : HomeMessage)
     (h : k.protect true macOf p ack = some (m, k')) :
@@ -494,6 +517,28 @@ theorem upu_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨rfl, rfl, ?_⟩
     by_cases hv : v < 0xFFFF <;> simp [hv]
+
+/-- The AUSF and the UE each hold CounterUPU with K_AUSF, and it is a 16-bit counter: every
+value that the AUSF issues for a new K_AUSF, and every value that the UE accepts and stores,
+is below 2 ^ 16. -/
+@[req "REQ-33501-6.15.2.2-001"]
+theorem counter_upu_is_16_bit_with_kausf (k : Octets) :
+    (ausfOnNewKausf k).kausf = k ∧ (ueOnStoreKausf k).kausf = k ∧
+      (∀ n, ∀ x ∈ (ausfOnNewKausf k).upu.issued n, x < 2 ^ 16) ∧
+      ∀ (u u' : UeCounter) (counter : Nat) (macOk : Bool),
+        ueUpuAccept u counter macOk = some u' → u'.stored < 2 ^ 16 := by
+  refine ⟨rfl, rfl, fun n x hx => ?_, fun u u' c m h => ?_⟩
+  · have := AusfCounter.issued_le n (ausfOnNewKausf k).upu (by
+      intro w hw
+      simp [ausfOnNewKausf, AusfCounter.onNewKausf] at hw
+      omega) x hx
+    omega
+  · unfold ueUpuAccept UeCounter.accept at h
+    split at h
+    · cases h
+      show c < 2 ^ 16
+      omega
+    · cases h
 
 /-- The UDM stores the expected XMAC-I_UE only when it asks for an
 acknowledgement, and compares it with what comes back. -/
@@ -605,12 +650,19 @@ structure UpuHeaderDecision where
 
 /-- The header is protected only when the UE's support is known; when unknown an
 acknowledgement is required. -/
-@[req "REQ-33501-6.15.2.1-004" "REQ-33501-6.15.2.1-005"]
+@[req "REQ-33501-6.15.2.1-005"]
 def udmHeaderProtection (ueSupport : Option Bool) : UpuHeaderDecision :=
   match ueSupport with
   | some true => { includeHeaderInUpuData := true, requireAcknowledgement := false }
   | some false => { includeHeaderInUpuData := false, requireAcknowledgement := false }
   | none => { includeHeaderInUpuData := false, requireAcknowledgement := true }
+
+/-- A UDM that supports UPU header protection and earlier received the UE capability saying that
+it is supported chooses whether to put the UPU header information in the UPU Data. -/
+@[req "REQ-33501-6.15.2.1-004"]
+def udmIncludesUpuHeader (udmSupports : Bool) (ueCapabilityReceived : Option Bool)
+    (udmChooses : Bool) : Bool :=
+  udmSupports && ueCapabilityReceived == some true && udmChooses
 
 /-- A UE that supports UPU header protection says so in its acknowledgement. -/
 def ueAckCapability (supportsHeaderProtection : Bool) : Option Bool :=
@@ -623,10 +675,16 @@ structure UpuAcknowledgement where
   headerProtectionCapability : Option Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.15.2.1-020"]
 def ueUpuAcknowledgement (supportsHeaderProtection : Bool) (macIUe : Octets) :
     UpuAcknowledgement :=
   { macIUe, headerProtectionCapability := ueAckCapability supportsHeaderProtection }
+
+/-- The acknowledgement of a UE that supports UPU header protection reports that capability as
+supported. -/
+@[req "REQ-33501-6.15.2.1-020"]
+theorem acknowledgement_reports_header_protection (macIUe : Octets) :
+    (ueUpuAcknowledgement true macIUe).headerProtectionCapability = some true :=
+  rfl
 
 /-- The UDM keeps the capability it learns for later updates. -/
 def udmStoreCapability (stored fromAck : Option Bool) : Option Bool := fromAck.or stored
@@ -705,10 +763,26 @@ structure RegistrationAcceptSor where
 
 /-- At registration the AMF puts in the Registration Accept the container that it received
 from the UDM, or the one that it constructs from the elements, MAC and counter included. -/
-@[req "REQ-33501-6.14.2.1-007" "REQ-33501-6.14.2.1-009"]
 def amfSorRegistrationAccept (encode : SorDelivery → Octets) (d : SorDelivery) :
     RegistrationAcceptSor :=
   { sorTransparentContainer := amfSorToUe encode d }
+
+/-- A transparent container received from the UDM is what the Registration Accept carries. -/
+@[req "REQ-33501-6.14.2.1-007"]
+theorem received_sor_container_sent (encode : SorDelivery → Octets) (received : Octets) :
+    (amfSorRegistrationAccept encode (.container received)).sorTransparentContainer =
+      received :=
+  rfl
+
+/-- The Registration Accept that the VPLMN AMF builds from the individual elements: the SOR
+transparent container of TS 24.501 clause 9.11.3.51 with the SoR-MAC-I AUSF and the CounterSoR
+received from the UDM. -/
+@[req "REQ-33501-6.14.2.1-009"]
+def amfRegistrationAcceptFromSorElements (ackRequested : Bool) (sorMacIausf : Octets)
+    (counterSor : Fin 65536) (body : FiveGLean.TS24501.IE.Mm2.SorBody) : RegistrationAcceptSor :=
+  { sorTransparentContainer :=
+      (FiveGLean.TS24501.IE.Mm2.SorContainer.steering ackRequested sorMacIausf counterSor
+        body).encode }
 
 /-- The UDM may leave Steering of Roaming out when the UE is configured not to
 expect it and the list in the UE needs no change. -/
@@ -750,13 +824,31 @@ structure UpuUlNasTransport where
 /-- After the UE verified an update for which the UDM asked an acknowledgement, it sends a UL
 NAS Transport with the UPU-MAC-I_UE of Annex A.20, computed from K_AUSF and the two octets of
 Counter_UPU, in the transparent container. -/
-@[req "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019"]
 def ueUpuUplink (supportsHeaderProtection : Bool) (kausf : Octets)
     (macOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     Option UpuUlNasTransport :=
   (ueOnUpu macOf (fun counter _ => FiveGLean.Crypto.Kdf.upuMacIUe kausf
       [UInt8.ofNat (counter / 256), UInt8.ofNat (counter % 256)]) u m).2.map
     fun mac => ⟨ueUpuAcknowledgement supportsHeaderProtection mac⟩
+
+/-- When the UDM asked for an acknowledgement and the UE has verified the UPU-MAC-I_AUSF and
+accepted the CounterUPU, the UE sends a UL NAS Transport whose transparent container holds the
+UPU-MAC-I_UE of Annex A.20 over K_AUSF and that counter. -/
+@[req "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019"]
+theorem verified_update_is_acknowledged (supportsHeaderProtection : Bool) (kausf : Octets)
+    (macOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage)
+    (asked : m.ackRequested = true) (verified : macOf m.counter m.payload = m.mac)
+    (fresh : u.stored < m.counter) (bound : m.counter ≤ 0xFFFF) :
+    ∃ uplink, ueUpuUplink supportsHeaderProtection kausf macOf u m = some uplink ∧
+      uplink.container.macIUe = FiveGLean.Crypto.Kdf.upuMacIUe kausf
+        [UInt8.ofNat (m.counter / 256), UInt8.ofNat (m.counter % 256)] := by
+  have accepted : u.accept m.counter (macOf m.counter m.payload == m.mac) =
+      some ⟨m.counter⟩ := by
+    simp [UeCounter.accept, verified, fresh, bound]
+  refine ⟨⟨ueUpuAcknowledgement supportsHeaderProtection
+    (FiveGLean.Crypto.Kdf.upuMacIUe kausf
+      [UInt8.ofNat (m.counter / 256), UInt8.ofNat (m.counter % 256)])⟩, ?_, rfl⟩
+  simp [ueUpuUplink, ueOnUpu, ueOnSor, accepted, asked]
 
 /-- The UPU procedure uses the same two delivery forms. -/
 @[req "REQ-33501-6.15.2.1-006" "REQ-33501-6.15.2.1-009"]
