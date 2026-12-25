@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29212.FlowDescription
 import FiveGLean.TS29244.Ie.Basic
 
 /-!
@@ -346,7 +347,7 @@ def apnLabels (networkId : List (List UInt8)) (operatorId : Option (List (List U
 /-- SDF Filter. Fields: flags (FD, TTC, SPI, FL, BID, SMMII), spare octet,
 Flow Description, ToS Traffic Class, Security Parameter Index, Flow Label,
 SDF Filter ID and the counted (S)RTP identification instances. -/
-@[req "REQ-29244-8.2.5-001" "REQ-29244-8.2.5-008" "REQ-29244-8.2.5-009" "REQ-29244-8.2.5-022"]
+@[req "REQ-29244-8.2.5-001" "REQ-29244-8.2.5-009" "REQ-29244-8.2.5-022"]
 def sdfFilter : IeDef :=
   { type := 23,
     layout := [flags 0x3F, flags 0,
@@ -410,6 +411,12 @@ def tosMatches (value mask packet : UInt8) : Bool := packet &&& mask == value &&
 theorem tosMatches_dscp_ignores_ecn (value packet : UInt8) :
     tosMatches value 0xFC packet = tosMatches value 0xFC (packet &&& 0xFC) := by
   simp [tosMatches, UInt8.and_assoc]
+
+/-- Octets of the Flow Description field: the textual IPFilterRule of TS 29.212 clause 5.4.2,
+for a rule that clause admits. -/
+@[req "REQ-29244-8.2.5-008"]
+def flowDescriptionOctets (f : TS29212.FlowDescription) : Option (List UInt8) :=
+  if f.admissible then some f.print.toUTF8.toList else none
 
 /-- The Security Parameter Index is a 32-bit field on four octets. -/
 @[req "REQ-29244-8.2.5-011"]

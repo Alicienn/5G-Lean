@@ -7756,3 +7756,28 @@ link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-004	FiveGLean.TS29244.Ie.s
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-005	FiveGLean.TS29244.Ie.sdfFilter_flowLabel	50a7ab8165ceed1e	23631c90a564e34a	3b359c1d1fa3cf5b	(hv : vs[6]? = some v) : v.isSome = bitAt vs 0 4
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-006	FiveGLean.TS29244.Ie.sdfFilter_filterId	a710cc7eefe7ea10	24b26d0f8a025449	9ee71703be361d1b	(hv : vs[7]? = some v) : v.isSome = bitAt vs 0 5
 link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-007	FiveGLean.TS29244.Ie.sdfFilter_rtpInfo	15c54f1bd8690800	1a8b34a0fb3c7f7d	609c3ffb36cf3faf	(hv : vs[8]? = some v) : v.isSome = bitAt vs 0 6
+link	29244-1b252c14-03622e.a.k.f.c	hollow	REQ-29244-8.2.5-008	FiveGLean.TS29244.Ie.sdfFilter	3117d8244e80a757	da3de0ef4b7b7f30	37825eeba0e56907	the Flow Description is an opaque length-prefixed string: nothing ties it to the IPFilterRule text of TS 29.212 clause 5.4.2
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-009	FiveGLean.TS29244.Ie.sdfFilter	79f8dffc82a1decd	da3de0ef4b7b7f30	37825eeba0e56907	(octets 2).ifBit 0 2,
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-022	FiveGLean.TS29244.Ie.sdfFilter	9329362a884e073c	da3de0ef4b7b7f30	37825eeba0e56907	(uint 4).ifBit 0 5,
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-010	FiveGLean.TS29244.Ie.tosMatches	d5057e78494560c0	9983dda82a76ce56	d509c96fa622ab13	packet &&& mask == value &&& mask
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-011	FiveGLean.TS29244.Ie.spiOctets	e5a0386da39b919d	63ced9fcda1f1e17	6b8a191d23055e43	def spiOctets (spi : BitVec 32) : List UInt8 := Bytes.beEncode 4 spi.toNat
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-012	FiveGLean.TS29244.Ie.flowLabelOctets	396468737bb268d0	473cf3eaee046782	a5b21f182e18178f	def flowLabelOctets (label : BitVec 20) : List UInt8 := Bytes.beEncode 3 label.toNat
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-013	FiveGLean.TS29244.Ie.flowLabelOctets	32f471d5cee53eea	473cf3eaee046782	a5b21f182e18178f	Bytes.beEncode 3 label.toNat
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-016	FiveGLean.TS29244.Ie.FlowPattern.matches	d05b1e119284cab1	9b17a6abd17cc6b4	67b031d5b869eb8f	f.src.all (·.matches width p.src) && f.dst.all (·.matches width p.dst)
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-017	FiveGLean.TS29244.Ie.PrefixPattern.matches	b2ab8cae5adeadad	0a289e16e01f3671	59351bf4a7e519ef	a >>> (width - p.prefixLength) == p.address >>> (width - p.prefixLength)
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-024	FiveGLean.TS29244.Ie.bidirectionalMatches	2805726b9f8fedcc	25bd277a2d6b9d0b	651a0136893f292f	if downlink then f.matches width p
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-025	FiveGLean.TS29244.Ie.bidirectionalMatches	21f02a981ac3a61f	25bd277a2d6b9d0b	651a0136893f292f	{ src := p.dst, dst := p.src, srcPort := p.dstPort, dstPort := p.srcPort,
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-026	FiveGLean.TS29244.Ie.sdfFilter_rtp_count	b79a35a71f571d7d	36cb80de4e53141c	b251c791332da28f	1 ≤ (itemsAt vs 8).length
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-027	FiveGLean.TS29244.Ie.rtpInfo	b6a538b2ef5e2d9e	71db8a85f1a32af9	4d0c00226c6dffa3	[flags 0x1F, (uint 4).ifBit 0 1, (uint 1).ifBit 0 2, (sized 1).ifBit 0 3,
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-035	FiveGLean.TS29244.Ie.rtpInfo	845b4746b5d34230	71db8a85f1a32af9	4d0c00226c6dffa3	(uint 4).ifBit 0 1
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-038	FiveGLean.TS29244.Ie.rtpInfo	0eb11022b5355ced	71db8a85f1a32af9	4d0c00226c6dffa3	(sized 1).ifBit 0 3
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-028	FiveGLean.TS29244.Ie.rtpInfo_ssrc	a5baa5ab10a572ed	24360368e90521a5	076ce819293cb087	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-029	FiveGLean.TS29244.Ie.rtpInfo_payloadType	fdd55dbc92bf4615	c79a10df44c52daa	4030e9ff95336423	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-030	FiveGLean.TS29244.Ie.rtpInfo_midTag	dcef773e6aed27db	5b416d73a0ba2a1c	80aeb06e98b17bf3	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-031	FiveGLean.TS29244.Ie.rtpInfo_midExtensionId	c78ea44e9e98c703	c66b5ae171d28fba	47d24371f8cdf52f	v.isSome = bitAt vs 0 4
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-033	FiveGLean.TS29244.Ie.rtpInfo_rtcpPacketType	302d20454a056971	b2a16bc3a0a62f96	9ddadab000132d73	v.isSome = bitAt vs 0 5
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-036	FiveGLean.TS29244.Ie.rtpRangesOk	a2d8d89c27ba3b24	3868259f36697f62	5d9e77f13fa66f33	(!bitAt vs 0 2 || decide (numAt vs 2 ≤ 127))
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-040	FiveGLean.TS29244.Ie.rtpRangesOk	da900ddfee50093f	3868259f36697f62	5d9e77f13fa66f33	decide (numAt vs 5 < 256)
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-052	FiveGLean.TS29244.Ie.rtpFilterMatches	0e7d1114ce18e098	e25ad825f041d740	2e3da76b3a663123	restMatches && (instances.isEmpty || instances.any (·.matches p))
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.5-053	FiveGLean.TS29244.Ie.RtpMatch.matches	80984ef1198ecbd9	c2384c5cca264c40	ac617c98f7d0d08f	m.ssrc.all (fun x => p.ssrc == some x) &&
+link	29244-1b252c14-03622e.a.k.f.c	ok	REQ-29244-8.2.6-001	FiveGLean.TS29244.Ie.applicationId	3f6d578d9a6a53da	eae35b6547aef907	e602ddaa25d75c2f	def applicationId : IeDef := octetStringIe 24
