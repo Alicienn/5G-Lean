@@ -7102,3 +7102,28 @@ link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-102	FiveGLean.TS23502.
 link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-103	FiveGLean.TS23502.pduEstN1EdcPolicy	b131cbdf2e031e18	6336e47fcc9628c9	4701d7c6e9e9562f	if ueSupportsEdc then policy else none
 link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-105	FiveGLean.TS23502.pduEstBuildRejectTransfer	d9e298c716d85550	7a779eda98f421b0	3f2397d6cb3c9647	{ pduId := pduId, n1 := .reject cause, n2 := none }
 link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-106	FiveGLean.TS23502.pduEstN1Non3gppQosAssist	07823b6c4e003e89	059bf44a0ee6c2f5	b759249c554875eb	if pinSliceDnn then info else []
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-111	FiveGLean.TS23502.pduEstRanHandleN2	d4175a04250d0ff7	a7f747315ded6dd6	a104fa70227bd2b7	nasForwardedToUe := fwd
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-113	FiveGLean.TS23502.pduEstRanHandleN2	4f7475c5e1a91289	a7f747315ded6dd6	a104fa70227bd2b7	rejectedQfis := rejectedQfis
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-111	FiveGLean.TS23502.pduEst_ran_nas_only_with_resources	d4175a04250d0ff7	db4fa8bd9975e8b9	0d16facee510e237	resourceAdditionsIncluded = true
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-112	FiveGLean.TS23502.pduEstDeactivateMicoBothSides	416435a0a51107e9	6cd821f8d4ec9084	661e8787440f0483	pduEstAmfDeactivateMico amf reqType
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-114	FiveGLean.TS23502.pduEstSmfHandleN2Response	c4aa56f1148cb796	61a44c737d08b6b6	f526e50f8e0d4c8f	!ran.rejectedQfis.contains qp.qfi
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-117	FiveGLean.TS23502.pduEstUpfModifyAndFlush	031ba58cd45e0694	2a24ff189a9460a3	a71a3a35857bcd83	deliveredDlPackets := toDeliver ++ upf.deliveredDlPackets
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-119	FiveGLean.TS23502.pduEstUdmRegister	d09fc563e5590282	906829c3e7b6c9f5	760463d1801f61a3	isEmergency && !opCfgEmergencyReg
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-120	FiveGLean.TS23502.pduEstUdmRegister	264da2bec7f5bf46	906829c3e7b6c9f5	760463d1801f61a3	udm.uecmRegistrations
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-121	FiveGLean.TS23502.pduEstUdmRegister	b51398736c532cc3	906829c3e7b6c9f5	760463d1801f61a3	!authenticated || (isEmergency && isRoaming)
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-121	FiveGLean.TS23502.pduEst_unauth_or_roaming_no_udm_emergency_reg	b51398736c532cc3	155461151728f328	ba003daeeaca5fa3	auth = false ∨ roam = true
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-122	FiveGLean.TS23502.pduEstSmfMobilitySubscribe	26889d3a3b0041cb	9e7d0f79860c1846	f1d1c4f55fbce06b	some { supi := supi, ladnDnn := ladnDnn }
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-124	FiveGLean.TS23502.pduEstPcfDetNetMtu	64667802e905fc29	039f4d4411a9a87d	7f4d5bea553bfa43	if isDetNet then mtu else none
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-125	FiveGLean.TS23502.pduEstSmfCleanupOnFailure	ec09efc37d82967f	37061f4c385e6c15	3dcc987a8a63ebb7	pduEstUdmUnsubscribe udm supi ctx.dnn ctx.hplmnSNssai
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-001	FiveGLean.TS23502.pduEstHrAmfVerifySat	78160d50c1cd91d2	b084164aa15cebd4	16f6883ebc704dd3	ratType == .nrSatellite && verifyFlag
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-004	FiveGLean.TS23502.pduEstHrStep3a	deba4fed6462dd64	9184555138c74989	da71f481e5cdaa83	alternativeHSmfs := alternatives
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-005	FiveGLean.TS23502.pduEstHrStep3a	a67b4edff8e20672	9184555138c74989	da71f481e5cdaa83	{ hPcfId := toVsmf.hPcfId }
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-006	FiveGLean.TS23502.pduEstHrDisasterPolicyApplies	b359b91706b6993e	38657adba92b63da	7b3dcc9628f97bd7	disasterRoamingIndication && agreementApplies
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-011	FiveGLean.TS23502.pduEstHrDisasterPolicyApplies	c13d01121fbce801	38657adba92b63da	7b3dcc9628f97bd7	disasterRoamingIndication && agreementApplies
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-009	FiveGLean.TS23502.pduEstHrSelectTargetHSmf	91fee606064dedd0	d096ea0405d32e96	9fec5a9d65754e47	else if allowAltFallback then alts.head?
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-010	FiveGLean.TS23502.pduEstHrVisitedEcsInfo	3ef044a82e3a1fac	dbde09cbc94d3457	433dfc95708da8af	if hrSboSupported then info else none
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-012	FiveGLean.TS23502.pduEstHrDataOffReport	0b888ba4133837c7	76634c179e268839	6db977a3921eaa83	pcfDeployed && triggerProvisioned
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-013	FiveGLean.TS23502.pduEstHrHsmfAlwaysOn	7129148b5d50e467	b66ea809a1a94fc8	03dfae05c0728c9b	if ueRequestedAlwaysOn then some hsmfPolicyOk
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-014	FiveGLean.TS23502.pduEstHrHsmfAlwaysOn	648ab937ee4366ef	b66ea809a1a94fc8	03dfae05c0728c9b	else if hsmfForcesAlwaysOn then some true
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-017	FiveGLean.TS23502.pduEstHrVsmfApply	b7d9b9bb7fb96fa7	ed16face2b817709	c15f71b495dbbfab	vplmnAllowedQfis.contains q
+link	23502-4594dc00-a285b5.a.k.f.c	ok	REQ-23502-4.3.2.2.2-019	FiveGLean.TS23502.pduEstHrVsmfApply	33ecf8153e6a3e4f	ed16face2b817709	c15f71b495dbbfab	hResp.alwaysOnGranted.getD false && vsmfAlwaysOnOk
