@@ -14,7 +14,10 @@ namespace FiveGLean.TS24301
 #guard Identity.edrxPagingOrder true true true 1 2 = [.oldTmsi, .newTmsi]
 #guard Identity.edrxPagingOrder true false true 1 2 = []
 #guard (Identity.reinitiates false true).mayIdentifyFirst
-#guard Identity.restart .trackingAreaUpdate false true = .tau
+#guard Identity.abortOnResponseTransmissionFailure .trackingAreaUpdate false true = .tau
+#guard Identity.onAttachDuring true false = .notTreatedFurther
+#guard Identity.onAttachDuring false false = .proceedWithAttach
+#guard Identity.onExtendedServiceDuring false = none
 #guard (Identity.onInformation false [1]).emmStatusCause = some 97
 #guard (Identity.withRacs true true none (Identity.command 1 none none).1).capabilityId = none
 #guard (Identity.withRacs true true (some (.capabilityId 4)) (Identity.command 1 none none).1).capabilityId
