@@ -4872,3 +4872,20 @@ link	29500-2b2d67c1-c0e102.a.k.f.c	hollow	REQ-29500-6.5.3.2-010	FiveGLean.TS2950
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.2-014	FiveGLean.TS29500.memberAnswer	f9869d26b94e9150	3ae33484d7e57602	1c8b9b1bf0c4ec6f	if canHandle then .handle else match other with
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.2-015	FiveGLean.TS29500.acceptFromSet	ae9ec6ed1e11a21b	187bbfca76b377fd	c33ed1dd6bbc2d73	set.any (·.instanceId == sender)
 link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-002	FiveGLean.TS29500.discoverSet	8411e26166967a4c	7b7f97f745ea7fc0	2718751b551d51cb	(nrf.find? (·.setId == setId)).map (·.members)
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-003	FiveGLean.TS29500.noticesPeerChange	2f13203100ced1c5	492833b3b38f50cb	3426afcad4d11797	| .updatedBinding => bindingLevelEntity new != bindingLevelEntity old
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-004	FiveGLean.TS29500.ChangeSignal.namesNewPeer	3182418bff170f61	63fc3fd46500d82b	0f9bb30d7f21deb7	if 300 ≤ s ∧ s < 400 then some target else none
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-005	FiveGLean.TS29500.reselectProducer	c913b5871f2d8a02	b644ba9f96ee83d8	403aab04f3e594b7	def reselectProducer := reselect
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-006	FiveGLean.TS29500.reselectProducer	42f79cc308674a34	b644ba9f96ee83d8	403aab04f3e594b7	def reselectProducer := reselect
+link	29500-2b2d67c1-c0e102.a.k.f.c	hollow	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	dc7363f570abc8c9	7757374d3d5ef181	abe06524534d8933	holds for any rewrite function; that the apiRoot is replaced by the one of the new producer is not stated
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-009	FiveGLean.TS29500.producerAnswer	bed3cc649ac722a8	03707531ed3fd70a	4ac20f8e1701335b	memberAnswer canHandle newUri
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-010	FiveGLean.TS29500.producerAnswer	543430dc9726aeab	03707531ed3fd70a	4ac20f8e1701335b	memberAnswer canHandle newUri
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.5.3.3-011	FiveGLean.TS29500.acceptNotificationFromSet	776415d19c3e1757	03646667b7abc2c3	6d5bb7a2ef6caa5b	def acceptNotificationFromSet := acceptFromSet
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.6.3-002	FiveGLean.TS29500.vendorMemberName	9fc3bcb93bdc1858	1b175fe58a755697	426cf30833647fb7	"vendorSpecific-" ++ String.ofList
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-005	FiveGLean.TS29500.requiredScopes	cda3e2a4aa334236	6b3a282077651b7a	19b23d8eb9c61137	service :: operationScope.toList
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-006	FiveGLean.TS29500.requiredScopes	bdcf294d9c9ad660	6b3a282077651b7a	19b23d8eb9c61137	service :: operationScope.toList
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-007	FiveGLean.TS29500.requiredScopes	a77d45899bbeefd2	6b3a282077651b7a	19b23d8eb9c61137	service :: operationScope.toList
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-013	FiveGLean.TS29500.challenge	1ac3c07fd915dcdc	7ee3695d42f32cc9	0d02d0b93bea09cb	⟨"Bearer", if requestResponse then some apiUri else none, error, scope⟩
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-014	FiveGLean.TS29500.challenge	e215266dbfa83f77	7ee3695d42f32cc9	0d02d0b93bea09cb	if requestResponse then some apiUri else none
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-018	FiveGLean.TS29500.insufficientScopeChallenge	dad9b6f2678479be	5189c47937521bce	4e1d8038423c01c3	(403, challenge apiUri true (some "insufficient_scope") needed)
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-019	FiveGLean.TS29500.insufficientScopeChallenge	c47720bd3610785d	5189c47937521bce	4e1d8038423c01c3	challenge apiUri true (some "insufficient_scope") needed
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.7.3-020	FiveGLean.TS29500.insufficientScopeChallenge	99e41033d2fac695	5189c47937521bce	4e1d8038423c01c3	challenge apiUri true (some "insufficient_scope") needed
