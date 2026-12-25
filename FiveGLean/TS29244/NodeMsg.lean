@@ -1068,7 +1068,6 @@ def handleSessionSetDelReq (localNodeId : NodeId) (iface : NodeMsgInterface)
       some { nodeId := some localNodeId, cause := some .requestAccepted }
 
 /-- Validate a PFCP Session Set Deletion Response body (Table 7.4.6.2-1). -/
-@[req "REQ-29244-7.4.6.2-004"]
 def validateSessionSetDelResp (resp : SessionSetDelRespBody) : CheckResult :=
   match resp.nodeId with
   | none => .err .mandatoryIeMissing ieTypeNodeId
@@ -1476,5 +1475,20 @@ theorem sessionSetDelResp_missing_offendingIe_invalid :
     validateSessionSetDelResp { nodeId := some "upf1", cause := some .conditionalIeMissing,
                                 offendingIe := none } =
       .err .conditionalIeMissing ieTypeOffendingIe := rfl
+
+/-- A Session Set Deletion Response that rejects a request for a missing or faulty IE
+carries the Offending IE: every rejection the receiver builds is of that kind. -/
+@[req "REQ-29244-7.4.6.2-004"]
+theorem sessionSetDelRejection_offendingIe (localNid : NodeId) (iface : NodeMsgInterface)
+    (sender receiver : NodeRole) (conds : SessionSetDelConds) (req : SessionSetDelReqBody)
+    (r : SessionSetDelRespBody)
+    (h : handleSessionSetDelReq localNid iface sender receiver conds req = some r)
+    (hrej : r.cause ≠ some .requestAccepted) : r.offendingIe.isSome = true := by
+  unfold handleSessionSetDelReq at h
+  split at h
+  · cases h
+  · split at h
+    · cases h; rfl
+    · cases h; exact absurd rfl hrej
 
 end FiveGLean.TS29244.NodeMsg

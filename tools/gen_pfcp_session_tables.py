@@ -56,6 +56,9 @@ BY_CLAUSE = {
 }
 
 
+# Sentences linked by hand to a procedure of FiveGLean/TS29244/SessionSending.lean.
+HAND_LINKED = {"REQ-29244-7.5.3.1-010"}
+
 def clean(cell):
     text = re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", " ", cell))).strip()
     return text.replace("\\-", "-")
@@ -350,7 +353,8 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
                     ids = [i for kk, i, s in r["reqs"] if kk == "load" and "overload condition" in s]
                 else:
                     ids = [i for i in by[k] if not (k == "load" and i in {
-                        i2 for kk, i2, s in r["reqs"] if "overload condition" in s})]
+                        i2 for kk, i2, s in r["reqs"] if "overload condition" in s})
+                           and i not in HAND_LINKED]
                 for j, group in enumerate(chunks(ids)):
                     suffix = "" if j == 0 else str(j + 1)
                     out.append(f"{attr(group)}def {rname}_{suffix_}{suffix} {params} :=\n  {body}\n")

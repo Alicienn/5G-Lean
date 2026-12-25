@@ -1,6 +1,7 @@
 import FiveGLean.Core.Spec
 import FiveGLean.TS29244.SessionProc
 import FiveGLean.TS29244.Ie.Part1
+import FiveGLean.TS29244.AssocDiscard
 
 /-! # TS 29.244 association messages as their sender fills them
 
@@ -45,5 +46,39 @@ theorem setupResponse_psrei (s : SessionProcState) (ip : EntityAddr) (req : Asso
   cases he : assocLookup s.associations req.nodeId <;>
     cases hr : req.retentionInfo <;>
     simp [handleUpAssocSetupReq, hver, he, hr, filterSessionsForRetention, keptByRetention]
+
+/-! ## UE IP Address Usage Information (clause 7.4.4.3.1) -/
+
+/-- The occupancy of one UE IP address pool, or of a network instance without pools. -/
+structure UeIpPool where
+  networkInstance : AssocMsg.NetworkInstance
+  poolId : Option String
+  used : Nat
+  capacity : Nat
+
+/-- The UE IP Address Usage Information a UP function reports for a pool: it identifies the
+network instance and the pool whose occupancy it gives. -/
+@[req "REQ-29244-7.4.4.3.1-010"]
+def ueIpUsageOf (seq : SeqNum) (validityTimer : Nat) (pool : UeIpPool) :
+    AssocMsg.UeIpUsageInfo :=
+  { seqNum := some seq
+    usageMetric := some (pool.used * 100 / pool.capacity)
+    validityTimer := some validityTimer
+    numUeIpAddresses := some pool.capacity
+    networkInstance := some pool.networkInstance
+    poolId := pool.poolId }
+
+/-! ## Receiving an Association Update Response (clause 7.4.4.4) -/
+
+/-- What the CP function keeps from an Association Update Response that passes its checks:
+the Operator Configurable UPF Capabilities it carries replace those stored before. -/
+@[req "REQ-29244-7.4.4.4-010"]
+def keepUpdateResponse (ctx : AssocMsg.SenderContext) (stored : AssocMsg.AssocStoredInfo)
+    (received : AssocMsg.AssocUpdateResponse) : AssocMsg.AssocStoredInfo :=
+  match AssocMsg.recvAssocUpdateResponse ctx received with
+  | (resp, .ok) =>
+    { stored with
+      opConfigCaps := AssocMsg.applyUpdateRespOpConfigCaps stored.opConfigCaps resp.opConfigCaps }
+  | (_, .err _) => stored
 
 end FiveGLean.TS29244.AssocSender

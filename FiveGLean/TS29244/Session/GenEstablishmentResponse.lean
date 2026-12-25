@@ -44,10 +44,6 @@ def createdPDR : Row :=
 def loadControlInformation : Row :=
   { ieType := 51, presence := .optional, appl := ⟨true, true, true, true, true⟩ }
 
-@[req "REQ-29244-7.5.3.1-010"]
-def loadControlInformation_allowed (supported activated : Bool) : Bool :=
-  supported && activated
-
 /-- Overload Control Information IE. -/
 def overloadControlInformation : Row :=
   { ieType := 54, presence := .optional, appl := ⟨true, true, true, true, true⟩ }

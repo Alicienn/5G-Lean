@@ -184,7 +184,8 @@ def bufferAtQuota (quoac farBuffers : Bool) (quota : Nat) : Bool :=
 /-- With UDBC the number of buffered packets, both directions, is bounded by the Suggested
 Buffering Packet Count of the BAR. New instructions from the CP function, such as a new quota,
 end the buffering. -/
-@[req "REQ-29244-5.32.2-002"]
+@[req "REQ-29244-5.32.2-002" "REQ-29244-7.5.2.6-007" "REQ-29244-7.5.4.11-007"
+  "REQ-29244-7.5.9.2-011"]
 def bufferBounded {α : Type} (udbc newInstructions : Bool) (bar : Bar) (buffer : List α)
     (p : α) : List α :=
   if newInstructions || (udbc && bar.suggestedCount.any fun n => decide (n ≤ buffer.length))
