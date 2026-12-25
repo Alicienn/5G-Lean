@@ -5023,3 +5023,20 @@ link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.3.2.20-001	FiveGLean.TS29500
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.3.3.1-003	FiveGLean.TS29500.measureSignalingDelayMs	d86b7c2d25357074	6107d3a787d992bb	b986e3dae527fc47	some (receivedMs - sentMs)
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.3.3.5-001	FiveGLean.TS29500.AlternateChfId.isValid	2d636a7766dcae06	95a0d00f58792064	90428c584c9a408f	isValidUuid h.nfInst
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.3.3.5-001	FiveGLean.TS29500.AlternateChfId.parse	2d636a7766dcae06	71f83784a88ece0b	dff24259b5f73db7	if isValidUuid id then some { nfInst := id, role } else none
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.3.3.6-001	FiveGLean.TS29500.AcceptEncodingItem.isValid	c5e3727cd95c4837	80ee88ae85fe4026	2e37f874a76f9443	isValidToken item.coding &&
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.3.3.6-001	FiveGLean.TS29500.printAcceptEncoding	c5e3727cd95c4837	28416c0db52d516b	d81e9461d5d654c3	String.intercalate ", " (items.map AcceptEncodingItem.print)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.5-001	FiveGLean.TS29500.canServerPush	139932d06eeab1da	ee8ff4dbb18f732e	f99e8ff51c3c225b	s.producerSupportsPush && s.settingsEnablePush
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.5-002	FiveGLean.TS29500.canServerPush	72a6fe49de18fd89	ee8ff4dbb18f732e	f99e8ff51c3c225b	s.producerSupportsPush && s.settingsEnablePush
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.5-002	FiveGLean.TS29500.disableServerPush	72a6fe49de18fd89	46605e53e2de4686	36bde108c9fa378f	{ s with settingsEnablePush := false }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-002	FiveGLean.TS29500.checkConnPoolConnections	946ac85eabd92736	10c5115047fed140	7267dabec526d29b	if pool.maxConnsSupported ≥ 2 then [] else [.fewerThanTwoConnectionsSupported]
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-003	FiveGLean.TS29500.checkConnPoolConnections	62cd1cb977aab2b4	10c5115047fed140	7267dabec526d29b	if !openConns.isEmpty && !anyFresh then [.allConnectionsStreamExhausted]
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-004	FiveGLean.TS29500.checkConnPoolConnections	ab1577d9246e17ae	10c5115047fed140	7267dabec526d29b	if !openConns.isEmpty && !anyFresh then [.allConnectionsStreamExhausted]
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-005	FiveGLean.TS29500.initiateGracefulShutdown	dd8cc98706a78439	192d3b5d69c6ec0a	1b0a609ede52626b	{ c with state := .draining lastStreamId goawayNoErrorCode }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-006	FiveGLean.TS29500.mustRemainOpenWhileDraining	7ca58832fa8253ba	59f1d32f9df534d7	d7d4a94ca4679f33	| .draining lastId _ => c.activeStreams.any (· ≤ lastId)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-007	FiveGLean.TS29500.canSendPing	10d721f2deb4adb0	077159f00d8cc550	2d61a2874ef54a2f	let roleOk := isClient || serverPingEnabled
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-012	FiveGLean.TS29500.canSendPing	027f418b909c111a	077159f00d8cc550	2d61a2874ef54a2f	| some last => nowSec ≥ last + minPingIntervalSec
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-009	FiveGLean.TS29500.respondToPing	84cf137730c0ed9d	9f79a582245516b3	c82e399e331ade43	!isAck
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.6-012	FiveGLean.TS29500.canSendPing_respects_60s	027f418b909c111a	c3b2becc18de3a60	d2ac5b96404ab9b7	canSendPing isClient serverPingEnabled (some last) now = false
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.7.1-001	FiveGLean.TS29500.isStatusMandatoryForMethod	dae332e126875235	fa66ef45882805b0	8c64ed0204714907	statusSupportFor code method == some .mandatory
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.7.2-002	FiveGLean.TS29500.decideServerMethodOrResource	36a6ad0a5e3fee5d	da314dcc4ebf0086	88c2469e5800374b	if !ev.methodSupportedByApi then some (.reject 501 none)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-5.2.7.2-003	FiveGLean.TS29500.decideServerMethodOrResource	17c20170409695bb	da314dcc4ebf0086	88c2469e5800374b	else if !ev.resourceExists then some (.reject 404 none)
