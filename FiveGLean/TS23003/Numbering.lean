@@ -134,7 +134,6 @@ def dummy : Msisdn where
   total := by decide
   nonEmpty := by decide
 
-@[req "REQ-23003-3.3-005"]
 theorem dummy_digits : dummy.digits = List.replicate 15 0 := by decide
 
 /-- The MSISDN carried in a message where its presence is required: the real
@@ -287,13 +286,6 @@ visited PLMN or numbering area, and a subscriber number. -/
 def Msrn.ValidFor (r : Msrn) (a : VlrNumberingArea) : Prop :=
   r.cc = a.cc ∧ r.ndc ∈ a.ndcs ∧ 1 ≤ r.sn.length
 
-/-- The subscriber number of an MSRN has the structure appropriate for the numbering
-area that allocates it (`appropriate` is the numbering plan of that area). -/
-@[req "REQ-23003-3.4-005"]
-def Msrn.SubscriberNumberOk (appropriate : VlrNumberingArea → List Digit → Prop) (r : Msrn)
-    (a : VlrNumberingArea) : Prop :=
-  appropriate a r.sn
-
 /-- More than one MSRN may be assigned simultaneously to an MS. -/
 @[req "REQ-23003-3.4-001"]
 structure MsrnAssignment where
@@ -311,14 +303,15 @@ def Msrn.usePermitted : NumberUse → Bool
   | .subscriberDialling => false
   | .networkRouting => true
 
-/-- Clause 3.4: re-routeing or redirection indicators discriminate network
-re-routeing from subscriber generated access. -/
+/-- Clause 3.4: re-routeing or redirection indicators, if available, discriminate
+network re-routeing from subscriber generated access. `indicator` is `none` when no
+indicator or other signalling means is available: nothing is then concluded. -/
 @[req "REQ-23003-3.4-008"]
-def classifyAccess (reroutingIndicator : Bool) : NumberUse :=
-  if reroutingIndicator then .networkRouting else .subscriberDialling
+def classifyAccess (indicator : Option Bool) : Option NumberUse :=
+  indicator.map fun rerouted => if rerouted then .networkRouting else .subscriberDialling
 
-@[req "REQ-23003-3.4-008"]
-theorem classify_permitted (i : Bool) : Msrn.usePermitted (classifyAccess i) = i := by
+theorem classifyAccess_permitted (i : Bool) :
+    (classifyAccess (some i)).map Msrn.usePermitted = some i := by
   cases i <;> rfl
 
 /-- The handover number is reused in the same way as the MSRN. -/
