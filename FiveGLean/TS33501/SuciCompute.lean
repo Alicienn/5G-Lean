@@ -396,7 +396,7 @@ theorem sidf_refuses_requesters_outside_home_network (h : HomeSidf) (f : SuciFie
 
 /-- A SUCI under a non-null scheme is decrypted with the stored home network private key
 that matches its key identifier, when the Diffie-Hellman computations of the pair agree. -/
-@[req "REQ-33501-6.12.5-001" "REQ-33501-C.3.3-001"]
+@[req "REQ-33501-6.12.5-001"]
 theorem sidf_decrypts_with_private_key (h : HomeSidf) (f : SuciFields)
     (hnPub hnPriv eph input : Octets) (hk : h.privateKeys.lookup f.keyId = some hnPriv)
     (hs : f.scheme.val ≠ 0)
