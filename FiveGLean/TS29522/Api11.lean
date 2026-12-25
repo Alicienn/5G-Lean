@@ -32,7 +32,7 @@ def res5_11_1_2_2 : Resource :=
 @[req "REQ-29522-5.11.1.2.3.2-001" "REQ-29522-5.11.1.2.3.2-003"]
 def op5_11_1_2_3_2 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("array(ServiceParameterData)", 200), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
@@ -73,11 +73,11 @@ def res5_11_1_3_2 : Resource :=
 @[req "REQ-29522-5.11.1.3.3.2-002" "REQ-29522-5.11.1.3.3.2-003"]
 def op5_11_1_3_3_2 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("ServiceParameterData", 200), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.11.1.3.3.2. -/
 @[req "REQ-29522-5.11.1.3.3.2-001"]
@@ -115,11 +115,11 @@ theorem op5_11_1_3_3_3_redirect0 :
 @[req "REQ-29522-5.11.1.3.3.4-002" "REQ-29522-5.11.1.3.3.4-003"]
 def op5_11_1_3_3_4 : Operation :=
   { method := "delete",
-    request := ["N/A"],
+    request := [],
     responses := [("N/A", 204), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.11.1.3.3.4. -/
 @[req "REQ-29522-5.11.1.3.3.4-001"]

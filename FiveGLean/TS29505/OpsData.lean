@@ -919,7 +919,7 @@ def groupIdentifiersGet : Operation where
   method := .get
   query := [
       ⟨"supported-features", "SupportedFeatures", .optional, "0..1"⟩,
-      ⟨"ext-groud-id", "ExtGroupId", .conditional, "0..1"⟩,
+      ⟨"ext-group-id", "ExtGroupId", .conditional, "0..1"⟩,
       ⟨"int-group-id", "GroupId", .conditional, "0..1"⟩,
       ⟨"ue-id-ind", "boolean", .conditional, "0..1"⟩]
   requestBody := []

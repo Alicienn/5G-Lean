@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract_reqs as e  # noqa: E402
+from openapi_fixes import fix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "raw" / "29" / "29518"
@@ -116,10 +117,12 @@ def parse(cid, text):
         if m and m[1] in ("GET", "PUT", "POST", "PATCH", "DELETE"):
             op["method"] = m[1].lower()
         body = [r for r in rows[1:] if len(r) > 1 and not r[0].startswith("NOTE")]
+        # An empty table is written "n/a" or "N/A"; a name can carry a note reference.
         if cap.startswith("URI query parameters"):
-            op["query"] += [(r[0], r[2]) for r in body if r[0] != "n/a" and len(r) > 3]
+            op["query"] += [(re.sub(r"\s*\(NOTE[^)]*\)", "", r[0]), r[2]) for r in body
+                            if r[0].lower() != "n/a" and len(r) > 3]
         elif "Request Body" in cap:
-            op["request"] += [r[0] for r in body if r[0] != "n/a"]
+            op["request"] += [r[0] for r in body if r[0].lower() != "n/a"]
         elif "Response Body" in cap:
             for r in body:
                 if len(r) < 5:
@@ -261,7 +264,7 @@ structure Resource where
                        f"  {{ uri := {q(suffix)}, variables := {lst(q(x) for x in vars_)} }}\n")
         left += [(r, s) for r, s in remaining.items()]
     out.append("end FiveGLean.TS29518.Api\n")
-    OUT.write_text("\n".join(out), encoding="utf-8")
+    OUT.write_text(fix("29.518", "\n".join(out)), encoding="utf-8")
     for r, s in left:
         print(r[10:], s[:150])
     print(len(reqs) - len(left), "linked,", len(left), "left for ApiBehaviour.lean")

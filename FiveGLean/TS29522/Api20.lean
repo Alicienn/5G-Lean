@@ -36,7 +36,7 @@ def op5_20_2_2_3_1 : Operation :=
     responses := [("MbsSessionCreateRsp", 201), ("ProblemDetails", 400), ("ProblemDetailsTmgiAlloc", 403), ("ProblemDetails", 404)],
     causes := [],
     headers := [(201, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Creation answer of clause 5.20.2.2.3.1. -/
 @[req "REQ-29522-5.20.2.2.3.1-003"]

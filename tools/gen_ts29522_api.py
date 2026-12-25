@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract_reqs as e  # noqa: E402
 import gen_ts29518_api as g  # noqa: E402
+from openapi_fixes import fix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "raw" / "29" / "29522"
@@ -398,7 +399,7 @@ open FiveGLean.Spec
             s, an, ver, c = table[x]
             head.append(f"/-- The API of clause 5.{x}. -/\ndef api : Api := ⟨{q(s)}, {q(an)}, {q(ver)}⟩\n")
         body = "\n".join(head + out) + f"\nend FiveGLean.TS29522.Api{x}\n"
-        (MOD / f"Api{x:02d}.lean").write_text(body, encoding="utf-8")
+        (MOD / f"Api{x:02d}.lean").write_text(fix("29.522", body), encoding="utf-8")
     idx = [HEADER] + [f"import FiveGLean.TS29522.Api{x:02d}" for x in sorted(mods)]
     ap = [f"Api{x}.api" for x in sorted(mods) if x in table]
     idx.append(f"""

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29571.Qos
+import FiveGLean.TS29571.Extra
 import FiveGLean.TS29571.Subscription2
 
 /-!
@@ -330,7 +331,7 @@ structure AppDcInfo where
 /-- Table 5.11.4.5-1: `AppBindingInfo`. -/
 structure AppBindingInfo where
   applicationId : String
-  plmnId : Option PlmnId := none
+  plmnId : Option NetworkId := none
   appDcInfo : Option AppDcInfo := none
   appDcInfoList : List AppDcInfo := []
   deriving DecidableEq, Repr

@@ -32,7 +32,7 @@ def res5_15_1_2_2 : Resource :=
 @[req "REQ-29522-5.15.1.2.3.2-002" "REQ-29522-5.15.1.2.3.2-003"]
 def op5_15_1_2_3_2 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("array(TimeSyncExposureSubsc)", 200), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
@@ -78,7 +78,7 @@ def res5_15_1_3_2 : Resource :=
 @[req "REQ-29522-5.15.1.3.3.2-002" "REQ-29522-5.15.1.3.3.2-003"]
 def op5_15_1_3_3_2 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("TimeSyncExposureSubsc", 200), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
@@ -120,11 +120,11 @@ theorem op5_15_1_3_3_3_redirect0 :
 @[req "REQ-29522-5.15.1.3.3.4-002" "REQ-29522-5.15.1.3.3.4-003"]
 def op5_15_1_3_3_4 : Operation :=
   { method := "delete",
-    request := ["N/A"],
+    request := [],
     responses := [("N/A", 204), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.15.1.3.3.4. -/
 @[req "REQ-29522-5.15.1.3.3.4-001"]
@@ -146,11 +146,11 @@ def res5_15_1_4_2 : Resource :=
 @[req "REQ-29522-5.15.1.4.3.2-002" "REQ-29522-5.15.1.4.3.2-003"]
 def op5_15_1_4_3_2 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("array(TimeSyncExposureConfig)", 200), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.15.1.4.3.2. -/
 @[req "REQ-29522-5.15.1.4.3.2-001"]
@@ -192,17 +192,17 @@ theorem op5_15_1_4_3_3_created0 :
 /-- Resource or callback of clause 5.15.1.5.2. -/
 @[req "REQ-29522-5.15.1.5.2-001"]
 def res5_15_1_5_2 : Resource :=
-  { uri := "/{afId}/subscriptions/{subscriptionId}/configuration/{instanceReference}", variables := ["apiRoot", "afId", "subscriptionId", "instanceReference"] }
+  { uri := "/{afId}/subscriptions/{subscriptionId}/configurations/{instanceReference}", variables := ["apiRoot", "afId", "subscriptionId", "instanceReference"] }
 
 /-- Operation tables of clause 5.15.1.5.3.2. -/
 @[req "REQ-29522-5.15.1.5.3.2-002" "REQ-29522-5.15.1.5.3.2-003"]
 def op5_15_1_5_3_2 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("TimeSyncExposureConfig", 200), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.15.1.5.3.2. -/
 @[req "REQ-29522-5.15.1.5.3.2-001"]
@@ -240,11 +240,11 @@ theorem op5_15_1_5_3_3_redirect0 :
 @[req "REQ-29522-5.15.1.5.3.4-002" "REQ-29522-5.15.1.5.3.4-003"]
 def op5_15_1_5_3_4 : Operation :=
   { method := "delete",
-    request := ["N/A"],
+    request := [],
     responses := [("N/A", 204), ("N/A", 307), ("N/A", 308)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.15.1.5.3.4. -/
 @[req "REQ-29522-5.15.1.5.3.4-001"]

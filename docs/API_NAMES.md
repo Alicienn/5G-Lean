@@ -98,6 +98,53 @@ declarations of the clause: those linked to one of its requirements or named aft
 (`c7_4_1_2_11_3_1_op`), and the definitions they refer to. 29.572 has no models, so its tables are
 not compared.
 
+## Comparison with the OpenAPI files
+
+`tools/check_api_openapi.py` compares the compiled models with the OpenAPI files alone. The files
+take precedence over the tables for the encoding, and no generator of `tools/` reads them, so the
+comparison is independent of the way the models were written. The model side is not read from the
+Lean source: `tools/DumpApiModels.lean` dumps the values of the operation tables and the fields of
+the structures from the built library. It runs in the CI job "OpenAPI comparison".
+
+    lake env lean tools/DumpApiModels.lean > build/api_model.jsonl
+    python3 -I tools/check_api_openapi.py --model build/api_model.jsonl
+
+(after `lake build`, `fetch_specs.py` and `convert_specs.py`).
+
+| Check | Finding |
+| --- | --- |
+| `operation` | no operation of the files has this method and URI |
+| `status-extra`, `status-missing` | a status the operation does not define, or one that is left out (the errors common to all APIs are not required) |
+| `body`, `request` | another data type for a response or request body |
+| `query-extra`, `query-missing` | an undefined query parameter, or a required one left out |
+| `resource` | a resource URI that no path of the files is or lies below |
+| `presence` | a required attribute modelled `Option`, or an optional one modelled mandatory |
+| `type`, `kind` | a field of another data type, or an array, boolean or integer modelled as something else |
+
+A finding that is correct goes to `tools/api_openapi_allow.txt` with its reason. Where the tables
+write a name or a URI differently from the files, `tools/openapi_fixes.py` makes the generators
+emit the spelling of the files, and `ambiguities.md` records it (AMB-API-*).
+
+First run: 1392 operation tables (1382 matched), 348 resource URIs and 468 structures. Real errors
+found: two swapped SMF operations, `N/A` listed as a query parameter or body in about forty tables,
+`(NOTE 2)` kept in query parameter names, a POST operation modelled as GET, a network identifier
+typed as a PLMN identifier, and names or URIs copied from slips of the tables.
+
+**What it does not show.** A green run says that names, shapes, presence and status codes agree
+with the files. It says nothing about the sentences that describe behaviour, and it does not
+validate a `@[req]` link (docs/VALIDATION.md). It does not compare:
+
+* string formats, patterns, minimum, maximum and default values;
+* a field modelled as `String`, `Nat` or `Bool` where the file has an object (plain text is an
+  accepted abstraction);
+* the name of an attribute (`check_api_types.py` does);
+* structures that model no data type of the files, and the rules and theorems about them.
+
+Measured on 200 random single mutations of each kind in the dumped models: wrong or invented status,
+method, body type, query name or URI are detected in 98 to 100 % of the cases, a forgotten status
+in 88 %, a flipped presence in 76 %, another object type for a field in 72 %, a field turned into a
+number or a text in under 20 %.
+
 ## What the type check cannot detect
 
 A green run means that the compared names are those of their type, not that the model is right.
@@ -108,11 +155,12 @@ A green run means that the compared names are those of their type, not that the 
   wrong condition passes. Data types that no structure models are not examined.
 * The check does not tell a conditional attribute (`C`) from an optional one (`O`), and does not
   compare the condition itself.
-* The data type behind a field is not compared beyond its JSON type: a field of the wrong object
-  type passes.
+* The data type behind a field is not compared beyond its JSON type (`check_api_openapi.py` does
+  for the types that structures model).
 * The statuses of a response table are searched among the numbers of the clause's declarations, so
   a number that means something else (a size, a timer) can hide a missing status. Statuses written
-  but absent from the table are not reported, and response body types are not compared. The error
+  but absent from the table are not reported, and response body types are not compared (both are
+  in `check_api_openapi.py`, for the operation tables). The error
   statuses that TS 29.500 makes mandatory for every method are not listed in the tables.
 
 ## Findings of the first runs
