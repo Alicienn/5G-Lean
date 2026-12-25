@@ -8387,3 +8387,28 @@ link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-8.2.248-002	FiveGLean.TS29244.Ie
 link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-8.2.248-005	FiveGLean.TS29244.Ie.measurementEndpointAddress	0f0dfc3e795f27c9	7fb41b0080674998	d3f1ec2753537553	valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2
 link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-8.2.248-003	FiveGLean.TS29244.Ie.measurementEndpointAddress_ipv4	15109e469c58ad34	2635feee7180106f	5214801a4c429987	v.isSome = bitAt vs 0 1
 link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-8.2.248-004	FiveGLean.TS29244.Ie.measurementEndpointAddress_ipv6	027f12e26cea8697	9b548b7025be9baa	1f81c03b560c8c8f	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-4.2.1-001	FiveGLean.TS29244.Transport.request	c216e766e25f920c	31a2d26c02122c26	356c8b19758ea28f	protocol := .udp
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-4.2.2-001	FiveGLean.TS29244.Transport.request	483a87b78c827a8c	31a2d26c02122c26	356c8b19758ea28f	dstPort := pfcpPort
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-4.3.2-001	FiveGLean.TS29244.Transport.request	7c1c86ac903069d3	31a2d26c02122c26	356c8b19758ea28f	peerAddresses[j]?.map
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-4.3.2-003	FiveGLean.TS29244.Transport.request	2716cb12988005dc	31a2d26c02122c26	356c8b19758ea28f	senderAddresses[i]?.bind
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-002	FiveGLean.TS29244.Forwarding.instructionsFor	88fc30a3771764fe	904d1fb55b7bbc0b	b25bf8570503ab0f	if (!p.pdi.isAllWildcard || p.isCatchAll) && p.matchesPacket pkt then
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-005	FiveGLean.TS29244.Forwarding.evalIpMulticastJoin	d6cf7f3ffc900a34	da68267b24535594	67bd7cd44b7dc92f	if a.ipma then some true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-007	FiveGLean.TS29244.Forwarding.evalMbsBranches	81e8552021e4fc4c	5558a3fda80bb839	6c3e12ef1513ed0f	f.mbsUnicastParams.map (fun up => (up, pkt))
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-009	FiveGLean.TS29244.Forwarding.setFarApplyAction	a5048f8b35b1220b	f186939cafa3aba5	7bd2d2bd6cdcd0ab	{ f with applyAction := action }
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-013	FiveGLean.TS29244.Forwarding.correlateApnAmbr	3d7522d36c7d0239	3a6333ef8ebe87a3	3bb54442c5f2d1f3	if q.qerId == c.apnAmbrQerId then { q with correlationId := some corrId } else q
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-015	FiveGLean.TS29244.Forwarding.useCorrelationId	76efe319dc02a68d	d22a0d9960e69611	278daa5e35e02923	enforcesApnAmbr := rat == .epc && provided.isSome
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-019	FiveGLean.TS29244.Forwarding.partlyEqual_pdrs_accepted	b720c1727ad686ca	c6183710d9f8bf9f	25905367d68925eb	noDuplicatePdrMatchFields s.pdrs = true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-020	FiveGLean.TS29244.Forwarding.omittedField_overlap_accepted	b1524adea634fd70	87514f409de9a705	b389d873699e9deb	MatchPdi.overlaps p.pdi q.pdi = true ∧ noDuplicatePdrMatchFields s.pdrs = true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-022	FiveGLean.TS29244.Forwarding.provisionUnmatched	a7e4b3f940e35c48	d15d36cda3614c78	cf2d42ca76b08597	pdrs := [{ pdrId := pdrId, precedence := lowestPrecedence, dir := dir, pdi := {}
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-023	FiveGLean.TS29244.Forwarding.provisionUnmatched	2828f94a3e350771	d15d36cda3614c78	cf2d42ca76b08597	| .dropPackets => { farId := farId, applyAction := { drop := true } }
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-024	FiveGLean.TS29244.Forwarding.Pdr.effectivePrecedence	ae1960933234753e	8485ad27bd5a3fed	c9fb3573374e4fd7	if p.isCatchAll || p.pdi.isAllWildcard then lowestPrecedence else p.precedence
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-025	FiveGLean.TS29244.Forwarding.carryOn_sessions_may_overlap	be3f90eaee0feb46	776cd402577d4eca	7172988c6ec65807	interSessionNonOverlap s1 s2 = true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-026	FiveGLean.TS29244.Forwarding.lookupAcrossSessions	a3831dabef8805e6	756a269a5b723040	7483d3539464e39b	first.2.pdi.detectionCarryOn ||
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-029	FiveGLean.TS29244.Forwarding.lookupAcrossSessions	c69d6f910c005179	756a269a5b723040	7483d3539464e39b	(first.2.dir == .downlink && first.2.pdi.ipMulticastAddr.isSome) ||
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-032	FiveGLean.TS29244.Forwarding.lookupAcrossSessions	26bfa784c45f79e1	756a269a5b723040	7483d3539464e39b	first :: rest.filter (fun x => x.2.pdi.mbsSessionId == first.2.pdi.mbsSessionId)
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-028	FiveGLean.TS29244.Forwarding.multicast_sessions_may_overlap	3d9a0f12d8b9c9bc	cc5d5bce81762c0d	36922fc24d350f87	interSessionNonOverlap s1 s2 = true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-031	FiveGLean.TS29244.Forwarding.mbs_sessions_may_overlap	73785f0493fb4c16	60bc65fffb51d991	586ae286d773f573	interSessionNonOverlap s1 s2 = true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-034	FiveGLean.TS29244.Forwarding.handlePacket	57c1f2c2225b77e8	7c5d4e62571832a3	04f90705d54733d7	(lookupAcrossSessions (st.sessions.map (·.2)) pkt).map
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-035	FiveGLean.TS29244.Forwarding.handlePacket	abf85861afe2c880	7c5d4e62571832a3	04f90705d54733d7	match identifySessionForPacket (st.sessions.map (·.2)) pkt with
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-038	FiveGLean.TS29244.Forwarding.matchField	99ff860cb74caced	7dc56b970cb38bdc	c03eb958a58ec787	| none => true
+link	29244-1b252c14-990838.a.k.f.c	ok	REQ-29244-5.2.1-039	FiveGLean.TS29244.Forwarding.matchField	d51a7b797e82e522	7dc56b970cb38bdc	c03eb958a58ec787	| none => actual == fm.value
