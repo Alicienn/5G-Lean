@@ -19,20 +19,6 @@ namespace FiveGLean.TS24501.MM.RejectTaiClauses
 open FiveGLean.Core FiveGLean.TS24501.MM
 open FiveGLean.TS24501.MM.Reg.Reject
 
-/-- Scope of an entry outside SNPN access operation mode. -/
-def plmnScope (a : Access) (f : RejectFacts) : Scope :=
-  { accesses := [a], memorizeNonIntegrity := !f.integrityChecked }
-
-/-- Scope of an entry for the current SNPN and the selected entry of the list of
-subscriber data or the selected PLMN subscription. -/
-def snpnScope (a : Access) (f : RejectFacts) : Scope :=
-  { accesses := [a], subscriberEntry := true, memorizeNonIntegrity := !f.integrityChecked }
-
-/-- As `snpnScope`, along with the GINs broadcast by an SNPN selected for localized
-services. -/
-def ginScope (a : Access) (f : RejectFacts) : Scope :=
-  { accesses := [a], subscriberEntry := true, gins := f.gins }
-
 /-! ## The 5GMM context of an access -/
 
 theorem acc_modAcc (u : UeMm) (a : Access) (g : AccessData → AccessData) :
@@ -73,64 +59,85 @@ theorem state15 (cfg : Config) (f : RejectFacts) (u : UeMm) (ha : cfg.access = .
 @[req "REQ-24501-5.5.1.2.5-071" "REQ-24501-5.5.1.2.5-072"]
 theorem initial12_plmn (cfg : Config) (f : RejectFacts) (u : UeMm) (h : snpnMode u = false)
     (hi : f.forbiddenRegional = none) :
-    .storeForbidden .tai5gsRegional f.currentTai (plmnScope cfg.access f) ∈ (cause12 cfg f u).2.2 ∧
+    .storeForbidden .tai5gsRegional f.currentTai
+        { accesses := [cfg.access], memorizeNonIntegrity := !f.integrityChecked }
+      ∈ (cause12 cfg f u).2.2 ∧
     ((cause12 cfg f u).1.acc cfg.access).state = .deregistered .limitedService :=
-  ⟨by simp [cause12, storeTai, h, hi, plmnScope, memo], state12 cfg f u⟩
+  ⟨by simp [cause12, storeTai, h, hi, memo], state12 cfg f u⟩
 
 @[req "REQ-24501-5.5.1.2.5-073" "REQ-24501-5.5.1.2.5-074" "REQ-24501-5.5.1.2.5-075"]
 theorem initial12_snpn (cfg : Config) (f : RejectFacts) (u : UeMm) (h : snpnMode u = true) :
-    .storeForbidden .tai5gsRegional f.currentTai (snpnScope cfg.access f) ∈ (cause12 cfg f u).2.2 ∧
+    .storeForbidden .tai5gsRegional f.currentTai
+        { accesses := [cfg.access], subscriberEntry := true,
+          memorizeNonIntegrity := !f.integrityChecked }
+      ∈ (cause12 cfg f u).2.2 ∧
     (f.localizedSnpn = true →
-      .storeForbidden .tai5gsRegional f.currentTai (ginScope cfg.access f) ∈ (cause12 cfg f u).2.2) ∧
+      .storeForbidden .tai5gsRegional f.currentTai
+          { accesses := [cfg.access], subscriberEntry := true, gins := f.gins }
+        ∈ (cause12 cfg f u).2.2) ∧
     ((cause12 cfg f u).1.acc cfg.access).state = .deregistered .limitedService := by
-  refine ⟨by simp [cause12, storeTai, h, snpnScope, memo], fun hl => ?_, state12 cfg f u⟩
-  simp [cause12, storeTai, h, hl, ginScope]
+  refine ⟨by simp [cause12, storeTai, h, memo], fun hl => ?_, state12 cfg f u⟩
+  simp [cause12, storeTai, h, hl]
 
 @[req "REQ-24501-5.5.1.2.5-080" "REQ-24501-5.5.1.2.5-081"]
 theorem initial13_plmn (cfg : Config) (f : RejectFacts) (u : UeMm) (h : snpnMode u = false)
     (hi : f.forbiddenRoaming = none) :
-    .storeForbidden .tai5gsRoaming f.currentTai (plmnScope cfg.access f) ∈ (cause13 cfg f u).2.2 ∧
+    .storeForbidden .tai5gsRoaming f.currentTai
+        { accesses := [cfg.access], memorizeNonIntegrity := !f.integrityChecked }
+      ∈ (cause13 cfg f u).2.2 ∧
     (((cause13 cfg f u).1.acc cfg.access).state = .deregistered .limitedService ∨
       ((cause13 cfg f u).1.acc cfg.access).state = .deregistered .plmnSearch) :=
-  ⟨by simp [cause13, storeTai, h, hi, plmnScope, memo], state13 cfg f u⟩
+  ⟨by simp [cause13, storeTai, h, hi, memo], state13 cfg f u⟩
 
 @[req "REQ-24501-5.5.1.2.5-082" "REQ-24501-5.5.1.2.5-083" "REQ-24501-5.5.1.2.5-084"]
 theorem initial13_snpn (cfg : Config) (f : RejectFacts) (u : UeMm) (h : snpnMode u = true) :
-    .storeForbidden .tai5gsRoaming f.currentTai (snpnScope cfg.access f) ∈ (cause13 cfg f u).2.2 ∧
+    .storeForbidden .tai5gsRoaming f.currentTai
+        { accesses := [cfg.access], subscriberEntry := true,
+          memorizeNonIntegrity := !f.integrityChecked }
+      ∈ (cause13 cfg f u).2.2 ∧
     (f.localizedSnpn = true →
-      .storeForbidden .tai5gsRoaming f.currentTai (ginScope cfg.access f) ∈ (cause13 cfg f u).2.2) ∧
+      .storeForbidden .tai5gsRoaming f.currentTai
+          { accesses := [cfg.access], subscriberEntry := true, gins := f.gins }
+        ∈ (cause13 cfg f u).2.2) ∧
     (((cause13 cfg f u).1.acc cfg.access).state = .deregistered .limitedService ∨
       ((cause13 cfg f u).1.acc cfg.access).state = .deregistered .plmnSearch) := by
-  refine ⟨by simp [cause13, storeTai, h, snpnScope, memo], fun hl => ?_, state13 cfg f u⟩
-  simp [cause13, storeTai, h, hl, ginScope]
+  refine ⟨by simp [cause13, storeTai, h, memo], fun hl => ?_, state13 cfg f u⟩
+  simp [cause13, storeTai, h, hl]
 
 @[req "REQ-24501-5.5.1.2.5-091" "REQ-24501-5.5.1.2.5-092"]
 theorem initial15_plmn (cfg : Config) (f : RejectFacts) (u : UeMm) (ha : cfg.access = .threeGpp)
     (h : snpnMode u = false) (hi : f.forbiddenRoaming = none)
     (hs : f.extendedCauseSatelliteNotAllowed = false ∨ f.integrityChecked = false)
     (ht : f.accessTechControl = none ∨ f.integrityChecked = false) :
-    .storeForbidden .tai5gsRoaming f.currentTai (plmnScope cfg.access f) ∈ (cause15 cfg f u).2.2 ∧
+    .storeForbidden .tai5gsRoaming f.currentTai
+        { accesses := [cfg.access], memorizeNonIntegrity := !f.integrityChecked }
+      ∈ (cause15 cfg f u).2.2 ∧
     ((cause15 cfg f u).1.acc cfg.access).state = .deregistered .limitedService := by
   refine ⟨?_, state15 cfg f u ha⟩
   have hs' : (!f.extendedCauseSatelliteNotAllowed || !f.integrityChecked) = true := by
     rcases hs with hs | hs <;> simp [hs]
   have ht' : (f.accessTechControl.isNone || !f.integrityChecked) = true := by
     rcases ht with ht | ht <;> simp [ht]
-  simp [cause15, storeTai, ha, h, hi, hs', ht', plmnScope, memo]
+  simp [cause15, storeTai, ha, h, hi, hs', ht', memo]
 
 @[req "REQ-24501-5.5.1.2.5-093" "REQ-24501-5.5.1.2.5-094" "REQ-24501-5.5.1.2.5-095"]
 theorem initial15_snpn (cfg : Config) (f : RejectFacts) (u : UeMm) (ha : cfg.access = .threeGpp)
     (h : snpnMode u = true) :
-    .storeForbidden .tai5gsRoaming f.currentTai (snpnScope cfg.access f) ∈ (cause15 cfg f u).2.2 ∧
+    .storeForbidden .tai5gsRoaming f.currentTai
+        { accesses := [cfg.access], subscriberEntry := true,
+          memorizeNonIntegrity := !f.integrityChecked }
+      ∈ (cause15 cfg f u).2.2 ∧
     (f.localizedSnpn = true →
-      .storeForbidden .tai5gsRoaming f.currentTai (ginScope cfg.access f) ∈ (cause15 cfg f u).2.2) ∧
+      .storeForbidden .tai5gsRoaming f.currentTai
+          { accesses := [cfg.access], subscriberEntry := true, gins := f.gins }
+        ∈ (cause15 cfg f u).2.2) ∧
     ((cause15 cfg f u).1.acc cfg.access).state = .deregistered .limitedService := by
-  refine ⟨by simp [cause15, storeTai, ha, h, snpnScope, memo], fun hl => ?_, state15 cfg f u ha⟩
-  simp [cause15, storeTai, ha, h, hl, ginScope]
+  refine ⟨by simp [cause15, storeTai, ha, h, memo], fun hl => ?_, state15 cfg f u ha⟩
+  simp [cause15, storeTai, ha, h, hl]
 
 @[req "REQ-24501-5.5.1.2.5-085"]
-theorem initial13_selection (cfg : Config) (f : RejectFacts) (u : UeMm) (ha : cfg.access = .threeGpp)
-    (hd : f.dualRegistrationS1 = false) :
+theorem initial13_selection (cfg : Config) (f : RejectFacts) (u : UeMm)
+    (ha : cfg.access = .threeGpp) (hd : f.dualRegistrationS1 = false) :
     (snpnMode u = false → .plmnSelection ∈ (cause13 cfg f u).2.2) ∧
     (snpnMode u = true → .snpnSelection ∈ (cause13 cfg f u).2.2) := by
   refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [cause13, ha, hd, h]
@@ -142,7 +149,8 @@ theorem update12_context (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : U
     let r := (Upd.Reject.cause12 cfg f u).1
     let d := r.acc cfg.base.access
     d.updateStatus = .roamingNotAllowed ∧ d.lastVisitedTai = none ∧ d.taiList = [] ∧
-    (f.base.samePlmnBothAccesses = false → d.guti = none ∧ d.store = (u.acc cfg.base.access).store.deleteKsi) ∧
+    (f.base.samePlmnBothAccesses = false →
+      d.guti = none ∧ d.store = (u.acc cfg.base.access).store.deleteKsi) ∧
     r.registrationAttempts = 0 := by
   refine ⟨?_, ?_, ?_, fun h => ?_, rfl⟩ <;>
     simp only [Upd.Reject.cause12, Upd.Reject.wrap, cause12, acc_resetAttempts, onAccess,
@@ -160,7 +168,8 @@ theorem update12_emm (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
 @[req "REQ-24501-5.5.1.3.5-093" "REQ-24501-5.5.1.3.5-094"]
 theorem update12_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
     (h : snpnMode u = false) (hi : f.base.forbiddenRegional = none) :
-    .base (.storeForbidden .tai5gsRegional f.base.currentTai (plmnScope cfg.base.access f.base))
+    .base (.storeForbidden .tai5gsRegional f.base.currentTai
+        { accesses := [cfg.base.access], memorizeNonIntegrity := !f.base.integrityChecked })
       ∈ (Upd.Reject.cause12 cfg f u).2.2 ∧
     ((Upd.Reject.cause12 cfg f u).1.acc cfg.base.access).state = .deregistered .limitedService :=
   ⟨List.mem_map_of_mem (initial12_plmn cfg.base f.base u h hi).1, state12 cfg.base f.base u⟩
@@ -168,43 +177,53 @@ theorem update12_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm
 @[req "REQ-24501-5.5.1.3.5-095" "REQ-24501-5.5.1.3.5-096" "REQ-24501-5.5.1.3.5-097"]
 theorem update12_snpn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
     (h : snpnMode u = true) :
-    .base (.storeForbidden .tai5gsRegional f.base.currentTai (snpnScope cfg.base.access f.base))
+    .base (.storeForbidden .tai5gsRegional f.base.currentTai
+        { accesses := [cfg.base.access], subscriberEntry := true,
+          memorizeNonIntegrity := !f.base.integrityChecked })
       ∈ (Upd.Reject.cause12 cfg f u).2.2 ∧
     (f.base.localizedSnpn = true →
-      .base (.storeForbidden .tai5gsRegional f.base.currentTai (ginScope cfg.base.access f.base))
+      .base (.storeForbidden .tai5gsRegional f.base.currentTai
+          { accesses := [cfg.base.access], subscriberEntry := true, gins := f.base.gins })
         ∈ (Upd.Reject.cause12 cfg f u).2.2) ∧
     ((Upd.Reject.cause12 cfg f u).1.acc cfg.base.access).state = .deregistered .limitedService :=
   ⟨List.mem_map_of_mem (initial12_snpn cfg.base f.base u h).1,
-    fun hl => List.mem_map_of_mem ((initial12_snpn cfg.base f.base u h).2.1 hl), state12 cfg.base f.base u⟩
+    fun hl => List.mem_map_of_mem ((initial12_snpn cfg.base f.base u h).2.1 hl),
+    state12 cfg.base f.base u⟩
 
 @[req "REQ-24501-5.5.1.3.5-103" "REQ-24501-5.5.1.3.5-104"]
 theorem update13_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
     (hd : f.base.dualRegistrationS1 = false) (h : snpnMode u = false)
     (hi : f.base.forbiddenRoaming = none) :
-    .base (.storeForbidden .tai5gsRoaming f.base.currentTai (plmnScope cfg.base.access f.base))
+    .base (.storeForbidden .tai5gsRoaming f.base.currentTai
+        { accesses := [cfg.base.access], memorizeNonIntegrity := !f.base.integrityChecked })
       ∈ (Upd.Reject.cause13 cfg f u).2.2 ∧
     f.base.currentTai ∉ ((Upd.Reject.cause13 cfg f u).1.acc cfg.base.access).taiList := by
-  refine ⟨by simp [Upd.Reject.cause13, Upd.Reject.lift, storeTai, hd, h, hi, plmnScope, memo], ?_⟩
+  refine ⟨by simp [Upd.Reject.cause13, Upd.Reject.lift, storeTai, hd, h, hi, memo], ?_⟩
   simp [Upd.Reject.cause13, acc_resetAttempts, acc_dropEquivalent, Upd.Reject.onAcc, acc_modAcc,
     Upd.Reject.removeTai, hd, h, hi]
 
 @[req "REQ-24501-5.5.1.3.5-105" "REQ-24501-5.5.1.3.5-106" "REQ-24501-5.5.1.3.5-107"]
 theorem update13_snpn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
     (hd : f.base.dualRegistrationS1 = false) (h : snpnMode u = true) :
-    .base (.storeForbidden .tai5gsRoaming f.base.currentTai (snpnScope cfg.base.access f.base))
+    .base (.storeForbidden .tai5gsRoaming f.base.currentTai
+        { accesses := [cfg.base.access], subscriberEntry := true,
+          memorizeNonIntegrity := !f.base.integrityChecked })
       ∈ (Upd.Reject.cause13 cfg f u).2.2 ∧
     (f.base.localizedSnpn = true →
-      .base (.storeForbidden .tai5gsRoaming f.base.currentTai (ginScope cfg.base.access f.base))
+      .base (.storeForbidden .tai5gsRoaming f.base.currentTai
+          { accesses := [cfg.base.access], subscriberEntry := true, gins := f.base.gins })
         ∈ (Upd.Reject.cause13 cfg f u).2.2) := by
-  refine ⟨by simp [Upd.Reject.cause13, Upd.Reject.lift, storeTai, hd, h, snpnScope, memo], fun hl => ?_⟩
-  simp [Upd.Reject.cause13, Upd.Reject.lift, storeTai, hd, h, hl, ginScope]
+  refine ⟨by simp [Upd.Reject.cause13, Upd.Reject.lift, storeTai, hd, h, memo], fun hl => ?_⟩
+  simp [Upd.Reject.cause13, Upd.Reject.lift, storeTai, hd, h, hl]
 
 @[req "REQ-24501-5.5.1.3.5-114" "REQ-24501-5.5.1.3.5-115"]
 theorem update15_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
-    (ha : cfg.base.access = .threeGpp) (h : snpnMode u = false) (hi : f.base.forbiddenRoaming = none)
+    (ha : cfg.base.access = .threeGpp) (h : snpnMode u = false)
+    (hi : f.base.forbiddenRoaming = none)
     (hs : f.base.extendedCauseSatelliteNotAllowed = false ∨ f.base.integrityChecked = false)
     (ht : f.base.accessTechControl = none ∨ f.base.integrityChecked = false) :
-    .base (.storeForbidden .tai5gsRoaming f.base.currentTai (plmnScope cfg.base.access f.base))
+    .base (.storeForbidden .tai5gsRoaming f.base.currentTai
+        { accesses := [cfg.base.access], memorizeNonIntegrity := !f.base.integrityChecked })
       ∈ (Upd.Reject.cause15 cfg f u).2.2 ∧
     f.base.currentTai ∉ ((Upd.Reject.cause15 cfg f u).1.acc cfg.base.access).taiList := by
   have hc : (cfg.base.access == .nonThreeGpp) = false := by rw [ha]; rfl
@@ -212,22 +231,27 @@ theorem update15_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm
     rcases hs with hs | hs <;> simp [hs]
   have ht' : (f.base.accessTechControl.isNone || !f.base.integrityChecked) = true := by
     rcases ht with ht | ht <;> simp [ht]
-  refine ⟨by simp [Upd.Reject.cause15, Upd.Reject.lift, storeTai, ha, h, hi, hs', ht', plmnScope, memo], ?_⟩
+  refine ⟨by
+    simp [Upd.Reject.cause15, Upd.Reject.lift, storeTai, ha, h, hi, hs', ht', memo], ?_⟩
   simp [Upd.Reject.cause15, hc, acc_resetAttempts, Upd.Reject.onAcc, acc_modAcc,
     Upd.Reject.removeTai, h, hi, hs', ht']
 
 @[req "REQ-24501-5.5.1.3.5-116" "REQ-24501-5.5.1.3.5-117" "REQ-24501-5.5.1.3.5-118"]
 theorem update15_snpn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
     (ha : cfg.base.access = .threeGpp) (h : snpnMode u = true) :
-    .base (.storeForbidden .tai5gsRoaming f.base.currentTai (snpnScope cfg.base.access f.base))
+    .base (.storeForbidden .tai5gsRoaming f.base.currentTai
+        { accesses := [cfg.base.access], subscriberEntry := true,
+          memorizeNonIntegrity := !f.base.integrityChecked })
       ∈ (Upd.Reject.cause15 cfg f u).2.2 ∧
     (f.base.localizedSnpn = true →
-      .base (.storeForbidden .tai5gsRoaming f.base.currentTai (ginScope cfg.base.access f.base))
+      .base (.storeForbidden .tai5gsRoaming f.base.currentTai
+          { accesses := [cfg.base.access], subscriberEntry := true, gins := f.base.gins })
         ∈ (Upd.Reject.cause15 cfg f u).2.2) ∧
     f.base.currentTai ∉ ((Upd.Reject.cause15 cfg f u).1.acc cfg.base.access).taiList := by
   have hc : (cfg.base.access == .nonThreeGpp) = false := by rw [ha]; rfl
-  refine ⟨by simp [Upd.Reject.cause15, Upd.Reject.lift, storeTai, ha, h, snpnScope, memo], fun hl => ?_, ?_⟩
-  · simp [Upd.Reject.cause15, Upd.Reject.lift, storeTai, ha, h, hl, ginScope]
+  refine ⟨by simp [Upd.Reject.cause15, Upd.Reject.lift, storeTai, ha, h, memo],
+    fun hl => ?_, ?_⟩
+  · simp [Upd.Reject.cause15, Upd.Reject.lift, storeTai, ha, h, hl]
   · simp [Upd.Reject.cause15, hc, acc_resetAttempts, Upd.Reject.onAcc, acc_modAcc,
       Upd.Reject.removeTai, h]
 
@@ -250,36 +274,51 @@ memorized. -/
 theorem dereg12_snpn (cfg : Dereg.Net.DConfig) (f : Dereg.Net.DFacts) (u : UeMm)
     (h : snpnMode u = true) :
     ∃ r, Dereg.Net.cause12 cfg f u = some r ∧
-      .ue (.storeForbidden .tai5gsRegional f.currentTai (snpnScope cfg.access (Dereg.Net.rf f))) ∈ r.2 ∧
+      .ue (.storeForbidden .tai5gsRegional f.currentTai
+          { accesses := [cfg.access], subscriberEntry := true,
+            memorizeNonIntegrity := !(Dereg.Net.rf f).integrityChecked }
+        ) ∈ r.2 ∧
       (f.localizedSnpn = true →
-        .ue (.storeForbidden .tai5gsRegional f.currentTai (ginScope cfg.access (Dereg.Net.rf f))) ∈ r.2) := by
+        .ue (.storeForbidden .tai5gsRegional f.currentTai
+            { accesses := [cfg.access], subscriberEntry := true, gins := (Dereg.Net.rf f).gins }
+          ) ∈ r.2) := by
   refine ⟨_, rfl, ?_, fun hl => ?_⟩
-  · simp [Dereg.Net.lift, storeTai, h, Dereg.Net.rf, snpnScope, memo]
-  · simp [Dereg.Net.lift, storeTai, h, hl, Dereg.Net.rf, ginScope]
+  · simp [Dereg.Net.lift, storeTai, h, Dereg.Net.rf, memo]
+  · simp [Dereg.Net.lift, storeTai, h, hl, Dereg.Net.rf]
 
 @[req "REQ-24501-5.5.2.3.2-096" "REQ-24501-5.5.2.3.2-097"]
 theorem dereg13_snpn (cfg : Dereg.Net.DConfig) (f : Dereg.Net.DFacts) (u : UeMm)
     (h : snpnMode u = true) :
     ∃ r, Dereg.Net.cause13 cfg f u = some r ∧
-      .ue (.storeForbidden .tai5gsRoaming f.currentTai (snpnScope cfg.access (Dereg.Net.rf f))) ∈ r.2 ∧
+      .ue (.storeForbidden .tai5gsRoaming f.currentTai
+          { accesses := [cfg.access], subscriberEntry := true,
+            memorizeNonIntegrity := !(Dereg.Net.rf f).integrityChecked }
+        ) ∈ r.2 ∧
       (f.localizedSnpn = true →
-        .ue (.storeForbidden .tai5gsRoaming f.currentTai (ginScope cfg.access (Dereg.Net.rf f))) ∈ r.2) := by
+        .ue (.storeForbidden .tai5gsRoaming f.currentTai
+            { accesses := [cfg.access], subscriberEntry := true, gins := (Dereg.Net.rf f).gins }
+          ) ∈ r.2) := by
   refine ⟨_, rfl, ?_, fun hl => ?_⟩
-  · simp [Dereg.Net.lift, storeTai, h, Dereg.Net.rf, snpnScope, memo]
-  · simp [Dereg.Net.lift, storeTai, h, hl, Dereg.Net.rf, ginScope]
+  · simp [Dereg.Net.lift, storeTai, h, Dereg.Net.rf, memo]
+  · simp [Dereg.Net.lift, storeTai, h, hl, Dereg.Net.rf]
 
 @[req "REQ-24501-5.5.2.3.2-105" "REQ-24501-5.5.2.3.2-106"]
 theorem dereg15_snpn (cfg : Dereg.Net.DConfig) (f : Dereg.Net.DFacts) (u : UeMm)
     (ha : cfg.access = .threeGpp) (h : snpnMode u = true) :
     ∃ r, Dereg.Net.cause15 cfg f u = some r ∧
-      .ue (.storeForbidden .tai5gsRoaming f.currentTai (snpnScope cfg.access (Dereg.Net.rf f))) ∈ r.2 ∧
+      .ue (.storeForbidden .tai5gsRoaming f.currentTai
+          { accesses := [cfg.access], subscriberEntry := true,
+            memorizeNonIntegrity := !(Dereg.Net.rf f).integrityChecked }
+        ) ∈ r.2 ∧
       (f.localizedSnpn = true →
-        .ue (.storeForbidden .tai5gsRoaming f.currentTai (ginScope cfg.access (Dereg.Net.rf f))) ∈ r.2) := by
+        .ue (.storeForbidden .tai5gsRoaming f.currentTai
+            { accesses := [cfg.access], subscriberEntry := true, gins := (Dereg.Net.rf f).gins }
+          ) ∈ r.2) := by
   have hc : (cfg.access == .nonThreeGpp && f.target == .nonThreeGpp) = false := by rw [ha]; rfl
   unfold Dereg.Net.cause15
   rw [hc]
   refine ⟨_, rfl, ?_, fun hl => ?_⟩
-  · simp [Dereg.Net.lift, storeTai, h, Dereg.Net.rf, snpnScope, memo]
-  · simp [Dereg.Net.lift, storeTai, h, hl, Dereg.Net.rf, ginScope]
+  · simp [Dereg.Net.lift, storeTai, h, Dereg.Net.rf, memo]
+  · simp [Dereg.Net.lift, storeTai, h, hl, Dereg.Net.rf]
 
 end FiveGLean.TS24501.MM.RejectTaiClauses
