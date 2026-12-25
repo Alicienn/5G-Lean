@@ -649,7 +649,7 @@ non-cleartext IEs, and, without a valid 5G NAS security context, not included (t
 entire message is then in the SECURITY MODE COMPLETE message); after an
 inter-system change in 5GMM-CONNECTED mode with non-cleartext IEs it is ciphered
 with the mapped context. -/
-@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-162"
+@[req "REQ-24501-5.5.1.3.2-157"
   "REQ-24501-5.5.1.3.2-164" "REQ-24501-5.5.1.3.2-165"
   "REQ-24501-5.5.1.3.2-167"]
 def nasContainer (cfg : Config) (u : UeMm) : NasContainer :=
