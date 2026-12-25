@@ -4328,3 +4328,28 @@ link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.6-003	FiveGLean.TS29500.sel
 link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.6-004	FiveGLean.TS29500.discoveryFailure	61558f1878023b4e	40b86418afa6a6ff	2534b8a700a1fec7	⟨400, "NF_DISCOVERY_FAILURE", matchInfo⟩
 link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.7-002	FiveGLean.TS29500.isNotification	329bffa60d9455a0	fd598ccefd11b7ae	11fd78ec49a03517	def isNotification (callback : Option String) : Bool := callback.isSome
 link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.7-003	FiveGLean.TS29500.notificationExtras	d4c77d3456920cbd	cdf6e9128fa46fc2	74b11abcf7551d53	(if scpReselects then nrfCallback else [], if bindingSupported then none else callbackPrefix)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.7-004	FiveGLean.TS29500.notificationExtras	a51fe6d2cd216780	cdf6e9128fa46fc2	74b11abcf7551d53	if bindingSupported then none else callbackPrefix
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-002	FiveGLean.TS29500.client_tells_hop_from_server	596a2f6621abea34	0e3c57bfa1d59836	d8e034b081a27443	originatedByNextHop hop (originate proxyType hop s c) = some true
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-003	FiveGLean.TS29500.resourceRetryScope	550947c826ad0c63	71cccfbcce3be0d4	cac43633c6e067d7	some (retryScope atProxy e)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-004	FiveGLean.TS29500.scpOnError_noRetry	d8e16513d75ccd0b	94a4d1beec2d962d	38bc452d33a24eab	retryScope atProxy e = .none
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-005	FiveGLean.TS29500.markRetransmission	78448f48caee7134	4a986c2fa43af0ed	389e429339382ff3	{ e with retransmitted := some true, attempted := listed }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-006	FiveGLean.TS29500.markRetransmission	bd8fdfe7b85885c5	4a986c2fa43af0ed	389e429339382ff3	{ e with retransmitted := some true, attempted := listed }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-007	FiveGLean.TS29500.markRetransmission	cdd3328e94f7dcda	4a986c2fa43af0ed	389e429339382ff3	else if saysNot then { e with retransmitted := some false }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.1-009	FiveGLean.TS29500.relayRetransmitted	24c89ec6f8358cc4	62336a49639e76d3	6ed8ce80268e3c37	{ e with attempted := e.attempted ++ reselectedFailed }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-001	FiveGLean.TS29500.originate	4ef6f7ab683358c4	72eb1620995390aa	a875b2a3ac1e6087	{ status, cause, server := some (nfType, identity) }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-002	FiveGLean.TS29500.serverValue	c40fea156616baac	d3521bc53ad41d3e	eba860523115fa43	| .server t i => t ++ "-" ++ i
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-003	FiveGLean.TS29500.serverValue	72c7abd55a62767c	d3521bc53ad41d3e	eba860523115fa43	| .server t i => t ++ "-" ++ i
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-004	FiveGLean.TS29500.originatedByNextHop	de48558fb6648204	0ef82ede05222300	889f4cecd9451093	else e.server.map (·.2 == nextHop)
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-005	FiveGLean.TS29500.scpError	b05506c16fd830de	c8b0aa5b12b6f0df	661e44fee86c484b	| .noReachableTarget => originate "SCP" fqdn 504 (some "TARGET_NF_NOT_REACHABLE")
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-008	FiveGLean.TS29500.scpError	4754cb340f77080e	c8b0aa5b12b6f0df	661e44fee86c484b	| .nrfUnreachable => originate "SCP" fqdn 504 (some "NRF_NOT_REACHABLE")
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-009	FiveGLean.TS29500.scpError	449251a2475a1be7	c8b0aa5b12b6f0df	661e44fee86c484b	| .nrfUnreachable => originate "SCP" fqdn 504 (some "NRF_NOT_REACHABLE")
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-010	FiveGLean.TS29500.scpError	97a994d8855dbf85	c8b0aa5b12b6f0df	661e44fee86c484b	if 500 ≤ s ∨ s = 429 then originate "SCP" fqdn 502 (some "NF_DISCOVERY_ERROR")
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-011	FiveGLean.TS29500.scpError_nrf_client_error	71f2b08947e1b0c6	64c06d25254c11fa	38e1776e533fde17	(scpError f (.nrfError s c)).status = s ∧ (scpError f (.nrfError s c)).cause = c
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.2-012	FiveGLean.TS29500.scpError_no_producer	d57f3bac3cf3e012	4b6e557f52f26109	4ee9e7c18fc3fd37	(scpError f .noMatchingProducer).cause = some "NF_DISCOVERY_FAILURE"
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.3-001	FiveGLean.TS29500.insertVia	d876717f5788666f	8b44d963199fa0f8	8fc8d2b67434b0d7	via ++ [viaValue receivedProtocol r]
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.3-002	FiveGLean.TS29500.viaValue	d3aab9b590b5e8b5	372a132ad8de53c2	1bef43bb3839af87	| .scp f => receivedProtocol ++ " SCP-" ++ f
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.3-003	FiveGLean.TS29500.viaValue	4e86bf039822f2ad	372a132ad8de53c2	1bef43bb3839af87	| .sepp f => receivedProtocol ++ " SEPP-" ++ f
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.3-004	FiveGLean.TS29500.viaValue	b334ed24839fe81c	372a132ad8de53c2	1bef43bb3839af87	| .scp f => receivedProtocol ++ " SCP-" ++ f
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.3-005	FiveGLean.TS29500.originatedByNextHop	2b3c97fba02cc4c0	0ef82ede05222300	889f4cecd9451093	if e.via.any (·.2 == nextHop) then some false
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.8.3-006	FiveGLean.TS29500.relayError	f54ee4bd981656ea	54020d639964e555	e79574b6be043083	{ e with via := e.via ++ [(nfType, fqdn)] }
+link	29500-4a2342a6-dfe4c4.a.k.f.c	ok	REQ-29500-6.10.9.1-002	FiveGLean.TS29500.redirectToInstance	e738944d3753e694	2cdb2a8827e963cf	9f29f27c659dc30f	{ status := if permanent then 308 else 307, location := some location, targetNfId := nfId }
