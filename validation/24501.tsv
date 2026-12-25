@@ -16321,3 +16321,18 @@ link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-044	FiveGLean.TS24501.
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-049	FiveGLean.TS24501.MM.Transport.NotFwd.cause	f7df433d3a2d7981	18f265ae0057dd67	8ec6567b266a030f	| nssaa => cause90
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-054	FiveGLean.TS24501.MM.Transport.NotFwd.cause	f7df433d3a2d7981	18f265ae0057dd67	8ec6567b266a030f	| maLadn => cause90
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-059	FiveGLean.TS24501.MM.Transport.NotFwd.cause	bd4912456d44ede7	18f265ae0057dd67	8ec6567b266a030f	| maxUesSlice => cause69
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-065	FiveGLean.TS24501.MM.Transport.NotFwd.cause	049fa43d05458d34	18f265ae0057dd67	8ec6567b266a030f	| uasNotAllowed => cause79
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-070	FiveGLean.TS24501.MM.Transport.NotFwd.cause	bd4912456d44ede7	18f265ae0057dd67	8ec6567b266a030f	| outsideNsAoS => cause69
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-076	FiveGLean.TS24501.MM.Transport.NotFwd.cause	63ed60af5be91893	18f265ae0057dd67	8ec6567b266a030f	| serviceArea => cause28
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-081	FiveGLean.TS24501.MM.Transport.NotFwd.cause	3e227752d0f0c197	18f265ae0057dd67	8ec6567b266a030f	| satellite => cause78
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-100	FiveGLean.TS24501.MM.Transport.NotFwd.cause	f7df433d3a2d7981	18f265ae0057dd67	8ec6567b266a030f	| ciotRouting => cause90
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-118	FiveGLean.TS24501.MM.Transport.NotFwd.cause	9f008a55501466cc	18f265ae0057dd67	8ec6567b266a030f	| uppNotAuthorized => cause94
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.2-105	FiveGLean.TS24501.MM.Transport.notFwdMsg	6ba754d9f013746c	80fd709b58078a2c	7d3f9910da679a23	let m := DlNasTransport.sendBack n ul (n.backoffIe ul.payloadType backoff)
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-005	FiveGLean.TS24501.MM.Transport.Ue.sorActs	fd6c0924756284ea	54c9d8a36bb964b7	f5e49a9a4cd4e18f	[.sorStoreCounter] ++
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-006	FiveGLean.TS24501.MM.Transport.Ue.sorActs	8bca3ffefafd101e	54c9d8a36bb964b7	f5e49a9a4cd4e18f	else if s.listProvided then [.sorReplacePlmnList]
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-007	FiveGLean.TS24501.MM.Transport.Ue.sorActs	b9a901e69b4648dd	54c9d8a36bb964b7	f5e49a9a4cd4e18f	if !s.plmnList then [.sorSmsToUicc]
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-008	FiveGLean.TS24501.MM.Transport.Ue.sorActs	e2c2826ab8f1de51	54c9d8a36bb964b7	f5e49a9a4cd4e18f	[.sorSmsToUicc]
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-009	FiveGLean.TS24501.MM.Transport.Ue.sorActs	021422b48410082d	54c9d8a36bb964b7	f5e49a9a4cd4e18f	(if s.hasSnpnSi then [.sorReplaceSnpnSi] else [])
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-010	FiveGLean.TS24501.MM.Transport.Ue.sorActs	10383ee0850ac799	54c9d8a36bb964b7	f5e49a9a4cd4e18f	(if s.storeCmci then [.sorStoreCmci] else [])
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-011	FiveGLean.TS24501.MM.Transport.Ue.sorActs	9a56912d8118a699	54c9d8a36bb964b7	f5e49a9a4cd4e18f	(if s.hasSnpnSiLs then [.sorReplaceSnpnSiLs] else [])
+link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-012	FiveGLean.TS24501.MM.Transport.Ue.sorActs	b6a0c5e796c6de85	54c9d8a36bb964b7	f5e49a9a4cd4e18f	then [.sorAck cfg.sorEnv.sorSupport]
