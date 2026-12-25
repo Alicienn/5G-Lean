@@ -1666,10 +1666,12 @@ def RoutableToPlmn (target : List Char) (p : PlmnId) : Prop :=
   HasTrailing (homeNetworkDomain p) target
 
 /-- Routing HTTP/2 requests to an NF in a different SNPN `s` (clause 28.18.1): the FQDN of
-the target NF has the Home Network Domain of the SNPN as trailing part. -/
+the target NF has the Home Network Domain of the SNPN (clause 28.2), pre-configured if there
+is one, as trailing part. -/
 @[req "REQ-23003-28.18.1-001"]
-def RoutableToSnpn (target : List Char) (s : SnpnId) : Prop :=
-  HasTrailing (snpnHomeNetworkDomain s) target
+def RoutableToSnpn (preconfigured : Option {d : List Char // isDomainName d = true})
+    (target : List Char) (s : SnpnId) : Prop :=
+  HasTrailing (snpnHomeNetworkDomainFor preconfigured s) target
 
 /-- The NF FQDNs of this module with at least one prefix label are routable to their PLMN. -/
 theorem plmn_nf_fqdn_routable (pre : List (List Char)) (hne : pre ≠ []) (p : PlmnId) :

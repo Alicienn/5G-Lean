@@ -326,10 +326,10 @@ def LogicalName.text : LogicalName → List Char
   | .rnc n => n.text
 
 /-- The use of logical names is optional, but if the option is used, every name shall comply
-with the naming convention of the annex. -/
+with the naming convention of the annex. The case of letters is not significant (clause 19.4.2.1). -/
 @[req "REQ-23003-C-001"]
 def NamingConventionRespected (optionUsed : Bool) (names : List (List Char)) : Prop :=
-  optionUsed = true → ∀ n ∈ names, ∃ l : LogicalName, l.text = n
+  optionUsed = true → ∀ n ∈ names, ∃ l : LogicalName, l.text.map Char.toLower = n.map Char.toLower
 
 /-- The names of the annex never collide: a name determines the logical name (the identifier
 fields and the PLMN, for MNCs of the same length) as long as it is read with the right kind. -/
@@ -703,10 +703,11 @@ the earliest available meeting of the responsible working group. -/
 def ProposedAtEarliestMeeting (earliestAvailableMeeting : Nat) (cr : ChangeRequest) : Prop :=
   cr.meeting = earliestAvailableMeeting
 
-/-- The CR proposes a new sub-domain name (one that is not already allocated). -/
+/-- The CR proposes a new sub-domain name: one that is not already allocated, whatever the case
+of its letters. -/
 @[req "REQ-23003-E-002"]
 def ProposesNewName (allocated : List (List Char)) (cr : ChangeRequest) : Prop :=
-  cr.subdomain.text ∉ allocated
+  cr.subdomain.text.map Char.toLower ∉ allocated.map (fun a => a.map Char.toLower)
 
 /-- The decision of the responsible working group. -/
 inductive Decision where
@@ -784,9 +785,11 @@ structure LiveService where
   domain : List Char
 
 /-- Services already defined to use the `.gprs` domain name continue to do so and shall not use
-the new domain name `.3gppnetwork.org`. -/
+the new domain name `.3gppnetwork.org`. The case of letters is not significant. -/
 @[req "REQ-23003-E-013"]
 def GprsServicesUnchanged (services : List LiveService) : Prop :=
-  ∀ s ∈ services, s.usesGprs = true → ".3gppnetwork.org".toList.isSuffixOf s.domain = false
+  ∀ s ∈ services, s.usesGprs = true →
+    ".gprs".toList <:+ s.domain.map Char.toLower ∧
+      ¬ ".3gppnetwork.org".toList <:+ s.domain.map Char.toLower
 
 end FiveGLean.TS23003.Annexes
