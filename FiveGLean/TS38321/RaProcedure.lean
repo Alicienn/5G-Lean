@@ -479,7 +479,6 @@ def msgAGrantDelivery (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaG
 /-- The MSGA buffer after a transmission: on the first MSGA transmission of the procedure, the
 MAC PDU obtained from the Multiplexing and assembly entity according to the HARQ information
 determined for the MSGA payload (clause 5.1.3a). -/
-@[req "REQ-38321-5.1.3-025"]
 def storeMsgAPdu (firstMsgATransmission : Bool) (grant : MsgAGrant)
     (multiplexingAndAssembly : Nat → List UInt8) (msgABuffer : Option (List UInt8)) :
     Option (List UInt8) :=
