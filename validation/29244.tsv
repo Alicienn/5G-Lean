@@ -6383,3 +6383,28 @@ link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-003	FiveGLean.TS29244.
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-004	FiveGLean.TS29244.handleCpAssocSetupReq	71d08b33195240f8	2e967a5253032cb6	ea5c6f5e2d2f73b7	cause := errCause
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.6.3.2-005	FiveGLean.TS29244.cpCanInitiateSession	36715b0bdcaef59d	9ef841f2411a4b6a	f0c1c1ebabbd889b	| some a => a.established
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.2.2-001	FiveGLean.TS29244.handleUpAssocUpdateReq	cc97549c07aac042	508475239b557569	3958ab68fb055c5b	peerFeatures := req.features.getD a.peerFeatures
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.2.2-002	FiveGLean.TS29244.handleUpAssocUpdateReq	db73307a5538dab8	508475239b557569	3958ab68fb055c5b	(s, { header := hdr, cause := .unknownNodeId, nodeId := s.nodeId })
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.2.2-003	FiveGLean.TS29244.handleUpAssocUpdateReq	99a456cb0d26c9fb	508475239b557569	3958ab68fb055c5b	(s', { header := hdr, cause := .requestAccepted, nodeId := s.nodeId })
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.2.2-002	FiveGLean.TS29244.handleUpAssocUpdateReq_unknown_node	db73307a5538dab8	d4a7197e9215c63a	5cc8901293812d9b	s' = s ∧ resp.cause = .unknownNodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.1-001	FiveGLean.TS29244.buildUpAssocUpdateReq	aa7aa590dc3197cf	f0f5e69220511113	bb89b0169813c197	gracefulReleasePeriod := gracefulReleasePeriod
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.1-002	FiveGLean.TS29244.buildUpAssocUpdateReq	4881f43344617db7	f0f5e69220511113	bb89b0169813c197	releasePrepStart && mutualEpfar s a
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.1-004	FiveGLean.TS29244.handleUpAssocUpdateResp	1ebf419a3ce6d3bf	1807151437a6ede0	fc6595e8457b55eb	SessionProcState := s
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.2-001	FiveGLean.TS29244.handleCpAssocUpdateReq	930d100a1561f54c	dc11edff6f539358	91fc1f95d187d96b	peerFeatures := req.features.getD a.peerFeatures
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.2-002	FiveGLean.TS29244.handleCpAssocUpdateReq	10e47e50e6137a79	dc11edff6f539358	91fc1f95d187d96b	packetInspection := req.packetInspection.orElse
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.2-003	FiveGLean.TS29244.handleCpAssocUpdateReq	b37958e18099b784	dc11edff6f539358	91fc1f95d187d96b	operatorCaps := req.operatorCaps.orElse
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.2-010	FiveGLean.TS29244.handleCpAssocUpdateReq	824ce7c12d3d641d	dc11edff6f539358	91fc1f95d187d96b	ueIpPools := req.ueIpPools.getD a.ueIpPools
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.7.3.2-004	FiveGLean.TS29244.handleCpAssocUpdateReq_unknown_node	d5d9b3ce99701734	e13f56fcfbca5773	922a9737dcfff75b	s' = s ∧ resp.cause = .unknownNodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.8.1-001	FiveGLean.TS29244.handleUpAssocReleaseReq	49710ee517bd08fe	f6379be594563cc2	3076632cf399f113	associations := assocErase s.associations req.nodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.8.1-002	FiveGLean.TS29244.buildCpAssocReleaseReq	88307a942d714634	c56b38c09bc54bc6	f9c286022ea46787	messageType := msgTypeAssocReleaseReq
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.8.2-001	FiveGLean.TS29244.handleCpAssocReleaseResp	9827de6e11ef7f93	dd9f6232232d4969	85736bdb293f35b7	else s.dropSessions fun p => p.2.peer != resp.nodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.8.3-001	FiveGLean.TS29244.handleUpAssocReleaseReq	655fcce31208c104	f6379be594563cc2	3076632cf399f113	| none => s.dropSessions fun p => p.2.peer != req.nodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.8.3-002	FiveGLean.TS29244.handleUpAssocReleaseReq	6b82e92d6396d13a	f6379be594563cc2	3076632cf399f113	associations := assocErase s.associations req.nodeId
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.8.3-003	FiveGLean.TS29244.handleUpAssocReleaseReq	3a8429086891449b	f6379be594563cc2	3076632cf399f113	cause := .requestAccepted
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.9.1-001	FiveGLean.TS29244.buildUpNodeReportReq	852bee19ec6dbf21	35fdec30f115aa3a	f5bc9876ca4e9faf	{ header := hdr, nodeId := s.nodeId, report := report }
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.9.2-001	FiveGLean.TS29244.buildUpNodeReportReq	5b9a1a3b5bd1df16	35fdec30f115aa3a	f5bc9876ca4e9faf	messageType := msgTypeNodeReportReq
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.9.2-002	FiveGLean.TS29244.buildUpNodeReportReq	40d15ecc0eb25054	35fdec30f115aa3a	f5bc9876ca4e9faf	report := report }
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.9.2-003	FiveGLean.TS29244.handleUpNodeReportResp	6116acdbc6fb2c40	8fb2e68e82f8124e	08e3b244f976718f	deliveredNodeReports := (resp.nodeId, resp.header.sequence)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.9.3-002	FiveGLean.TS29244.handleCpNodeReportReq	224259e1b075f140	bccd4cae866fadbb	0a54c6dbb092dbcb	receivedNodeReports := (req.nodeId, req.report)
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.3.2.2-001	FiveGLean.TS29244.buildCpSessionEstReq	11385acc93ffcd26	9556ef74239a5c96	5ea8132a2f1e65a3	let (cpFseid, s1) := s.allocFreshSeid
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.3.2.2-002	FiveGLean.TS29244.buildCpSessionEstReq	ade4c17e8f6ca83a	9556ef74239a5c96	5ea8132a2f1e65a3	if includeRecoveryTs then some s.recoveryTimestamp else none
+link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.3.2.2-004	FiveGLean.TS29244.handleCpSessionEstResp	ebfa8114b6c0bf5b	f84c6d1f14f70de3	7115e6f62416db53	match cpAcceptsCause s resp.nodeId resp.cause, resp.upFseid with
