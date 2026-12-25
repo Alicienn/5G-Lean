@@ -192,8 +192,13 @@ example : (sscEthHandoverSignal ethState true).expectEndMarker = false := by
 
 -- A Control Plane CIoT session is released over NAS only.
 #guard relRanStepsRun (relSmfToAmf { sampleSession with cpCiotEnabled := true } .normal) == false
-#guard relRanReleaseIndication 5 0 false == some 5
-#guard relRanReleaseIndication 5 1 false == none
+#guard relRanReleaseIndication 5 true == some 5
+#guard relRanReleaseIndication 5 false == none
+-- Any release needing N1 signalling is allowed, the named procedures being examples only.
+#guard relAmfReleaseIndicationAllowed true none
+#guard !relAmfReleaseIndicationAllowed false none
+#guard relAmfReleaseIndicationAllowed false (some .mwabBhInvalid)
+#guard !relAmfReleaseIndicationAllowed false (some .nsReauthFailure)
 #guard relPcfRequestRelease 5 true == some { sessionId := 5 }
 #guard (sscSimSendEarlyNotif simState none true).earlyNotifSent == false
 #guard sscEthSourceStillDelivers 3 5 == true

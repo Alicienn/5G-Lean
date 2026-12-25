@@ -1459,11 +1459,13 @@ structure ModRanToUeMsg where
   anReconfiguration : Option Nat
   deriving DecidableEq, Repr
 
-/-- The (R)AN passes the N1 SM container to the UE with the AN specific reconfiguration that the
-N2 SM information asks for. When only the N1 SM container was received, only it is sent. -/
+/-- The (R)AN passes the N1 SM container to the UE. With N2 SM information it may also carry out an
+AN specific reconfiguration (`reconfiguration` gives none when it needs none). When only the N1 SM
+container was received, only it is sent. -/
 @[req "REQ-23502-4.3.3.2-072"]
-def modRanSendToUe (msg : ModAmfToRanMsg) (reconfiguration : ModN2SmInfo → Nat) : ModRanToUeMsg :=
-  { n1Command := msg.n1Command, anReconfiguration := msg.n2Info.map reconfiguration }
+def modRanSendToUe (msg : ModAmfToRanMsg) (reconfiguration : ModN2SmInfo → Option Nat) :
+    ModRanToUeMsg :=
+  { n1Command := msg.n1Command, anReconfiguration := msg.n2Info.bind reconfiguration }
 
 /-- The (R)AN may issue AN specific signalling with the UE related to the information received
 from the SMF. -/
