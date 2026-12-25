@@ -160,6 +160,21 @@ private def setupRes := recvAssocSetupRequest sampleUpState {} cpCtx upCtx valid
   { nodeId := some "smf1.example", cause := some .requestAccepted,
     upFeatures := some validUpFeats }).2 == .ok
 
+-- An optional IE with an invalid value is treated as absent (clause 7.6.8)
+#guard checkAssocSetupReq cpCtx { validSetupReqCp with altSmfAddrs := [{}] } != .ok
+private def setupInvalidOptional := recvAssocSetupRequest sampleUpState {} cpCtx upCtx
+  { validSetupReqCp with
+    altSmfAddrs := [{}, { ipv4 := some "10.0.0.2" }]
+    sessionRetention := some { cpEntityIpAddrs := [""] }
+    flags := some {} }
+#guard setupInvalidOptional.2.2.cause == some .requestAccepted
+#guard (recvAssocUpdateRequest setupRes.1 setupRes.2.1 cpCtx
+  { nodeId := some "smf1.example", altSmfAddrs := [{}], smfSetId := some "",
+    flags := some {} }).2.2.cause == some .requestAccepted
+-- A conditional IE that is expected is still refused when its value is invalid
+#guard (recvAssocSetupRequest sampleUpState {} cpCtx upCtx
+  { validSetupReqCp with smfSetId := some "" }).2.2.cause != some .requestAccepted
+
 -- Session retention resolution
 #guard resolveSessionRetention { cpEntityIpAddrs := [] } == .allSessions
 #guard resolveSessionRetention { cpEntityIpAddrs := ["10.0.0.1"] } == .specificEntities ["10.0.0.1"]

@@ -56,8 +56,8 @@ def replyNodeReportReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (ctx : NodeReportCtx) (req : NodeReportReqBody) :
     Option NodeReportRespBody :=
   (sendNodeReportReq iface sender receiver req).bind fun sent =>
-    emit (nodeReportRespDirectionAllowed iface receiver sender)
-      (handleNodeReportReq localNodeId iface sender receiver ctx sent)
+    (handleNodeReportReq localNodeId iface sender receiver ctx sent).bind
+      (emit (nodeReportRespDirectionAllowed iface receiver sender))
 
 /-- On every one of Sxa, Sxb, Sxc, N4 and N4mb, a Node Report Request is sent exactly when
 the UP function sends it to the CP function. -/
@@ -74,12 +74,12 @@ reply of the CP function to a request of the UP function. -/
 @[req "REQ-29244-7.4.5.2.1-001"]
 theorem nodeReportResp_reply (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (ctx : NodeReportCtx) (req : NodeReportReqBody) :
-    replyNodeReportReq localNodeId iface sender receiver ctx req =
-        some (handleNodeReportReq localNodeId iface sender receiver ctx req) ↔
+    (replyNodeReportReq localNodeId iface sender receiver ctx req).isSome = true ↔
       sender = .up ∧ receiver = .cp := by
   cases sender <;> cases receiver <;>
-    simp [replyNodeReportReq, sendNodeReportReq, emit, nodeReportReqDirectionAllowed,
-      nodeReportRespDirectionAllowed]
+    simp [replyNodeReportReq, sendNodeReportReq, handleNodeReportReq, emit,
+      nodeReportReqDirectionAllowed, nodeReportRespDirectionAllowed]
+  split <;> rfl
 
 /-! ## Session Set Deletion (clause 7.4.6) -/
 
@@ -112,9 +112,9 @@ def affected (s : CsidState) (req : SessionSetDelReqBody) (seid : Seid) : Bool :
 /-- The receiver checks the request and, when it accepts it, deletes the affected sessions. -/
 def receiveSessionSetDelReq (s : CsidState) (iface : NodeMsgInterface) (sender : NodeRole)
     (conds : SessionSetDelConds) (req : SessionSetDelReqBody) :
-    CsidState × SessionSetDelRespBody :=
+    CsidState × Option SessionSetDelRespBody :=
   let resp := handleSessionSetDelReq s.proc.nodeId iface sender s.role conds req
-  if resp.cause = some .requestAccepted then
+  if resp.bind (·.cause) = some .requestAccepted then
     ({ proc := { s.proc with sessions := s.proc.sessions.filter fun e => !affected s req e.1 },
        csids := s.csids.filter fun e => !affected s req e.1 }, resp)
   else (s, resp)
@@ -129,8 +129,8 @@ def sendSessionSetDelReq (iface : NodeMsgInterface) (sender receiver : NodeRole)
 def replySessionSetDelReq (s : CsidState) (iface : NodeMsgInterface) (sender : NodeRole)
     (conds : SessionSetDelConds) (req : SessionSetDelReqBody) : Option SessionSetDelRespBody :=
   (sendSessionSetDelReq iface sender s.role req).bind fun sent =>
-    emit (sessionSetDelRespDirectionAllowed iface s.role sender)
-      (receiveSessionSetDelReq s iface sender conds sent).2
+    (receiveSessionSetDelReq s iface sender conds sent).2.bind
+      (emit (sessionSetDelRespDirectionAllowed iface s.role sender))
 
 private theorem receive_sessions (s : CsidState) (iface : NodeMsgInterface)
     (sender : NodeRole) (conds : SessionSetDelConds) (req : SessionSetDelReqBody)
@@ -138,10 +138,7 @@ private theorem receive_sessions (s : CsidState) (iface : NodeMsgInterface)
     (hvalid : validateSessionSetDelReq conds req = .ok) :
     (receiveSessionSetDelReq s iface sender conds req).1.proc.sessions =
       s.proc.sessions.filter fun e => !affected s req e.1 := by
-  have hiface : sessionSetDelInterfaceAllowed iface = true := by
-    revert hdir
-    cases iface <;> simp [sessionSetDelReqDirectionAllowed, sessionSetDelInterfaceAllowed]
-  simp [receiveSessionSetDelReq, handleSessionSetDelReq, hiface, hdir, hvalid]
+  simp [receiveSessionSetDelReq, handleSessionSetDelReq, hdir, hvalid]
 
 /-- The CP function sends the request to the UP function exactly on Sxa, Sxb and N4, and the
 UP function that accepts it deletes the PFCP sessions affected by the partial failure. -/
@@ -186,9 +183,11 @@ theorem sessionSetDelResp_reply (s : CsidState) (iface : NodeMsgInterface) (send
       (iface = .sxa ∨ iface = .sxb ∨ iface = .n4) ∧
         (sender = .cp ∧ s.role = .up ∨ sender = .up ∧ s.role = .cp) := by
   cases iface <;> cases sender <;> cases h : s.role <;>
-    simp [replySessionSetDelReq, sendSessionSetDelReq, emit, h,
-      sessionSetDelReqDirectionAllowed, sessionSetDelRespDirectionAllowed,
-      sessionSetDelInterfaceAllowed]
+    simp [replySessionSetDelReq, sendSessionSetDelReq, receiveSessionSetDelReq,
+      handleSessionSetDelReq, emit, h, sessionSetDelReqDirectionAllowed,
+      sessionSetDelRespDirectionAllowed, sessionSetDelInterfaceAllowed]
+  all_goals
+    cases validateSessionSetDelReq conds req <;> dsimp only [Option.bind_some] <;> split <;> rfl
 
 /-! ## Session Set Modification (clause 7.4.7) -/
 

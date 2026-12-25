@@ -225,7 +225,7 @@ structure HeartbeatRespBody where
 /-- Outcome of handling an incoming Heartbeat Request body. -/
 inductive HeartbeatOutcome where
   | reply (resp : HeartbeatRespBody)
-  | reject (cause : CauseCode) (offendingIe : Nat)
+  | discard
   deriving DecidableEq, Repr
 
 /-- Validate a Heartbeat Request body (Table 7.4.2.1-1).
@@ -244,12 +244,13 @@ def validateHeartbeatResp (resp : HeartbeatRespBody) : CheckResult :=
   | some _ => .ok
 
 /-- Receiver decision for an incoming Heartbeat Request body.
-Rejects with Mandatory IE missing if `recoveryTimeStamp` is absent; otherwise
-replies with the local node's recovery timestamp. -/
+A request without `recoveryTimeStamp` is discarded: clause 7.6.6 excepts the Heartbeat Request from
+the "Mandatory IE missing" response, and the Heartbeat Response has no Cause IE. Otherwise the
+reply carries the local node's recovery timestamp. -/
 def handleHeartbeatReq (localRecovery : RecoveryTimestamp) (req : HeartbeatReqBody) :
     HeartbeatOutcome :=
   match validateHeartbeatReq req with
-  | .err cause off => .reject cause off
+  | .err _ _ => .discard
   | .ok => .reply { recoveryTimeStamp := some localRecovery }
 
 /-- Convert a validated Heartbeat Request body and header to `NodeProc.HeartbeatRequest`. -/
@@ -394,8 +395,14 @@ def applyAppIdsPfdsList (table : List (AppId × List PfdEntry)) :
   | [] => table
   | a :: rest => applyAppIdsPfdsList (applyAppIdsPfdsEntry table a) rest
 
+/-- The PFD Management Request with its optional Node ID treated as absent when it is invalid
+(clause 7.6.8). -/
+def discardInvalidPfdMgmtReq (req : PfdMgmtReqBody) : PfdMgmtReqBody :=
+  { req with nodeId := req.nodeId.filter (· != "") }
+
 /-- Receiver decision for an incoming PFCP PFD Management Request.
-- Rejects on unsupported interface (`serviceNotSupported`).
+- Silently discards a request on an interface for which it is not defined (clause 7.6.5).
+- Ignores an invalid Node ID, which is optional (clause 7.6.8).
 - Rejects on missing/invalid IEs leaving `table` unchanged.
 - Clears all stored PFDs when `appIdsPfds` is empty.
 - Deletes PFDs for an Application ID when its `pfdContexts` list is empty.
@@ -410,17 +417,17 @@ def handlePfdMgmtReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (upSupportsPapfd cpSupportsPapfd : Bool)
     (checkApp : AppIdsPfdsIE → Option CauseCode)
     (req : PfdMgmtReqBody) :
-    List (AppId × List PfdEntry) × PfdMgmtRespBody :=
+    List (AppId × List PfdEntry) × Option PfdMgmtRespBody :=
   if !pfdMgmtInterfaceAllowed iface then
-    (table, { cause := some .serviceNotSupported, nodeId := some localNodeId })
+    (table, none)
   else
-    match validatePfdMgmtReq req with
+    match validatePfdMgmtReq (discardInvalidPfdMgmtReq req) with
     | .err cause off =>
-      (table, { cause := some cause, offendingIe := some off, nodeId := some localNodeId })
+      (table, some { cause := some cause, offendingIe := some off, nodeId := some localNodeId })
     | .ok =>
       match req.appIdsPfds with
       | [] =>
-        ([], { cause := some .requestAccepted, nodeId := some localNodeId })
+        ([], some { cause := some .requestAccepted, nodeId := some localNodeId })
       | entries =>
         let valid := entries.filter (fun a => (checkApp a).isNone)
         let failures := entries.filterMap fun a =>
@@ -430,17 +437,17 @@ def handlePfdMgmtReq (localNodeId : NodeId) (iface : NodeMsgInterface)
         match failures with
         | [] =>
           (applyAppIdsPfdsList table entries,
-            { cause := some .requestAccepted, nodeId := some localNodeId })
+            some { cause := some .requestAccepted, nodeId := some localNodeId })
         | firstFail :: _ =>
           if upSupportsPapfd && cpSupportsPapfd && !valid.isEmpty then
             (applyAppIdsPfdsList table valid,
-              { cause := some .requestPartiallyAccepted,
-                nodeId := some localNodeId,
-                partialFailures := failures })
+              some { cause := some .requestPartiallyAccepted,
+                     nodeId := some localNodeId,
+                     partialFailures := failures })
           else
             (table,
-              { cause := firstFail.failureCause,
-                nodeId := some localNodeId })
+              some { cause := firstFail.failureCause,
+                     nodeId := some localNodeId })
 
 /-- Validate a PFD Partial Failure Information IE (Table 7.4.3.2-2). -/
 def validatePfdPartialFailureInfo (info : PfdPartialFailureInfoIE) : CheckResult :=
@@ -459,15 +466,14 @@ def validatePfdPartialFailureInfos : List PfdPartialFailureInfoIE → CheckResul
     | .err cause off => .err cause off
     | .ok => validatePfdPartialFailureInfos rest
 
-/-- Validate a PFCP PFD Management Response body (Table 7.4.3.2-1). -/
+/-- Validate a PFCP PFD Management Response body (Table 7.4.3.2-1). Its Node ID is optional, so an
+invalid value of it is ignored (clause 7.6.8). -/
 def validatePfdMgmtResp (resp : PfdMgmtRespBody) : CheckResult :=
   match resp.cause with
   | none => .err .mandatoryIeMissing ieTypeCause
   | some c =>
     if c.requiresOffendingIe && resp.offendingIe.isNone then
       .err .conditionalIeMissing ieTypeOffendingIe
-    else if resp.nodeId == some "" then
-      .err .mandatoryIeIncorrect ieTypeNodeId
     else if c == .requestPartiallyAccepted && resp.partialFailures.isEmpty then
       .err .conditionalIeMissing ieTypePfdPartialFailureInfo
     else
@@ -924,19 +930,20 @@ def validateNodeReportReq (ctx : NodeReportCtx) (req : NodeReportReqBody) : Chec
           | .err cause off => .err cause off
           | .ok => validateNodeReportPayloads ctx req
 
-/-- Receiver decision for an incoming PFCP Node Report Request. -/
+/-- Receiver decision for an incoming PFCP Node Report Request: none when the request comes in the
+wrong direction, which is silently discarded (clause 7.6.5). -/
 @[req "REQ-29244-7.4.5.2.1-002" "REQ-29244-7.4.5.2.1-003" "REQ-29244-7.4.5.2.1-004"]
 def handleNodeReportReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (ctx : NodeReportCtx)
-    (req : NodeReportReqBody) : NodeReportRespBody :=
+    (req : NodeReportReqBody) : Option NodeReportRespBody :=
   if !nodeReportReqDirectionAllowed iface sender receiver then
-    { nodeId := some localNodeId, cause := some .requestRejected }
+    none
   else
     match validateNodeReportReq ctx req with
     | .err cause off =>
-      { nodeId := some localNodeId, cause := some cause, offendingIe := some off }
+      some { nodeId := some localNodeId, cause := some cause, offendingIe := some off }
     | .ok =>
-      { nodeId := some localNodeId, cause := some .requestAccepted }
+      some { nodeId := some localNodeId, cause := some .requestAccepted }
 
 /-- Validate a PFCP Node Report Response body (Table 7.4.5.2.1-1). -/
 def validateNodeReportResp (resp : NodeReportRespBody) : CheckResult :=
@@ -1044,21 +1051,21 @@ def validateSessionSetDelReq (conds : SessionSetDelConds)
     else
       .ok
 
-/-- Receiver decision for an incoming PFCP Session Set Deletion Request. -/
+/-- Receiver decision for an incoming PFCP Session Set Deletion Request: none when the request comes
+on an interface or in a direction for which it is not defined, which is silently discarded
+(clause 7.6.5). -/
 @[req "REQ-29244-7.4.6.2-002"]
 def handleSessionSetDelReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (conds : SessionSetDelConds)
-    (req : SessionSetDelReqBody) : SessionSetDelRespBody :=
-  if !sessionSetDelInterfaceAllowed iface then
-    { nodeId := some localNodeId, cause := some .serviceNotSupported }
-  else if !sessionSetDelReqDirectionAllowed iface sender receiver then
-    { nodeId := some localNodeId, cause := some .requestRejected }
+    (req : SessionSetDelReqBody) : Option SessionSetDelRespBody :=
+  if !sessionSetDelReqDirectionAllowed iface sender receiver then
+    none
   else
     match validateSessionSetDelReq conds req with
     | .err cause off =>
-      { nodeId := some localNodeId, cause := some cause, offendingIe := some off }
+      some { nodeId := some localNodeId, cause := some cause, offendingIe := some off }
     | .ok =>
-      { nodeId := some localNodeId, cause := some .requestAccepted }
+      some { nodeId := some localNodeId, cause := some .requestAccepted }
 
 /-- Validate a PFCP Session Set Deletion Response body (Table 7.4.6.2-1). -/
 @[req "REQ-29244-7.4.6.2-004"]
@@ -1077,12 +1084,11 @@ def validateSessionSetDelResp (resp : SessionSetDelRespBody) : CheckResult :=
 
 /-! ## Proved properties -/
 
-/-- A Heartbeat Request missing the mandatory Recovery Time Stamp IE is rejected
-with cause Mandatory IE missing and offending IE Recovery Time Stamp. -/
-theorem hbReq_missing_recoveryTimeStamp_rejected (localRt : RecoveryTimestamp)
+/-- A Heartbeat Request missing the mandatory Recovery Time Stamp IE is not answered. -/
+theorem hbReq_missing_recoveryTimeStamp_discarded (localRt : RecoveryTimestamp)
     (srcIp : Option EntityAddr) :
     handleHeartbeatReq localRt { recoveryTimeStamp := none, sourceIpAddress := srcIp } =
-      .reject .mandatoryIeMissing ieTypeRecoveryTimeStamp := by
+      .discard := by
   rfl
 
 /-- A valid Heartbeat Request is accepted and receives a response carrying the
@@ -1110,17 +1116,21 @@ theorem hbResp_missing_recoveryTimeStamp_invalid :
 theorem pfdMgmtReq_empty_deletes_all (localNid : NodeId) (iface : NodeMsgInterface)
     (table : List (AppId × List PfdEntry)) (upP cpP : Bool)
     (checkApp : AppIdsPfdsIE → Option CauseCode) (reqNid : Option NodeId)
-    (hif : pfdMgmtInterfaceAllowed iface = true) (hne : reqNid ≠ some "") :
+    (hif : pfdMgmtInterfaceAllowed iface = true) :
     handlePfdMgmtReq localNid iface table upP cpP checkApp
       { appIdsPfds := [], nodeId := reqNid } =
-      ([], { cause := some .requestAccepted, nodeId := some localNid }) := by
-  unfold handlePfdMgmtReq validatePfdMgmtReq
-  simp only [hif, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  cases reqNid with
-  | none => rfl
-  | some s =>
-    simp only [ne_eq, Option.some.injEq] at hne
-    split <;> simp_all [validateAppIdsPfdsList]
+      ([], some { cause := some .requestAccepted, nodeId := some localNid }) := by
+  have hv : validatePfdMgmtReq (discardInvalidPfdMgmtReq { appIdsPfds := [], nodeId := reqNid })
+      = .ok := by
+    unfold validatePfdMgmtReq discardInvalidPfdMgmtReq
+    cases reqNid with
+    | none => rfl
+    | some s =>
+      by_cases h : s = ""
+      · simp [h, Option.filter, validateAppIdsPfdsList]
+      · simp only [Option.filter, bne_iff_ne, ne_eq, h, not_false_eq_true, ↓reduceIte]
+        split <;> simp_all [validateAppIdsPfdsList]
+  simp [handlePfdMgmtReq, hif, hv]
 
 /-- An `AppIdsPfdsIE` with absent PFD context deletes the Application ID's PFDs. -/
 @[req "REQ-29244-7.4.3.1-009"]
@@ -1147,9 +1157,9 @@ theorem pfdMgmtReq_invalid_leaves_table_unchanged (localNid : NodeId) (iface : N
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
     (c : CauseCode) (off : Nat)
     (hif : pfdMgmtInterfaceAllowed iface = true)
-    (herr : validatePfdMgmtReq req = .err c off) :
+    (herr : validatePfdMgmtReq (discardInvalidPfdMgmtReq req) = .err c off) :
     handlePfdMgmtReq localNid iface table upP cpP checkApp req =
-      (table, { cause := some c, offendingIe := some off, nodeId := some localNid }) := by
+      (table, some { cause := some c, offendingIe := some off, nodeId := some localNid }) := by
   simp [handlePfdMgmtReq, hif, herr]
 
 /-- A valid PFD Management Request whose entries all pass `checkApp` is accepted. -/
@@ -1157,10 +1167,10 @@ theorem pfdMgmtReq_valid_accepted (localNid : NodeId) (iface : NodeMsgInterface)
     (table : List (AppId × List PfdEntry)) (upP cpP : Bool)
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
     (hif : pfdMgmtInterfaceAllowed iface = true)
-    (hv : validatePfdMgmtReq req = .ok)
+    (hv : validatePfdMgmtReq (discardInvalidPfdMgmtReq req) = .ok)
     (hall : req.appIdsPfds.all (fun a => (checkApp a).isNone) = true) :
-    (handlePfdMgmtReq localNid iface table upP cpP checkApp req).2.cause =
-      some .requestAccepted := by
+    (handlePfdMgmtReq localNid iface table upP cpP checkApp req).2.map (·.cause) =
+      some (some .requestAccepted) := by
   unfold handlePfdMgmtReq
   simp only [hif, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hv]
   cases he : req.appIdsPfds with
@@ -1201,8 +1211,9 @@ theorem pfdMgmtResp_partial_without_info_invalid (off : Option Nat) :
 cause Mandatory IE missing and offending IE Node ID. -/
 theorem nodeReportReq_missing_nodeId_rejected (localNid : NodeId) (iface : NodeMsgInterface)
     (ctx : NodeReportCtx) (req : NodeReportReqBody) (hnone : req.nodeId = none) :
-    let resp := handleNodeReportReq localNid iface .up .cp ctx req
-    resp.cause = some .mandatoryIeMissing ∧ resp.offendingIe = some ieTypeNodeId := by
+    handleNodeReportReq localNid iface .up .cp ctx req =
+      some { nodeId := some localNid, cause := some .mandatoryIeMissing,
+             offendingIe := some ieTypeNodeId } := by
   simp [handleNodeReportReq, nodeReportReqDirectionAllowed, validateNodeReportReq, hnone]
 
 /-- A Node Report Request missing its mandatory Node Report Type IE is rejected
@@ -1211,19 +1222,19 @@ theorem nodeReportReq_missing_reportType_rejected (localNid : NodeId) (iface : N
     (ctx : NodeReportCtx) (req : NodeReportReqBody) (nid : NodeId)
     (hnid : req.nodeId = some nid) (hne : nid ≠ "")
     (hnone : req.nodeReportType = none) :
-    let resp := handleNodeReportReq localNid iface .up .cp ctx req
-    resp.cause = some .mandatoryIeMissing ∧ resp.offendingIe = some ieTypeNodeReportType := by
+    handleNodeReportReq localNid iface .up .cp ctx req =
+      some { nodeId := some localNid, cause := some .mandatoryIeMissing,
+             offendingIe := some ieTypeNodeReportType } := by
   unfold handleNodeReportReq nodeReportReqDirectionAllowed validateNodeReportReq
   simp only [hnid, beq_self_eq_true, Bool.and_self, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
     hnone]
-  exact ⟨trivial, trivial⟩
 
 /-- A valid Node Report Request sent UP-to-CP is accepted with cause Request accepted. -/
 theorem nodeReportReq_valid_accepted (localNid : NodeId) (iface : NodeMsgInterface)
     (ctx : NodeReportCtx) (req : NodeReportReqBody)
     (hv : validateNodeReportReq ctx req = .ok) :
     handleNodeReportReq localNid iface .up .cp ctx req =
-      { nodeId := some localNid, cause := some .requestAccepted } := by
+      some { nodeId := some localNid, cause := some .requestAccepted } := by
   simp [handleNodeReportReq, nodeReportReqDirectionAllowed, hv]
 
 /-- Setting UPFR without User Plane Path Failure Report fails validation with
@@ -1263,17 +1274,17 @@ theorem nodeReport_no_bits_rejected (localNid : NodeId) (iface : NodeMsgInterfac
     (ctx : NodeReportCtx) (req : NodeReportReqBody) (nid : NodeId)
     (hnid : req.nodeId = some nid) (hne : nid ≠ "")
     (ht : req.nodeReportType = some {}) :
-    let resp := handleNodeReportReq localNid iface .up .cp ctx req
-    resp.cause = some .mandatoryIeIncorrect ∧ resp.offendingIe = some ieTypeNodeReportType := by
+    handleNodeReportReq localNid iface .up .cp ctx req =
+      some { nodeId := some localNid, cause := some .mandatoryIeIncorrect,
+             offendingIe := some ieTypeNodeReportType } := by
   unfold handleNodeReportReq nodeReportReqDirectionAllowed validateNodeReportReq
   simp only [hnid, beq_self_eq_true, Bool.and_self, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
     ht, NodeReportType.hasAnyBit, Bool.or_self, Bool.not_false]
-  exact ⟨trivial, trivial⟩
 
-/-- A Node Report Request sent in the wrong direction (CP to UP) is rejected. -/
-theorem nodeReportReq_cp_to_up_rejected (localNid : NodeId) (iface : NodeMsgInterface)
+/-- A Node Report Request sent in the wrong direction (CP to UP) is silently discarded. -/
+theorem nodeReportReq_cp_to_up_discarded (localNid : NodeId) (iface : NodeMsgInterface)
     (ctx : NodeReportCtx) (req : NodeReportReqBody) :
-    (handleNodeReportReq localNid iface .cp .up ctx req).cause = some .requestRejected := rfl
+    handleNodeReportReq localNid iface .cp .up ctx req = none := rfl
 
 /-- A PFD Management Request whose first entry fails while a later one passes returns,
 under mutual PAPFD, cause Request partially accepted and populates `partialFailures`. -/
@@ -1282,12 +1293,12 @@ theorem pfdMgmtReq_papfd_partial (localNid : NodeId) (iface : NodeMsgInterface)
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
     (firstBad : AppIdsPfdsIE) (rest : List AppIdsPfdsIE) (c : CauseCode)
     (hif : pfdMgmtInterfaceAllowed iface = true)
-    (hv : validatePfdMgmtReq req = .ok)
+    (hv : validatePfdMgmtReq (discardInvalidPfdMgmtReq req) = .ok)
     (he : req.appIdsPfds = firstBad :: rest)
     (hbad : checkApp firstBad = some c)
     (good : AppIdsPfdsIE) (hgood : good ∈ rest) (hok : checkApp good = none) :
-    let resp := (handlePfdMgmtReq localNid iface table true true checkApp req).2
-    resp.cause = some .requestPartiallyAccepted ∧ resp.partialFailures ≠ [] := by
+    ∃ resp, (handlePfdMgmtReq localNid iface table true true checkApp req).2 = some resp ∧
+      resp.cause = some .requestPartiallyAccepted ∧ resp.partialFailures ≠ [] := by
   have hex : ∃ x, x ∈ rest ∧ checkApp x = none := ⟨good, hgood, hok⟩
   simp [handlePfdMgmtReq, hif, hv, he, hbad, hex]
 
@@ -1299,11 +1310,11 @@ theorem pfdMgmtReq_no_papfd_leaves_table (localNid : NodeId) (iface : NodeMsgInt
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
     (firstBad : AppIdsPfdsIE) (rest : List AppIdsPfdsIE) (c : CauseCode)
     (hif : pfdMgmtInterfaceAllowed iface = true)
-    (hv : validatePfdMgmtReq req = .ok)
+    (hv : validatePfdMgmtReq (discardInvalidPfdMgmtReq req) = .ok)
     (he : req.appIdsPfds = firstBad :: rest)
     (hbad : checkApp firstBad = some c) :
     let (table', resp) := handlePfdMgmtReq localNid iface table upP cpP checkApp req
-    table' = table ∧ resp.cause = some c := by
+    table' = table ∧ resp.map (·.cause) = some (some c) := by
   simp [handlePfdMgmtReq, hif, hv, he, hbad, hnopapfd]
 
 /-- With PAPFD supported by both functions, and at least one good and one bad entry, the UP
@@ -1314,15 +1325,15 @@ theorem pfdMgmtReq_partial_identifies_failures (localNid : NodeId) (iface : Node
     (table : List (AppId × List PfdEntry))
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
     (hif : pfdMgmtInterfaceAllowed iface = true)
-    (hv : validatePfdMgmtReq req = .ok)
+    (hv : validatePfdMgmtReq (discardInvalidPfdMgmtReq req) = .ok)
     (hgood : ∃ a ∈ req.appIdsPfds, checkApp a = none)
     (hbad : ∃ a ∈ req.appIdsPfds, (checkApp a).isSome = true) :
     let r := handlePfdMgmtReq localNid iface table true true checkApp req
     r.1 = applyAppIdsPfdsList table (req.appIdsPfds.filter fun a => (checkApp a).isNone) ∧
-      r.2.cause = some .requestPartiallyAccepted ∧
-      ∀ a ∈ req.appIdsPfds, ∀ c, checkApp a = some c →
-        ({ applicationId := a.applicationId, failureCause := some c } :
-          PfdPartialFailureInfoIE) ∈ r.2.partialFailures := by
+      ∃ resp, r.2 = some resp ∧ resp.cause = some .requestPartiallyAccepted ∧
+        ∀ a ∈ req.appIdsPfds, ∀ c, checkApp a = some c →
+          ({ applicationId := a.applicationId, failureCause := some c } :
+            PfdPartialFailureInfoIE) ∈ resp.partialFailures := by
   obtain ⟨g, hg, hgn⟩ := hgood
   obtain ⟨b, hb, hbs⟩ := hbad
   obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 hbs
@@ -1353,7 +1364,7 @@ theorem pfdMgmtReq_partial_identifies_failures (localNid : NodeId) (iface : Node
       rw [hf] at hmem
       simp only [handlePfdMgmtReq, hif, hv, he, hf, hvalid, Bool.not_true, Bool.false_eq_true,
         ↓reduceIte, Bool.and_self, Bool.not_false]
-      exact ⟨trivial, trivial, hmem⟩
+      exact ⟨trivial, _, rfl, rfl, hmem⟩
 
 /-- When the CP function or the UP function does not support PAPFD, a request with at least one
 failing entry is rejected with the cause of a failure and nothing is installed. -/
@@ -1363,10 +1374,11 @@ theorem pfdMgmtReq_no_papfd_rejects_any_failure (localNid : NodeId) (iface : Nod
     (upP cpP : Bool) (hnopapfd : (upP && cpP) = false)
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
     (hif : pfdMgmtInterfaceAllowed iface = true)
-    (hv : validatePfdMgmtReq req = .ok)
+    (hv : validatePfdMgmtReq (discardInvalidPfdMgmtReq req) = .ok)
     (hbad : ∃ a ∈ req.appIdsPfds, (checkApp a).isSome = true) :
     let r := handlePfdMgmtReq localNid iface table upP cpP checkApp req
-    r.1 = table ∧ ∃ a ∈ req.appIdsPfds, ∃ c, checkApp a = some c ∧ r.2.cause = some c := by
+    r.1 = table ∧ ∃ a ∈ req.appIdsPfds, ∃ c, checkApp a = some c ∧
+      r.2.map (·.cause) = some (some c) := by
   obtain ⟨b, hb, hbs⟩ := hbad
   obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 hbs
   cases he : req.appIdsPfds with
@@ -1436,12 +1448,10 @@ theorem sessionSetDelReq_missing_nodeId_rejected (localNid : NodeId) (iface : No
     (sender receiver : NodeRole) (conds : SessionSetDelConds) (req : SessionSetDelReqBody)
     (hdir : sessionSetDelReqDirectionAllowed iface sender receiver = true)
     (hnone : req.nodeId = none) :
-    let resp := handleSessionSetDelReq localNid iface sender receiver conds req
-    resp.cause = some .mandatoryIeMissing ∧ resp.offendingIe = some ieTypeNodeId := by
-  have hif : sessionSetDelInterfaceAllowed iface = true := by
-    unfold sessionSetDelReqDirectionAllowed at hdir
-    exact (Bool.and_eq_true .. |>.mp hdir).1
-  simp [handleSessionSetDelReq, hif, hdir, validateSessionSetDelReq, hnone]
+    handleSessionSetDelReq localNid iface sender receiver conds req =
+      some { nodeId := some localNid, cause := some .mandatoryIeMissing,
+             offendingIe := some ieTypeNodeId } := by
+  simp [handleSessionSetDelReq, hdir, validateSessionSetDelReq, hnone]
 
 /-- A valid Session Set Deletion Request on Sxa, Sxb, or N4 (in either CP-to-UP
 or UP-to-CP direction) is accepted with cause Request accepted. -/
@@ -1450,19 +1460,14 @@ theorem sessionSetDelReq_valid_accepted (localNid : NodeId) (iface : NodeMsgInte
     (hdir : sessionSetDelReqDirectionAllowed iface sender receiver = true)
     (hv : validateSessionSetDelReq conds req = .ok) :
     handleSessionSetDelReq localNid iface sender receiver conds req =
-      { nodeId := some localNid, cause := some .requestAccepted } := by
-  have hif : sessionSetDelInterfaceAllowed iface = true := by
-    unfold sessionSetDelReqDirectionAllowed at hdir
-    exact (Bool.and_eq_true .. |>.mp hdir).1
-  simp [handleSessionSetDelReq, hif, hdir, hv]
+      some { nodeId := some localNid, cause := some .requestAccepted } := by
+  simp [handleSessionSetDelReq, hdir, hv]
 
-/-- Session Set Deletion is rejected with Service not supported on Sxc and N4mb. -/
-theorem sessionSetDelReq_unsupported_interface_rejected (localNid : NodeId)
+/-- A Session Set Deletion Request on Sxc or N4mb is silently discarded. -/
+theorem sessionSetDelReq_unsupported_interface_discarded (localNid : NodeId)
     (sender receiver : NodeRole) (conds : SessionSetDelConds) (req : SessionSetDelReqBody) :
-    (handleSessionSetDelReq localNid .sxc sender receiver conds req).cause =
-      some .serviceNotSupported ∧
-    (handleSessionSetDelReq localNid .n4mb sender receiver conds req).cause =
-      some .serviceNotSupported := by
+    handleSessionSetDelReq localNid .sxc sender receiver conds req = none ∧
+    handleSessionSetDelReq localNid .n4mb sender receiver conds req = none := by
   exact ⟨rfl, rfl⟩
 
 /-- A Session Set Deletion Response rejecting for Conditional IE missing without

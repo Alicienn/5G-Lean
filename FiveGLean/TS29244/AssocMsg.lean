@@ -2014,17 +2014,103 @@ def discardUnexpectedUpdateReq (ctx : SenderContext) (req : AssocUpdateRequest) 
       | .replace items => .replace (items.map discardN6Unexpected)
     packetInspection := if ctx.role == .up then req.packetInspection else none }
 
+/-! ## Discarding invalid optional IEs (clause 7.6.8)
+
+A request is refused for a semantically invalid value only of a mandatory IE, or of a conditional
+IE that the receiver can verify is required. An optional IE with an invalid value is treated as
+absent, as is a conditional IE with an invalid value that is not required here (AMB-2924405). -/
+
+/-- The check found a value that the receiver has to treat as invalid. -/
+def CheckResult.reportsInvalidValue : CheckResult → Bool
+  | .err (.invalidValue _) => true
+  | _ => false
+
+/-- A conditional IE that is not required here is treated as absent when its value is invalid. -/
+def discardUnlessRequired {α : Type} (required : Bool) (valid : α → Bool) (value : Option α) :
+    Option α :=
+  if required then value else value.filter valid
+
+/-- The UE IP address Pool Information IEs without their invalid optional IEs. An IE that still
+holds an invalid value is itself discarded. -/
+def discardInvalidPools (pools : List UeIpPoolInfo) : List UeIpPoolInfo :=
+  (pools.map fun p =>
+    { p with
+      networkInstance := p.networkInstance.filter (!·.isEmpty)
+      snssais := p.snssais.filter (!·.isEmpty) }).filter fun p =>
+    !(checkUeIpPoolInfo p).reportsInvalidValue
+
+/-- An N6 Delay Measurement Control Information IE without its invalid optional IEs. -/
+def discardInvalidN6 (info : N6DelayMeasControlInfo) : N6DelayMeasControlInfo :=
+  { info with
+    protocolParams := info.protocolParams.map fun p =>
+      { p with
+        endpointPort := p.endpointPort.filter (fun port => port ≤ 65535)
+        owampTwampKeyPairs := p.owampTwampKeyPairs.filter fun kp =>
+          !kp.keyId.isEmpty && !kp.sharedSecret.isEmpty } }
+
+/-- The UE IP Address Usage Information IEs without their invalid optional IEs. An IE that still
+holds an invalid value is itself discarded. -/
+def discardInvalidUsages (ctx : SenderContext) (usages : List UeIpUsageInfo) :
+    List UeIpUsageInfo :=
+  (usages.map fun u =>
+    { u with
+      poolId := u.poolId.filter (!·.isEmpty)
+      snssai := u.snssai.filter (!·.isEmpty) }).filter fun u =>
+    !(checkUeIpUsageInfo ctx (discardUeIpUsageIes ctx u)).reportsInvalidValue
+
+/-- The Association Setup Request without its invalid optional IEs. -/
+def discardInvalidSetupReq (ctx : SenderContext) (req : AssocSetupRequest) : AssocSetupRequest :=
+  let mpas := match req.cpFeatures with
+    | some f => f.mpas
+    | none => false
+  let un6dm := match req.upFeatures with
+    | some f => f.un6dm
+    | none => false
+  { req with
+    altSmfAddrs := req.altSmfAddrs.filter (·.valid)
+    smfSetId :=
+      discardUnlessRequired (ctx.hasSufficientInfo && mpas) (!·.isEmpty) req.smfSetId
+    sessionRetention := req.sessionRetention.map fun info =>
+      { info with cpEntityIpAddrs := info.cpEntityIpAddrs.filter (!·.isEmpty) }
+    ueIpPools := discardInvalidPools req.ueIpPools
+    upfInstanceId :=
+      discardUnlessRequired
+        (ctx.hasSufficientInfo && (ctx.role == .up && ctx.is5gUp && ctx.upfInstanceIdAvailable))
+        (!·.isEmpty) req.upfInstanceId
+    flags := req.flags.filter (·.anySet)
+    n6DelayCtrl := req.n6DelayCtrl.map discardInvalidN6
+    n6DelayProtocols :=
+      discardUnlessRequired (ctx.hasSufficientInfo && (ctx.role == .up && un6dm && ctx.enforceShould))
+        (!·.isEmpty) req.n6DelayProtocols }
+
+/-- The Association Update Request without its invalid optional IEs. -/
+def discardInvalidUpdateReq (ctx : SenderContext) (req : AssocUpdateRequest) :
+    AssocUpdateRequest :=
+  { req with
+    flags := req.flags.filter (·.anySet)
+    altSmfAddrs := req.altSmfAddrs.filter (·.valid)
+    smfSetId := req.smfSetId.filter (!·.isEmpty)
+    ueIpPools := discardInvalidPools req.ueIpPools
+    ueIpUsage := discardInvalidUsages ctx req.ueIpUsage
+    n6DelayUpdate := req.n6DelayUpdate.map fun
+      | .stopAll => .stopAll
+      | .replace items => .replace (items.map discardInvalidN6)
+    n6DelayProtocols :=
+      discardUnlessRequired
+        (ctx.hasSufficientInfo && (ctx.role == .up && ctx.n6ProtocolsChanged && ctx.enforceShould))
+        (!·.isEmpty) req.n6DelayProtocols }
+
 /-! ## Receiver decision functions -/
 
 /-- Handle an incoming PFCP Association Setup Request.
-Discards the unexpected IEs, then rejects with the cause corresponding to the first validation error (without
-modifying node state), or accepts with `requestAccepted` and establishes the
+Discards the invalid optional IEs and the unexpected IEs, then rejects with the cause corresponding
+to the first validation error (without modifying node state), or accepts with `requestAccepted` and establishes the
 association via `NodeProc.assocSetup`. -/
 @[req "REQ-29244-7.4.4.2-002" "REQ-29244-7.4.4.2-001" "REQ-29244-7.4.4.2-003"]
 def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (senderCtx : SenderContext) (localCtx : SenderContext) (received : AssocSetupRequest) :
     PfcpNodeState × AssocStoredInfo × AssocSetupResponse :=
-  let req := discardUnexpectedSetupReq senderCtx received
+  let req := discardUnexpectedSetupReq senderCtx (discardInvalidSetupReq senderCtx received)
   let baseResp : AssocSetupResponse :=
     { nodeId := some state.nodeId
       recoveryTimestamp := some state.recoveryTimestamp }
@@ -2050,13 +2136,13 @@ def recvAssocSetupRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (state', stored', { baseResp with cause := some .requestAccepted, flags := flags })
 
 /-- Handle an incoming PFCP Association Update Request.
-Discards the unexpected IEs, then rejects invalid requests with the validation cause; rejects unassociated peers
+Discards the invalid optional IEs and the unexpected IEs, then rejects invalid requests with the validation cause; rejects unassociated peers
 with `noEstablishedPfcpAssoc`; otherwise applies updates and replies `requestAccepted`. -/
 @[req "REQ-29244-7.4.4.4-002" "REQ-29244-7.4.4.4-001" "REQ-29244-5.18.1-004"]
 def recvAssocUpdateRequest (state : PfcpNodeState) (stored : AssocStoredInfo)
     (senderCtx : SenderContext) (received : AssocUpdateRequest) :
     PfcpNodeState × AssocStoredInfo × AssocUpdateResponse :=
-  let req := discardUnexpectedUpdateReq senderCtx received
+  let req := discardUnexpectedUpdateReq senderCtx (discardInvalidUpdateReq senderCtx received)
   let baseResp : AssocUpdateResponse := { nodeId := some state.nodeId }
   match checkAssocUpdateReq senderCtx req with
   | .err e =>
@@ -2108,7 +2194,8 @@ theorem assocSetupReq_missing_nodeId_rejected (state : PfcpNodeState) (stored : 
     (sCtx lCtx : SenderContext) (req : AssocSetupRequest) (h : req.nodeId = none) :
     let (s', st', resp) := recvAssocSetupRequest state stored sCtx lCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .mandatoryIeMissing := by
-  have h' : (discardUnexpectedSetupReq sCtx req).nodeId = none := h
+  have h' : (discardUnexpectedSetupReq sCtx (discardInvalidSetupReq sCtx req)).nodeId =
+      none := h
   simp [recvAssocSetupRequest, checkAssocSetupReq, checkSetupReqNodeId, h', seqCheck,
     ValidationError.toCause]
 
@@ -2118,8 +2205,10 @@ theorem assocSetupReq_missing_recoveryTs_rejected (state : PfcpNodeState) (store
     (hn : req.nodeId = some nid) (hne : nid.isEmpty = false) (hr : req.recoveryTimestamp = none) :
     let (s', st', resp) := recvAssocSetupRequest state stored sCtx lCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .mandatoryIeMissing := by
-  have hn' : (discardUnexpectedSetupReq sCtx req).nodeId = some nid := hn
-  have hr' : (discardUnexpectedSetupReq sCtx req).recoveryTimestamp = none := hr
+  have hn' : (discardUnexpectedSetupReq sCtx (discardInvalidSetupReq sCtx req)).nodeId =
+      some nid := hn
+  have hr' : (discardUnexpectedSetupReq sCtx (discardInvalidSetupReq sCtx req)).recoveryTimestamp =
+      none := hr
   simp [recvAssocSetupRequest, checkAssocSetupReq, checkSetupReqNodeId,
     checkSetupReqRecoveryTs, presenceToCheck, checkPresence, hn', hne, hr', seqCheck,
     ValidationError.toCause]
@@ -2150,7 +2239,8 @@ theorem assocUpdateReq_missing_nodeId_rejected (state : PfcpNodeState) (stored :
     (sCtx : SenderContext) (req : AssocUpdateRequest) (h : req.nodeId = none) :
     let (s', st', resp) := recvAssocUpdateRequest state stored sCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .mandatoryIeMissing := by
-  have h' : (discardUnexpectedUpdateReq sCtx req).nodeId = none := h
+  have h' : (discardUnexpectedUpdateReq sCtx (discardInvalidUpdateReq sCtx req)).nodeId =
+      none := h
   simp [recvAssocUpdateRequest, checkAssocUpdateReq, checkUpdateReqNodeId, h', seqCheck,
     ValidationError.toCause]
 
@@ -2190,33 +2280,36 @@ theorem assocReleaseResp_missing_cause_rejected (resp : AssocReleaseResponse)
 /-- A valid Setup Request is accepted with `requestAccepted` and establishes the association. -/
 theorem assocSetupReq_valid_accepted (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx lCtx : SenderContext) (req : AssocSetupRequest) (peer : NodeId)
-    (hval : checkAssocSetupReq sCtx (discardUnexpectedSetupReq sCtx req) = .ok)
+    (hval : checkAssocSetupReq sCtx (discardUnexpectedSetupReq sCtx (discardInvalidSetupReq sCtx req)) = .ok)
     (hn : req.nodeId = some peer) :
     let (s', _, resp) := recvAssocSetupRequest state stored sCtx lCtx req
     resp.cause = some .requestAccepted ∧ s'.isAssociated peer = true := by
-  have hn' : (discardUnexpectedSetupReq sCtx req).nodeId = some peer := hn
+  have hn' : (discardUnexpectedSetupReq sCtx (discardInvalidSetupReq sCtx req)).nodeId =
+      some peer := hn
   simp [recvAssocSetupRequest, hval, hn', assocSetup_establishes]
 
 /-- A valid Update Request from an associated peer is accepted with `requestAccepted`. -/
 theorem assocUpdateReq_valid_accepted (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx : SenderContext) (req : AssocUpdateRequest) (peer : NodeId)
-    (hval : checkAssocUpdateReq sCtx (discardUnexpectedUpdateReq sCtx req) = .ok)
+    (hval : checkAssocUpdateReq sCtx (discardUnexpectedUpdateReq sCtx (discardInvalidUpdateReq sCtx req)) = .ok)
     (hn : req.nodeId = some peer)
     (hass : state.isAssociated peer = true) :
     let (_, _, resp) := recvAssocUpdateRequest state stored sCtx req
     resp.cause = some .requestAccepted := by
-  have hn' : (discardUnexpectedUpdateReq sCtx req).nodeId = some peer := hn
+  have hn' : (discardUnexpectedUpdateReq sCtx (discardInvalidUpdateReq sCtx req)).nodeId =
+      some peer := hn
   simp [recvAssocUpdateRequest, hval, hn', hass]
 
 /-- An Update Request from an unassociated peer is rejected with `noEstablishedPfcpAssoc`. -/
 theorem assocUpdateReq_unassociated_rejected (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx : SenderContext) (req : AssocUpdateRequest) (peer : NodeId)
-    (hval : checkAssocUpdateReq sCtx (discardUnexpectedUpdateReq sCtx req) = .ok)
+    (hval : checkAssocUpdateReq sCtx (discardUnexpectedUpdateReq sCtx (discardInvalidUpdateReq sCtx req)) = .ok)
     (hn : req.nodeId = some peer)
     (hno : state.isAssociated peer = false) :
     let (s', st', resp) := recvAssocUpdateRequest state stored sCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some .noEstablishedPfcpAssoc := by
-  have hn' : (discardUnexpectedUpdateReq sCtx req).nodeId = some peer := hn
+  have hn' : (discardUnexpectedUpdateReq sCtx (discardInvalidUpdateReq sCtx req)).nodeId =
+      some peer := hn
   simp [recvAssocUpdateRequest, hval, hn', hno]
 
 /-- A valid Release Request from an associated peer is accepted and removes the association. -/
@@ -2238,7 +2331,7 @@ theorem assocReleaseReq_unassociated_rejected (state : PfcpNodeState) (req : Ass
 /-- A rejected Setup Request never alters `PfcpNodeState` or `AssocStoredInfo`. -/
 theorem assocSetupReq_rejected_preserves_state (state : PfcpNodeState) (stored : AssocStoredInfo)
     (sCtx lCtx : SenderContext) (req : AssocSetupRequest) (e : ValidationError)
-    (herr : checkAssocSetupReq sCtx (discardUnexpectedSetupReq sCtx req) = .err e) :
+    (herr : checkAssocSetupReq sCtx (discardUnexpectedSetupReq sCtx (discardInvalidSetupReq sCtx req)) = .err e) :
     let (s', st', resp) := recvAssocSetupRequest state stored sCtx lCtx req
     s' = state ∧ st' = stored ∧ resp.cause = some e.toCause := by
   simp [recvAssocSetupRequest, herr]

@@ -890,7 +890,6 @@ end GutiUsername
 abbrev SupiNai := UserRealm Username
 
 /-- The printed SUPI NAI, `username@realm`. -/
-@[req "REQ-23003-28.7.2-001" "REQ-23003-28.7.2-002"]
 def SupiNai.toChars (n : SupiNai) : List Char := n.user.val ++ '@' :: n.realm
 
 theorem SupiNai.parse?_toChars (n : SupiNai) :
@@ -907,7 +906,6 @@ abbrev SuciNai := UserRealm SuciUsername
 
 /-- The SUCI of a network specific identifier SUPI (SUPI type 1) is a NAI whose
 realm part is identical to the realm of the SUPI. -/
-@[req "REQ-23003-28.7.3-001" "REQ-23003-28.7.3-002"]
 def SuciNai.ofNsi (s : SupiNai) (rid : DigitString 1 4) (schid : DigitString 1 2)
     (output : SchemeOutput) : SuciNai :=
   ⟨⟨1, rid, schid, output⟩, s.realm⟩
@@ -1042,7 +1040,7 @@ structure AlternativeNai where
 namespace AlternativeNai
 
 /-- The Alternative NAI as a NAI `any_username@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-28.7.5-001" "REQ-23003-28.7.5-004" "REQ-23003-28.7.5-005"]
+@[req "REQ-23003-28.7.5-004" "REQ-23003-28.7.5-005"]
 def toNai (n : AlternativeNai) : Nai := ⟨n.user.val, kUnreachable⟩
 
 /-- `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
@@ -1174,7 +1172,6 @@ theorem Username.withMps_of_not (u : Username) (a m : Bool) (h : (a && m) = fals
 abbrev GutiNai := UserRealm GutiUsername
 
 /-- The printed 5G-GUTI NAI, `username@realm`. -/
-@[req "REQ-23003-28.7.8-001"]
 def GutiNai.toChars (n : GutiNai) : List Char := n.user.toChars ++ '@' :: n.realm
 
 theorem GutiNai.parse?_toChars (n : GutiNai) :
@@ -1308,8 +1305,7 @@ abbrev DecoratedSuciNai (pre : List Char) := DecoratedNai pre SuciUsername
 /-- A decorated NAI built from the NAI format of a SUCI (clause 28.7.3): the
 username is the username of the SUCI NAI, the home realm is built from the
 network of its realm and `pre` are the use case specific labels. -/
-@[req "REQ-23003-28.7.9.1-001" "REQ-23003-28.7.9.1-002" "REQ-23003-28.7.9.1-003"
-  "REQ-23003-28.7.9.1-004"]
+@[req "REQ-23003-28.7.9.1-002" "REQ-23003-28.7.9.1-003" "REQ-23003-28.7.9.1-004"]
 def DecoratedSuciNai.ofSuci (pre : List Char) (s : ImsiSuciNai) (visited : NetId) :
     DecoratedSuciNai pre :=
   ⟨s.net, s.user, visited⟩
@@ -1352,7 +1348,6 @@ def k5gNswo : List Char := "5g-nswo.".toList
 /-- The NAI of 5G NSWO without registration:
 `<username>@5gc-nswo.[nid<NID>.]mnc<MNC>.mcc<MCC>.3gppnetwork.org`, for a PLMN
 (no NID) or an SNPN. -/
-@[req "REQ-23003-28.7.12-001"]
 def nswoNaiChars (username : List Char) (net : NetId) : List Char :=
   username ++ '@' :: net.realm k5gcNswo
 
@@ -1426,7 +1421,6 @@ structure NswoAaaNai where
 namespace NswoAaaNai
 
 /-- The printed NAI (configured SUPI username, `anonymous` or empty). -/
-@[req "REQ-23003-28.7.9.2-003"]
 def toChars (n : NswoAaaNai) : List Char :=
   k5gNswo ++ n.supiRealm.val ++ '!' :: (n.user.val ++ '@' :: n.visited.realm k5gNswo)
 
@@ -1444,10 +1438,17 @@ theorem parse?_toChars (n : NswoAaaNai) : parse? n.toChars = some n := by
   simp [parse?, toChars, stripPrefix?_append, splitFirst_append _ _ _ hh.no_bang,
     splitFirst_append _ _ _ (Username.no_at u), Username.parse?_val, NetId.parseRealm?_realm, hh]
 
-/-- The decorated NAI based on an anonymous SUPI: its username is `anonymous`, or empty. -/
+/-- The decorated NAI based on a configured SUPI: the visited network is an SNPN, whose
+realm carries the NID. -/
+@[req "REQ-23003-28.7.9.2-003"]
+def configuredChars (supiRealm : PlainRealm) (user : Username) (visited : SnpnId) : List Char :=
+  toChars ⟨supiRealm, user, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
+
+/-- The decorated NAI based on an anonymous SUPI: its username is `anonymous`, or empty, and
+the visited network is an SNPN. -/
 @[req "REQ-23003-28.7.9.2-004"]
-def anonymousChars (supiRealm : PlainRealm) (empty : Bool) (visited : NetId) : List Char :=
-  toChars ⟨supiRealm, if empty then ⟨[], rfl⟩ else anonymousName, visited⟩
+def anonymousChars (supiRealm : PlainRealm) (empty : Bool) (visited : SnpnId) : List Char :=
+  configuredChars supiRealm (if empty then ⟨[], rfl⟩ else anonymousName) visited
 
 end NswoAaaNai
 
@@ -1468,7 +1469,7 @@ def kProseCp : List Char := "prose-cp.5gc.".toList
 abbrev UpPrukNai := NetNai kProseUp Username
 
 /-- The UP-PRUK ID in NAI format of PLMN `p`. -/
-@[req "REQ-23003-28.7.10-001" "REQ-23003-28.7.10-002"]
+@[req "REQ-23003-28.7.10-002"]
 def UpPrukNai.ofPlmn (u : Username) (p : PlmnId) : UpPrukNai :=
   ⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
 

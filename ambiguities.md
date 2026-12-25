@@ -9832,3 +9832,29 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS29244.AssocMsg.discardTimeDomainIes`
 - **Status**: open
 - **Decided by**: author, 2026-12-25
+
+### AMB-2924405: TS 29.244 invalid values below an optional IE and in conditional IEs
+
+- **TS / clause**: TS 29.244, clause 7.6.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: the clause says to treat an optional IE with an invalid value as absent. It does not say what a receiver does when the invalid value sits in a mandatory member of an optional grouped IE, or in a conditional IE whose condition does not hold or cannot be verified.
+- **Interpretation chosen**: in the first case the whole optional grouped IE (that instance) is treated as absent, because an invalid optional member is dropped alone and the rest of the group is kept. In the second case SMF Set ID, UPF Instance ID and N6 Delay Measurement Protocols are treated as absent, since only mandatory and verifiable conditional IEs refuse a request. Grouped conditional IEs whose condition the model does not compute keep refusing.
+- **Alternatives**: refuse the request for any invalid mandatory member (used before this entry, against the rule for optional IEs); drop the grouped IE for any invalid optional member.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.AssocMsg.discardInvalidSetupReq`, `discardInvalidUpdateReq`, `discardInvalidSetupResp`, `discardInvalidUpdateResp`
+- **Status**: open
+- **Decided by**: author, 2026-12-25
+
+### AMB-2924406: TS 29.244 Heartbeat Request with a missing mandatory IE
+
+- **TS / clause**: TS 29.244, clauses 7.6.6 and 7.6.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: clause 7.6.6 excepts the Heartbeat Request from the "Mandatory IE missing" response without saying what the receiver does instead. Clause 7.6.8 excepts an "Echo Request", a message name of GTP and not of PFCP.
+- **Interpretation chosen**: a Heartbeat Request without its Recovery Time Stamp is discarded. The Heartbeat Response carries no Cause IE, so it cannot report the error.
+- **Alternatives**: answer with a Heartbeat Response all the same.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.NodeMsg.handleHeartbeatReq`
+- **Status**: open
+- **Decided by**: author, 2026-12-25

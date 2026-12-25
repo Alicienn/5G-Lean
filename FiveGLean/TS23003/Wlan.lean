@@ -1382,4 +1382,41 @@ example : String.ofList (emergencyRealm exampleImsi) = "sos.wlan.mnc015.mcc234.3
   "mac4445535400AB@sos.wlan.mnc012.mcc345.3gppnetwork.org".toList).isSome
 #guard (parseEmergencyIdNai? true
   "imei21955128888888@sos.wlan.mnc012.mcc345.3gppnetwork.org".toList).isNone
+/-! ## NAI form of the 5GS NAIs (clauses 28.7.2, 28.7.3 and 28.7.5) -/
+
+/-- The NAI of a SUPI containing a network specific identifier takes the form
+`username@realm` of a NAI. -/
+@[req "REQ-23003-28.7.2-001" "REQ-23003-28.7.2-002"]
+def SupiNaiConforms (n : Nai.SupiNai) : Prop := IsNaiForm (Nai.SupiNai.toChars n)
+
+/-- The SUCI of a network specific identifier SUPI `s` takes the form `username@realm` of a
+NAI, with the realm part of `s`. -/
+@[req "REQ-23003-28.7.3-001" "REQ-23003-28.7.3-002"]
+def SuciNaiOfNsiConforms (s : Nai.SupiNai) (n : Nai.SuciNai) : Prop :=
+  IsNaiForm (Nai.UserRealm.toChars n) ∧ n.realm = s.realm
+
+/-- The Alternative NAI takes the form of a NAI. -/
+@[req "REQ-23003-28.7.5-001"]
+def AlternativeNaiConforms (n : Nai.AlternativeNai) : Prop := IsNaiForm n.toNai.toChars
+
+/-- The NAI of a 5G-GUTI takes the form `username@realm` of a NAI. -/
+@[req "REQ-23003-28.7.8-001"]
+def GutiNaiConforms (n : Nai.GutiNai) : Prop := IsNaiForm (Nai.GutiNai.toChars n)
+
+/-- The decorated NAI of a SUCI, `Homerealm!username@otherrealm`, takes the form of a NAI,
+whatever the use case specific labels `pre` are. -/
+@[req "REQ-23003-28.7.9.1-001"]
+def DecoratedSuciNaiConforms {pre : List Char} (d : Nai.DecoratedSuciNai pre) : Prop :=
+  IsNaiForm (Nai.DecoratedNai.toChars d)
+
+/-- The NAI of a UP-PRUK ID takes the form `username@realm` of a NAI. -/
+@[req "REQ-23003-28.7.10-001"]
+def UpPrukNaiConforms (n : Nai.UpPrukNai) : Prop := IsNaiForm (Nai.NetNai.toChars n)
+
+/-- The NAI a UE uses for 5G NSWO is `<username>@5gc-nswo.[nid<NID>.]mnc<MNC>.mcc<MCC>.3gppnetwork.org`
+and takes the form of a NAI; the username is empty for an anonymous SUPI. -/
+@[req "REQ-23003-28.7.12-001"]
+def NswoNaiConforms (username : List Char) (net : Nai.NetId) : Prop :=
+  username = [] ∨ IsNaiForm (Nai.nswoNaiChars username net)
+
 end FiveGLean.TS23003.Wlan

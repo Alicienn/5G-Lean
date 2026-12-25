@@ -24,7 +24,7 @@ private def hbMissingRtReq : HeartbeatReqBody :=
 #guard validateHeartbeatReq hbValidNoSrcReq == .ok
 #guard validateHeartbeatReq hbMissingRtReq == .err .mandatoryIeMissing ieTypeRecoveryTimeStamp
 #guard handleHeartbeatReq 2000 hbValidReq == .reply { recoveryTimeStamp := some 2000 }
-#guard handleHeartbeatReq 2000 hbMissingRtReq == .reject .mandatoryIeMissing ieTypeRecoveryTimeStamp
+#guard handleHeartbeatReq 2000 hbMissingRtReq == .discard
 #guard validateHeartbeatResp { recoveryTimeStamp := some 2000 } == .ok
 #guard validateHeartbeatResp { recoveryTimeStamp := none } ==
   .err .mandatoryIeMissing ieTypeRecoveryTimeStamp
@@ -63,7 +63,7 @@ private def initPfdTable : List (AppId × List PfdEntry) :=
 private def clearAllOut :=
   handlePfdMgmtReq "upf1" .n4 initPfdTable true true (fun _ => none) { appIdsPfds := [] }
 #guard clearAllOut.1 == []
-#guard clearAllOut.2.cause == some .requestAccepted
+#guard clearAllOut.2.bind (·.cause) == some .requestAccepted
 
 -- Empty PFD context deletes only the targeted App ID
 private def delOneOut :=
@@ -71,27 +71,32 @@ private def delOneOut :=
     { appIdsPfds := [appEntryDeleteA], nodeId := some "smf1" }
 #guard assocLookup delOneOut.1 "app-a" == none
 #guard (assocLookup delOneOut.1 "app-z").isSome == true
-#guard delOneOut.2.cause == some .requestAccepted
+#guard delOneOut.2.bind (·.cause) == some .requestAccepted
 
 -- Partial acceptance with mutual PAPFD
 private def partialOut :=
   handlePfdMgmtReq "upf1" .n4 [] true true checkAppBReject
     { appIdsPfds := [appEntryA, appEntryB] }
-#guard partialOut.2.cause == some .requestPartiallyAccepted
-#guard partialOut.2.partialFailures ==
-  [{ applicationId := some "app-b", failureCause := some .pfdContentsSyntaxError }]
-#guard validatePfdMgmtResp partialOut.2 == .ok
+#guard partialOut.2.bind (·.cause) == some .requestPartiallyAccepted
+#guard partialOut.2.map (·.partialFailures) ==
+  some [{ applicationId := some "app-b", failureCause := some .pfdContentsSyntaxError }]
+#guard partialOut.2.map validatePfdMgmtResp == some .ok
 
 -- Rejection without PAPFD leaves table untouched
 private def noPapfdOut :=
   handlePfdMgmtReq "upf1" .n4 initPfdTable false true checkAppBReject
     { appIdsPfds := [appEntryA, appEntryB] }
 #guard noPapfdOut.1 == initPfdTable
-#guard noPapfdOut.2.cause == some .pfdContentsSyntaxError
+#guard noPapfdOut.2.bind (·.cause) == some .pfdContentsSyntaxError
 
--- Unsupported interface Sxa rejected with Service not supported
+-- A request on an interface for which it is not defined (Sxa) is silently discarded
 #guard (handlePfdMgmtReq "upf1" .sxa initPfdTable true true (fun _ => none)
-  { appIdsPfds := [appEntryA] }).2.cause == some .serviceNotSupported
+  { appIdsPfds := [appEntryA] }) == (initPfdTable, none)
+
+-- An invalid optional Node ID is ignored
+#guard (handlePfdMgmtReq "upf1" .n4 [] true true (fun _ => none)
+  { appIdsPfds := [appEntryA], nodeId := some "" }).2.bind (·.cause) == some .requestAccepted
+#guard validatePfdMgmtResp { cause := some .requestAccepted, nodeId := some "" } == .ok
 
 -- Response validation checks Offending IE and Partial Failure Information
 #guard validatePfdMgmtResp { cause := some .mandatoryIeMissing, offendingIe := none } ==
@@ -157,20 +162,19 @@ private def fullNodeReportCtx : NodeReportCtx :=
 
 #guard validateNodeReportReq fullNodeReportCtx validNodeReportReq == .ok
 #guard (handleNodeReportReq "smf1" .n4 .up .cp fullNodeReportCtx validNodeReportReq) ==
-  { nodeId := some "smf1", cause := some .requestAccepted }
-#guard validateNodeReportResp
-  (handleNodeReportReq "smf1" .n4 .up .cp fullNodeReportCtx validNodeReportReq) == .ok
+  some { nodeId := some "smf1", cause := some .requestAccepted }
+#guard (handleNodeReportReq "smf1" .n4 .up .cp fullNodeReportCtx validNodeReportReq).map
+  validateNodeReportResp == some .ok
 
--- Wrong direction rejected
-#guard (handleNodeReportReq "smf1" .n4 .cp .up fullNodeReportCtx validNodeReportReq).cause ==
-  some .requestRejected
+-- Wrong direction silently discarded
+#guard handleNodeReportReq "smf1" .n4 .cp .up fullNodeReportCtx validNodeReportReq == none
 
 -- Missing mandatory / conditional IEs
 #guard (handleNodeReportReq "smf1" .sxa .up .cp {}
-  { nodeId := none, nodeReportType := some { upfr := true } }).cause ==
+  { nodeId := none, nodeReportType := some { upfr := true } }).bind (·.cause) ==
   some .mandatoryIeMissing
 #guard (handleNodeReportReq "smf1" .sxa .up .cp {}
-  { nodeId := some "upf1", nodeReportType := some { upfr := true } }).offendingIe ==
+  { nodeId := some "upf1", nodeReportType := some { upfr := true } }).bind (·.offendingIe) ==
   some ieTypeUserPlanePathFailureReport
 #guard validateQosInfo { dscpAvail := true } { averagePacketDelay := some 10, dscp := some 64 } ==
   .err .mandatoryIeIncorrect ieTypeTransportLevelMarking
@@ -190,27 +194,25 @@ private def validSessSetDelReq : SessionSetDelReqBody :=
   { nodeId := some "smf1.example", pgwcSmfFqCsid := some sampleFqCsid }
 
 #guard (handleSessionSetDelReq "upf1" .n4 .cp .up { requirePgwcSmf := true } validSessSetDelReq) ==
-  { nodeId := some "upf1", cause := some .requestAccepted }
+  some { nodeId := some "upf1", cause := some .requestAccepted }
 #guard (handleSessionSetDelReq "smf1" .n4 .up .cp { requirePgwcSmf := true } validSessSetDelReq) ==
-  { nodeId := some "smf1", cause := some .requestAccepted }
-#guard (handleSessionSetDelReq "upf1" .sxc .cp .up {} validSessSetDelReq).cause ==
-  some .serviceNotSupported
+  some { nodeId := some "smf1", cause := some .requestAccepted }
+#guard handleSessionSetDelReq "upf1" .sxc .cp .up {} validSessSetDelReq == none
 #guard (handleSessionSetDelReq "upf1" .n4 .cp .up { requirePgwcSmf := true }
-  { nodeId := some "smf1" }).cause == some .conditionalIeMissing
-#guard (handleSessionSetDelReq "upf1" .n4 .cp .up {} { nodeId := none }).cause ==
+  { nodeId := some "smf1" }).bind (·.cause) == some .conditionalIeMissing
+#guard (handleSessionSetDelReq "upf1" .n4 .cp .up {} { nodeId := none }).bind (·.cause) ==
   some .mandatoryIeMissing
-#guard validateSessionSetDelResp
-  (handleSessionSetDelReq "upf1" .n4 .cp .up {} { nodeId := none }) == .ok
+#guard (handleSessionSetDelReq "upf1" .n4 .cp .up {} { nodeId := none }).map
+  validateSessionSetDelResp == some .ok
 
 /-! ## Kernel-checked examples -/
 
-example : handleHeartbeatReq 5000 { recoveryTimeStamp := none } =
-    .reject .mandatoryIeMissing ieTypeRecoveryTimeStamp := by decide
+example : handleHeartbeatReq 5000 { recoveryTimeStamp := none } = .discard := by decide
 
 example : validateNodeReportReq {} { nodeId := some "upf1", nodeReportType := none } =
     .err .mandatoryIeMissing ieTypeNodeReportType := by decide
 
-example : (handleSessionSetDelReq "upf1" .sxb .cp .up {} { nodeId := none }).offendingIe =
-    some ieTypeNodeId := by decide
+example : (handleSessionSetDelReq "upf1" .sxb .cp .up {} { nodeId := none }).bind
+    (·.offendingIe) = some ieTypeNodeId := by decide
 
 end FiveGLean.TS29244.NodeMsg

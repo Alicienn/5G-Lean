@@ -98,36 +98,65 @@ theorem co_location_satisfies_both (mutuallyAuthenticated secured : Bool) :
         mutuallyAuthenticated = true ∧ secured = true) := by
   simp [scpNfRequirementsMet]
 
+/-- Between an NF and the NRF in direct communication: the authentication of the transport layer
+protection when it is used, else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.1.1-003" "REQ-33501-13.3.1.1-004"]
-theorem nf_nrf_auth (c : Bool) :
-    peerAuth .nfNrf true c = .transportLayer ∧ peerAuth .nfNrf false c = .implicit := by
-  cases c <;> decide
+theorem nf_and_nrf_authentication_method (coLocated : Bool) :
+    peerAuth (pair := .nfNrf) (transportProtection := true) (coLocated := coLocated) =
+        .transportLayer ∧
+      peerAuth (pair := .nfNrf) (transportProtection := false) (coLocated := coLocated) =
+        .implicit := by
+  cases coLocated <;> decide
 
+/-- Between two network functions in direct communication: the authentication of the transport layer
+protection when it is used, else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.2.1-002" "REQ-33501-13.3.2.1-003"]
-theorem nf_nf_auth (c : Bool) :
-    peerAuth .nfNf true c = .transportLayer ∧ peerAuth .nfNf false c = .implicit := by
-  cases c <;> decide
+theorem nfs_authentication_method (coLocated : Bool) :
+    peerAuth (pair := .nfNf) (transportProtection := true) (coLocated := coLocated) =
+        .transportLayer ∧
+      peerAuth (pair := .nfNf) (transportProtection := false) (coLocated := coLocated) =
+        .implicit := by
+  cases coLocated <;> decide
 
+/-- Between the SEPP and a network function in direct communication: the authentication of the transport layer
+protection when it is used, else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.3-002" "REQ-33501-13.3.3-003"]
-theorem sepp_nf_auth (c : Bool) :
-    peerAuth .seppNf true c = .transportLayer ∧ peerAuth .seppNf false c = .implicit := by
-  cases c <;> decide
+theorem sepp_and_nf_authentication_method (coLocated : Bool) :
+    peerAuth (pair := .seppNf) (transportProtection := true) (coLocated := coLocated) =
+        .transportLayer ∧
+      peerAuth (pair := .seppNf) (transportProtection := false) (coLocated := coLocated) =
+        .implicit := by
+  cases coLocated <;> decide
 
+/-- Between the SEPP and the SCP in direct communication: the authentication of the transport layer
+protection when it is used, else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.4-002" "REQ-33501-13.3.4-003"]
-theorem sepp_scp_auth (c : Bool) :
-    peerAuth .seppScp true c = .transportLayer ∧ peerAuth .seppScp false c = .implicit := by
-  cases c <;> decide
+theorem sepp_and_scp_authentication_method (coLocated : Bool) :
+    peerAuth (pair := .seppScp) (transportProtection := true) (coLocated := coLocated) =
+        .transportLayer ∧
+      peerAuth (pair := .seppScp) (transportProtection := false) (coLocated := coLocated) =
+        .implicit := by
+  cases coLocated <;> decide
 
+/-- Between an SCP and a network function that are not co-located: the authentication of the
+transport layer protection when it is used, else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.6-002" "REQ-33501-13.3.6-003"]
-theorem scp_nf_auth (t : Bool) :
-    peerAuth .scpNf true false = .transportLayer ∧ peerAuth .scpNf false false = .implicit ∧
-      peerAuth .scpNf t true = .implicit := by
-  cases t <;> decide
+theorem scp_and_nf_authentication_method :
+    peerAuth (pair := .scpNf) (transportProtection := true) (coLocated := false) =
+        .transportLayer ∧
+      peerAuth (pair := .scpNf) (transportProtection := false) (coLocated := false) =
+        .implicit := by
+  decide
 
+/-- Between two SCPs: the authentication of the transport layer protection when it is used,
+else implicit, by NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.7-002" "REQ-33501-13.3.7-003"]
-theorem scp_scp_auth (c : Bool) :
-    peerAuth .scpScp true c = .transportLayer ∧ peerAuth .scpScp false c = .implicit := by
-  cases c <;> decide
+theorem two_scps_authentication_method (coLocated : Bool) :
+    peerAuth (pair := .scpScp) (transportProtection := true) (coLocated := coLocated) =
+        .transportLayer ∧
+      peerAuth (pair := .scpScp) (transportProtection := false) (coLocated := coLocated) =
+        .implicit := by
+  cases coLocated <;> decide
 
 /-- Token based authorization requires transport layer protection. -/
 @[req "REQ-33501-13.3.2.1-004"]
@@ -137,21 +166,22 @@ def validDeployment (tokenBased transportProtection : Bool) : Bool :=
 theorem tokens_need_tls (p : Bool) (h : validDeployment true p = true) : p = true := by
   simpa [validDeployment] using h
 
-/-- Indirect communication between an NF and the NRF: mutual TLS, a client
-credentials assertion, or reliance on the two hops through the SCP. -/
-def indirectNrfAuth (mutualTls ccaValid consumerScp scpNrf : Bool) : Bool :=
-  mutualTls || ccaValid || (consumerScp && scpNrf)
+/-- How the pairs of entities authenticate in indirect communication between two NFs. -/
+structure IndirectNfAuthentication where
+  consumerAndProducer : PeerAuth
+  consumerAndScp : PeerAuth
+  scpAndProducer : PeerAuth
+  deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.3.1.2-001" "REQ-33501-13.3.1.2-002" "REQ-33501-13.3.1.2-003"]
-theorem indirect_nrf_methods (c s : Bool) :
-    indirectNrfAuth true false c s = true ∧ indirectNrfAuth false true c s = true ∧
-      indirectNrfAuth false false false s = false := by
-  cases c <;> cases s <;> decide
-
-/-- Indirect communication between two NFs: implicit, by the authentication of
-both hops through the SCP. -/
+/-- The consumer and the producer authenticate implicitly. They rely on the two hops through the
+SCP, each authenticated by the transport layer protection where it is used, else implicitly, by
+NDS/IP or physical security. -/
 @[req "REQ-33501-13.3.2.2-001"]
-def indirectNfAuth (consumerScp scpProducer : Bool) : Bool := consumerScp && scpProducer
+def indirectNfAuthentication (protectionToScp protectionToProducer : Bool) :
+    IndirectNfAuthentication where
+  consumerAndProducer := .implicit
+  consumerAndScp := if protectionToScp then .transportLayer else .implicit
+  scpAndProducer := if protectionToProducer then .transportLayer else .implicit
 
 /-- What a receiver does with a message: an unauthenticated sender gets error
 handling, possibly an error message, whichever side it is. -/
@@ -171,11 +201,64 @@ def receiveFromPeer {α β : Type} (peerAuthenticated sendsError : Bool) (proces
     (message : α) : Handled β :=
   if peerAuthenticated then .processed (process message) else .rejected sendsError
 
-/-- A SEPP forwards a message of or for a network function or SCP only after
-mutual authentication with it. -/
-@[req "REQ-33501-13.3.3-004" "REQ-33501-13.3.4-004"]
-def forwardIfAuthenticated {α : Type} (authenticated : Bool) (message : α) : Option α :=
-  if authenticated then some message else none
+/-- Which of the SEPP and an SCP has authenticated the other. -/
+structure SeppScpAuthentication where
+  seppAuthenticatedScp : Bool
+  scpAuthenticatedSepp : Bool
+
+/-- The two ways a request goes between an SCP and the SEPP. -/
+inductive RequestDirection where
+  | incoming
+  | outgoing
+  deriving DecidableEq, Repr
+
+/-- A request is forwarded between the SCP and the SEPP, either way, once the two have
+authenticated each other. -/
+def forwardBetweenScpAndSepp {α : Type} (auth : SeppScpAuthentication)
+    (direction : RequestDirection) (request : α) : Option (RequestDirection × α) :=
+  if auth.seppAuthenticatedScp && auth.scpAuthenticatedSepp then some (direction, request)
+  else none
+
+/-- The SCP and the SEPP have mutually authenticated whenever an incoming or an outgoing request
+is forwarded. -/
+@[req "REQ-33501-13.3.4-004"]
+theorem scp_and_sepp_forward_only_after_mutual_authentication {α : Type}
+    (auth : SeppScpAuthentication) (request : α) :
+    ∀ direction ∈ [RequestDirection.incoming, .outgoing],
+      ((forwardBetweenScpAndSepp auth direction request).isSome = true ↔
+        auth.seppAuthenticatedScp = true ∧ auth.scpAuthenticatedSepp = true) := by
+  intro direction _
+  obtain ⟨a, b⟩ := auth
+  cases a <;> cases b <;> simp [forwardBetweenScpAndSepp]
+
+/-- Which of the SEPP and a network function has authenticated the other. -/
+structure SeppNfAuthentication where
+  seppAuthenticatedNf : Bool
+  nfAuthenticatedSepp : Bool
+
+/-- The two ways a message goes through the SEPP. -/
+inductive SeppRelay where
+  | fromNfToOtherPlmn
+  | fromOtherPlmnToNf
+  deriving DecidableEq, Repr
+
+/-- The SEPP forwards a message, either way, once it and the network function have authenticated
+each other. -/
+def seppForwards {α : Type} (auth : SeppNfAuthentication) (relay : SeppRelay) (message : α) :
+    Option (SeppRelay × α) :=
+  if auth.seppAuthenticatedNf && auth.nfAuthenticatedSepp then some (relay, message) else none
+
+/-- The network function and the SEPP have mutually authenticated whenever a message of the
+network function goes to another PLMN, or a message from another PLMN goes to it. -/
+@[req "REQ-33501-13.3.3-004"]
+theorem sepp_forwards_either_way_only_after_mutual_authentication {α : Type}
+    (auth : SeppNfAuthentication) (message : α) :
+    ∀ relay ∈ [SeppRelay.fromNfToOtherPlmn, .fromOtherPlmnToNf],
+      ((seppForwards auth relay message).isSome = true ↔
+        auth.seppAuthenticatedNf = true ∧ auth.nfAuthenticatedSepp = true) := by
+  intro relay _
+  obtain ⟨a, b⟩ := auth
+  cases a <;> cases b <;> simp [seppForwards]
 
 inductive NrfOp where
   | discovery | registration | accessToken
@@ -183,10 +266,30 @@ inductive NrfOp where
 
 /-- The NRF serves discovery, registration and token requests only of an
 authenticated NF that is authorized for the operation. -/
-@[req "REQ-33501-13.3.1.1-001" "REQ-33501-13.3.1.3-003" "REQ-33501-5.9.2.1-002"]
+@[req "REQ-33501-13.3.1.3-003" "REQ-33501-5.9.2.1-002"]
 def nrfProcess {α : Type} (authenticated : Bool) (authorized : NrfOp → Bool) (op : NrfOp)
     (handle error : α) : α :=
   if authenticated && authorized op then handle else error
+
+/-- Which of the NRF and an NF has authenticated the other. -/
+structure NfNrfAuthentication where
+  nrfAuthenticatedNf : Bool
+  nfAuthenticatedNrf : Bool
+
+/-- Whether a discovery, registration or access token exchange of an NF with the NRF takes
+place. -/
+def nfNrfExchangeProceeds (auth : NfNrfAuthentication) (_operation : NrfOp) : Bool :=
+  auth.nrfAuthenticatedNf && auth.nfAuthenticatedNrf
+
+/-- During discovery, registration and access token request the NRF and the NF have
+authenticated each other. -/
+@[req "REQ-33501-13.3.1.1-001"]
+theorem nrf_and_nf_authenticate_each_other (auth : NfNrfAuthentication) :
+    ∀ operation ∈ [NrfOp.discovery, .registration, .accessToken],
+      (nfNrfExchangeProceeds auth operation = true ↔
+        auth.nrfAuthenticatedNf = true ∧ auth.nfAuthenticatedNrf = true) := by
+  intro operation _
+  simp [nfNrfExchangeProceeds]
 
 /-! ### NF profiles and discovery (clause 13.3.1.3) -/
 
@@ -219,7 +322,7 @@ def nrfDiscovery (profiles : List NfProfile) (producerType consumerType : String
     p.nfType == producerType && discoveryAllowed p consumerType servingPlmn
   if found.isEmpty then none else some found
 
-@[req "REQ-33501-13.3.1.3-004" "REQ-33501-13.3.1.3-005" "REQ-33501-13.3.1.3-007"]
+@[req "REQ-33501-13.3.1.3-004" "REQ-33501-13.3.1.3-005"]
 theorem discovery_only_authorized (profiles : List NfProfile) (pt ct : String)
     (s : Option String) :
     (∀ l, nrfDiscovery profiles pt ct s = some l →
@@ -242,13 +345,61 @@ theorem discovery_only_authorized (profiles : List NfProfile) (pt ct : String)
       simp [h p hp]
     simp [nrfDiscovery, this]
 
-/-- Without token based authorization the producer decides by its local policy;
-with it, by the token. -/
-def producerServes (tokenBased localPolicy tokenAccepted : Bool) : Bool :=
-  if tokenBased then tokenAccepted else localPolicy
+/-- What the NRF sends back to a discovery request. -/
+inductive DiscoveryAnswer where
+  | authorizedInstances (profiles : List NfProfile)
+  | errorMessage
+  deriving DecidableEq, Repr
 
+def discoveryAnswer (profiles : List NfProfile) (producerType consumerType : String)
+    (servingPlmn : Option String) : DiscoveryAnswer :=
+  match nrfDiscovery profiles producerType consumerType servingPlmn with
+  | some found => .authorizedInstances found
+  | none => .errorMessage
+
+/-- A consumer that may discover none of the expected instances gets an error message. -/
+@[req "REQ-33501-13.3.1.3-007"]
+theorem discovery_of_no_authorized_instance_gets_error (profiles : List NfProfile)
+    (producerType consumerType : String) (servingPlmn : Option String)
+    (notAllowed : ∀ p ∈ profiles, p.nfType = producerType →
+      discoveryAllowed p consumerType servingPlmn = false) :
+    discoveryAnswer profiles producerType consumerType servingPlmn = .errorMessage := by
+  have : profiles.filter (fun p =>
+      p.nfType == producerType && discoveryAllowed p consumerType servingPlmn) = [] := by
+    rw [List.filter_eq_nil_iff]
+    intro p hp
+    simp only [Bool.and_eq_true, beq_iff_eq, not_and, Bool.not_eq_true]
+    exact notAllowed p hp
+  simp [discoveryAnswer, nrfDiscovery, this]
+
+/-- A local authorization policy: the (consumer, service) pairs that a producer authorizes. -/
+structure LocalAuthorizationPolicy where
+  authorized : List (String × String)
+
+/-- What an NF Service Producer does with a service request. -/
+inductive LocalPolicyAnswer where
+  | accessToServiceApiGranted
+  | refused
+  deriving DecidableEq, Repr
+
+/-- Without token based authorization the producer checks the consumer against its local policy;
+with it, the token decides. -/
+def producerAnswer (tokenBasedAuthorization : Bool) (localPolicy : LocalAuthorizationPolicy)
+    (consumer service : String) (tokenAccepted : Bool) : LocalPolicyAnswer :=
+  if tokenBasedAuthorization then
+    (if tokenAccepted then .accessToServiceApiGranted else .refused)
+  else if localPolicy.authorized.contains (consumer, service) then .accessToServiceApiGranted
+  else .refused
+
+/-- Without token based authorization, a consumer is granted access to the service API exactly
+when the local policy of the producer authorizes it for that service. -/
 @[req "REQ-33501-13.3.0-001" "REQ-33501-13.3.0-002"]
-theorem without_tokens_local_policy (p t : Bool) : producerServes false p t = p := rfl
+theorem without_tokens_producer_checks_its_local_policy (localPolicy : LocalAuthorizationPolicy)
+    (consumer service : String) (tokenAccepted : Bool) :
+    producerAnswer (tokenBasedAuthorization := false) localPolicy consumer service tokenAccepted =
+        .accessToServiceApiGranted ↔
+      (consumer, service) ∈ localPolicy.authorized := by
+  simp [producerAnswer]
 
 /-- An SCP co-located with the NF relies on the co-location. -/
 theorem scp_colocation_suffices (transportProtection : Bool) :
@@ -347,6 +498,31 @@ def verifyCca (certs : CertStore) (receiver : CcaReceiver) (now : Nat) (c : Cca)
     (!receiver.checksIssuedAt || decide (c.claims.issuedAt ≤ now)) &&
     c.claims.audience.contains receiver.nfType &&
     certs.instanceId c.certificate == c.claims.subject
+
+/-- How the NRF authenticates an NF in indirect communication: by the mutual authentication of
+the transport layer protection, or else by a client credentials assertion that it verifies.
+Nothing else authenticates the NF. -/
+@[req "REQ-33501-13.3.1.2-002" "REQ-33501-13.3.1.2-003"]
+def indirectNrfMethod (certs : CertStore) (now : Nat)
+    (transportLayerMutuallyAuthenticated : Bool) (assertion : Option Cca) : Option PeerAuth :=
+  if transportLayerMutuallyAuthenticated then some .transportLayer
+  else if assertion.any (verifyCca certs .nrf now) then some .clientAssertion
+  else none
+
+/-- In indirect communication an NF and the NRF use one of the two listed methods. -/
+@[req "REQ-33501-13.3.1.2-001"]
+theorem indirect_nrf_method_is_transport_layer_or_client_assertion (certs : CertStore)
+    (now : Nat) (transportLayerMutuallyAuthenticated : Bool) (assertion : Option Cca)
+    (method : PeerAuth)
+    (used : indirectNrfMethod certs now transportLayerMutuallyAuthenticated assertion =
+      some method) :
+    method = .transportLayer ∨ method = .clientAssertion := by
+  unfold indirectNrfMethod at used
+  split at used
+  · exact .inl (Option.some.inj used).symm
+  · split at used
+    · exact .inr (Option.some.inj used).symm
+    · simp at used
 
 /-! ## OAuth 2.0 roles and tokens (clause 13.4.1) -/
 
@@ -477,7 +653,6 @@ def profileIdentity (p : NfProfile) : NfCertificate := ⟨p.instanceId, p.nfType
 
 /-- The parameters are verified against the certificate, or else the NF profile
 of the consumer. If neither matches the request goes no further. -/
-@[req "REQ-33501-13.4.1.1.2-007"]
 def verifiedIdentity (cert : NfCertificate) (profile : Option NfProfile) (q : TokenRequest) :
     Option NfCertificate :=
   if matchesCertificate cert q then some cert
@@ -485,7 +660,7 @@ def verifiedIdentity (cert : NfCertificate) (profile : Option NfProfile) (q : To
 
 /-- The NRF accepts the parameters of a request only when the NF instance ID, the NF type and, if
 given, the PLMN ID match those of the consumer's certificate or those of its NF profile. -/
-@[req "REQ-33501-13.4.1.1.2-022"]
+@[req "REQ-33501-13.4.1.1.2-007" "REQ-33501-13.4.1.1.2-022"]
 theorem verified_parameters_match_certificate_or_profile (cert identity : NfCertificate)
     (profile : Option NfProfile) (q : TokenRequest)
     (verified : verifiedIdentity cert profile q = some identity) :
@@ -765,13 +940,37 @@ def registeredNrf (nrfs : List Nrf) (consumerId : String) : Option Nrf :=
 /-- The consumer sends the request to the NRF where it is registered; that NRF
 verifies it and, when the producer type is not registered there, forwards it to
 the NRF where it is. -/
-@[req "REQ-33501-13.4.1.1.3-002" "REQ-33501-13.4.1.1.3-003"]
 def routeTokenRequest (home : Nrf) (others : List Nrf) (cert : NfCertificate)
     (q : TokenRequest) : Option Nrf :=
   (home.profile q.consumerId).bind fun profile =>
     (verifiedIdentity cert (some profile) q).bind fun _ =>
       if home.producers.any (·.nfType == q.producerType) then some home
       else others.find? fun n => n.producers.any (·.nfType == q.producerType)
+
+/-- The NRF where the consumer is registered routes its access token request only once it has
+authenticated the consumer. -/
+def forwardTokenRequest (consumerAuthenticated : Bool) (home : Nrf) (others : List Nrf)
+    (cert : NfCertificate) (q : TokenRequest) : Option Nrf :=
+  if consumerAuthenticated then routeTokenRequest home others cert q else none
+
+/-- A request goes on to an NRF only after the consumer was authenticated and the input parameters
+of the request were verified against its certificate or its profile. -/
+@[req "REQ-33501-13.4.1.1.3-002" "REQ-33501-13.4.1.1.3-003"]
+theorem token_request_forwarded_after_authentication_and_verification
+    (consumerAuthenticated : Bool) (home next : Nrf) (others : List Nrf) (cert : NfCertificate)
+    (q : TokenRequest)
+    (forwarded : forwardTokenRequest consumerAuthenticated home others cert q = some next) :
+    consumerAuthenticated = true ∧
+      ∃ profile, home.profile q.consumerId = some profile ∧
+        (verifiedIdentity cert (some profile) q).isSome = true := by
+  unfold forwardTokenRequest at forwarded
+  split at forwarded
+  · rename_i authenticated
+    unfold routeTokenRequest at forwarded
+    obtain ⟨profile, hasProfile, rest⟩ := Option.bind_eq_some_iff.mp forwarded
+    obtain ⟨identity, verified, _⟩ := Option.bind_eq_some_iff.mp rest
+    exact ⟨authenticated, profile, hasProfile, by simp [verified]⟩
+  · simp at forwarded
 
 theorem unverified_not_forwarded (home : Nrf) (others : List Nrf) (cert : NfCertificate)
     (q : TokenRequest) (h : ∀ p, verifiedIdentity cert p q = none) :
@@ -830,10 +1029,40 @@ theorem interPlmn_unverified (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : N
     interPlmnToken v nrfs now l cert q = .error "invalid_client" := by
   simp [interPlmnToken, h]
 
+/-- The two NRFs of an access token request in the roaming scenario. -/
+inductive RoamingNrf where
+  | visited
+  | home
+  deriving DecidableEq, Repr
+
+/-- The PLMNs of the roaming scenario. -/
+inductive RoamingPlmn where
+  | vPLMN
+  | hPLMN
+  deriving DecidableEq, Repr
+
+/-- What an NRF does in the roaming scenario. -/
+structure RoamingNrfRole where
+  oauthRole : OAuthRole
+  forPlmn : RoamingPlmn
+  authenticatesConsumer : Bool
+  generatesAccessToken : Bool
+  deriving DecidableEq, Repr
+
+/-- The visited NRF is the authorization server for the vPLMN and authenticates the consumer; the
+home NRF is the authorization server for the hPLMN and generates the access token. -/
+@[req "REQ-33501-13.4.1.2.1-001"]
+def roamingNrfRole : RoamingNrf → RoamingNrfRole
+  | .visited =>
+    { oauthRole := .authorizationServer, forPlmn := .vPLMN,
+      authenticatesConsumer := true, generatesAccessToken := false }
+  | .home =>
+    { oauthRole := .authorizationServer, forPlmn := .hPLMN,
+      authenticatesConsumer := false, generatesAccessToken := true }
+
 /-- A token comes from the NRF of the producer's PLMN: it is the authorization
 server there, after the consumer's NRF authenticated the consumer. -/
-@[req "REQ-33501-13.4.1.1A-001" "REQ-33501-13.4.1.1A-002" "REQ-33501-13.4.1.2.1-001"
-  "REQ-33501-13.4.1.2.1-002"]
+@[req "REQ-33501-13.4.1.1A-001" "REQ-33501-13.4.1.1A-002" "REQ-33501-13.4.1.2.1-002"]
 theorem interPlmn_issued_by_home (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (s : SignedToken)
     (h : interPlmnToken v nrfs now l cert q = .token s) :
@@ -861,7 +1090,7 @@ theorem interPlmn_issued_by_home (v : Nrf) (nrfs : List Nrf) (now l : Nat)
 
 /-- A refusal of the home NRF reaches the consumer, through the visited NRF, as
 an OAuth 2.0 error. -/
-@[req "REQ-33501-13.4.1.2.2-013"]
+@[req "REQ-33501-13.4.1.2.2-007" "REQ-33501-13.4.1.2.2-013"]
 theorem interPlmn_refusal_relayed (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String)
     (hv : matchesCertificate cert q = true) (hp : q.producerPlmn = some p)
@@ -870,10 +1099,24 @@ theorem interPlmn_refusal_relayed (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     interPlmnToken v nrfs now l cert q = .error "unauthorized_client" := by
   simp [interPlmnToken, verifiedIdentity, hv, hp, hl, nrfGrant, ha]
 
+/-- When the consumer is authorized, the home NRF generates and signs a token with the claims of
+the request, and it is sent back to the visited NRF. -/
+@[req "REQ-33501-13.4.1.2.2-005" "REQ-33501-13.4.1.2.2-012"]
+theorem authorized_consumer_gets_signed_token_from_home_nrf (v : Nrf) (nrfs : List Nrf)
+    (now l : Nat) (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String)
+    (parameters : matchesCertificate cert q = true) (homePlmn : q.producerPlmn = some p)
+    (found : localNrf nrfs p = some home)
+    (authorized : nrfAuthorize home.producers home.policy q = true) :
+    ∃ token : AccessToken,
+      interPlmnToken v nrfs now l cert q = .token (protectToken home.protector token) ∧
+        token.issuer = home.id ∧ token.subject = q.consumerId ∧
+        token.audienceType = q.producerType ∧ token.scope = q.scope := by
+  simp [interPlmnToken, verifiedIdentity, parameters, homePlmn, found, nrfGrant, authorized]
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- The producer's NRF signs a token with both PLMN IDs, the slice list and the
 NF sets of the request; it issues none without authorization. -/
-@[req "REQ-33501-13.4.1.2.2-005" "REQ-33501-13.4.1.2.2-006" "REQ-33501-13.4.1.2.2-007"
-  "REQ-33501-13.4.1.2.2-012"]
+@[req "REQ-33501-13.4.1.2.2-006"]
 theorem home_grant (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (home : Nrf) (p : String) (hv : matchesCertificate cert q = true)
     (hp : q.producerPlmn = some p) (hl : localNrf nrfs p = some home) :
@@ -928,9 +1171,29 @@ def requestRoamingInstanceToken (nrfs : List Nrf) (now lifetime : Nat) (cert : N
   (localNrf nrfs requesterPlmn).map fun v => interPlmnToken v nrfs now lifetime cert
     (consumerRoamingInstanceRequest me producerType service producer targetPlmn requesterPlmn)
 
+/-- Once the visited NRF has verified the input parameters of a request for a specific producer,
+the request goes unchanged to the NRF of the home PLMN, which decides it. -/
+@[req "REQ-33501-13.4.1.2.2-020"]
+theorem verified_instance_request_goes_to_home_nrf (v : Nrf) (nrfs : List Nrf) (now l : Nat)
+    (cert identity : NfCertificate) (q : TokenRequest) (producer homePlmn visitedPlmn : String)
+    (home : Nrf)
+    (verified : verifiedIdentity cert (v.profile q.consumerId)
+      (roamingInstanceRequest q producer homePlmn visitedPlmn) = some identity)
+    (found : localNrf nrfs homePlmn = some home) :
+    interPlmnToken v nrfs now l cert (roamingInstanceRequest q producer homePlmn visitedPlmn) =
+      match nrfGrant home.id now l (nrfAuthorize home.producers home.policy) identity
+          (roamingInstanceRequest q producer homePlmn visitedPlmn) with
+      | some token => .token (protectToken home.protector token)
+      | none => .error "unauthorized_client" := by
+  have consumer : (roamingInstanceRequest q producer homePlmn visitedPlmn).consumerId =
+      q.consumerId := rfl
+  have target : (roamingInstanceRequest q producer homePlmn visitedPlmn).producerPlmn =
+      some homePlmn := rfl
+  simp only [interPlmnToken, consumer, verified, target, Option.bind_some, found]
+
 /-- For a specific producer the home NRF decides, and the token names that
 producer and both PLMNs. -/
-@[req "REQ-33501-13.4.1.2.2-020" "REQ-33501-13.4.1.2.2-022"]
+@[req "REQ-33501-13.4.1.2.2-022"]
 theorem roaming_instance_token (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (x t r : String) (s : SignedToken)
     (h : interPlmnToken v nrfs now l cert (roamingInstanceRequest q x t r) = .token s) :
@@ -999,9 +1262,17 @@ structure VerifyEnv where
 @[req "REQ-33501-13.4.1.1.2-036"]
 def issuerOk (p : Producer) (t : AccessToken) : Bool := p.allowedIssuers.contains t.issuer
 
-@[req "REQ-33501-13.4.1.1.2-039"]
 def subjectOk (peerId : Option String) (t : AccessToken) : Bool :=
   (peerId.map (t.subject == ·)).getD true
+
+/-- In direct communication the NF Instance ID in the subject claim is the one in the
+subjectAltName of the TLS client certificate of the consumer. -/
+@[req "REQ-33501-13.4.1.1.2-039"]
+theorem direct_communication_subject_matches_client_certificate
+    (tlsClientCertificate : NfCertificate) (t : AccessToken) :
+    subjectOk (peerId := some tlsClientCertificate.instanceId) t = true ↔
+      t.subject = tlsClientCertificate.instanceId := by
+  simp [subjectOk]
 
 @[req "REQ-33501-13.4.1.1.2-040"]
 def sliceOk (p : Producer) (t : AccessToken) : Bool :=
@@ -1094,9 +1365,23 @@ def checkResult (e : VerifyEnv) (t : AccessToken) : TokenCheck → Bool
   | .ownPlmn => ownPlmnOk e.producer t
 
 /-- The token is accepted when its integrity and every claim check pass. -/
-@[req "REQ-33501-13.4.1.1.2-035" "REQ-33501-13.4.1.1.2-038"]
+@[req "REQ-33501-13.4.1.1.2-035"]
 def tokenValid (e : VerifyEnv) (t : AccessToken) : Bool :=
   allChecks.all (checkResult e t)
+
+/-- The producer verifies the claims once the integrity check is successful: an accepted token has
+passed the integrity check and then every claim check. -/
+@[req "REQ-33501-13.4.1.1.2-038"]
+theorem token_passes_integrity_check_then_claim_checks (e : VerifyEnv) (t : AccessToken) :
+    tokenValid e t =
+      (e.integrityOk t &&
+        (issuerOk e.producer t && subjectOk e.peerId t && audienceOk e.producer t &&
+          sliceOk e.producer t && ueSliceOk e.ueSlices t && nfSetOk e.producer t &&
+          serviceSetOk e.producer t && scopeOk e.service t && additionalScopeOk e.operation t &&
+          timeOk e.now e.maxAge t && ccaOk e t && requestPlmnOk e.requestPlmn t &&
+          ownPlmnOk e.producer t)) := by
+  simp only [tokenValid, allChecks, checkResult, List.all_cons, List.all_nil, Bool.and_true]
+  ac_rfl
 
 theorem check_mem (c : TokenCheck) : c ∈ allChecks := by
   cases c <;> simp [allChecks]
