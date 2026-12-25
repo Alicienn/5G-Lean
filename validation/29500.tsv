@@ -5106,3 +5106,21 @@ link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.3.3.2-001	FiveGLean.TS29500.at
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.3.3.2-002	FiveGLean.TS29500.attachLci	6be02d66ec128ecc	3b54984861154214	8be0f30b90a4a433	generated.map (fun e => ("3gpp-Sbi-Lci", e.print))
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.3.3.2-004	FiveGLean.TS29500.attachLci	d8022b4dfc15d5de	3b54984861154214	8be0f30b90a4a433	generated.map (fun e => ("3gpp-Sbi-Lci", e.print))
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.3.3.2-003	FiveGLean.TS29500.piggyback_spec	d6b505e84d0a7ab2	478abefd9f251674	1db124f4ccc51047	{ m with headers := m.headers ++ h } ∈ piggyback l r h
+batch	29500-2b2d67c1-c0e105.a.k.f.c	aud-2b2d67c1	2026-12-25
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.1-001	FiveGLean.TS29500.producerLciCarrier	2200ae2d9f7b99c1	c3a62bcfb9328d70	975e3171a346a937	| .serviceResponse | .notificationRequest => true
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.1-008	FiveGLean.TS29500.storeLoad_new_scope	f250ab2d6ea8af92	a7136f886a0eeab1	dd16ed9a65d07ab7	r ∈ storeLoad s r ∧ x ∈ storeLoad s r
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.1-009	FiveGLean.TS29500.fullSetOneTimestamp	37e6a5bc72d427d9	b0d550dabffe75c1	b6dfd67034d142cb	applicable.all (fun a => sent.any (·.sameKey a))
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.1-010	FiveGLean.TS29500.maxOwnLciPerMessage	7f92f2b9a42bad09	ab7eb7b509e682a2	b82d696974a2c9cb	| .scp | .sepp => some 1
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.1-011	FiveGLean.TS29500.ReqHeaders.LciEntry.parse	bb095c136168a06c	c9fd2d051ed9e2f2	0b556a3d437b184b	| some ("Timestamp", tsQ), some ("Load-Metric", mS), some (scK, scV) =>
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.2-001	FiveGLean.TS29500.storeLoad	b3cd27bb80059bb8	3ca784c985ead9f6	3a8cebedf638055b	if old.time < r.time then r :: store.filter (fun x => !x.sameKey r) else store
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.2-002	FiveGLean.TS29500.replaceForScope	a026718b713fe60f	2c2542f2b60afae0	d4ef88edac05500f	msg ++ store.filter (fun o => o.scope != scope)
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.2-003	FiveGLean.TS29500.replaceForScope	bc29cd4f81529dae	2c2542f2b60afae0	d4ef88edac05500f	store.filter (fun o => o.scope != scope)
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.3-001	FiveGLean.TS29500.LoadRecord.valid	eef3cd3e9912667f	66eb7c931128c00f	8ef6eb61ef2dbe13	decide (r.metric ≤ 100)
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.1-001	FiveGLean.TS29500.lciScopeAllowed	9c9a4c403f7805ae	3d097d5a66197a91	f931786e77740833	| .producer, s => producerReportScopes s
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.1-002	FiveGLean.TS29500.effectiveLoad	c268539fbc89981d	2aae77755ca3a62e	782b8b6f2dd61b2f	| none => c.setScope.bind (lookupScope store)
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.4.2.2-002	FiveGLean.TS29500.dnnLoadAllowed	7fa22e019ac58eb2	ee554e1270acef1b	4459af1303f0a907	supported && nfType == "SMF"
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.4.4.4-001	FiveGLean.TS29500.lciScopeAllowed	239fadf4a9bb6ae3	3d097d5a66197a91	f931786e77740833	| .sepp, .seppFqdn _ => true
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.5.1-002	FiveGLean.TS29500.discover_registered	2dd759161b9a3cc3	ee09886df1f186fd	2c6db5d224470283	discoverFeatures (registerFeatures nrf f) f.nfId = some (f.lcH, f.olcH)
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.3.3.5.2-001	FiveGLean.TS29500.subscribeNrfLoad	6ea77d829fec1c31	ad0b4b9c68fcf9c9	4fc72a50489f8933	wanted && !f.lcH
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.4.1-003	FiveGLean.TS29500.shed_consumer_oci_only	f09b3499fb6051b1	cb33e0567a16c96f	6aa4819e098fc043	m.isNotification = false → m ∉ shed metric .consumer sc l
+link	29500-2b2d67c1-c0e105.a.k.f.c	ok	REQ-29500-6.4.1-004	FiveGLean.TS29500.abated	79135266a658c98b	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
