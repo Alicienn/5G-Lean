@@ -17762,3 +17762,19 @@ link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-097	FiveGLean.TS24501.MM
 link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-098	FiveGLean.TS24501.MM.Svc.Reject.cause15	a143be44ccf716f5	f2eaf63e335ac4da	77ca4bc2aa58dab7	Reg.Reject.storeTai c b u .tai5gsRoaming else []
 link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-099	FiveGLean.TS24501.MM.Svc.Reject.cause15	75fba66579eeaa62	f2eaf63e335ac4da	77ca4bc2aa58dab7	let stored := Reg.Reject.snpnMode u || cond
 link	24501-a2d4644a-55f6c7.a.k.f.c	ok	REQ-24501-5.6.1.5-100	FiveGLean.TS24501.MM.Svc.Reject.cause15	5f9394357d89d586	f2eaf63e335ac4da	77ca4bc2aa58dab7	Reg.Reject.storeTai c b u .tai5gsRoaming else []
+batch	24501-a2d4644a-0095d8.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-101	FiveGLean.TS24501.MM.Svc.Reject.cause15	c19810f1396fae64	f2eaf63e335ac4da	77ca4bc2aa58dab7	Upd.Reject.esFallbackActions cfg.upd f.upd
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-102	FiveGLean.TS24501.MM.Svc.Reject.cause15	3df1eb4432986390	f2eaf63e335ac4da	77ca4bc2aa58dab7	Upd.Reject.esFallbackActions cfg.upd f.upd
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-103	FiveGLean.TS24501.MM.Svc.Reject.cause15	8a6dc4af0ccc448b	f2eaf63e335ac4da	77ca4bc2aa58dab7	[.storeForbidden .plmnAccessTechRestrictions u.servingNet { accessTechControl := some x }]
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-104	FiveGLean.TS24501.MM.Svc.Reject.cause15	37cec4b10bc3793d	f2eaf63e335ac4da	77ca4bc2aa58dab7	else [.base .searchSuitableCell]
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-105	FiveGLean.TS24501.MM.Svc.Reject.cause15	600da7a79ec15c81	f2eaf63e335ac4da	77ca4bc2aa58dab7	Upd.Reject.emmU cfg.upd (.tauRejected 15)
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-106	FiveGLean.TS24501.MM.Svc.Reject.cause15	4243ef529451ae74	f2eaf63e335ac4da	77ca4bc2aa58dab7	if c.access == .nonThreeGpp then abn u
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-107	FiveGLean.TS24501.MM.Svc.Reject.cause22	c5bb6811b0b6c6ea	f58c24a8dc932749	4c1f8811dffe3fc3	else if !t3346ok && !(cfg.t3448OnlyIsNormal && cfg.cpCiot && t3448Present) then abn u
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-108	FiveGLean.TS24501.MM.Svc.Reject.cause22	533afff95250c1d8	f58c24a8dc932749	4c1f8811dffe3fc3	if f.upd.emergencyPdu then [] else [.abortServiceRequest]
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-109	FiveGLean.TS24501.MM.Svc.Reject.cause22	247d4fbadea416d6	f58c24a8dc932749	4c1f8811dffe3fc3	lift [.base .stopT3346
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-110	FiveGLean.TS24501.MM.Svc.Reject.cause22	bf34aa00696306ce	f58c24a8dc932749	4c1f8811dffe3fc3	.base (.startT3346 (if integ then ticksOf b.t3346 else none))
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-111	FiveGLean.TS24501.MM.Svc.Reject.cause22	7757788517d5bdbd	f58c24a8dc932749	4c1f8811dffe3fc3	.base (.startT3346 (if integ then ticksOf b.t3346 else none))
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-112	FiveGLean.TS24501.MM.Svc.Reject.cause22	600da7a79ec15c81	f58c24a8dc932749	4c1f8811dffe3fc3	lift (Upd.Reject.emmU cfg.upd (.tauRejected 22))
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-113	FiveGLean.TS24501.MM.Svc.Reject.cause22	755f5adf316d1a94	f58c24a8dc932749	4c1f8811dffe3fc3	f.upd.accessCategory == 4 || f.upd.accessCategory == 5 || f.upd.accessCategory == 9
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-114	FiveGLean.TS24501.MM.Svc.Reject.cause22	0090a201e94e15c9	f58c24a8dc932749	4c1f8811dffe3fc3	if n != 0 then [.stopT3448, .transportOfUserData false, .startT3448 (if integ then some n else none)]
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-115	FiveGLean.TS24501.MM.Svc.Reject.cause22	e60217b96279faba	f58c24a8dc932749	4c1f8811dffe3fc3	[.stopT3448, .transportOfUserData false, .startT3448
