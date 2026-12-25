@@ -22,9 +22,12 @@ import extract_reqs  # noqa: E402
 
 RAW = ROOT / "raw" / "29" / "29244"
 OUT = ROOT / "FiveGLean" / "TS29244" / "Session"
-# Sentences about the content of an information element, which a table row does not state:
-# the review of the links rejected them (docs/ts29244/UNLINKED.md).
+# Sentences about the content of an information element, or about where it may not be sent,
+# which a table row does not state: the review of the links rejected them
+# (docs/ts29244/UNLINKED.md).
 NOT_STATED_BY_TABLES = {
+    "REQ-29244-7.5.2.3-050",
+    "REQ-29244-7.5.4.3-033",
     "REQ-29244-7.5.2.1-066",
     "REQ-29244-7.5.4.1-107",
     "REQ-29244-7.5.4.18-002",

@@ -719,7 +719,6 @@ def destinationInterfaceType : Row :=
   { ieType := 160, presence := .conditional, appl := ⟨true, true, false, true, false⟩ }
 
 /-- Data Network Access Identifier IE. -/
-@[req "REQ-29244-7.5.4.3-033"]
 def dataNetworkAccessIdentifier : Row :=
   { ieType := 232, presence := .conditional, appl := ⟨false, false, false, false, false⟩ }
 
