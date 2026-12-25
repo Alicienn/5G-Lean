@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.IdleMeas
 import FiveGLean.TS38331.RadioBearer
+import FiveGLean.TS38331.Reception
 import FiveGLean.TS38331.RelayConfig
 
 /-!
@@ -11,8 +12,9 @@ import FiveGLean.TS38331.RelayConfig
 
 The reception of `RRCSetup` calls procedures of other clauses. This module runs
 the models of those procedures: barring alleviation (5.3.14.4), the radio
-bearer configuration (5.3.5.6), the end of T331 (5.7.8.3) and the L2 U2N Remote
-UE configuration (5.3.5.16).
+bearer configuration (5.3.5.6), the end of T331 (5.7.8.3), the L2 U2N Remote
+UE configuration (5.3.5.16) and the sidelink dedicated configuration
+(5.3.5.14).
 -/
 
 namespace FiveGLean.TS38331.SetupSteps
@@ -61,6 +63,14 @@ def setupRemoteUe (srapEstablished slRlc1 : Bool) (received : Option RelayConfig
   match received with
   | some c => RelayConfig.remoteConfig srapEstablished slRlc1 (some c)
   | none => []
+
+/-- A received `sl-ConfigDedicatedNR` is applied as in 5.3.5.14. -/
+@[req "REQ-38331-5.3.3.4-035"]
+def setupSidelink (received : Option Reception.SidelinkIe) (d : Reception.Config) :
+    Reception.Step :=
+  match received with
+  | some ie => Reception.sidelinkProcedure ie d
+  | none => (d, [])
 
 #guard (setupStopsT390 { t390 := [(2, 4000), (3, 4000)], t302 := true } (fun _ => true)
   false).2 = [.informUpperLayers 2, .rnaUpdate]

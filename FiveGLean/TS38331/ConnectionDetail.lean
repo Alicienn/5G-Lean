@@ -191,7 +191,6 @@ inductive SidelinkStep where
   | dedicatedConfiguration
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.3.4-035"]
 def sidelinkParts (remoteUeConfig dedicatedConfig : Bool) : List SidelinkStep :=
   (if remoteUeConfig then [.remoteUeConfiguration] else [])
     ++ (if dedicatedConfig then [.dedicatedConfiguration] else [])
