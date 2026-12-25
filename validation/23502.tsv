@@ -7354,3 +7354,29 @@ link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.3.3.2-082	FiveGLean.TS23502.mo
 link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.3.3.2-082	FiveGLean.TS23502.mod_ran_allocates_redundant_tunnel	40736ccf69522179	842225e0187ec589	c9fd4913b2827cc3	additionalAnTunnelInfo.isSome = true
 link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.3.3.2-083	FiveGLean.TS23502.modSmfHandleN2Ack	1252b0796b83323d	ff67eff9956658a9	bd08c3a2e95f80c7	rejectUeWithCause := if ueTriggered then some .n2SmFailure else none
 link	23502-4594dc00-17dd79.a.k.f.c	ok	REQ-23502-4.3.3.2-083	FiveGLean.TS23502.mod_whole_n2_fail_rejects_ue	1252b0796b83323d	8cfef43e94e1e0ef	6b7b67fd611ded53	res.rejectUeWithCause = some .n2SmFailure
+batch	23502-4594dc00-d5e56a.a.k.f.c	aud-4594dc00	2026-12-25
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-084	FiveGLean.TS23502.modSmfHandleN2Ack	8e6bef9ab464b2ea	ff67eff9956658a9	bd08c3a2e95f80c7	scheduleUeSyncMod := !rejQfis.isEmpty
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-084	FiveGLean.TS23502.mod_ran_reject_schedules_ue_sync	8e6bef9ab464b2ea	74e570623022adb8	925cdab773724b83	.scheduleUeSyncMod = true
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-085	FiveGLean.TS23502.modSmfStep8N4	ac807334e42b882a	b194eb91a838b9b3	d56c424244816fef	if finalRules.isEmpty && ack.additionalAnTunnelInfo.isNone && portMgmtInfo.isNone then none
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-086	FiveGLean.TS23502.modSmfStep8N4	284acaf589ac38e8	b194eb91a838b9b3	d56c424244816fef	let baseRules := if alreadyUpdatedIn2a then [] else rules
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-087	FiveGLean.TS23502.modSmfStep8N4	54777af15db06c82	b194eb91a838b9b3	d56c424244816fef	{ qfi := l4sQfi, op := .modify, ecnL4sUpf := true } :: baseRules
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-087	FiveGLean.TS23502.mod_n4_ecn_l4s_indicator	54777af15db06c82	63fe252a5b59b3e8	959cae703b4abf97	r.qfi = l4sQfi ∧ r.ecnL4sUpf = true
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.2-088	FiveGLean.TS23502.modSmfStep12N4	367228eaee2ed530	c9bb63a4bbdd4b37	041ff1a88f0e5d33	if !updateNeeded && !(ctx.pduType == .ethernet && ethernetFilterUpdate) then none
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-001	FiveGLean.TS23502.modVsmfHandleUeRequest	0656b5b053cb57c6	86ce248af6afb8bc	f80df8ed117fe007	accessTypeCanChange := amfAccessTypeCanChange
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-001	FiveGLean.TS23502.mod_hr_vsmf_forwards_access_change	0656b5b053cb57c6	34c573fe1706cf2a	9fd3959aa22b71f3	.accessTypeCanChange = canChg
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-002	FiveGLean.TS23502.modUeBuildPco	acd9434b45bca8f8	7e5891fa3c70fb69	3cdba9af6858b537	psDataOffStatus := if inp.psDataOffChanged then some inp.psDataOffEnabled else none
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-002	FiveGLean.TS23502.mod_ps_data_off_in_pco	acd9434b45bca8f8	753f054cdefd1f32	f655e1179fb48e5b	req.pco.psDataOffStatus = some inp.psDataOffEnabled
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-003	FiveGLean.TS23502.modSmfPolicyUpdate	0b888ba4133837c7	4911fb5e57ff7200	ec278717b8512ff3	let psReport := if psDataOffEventProvisioned then pco.psDataOffStatus else none
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-003	FiveGLean.TS23502.mod_smf_reports_ps_data_off	0b888ba4133837c7	3e9c9c606d0e05df	c1dcef256cf6fdeb	r.psDataOffStatus = some status
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-004	FiveGLean.TS23502.modHsmfPolicyUpdate	3746a121ce741813	1f08c3923b428a4f	04ef8c1758b86bd7	let targetAcc := if vreq.accessTypeCanChange then vreq.targetAccessType else none
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-004	FiveGLean.TS23502.mod_hr_hsmf_sends_target_access	3746a121ce741813	5b39644589328277	4f664d8f293d089b	r.targetAccessType = some acc
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-005	FiveGLean.TS23502.modVsmfFilterFlows	25c6223b87e0d501	896a5b1c5ac2229f	11a18530b321345b	let acc := requested.filter vsmfAllows
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-006	FiveGLean.TS23502.modVsmfFilterFlows	c2995b1300de30c0	896a5b1c5ac2229f	11a18530b321345b	(requested.filter (fun c => !vsmfAllows c)).map (·.qfi)
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.3.3-007	FiveGLean.TS23502.modHsmfApplyUpdateResp	00521948efe8b16f	3cc332e523027735	d14a90a22b7425c7	let flows := modApplyFlowChanges ctx.flows
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.1-001	FiveGLean.TS23502.relReleasePrefixes	bcb2791c5f2cddcb	20a8ce7d92857672	22f625787eb5261b	{ s with ipPrefixes := [] }
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.1-002	FiveGLean.TS23502.relMayReleaseN19	54059664cdd5a3c1	7c3998e1a5a90688	01af6ce64f78d10f	remainingGroupSessions == 0
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.2-002	FiveGLean.TS23502.relAmfReleaseSmContextAllowed	24ac0949e7984164	6a926de66a61d01c	bf0525cf7965ad9b	!needsN1 && !needsN2
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.2-004	FiveGLean.TS23502.relSmfTriggerDecide	9753175dcca49ee5	469f40a6aab04ba2	244a7eb60fcb7e4b	| .dnCancelAuth => relSmfExternalOrPolicyTrigger .dnCancelAuth
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.2-005	FiveGLean.TS23502.relSmfExternalOrPolicyTrigger	17fb3826d13d8c40	e608e0e6af5cdf70	8785fddade24054b	| .dnCancelAuth => true
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.2-006	FiveGLean.TS23502.relSmfExternalOrPolicyTrigger	cc1b90856c1e0c06	e608e0e6af5cdf70	8785fddade24054b	| .udmSubscriptionChange => true
+link	23502-4594dc00-d5e56a.a.k.f.c	ok	REQ-23502-4.3.4.2-007	FiveGLean.TS23502.relSmfExternalOrPolicyTrigger	99e196ebf2ed696c	e608e0e6af5cdf70	8785fddade24054b	| .localPolicySsc => true
