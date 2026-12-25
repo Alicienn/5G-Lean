@@ -500,3 +500,28 @@ link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-007	FiveGLean.TS29501.ma
 link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-008	FiveGLean.TS29501.minor_only_feature	00d405b37e6f00b4	c0ddcbcaa3258aca	6f357d511872215b	v.minor < (applyFrozen v c).minor → c = .feature
 link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-009	FiveGLean.TS29501.minor_bump_resets	524388a697cea942	671a23484972e66d	436b4e969b056acb	(applyNonFrozen f v c).patch = 0 ∧ (applyNonFrozen f v c).nonFrozen = some 1
 link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-010	FiveGLean.TS29501.minor_bump_resets	dc8984ddcd81f69b	671a23484972e66d	436b4e969b056acb	(applyNonFrozen f v c).nonFrozen = some 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-011	FiveGLean.TS29501.patch_only_correction	7aedb1f9d06acd56	e634a16d0345ea07	3d71400fd860689b	v.patch < (applyFrozen v c).patch → c = .correction
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-012	FiveGLean.TS29501.patch_bump_resets	dc8984ddcd81f69b	12cc98131f973475	fe4995a1212dee5b	(applyNonFrozen f v c).nonFrozen = some 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-013	FiveGLean.TS29501.further_increments_alpha	5d1c14905d0ed3b7	83de6e07ee066056	4fdf39198d74a48f	applyNonFrozen f v c = { v with nonFrozen := some (n + 1) }
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-031	FiveGLean.TS29501.further_increments_alpha	b2ad0d8feb4f19b7	83de6e07ee066056	4fdf39198d74a48f	applyNonFrozen f v c = { v with nonFrozen := some (n + 1) }
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-014	FiveGLean.TS29501.major_incremented	d9a6c4bf038e5d16	1e5beaf6749f1e74	4b60f1afebd6e3d7	(applyFrozen v .incompatible).major = v.major + 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-015	FiveGLean.TS29501.major_incremented	45bb3eb06ffdb38c	1e5beaf6749f1e74	4b60f1afebd6e3d7	(applyFrozen v .incompatible).major = v.major + 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-016	FiveGLean.TS29501.major_incremented	61c133dd008cfe59	1e5beaf6749f1e74	4b60f1afebd6e3d7	v.major = f.major → (applyNonFrozen f v .incompatible).major = v.major + 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-017	FiveGLean.TS29501.assignNewMajor	ec222d255ee65d2c	7f053b7f204a4479	dc84e6399486d61b	else (rels.zipIdx).map (fun (r, i) => (r.1, firstUnassigned + i))
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-018	FiveGLean.TS29501.same_major_single_new	35353284904f6d5b	13aeb5a74161b6e9	76ae1c644b7e2807	(r.1, n) ∈ assignNewMajor n rels separate
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-019	FiveGLean.TS29501.same_major_single_new	780ea7e40e46c875	13aeb5a74161b6e9	76ae1c644b7e2807	(r.1, n) ∈ assignNewMajor n rels separate
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-021	FiveGLean.TS29501.first_feature_increments_minor	704fd4eec95ff9a4	5b048376251d2064	117e388a480a306f	(applyReleaseChange f v .feature false).minor = v.minor + 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-022	FiveGLean.TS29501.minorAfterSharing	42a1c4174ad36384	ff036970013c3b83	8e343355897fd94b	def minorAfterSharing (minor n : Nat) : Nat := minor + n
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-024	FiveGLean.TS29501.minorsForReleases	425588fe0f3c0de1	339515034b375ad2	ff62f2240f9f7dc7	if withOwnMinor.contains r then some (r, newMajor, i - lowest) else none
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-026	FiveGLean.TS29501.patch_reset_on_higher	ea9a9276dd09274f	7a2a8c2b018e0001	55357d12c074861b	(applyFrozen v c).patch = 0
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-028	FiveGLean.TS29501.nonFrozen_present	ba6a700afae25507	676002636f379ba4	3d1e6b2549dca16f	(applyNonFrozen f v c).nonFrozen.isSome
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-030	FiveGLean.TS29501.alpha_one_on_bump	c469defa80df9417	e7f3496d0f1237fc	90cc90918263a35b	(applyNonFrozen f v c).nonFrozen = some 1
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-032	FiveGLean.TS29501.freeze	c753bda8f42d5220	483c0bbfd04e4b34	aaf4a75ab5b6048f	{ v with nonFrozen := none }
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-034	FiveGLean.TS29501.operatorFieldPresentAfterFreeze	fa341c106c5d414d	bd40620c927240ec	0fb1520305d7454b	!frozen || !v.build.isEmpty
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-035	FiveGLean.TS29501.withBuild	579a98e8bd6c18da	45bd7d8d9ffac502	2851bc704f641bef	then some { v with build := ids } else none
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-036	FiveGLean.TS29501.validBuild	d705c5582e944594	a720c724da588e57	7664ad822dad4413	v.build.all isBuildIdent
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.2-037	FiveGLean.TS29501.no_change_same	8de90dccfadd3937	f4183ae4ef0a8c8c	d47ef599f251e5f3	if freezing then freeze v else v
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.3-001	FiveGLean.TS29501.apiUri_version_segment	d7be15b699620372	5d2d79cf4caa3955	17fb65a48285cc5b	apiRoot u ++ "/" ++ u.apiName ++ "/" ++ uriVersion v
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.3-002	FiveGLean.TS29501.uriVersion	de6c32aead1a5ded	3e88c5cefffd4e07	254d526e73ec2d9b	"v" ++ toString v.major
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.3-003	FiveGLean.TS29501.uriVersion_only_major	4ed4e87625d2d1d4	506d56db2e68bc34	4a02e1f1941dbab7	uriVersion { v with minor := mi, patch := pa, nonFrozen := a, build := b } = uriVersion v
+link	29501-4a2342a6-f89420.a.k.f.c	ok	REQ-29501-4.3.1.5-002	FiveGLean.TS29501.Nrf.query	9d9e601f815a76a6	34b526fe3af2da31	2faed55e78c4edef	(n.profiles.find? (·.1 == inst)).map (·.2)
