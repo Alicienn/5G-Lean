@@ -174,6 +174,14 @@ def cfgNitzRes :=
 
 #guard !(cfgNitzRes.2.2.contains (.ueConfigUpdateComplete .threeGpp))
 
+-- A new Allowed NSSAI alone keeps the stored Configured NSSAI of the serving PLMN.
+def cfgAllowedRes :=
+  runUeConfigUpdateFlow testAmf testUe .networkPolicy .threeGpp { allowedNssai := some [3] }
+    false false
+
+#guard cfgAllowedRes.2.1.allPlmnSliceConfig.head? ==
+  some { plmnId := 20801, configuredNssai := [1], allowedNssai := [3] }
+
 -- Network Slicing Subscription Change requests ack and erases all stored PLMN configs.
 def cfgSliceRes :=
   runUeConfigUpdateFlow testAmf testUe (.udmSdmNotification false) .threeGpp {} true false

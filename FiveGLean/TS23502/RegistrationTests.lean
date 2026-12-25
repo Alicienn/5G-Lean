@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS23502.Registration
+import FiveGLean.TS23502.RegistrationRules
 
 /-! Executable checks and proofs tests for TS 23.502 clause 4.2.2.2.2 general registration. -/
 
@@ -241,5 +242,16 @@ the AMF does not register with the UDM. -/
 #guard ueEmergencyPeiChoice .emergency (some 7) true == some 7
 #guard ueEmergencyPeiChoice .emergency (some 7) false == none
 #guard ueEmergencyPeiChoice .initial (some 7) true == none
+
+-- An accept with an Allowed NSSAI alone keeps the stored Configured NSSAI.
+#guard ueSlicingConfigAfterAccept
+    [{ plmn := 1, configuredNssai := [testSliceA], allowedNssai := [testSliceA] }] 1
+    { access := .threeGpp, allowedNssai := [testSliceB] } ==
+  [{ plmn := 1, configuredNssai := [testSliceA], allowedNssai := [testSliceB] }]
+-- A pending NSSAI without an Allowed NSSAI deletes the stored Allowed NSSAI only.
+#guard ueSlicingConfigAfterAccept
+    [{ plmn := 1, configuredNssai := [testSliceA], allowedNssai := [testSliceA] }] 1
+    { access := .threeGpp, pendingNssai := [testSliceB] } ==
+  [{ plmn := 1, configuredNssai := [testSliceA] }]
 
 end FiveGLean.TS23502

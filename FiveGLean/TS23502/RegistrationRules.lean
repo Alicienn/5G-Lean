@@ -208,14 +208,23 @@ structure RegPlmnSlicing where
 
 /-- The slicing configurations of the UE after the accept: on a subscription change those of
 all PLMNs are erased, and the current PLMN is configured from the received information when
-there is some. -/
+there is some. An NSSAI that the accept does not carry keeps its stored value (TS 24.501
+clause 4.6.2.2), except that a pending NSSAI without a new Allowed NSSAI deletes the stored
+Allowed NSSAI. -/
 @[req "REQ-23502-4.2.2.2.2-120"]
 def ueSlicingConfigAfterAccept (configs : List RegPlmnSlicing) (currentPlmn : Nat)
     (acc : RegAccept) : List RegPlmnSlicing :=
   let kept := if acc.networkSlicingSubChanged then [] else configs
-  if acc.configuredNssai.isEmpty && acc.allowedNssai.isEmpty then kept
-  else { plmn := currentPlmn, configuredNssai := acc.configuredNssai
-         allowedNssai := acc.allowedNssai } :: kept.filter (·.plmn != currentPlmn)
+  if acc.configuredNssai.isEmpty && acc.allowedNssai.isEmpty && acc.pendingNssai.isEmpty then kept
+  else
+    let stored := (kept.find? (·.plmn == currentPlmn)).getD { plmn := currentPlmn }
+    { plmn := currentPlmn
+      configuredNssai :=
+        if acc.configuredNssai.isEmpty then stored.configuredNssai else acc.configuredNssai
+      allowedNssai :=
+        if !acc.allowedNssai.isEmpty then acc.allowedNssai
+        else if !acc.pendingNssai.isEmpty then []
+        else stored.allowedNssai } :: kept.filter (·.plmn != currentPlmn)
 
 /-- Whether the UE uses Enhanced Coverage after the accept: the stored value of Enhanced
 Coverage Restricted decides. -/
