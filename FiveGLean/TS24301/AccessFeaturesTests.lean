@@ -11,7 +11,12 @@ import FiveGLean.TS24301.DisasterRoaming
 namespace FiveGLean.TS24301
 
 #guard UeModes.ueSuspends (.serviceRequest true) = false
-#guard UeModes.nbUeValue .emm 15 = 255
+#guard UeModes.nbUeValue true .emm 15 = 255
+#guard UeModes.nbUeValue false .emm 15 = 15
+#guard UeModes.nbMmeValue true false .esm 8 = 8
+#guard ((UeModes.Procedure.mk none).after 10 .start).value = some 10
+#guard ((UeModes.Procedure.mk (some 10)).after 20 .conditionsChanged).value = some 10
+#guard ((UeModes.Procedure.mk (some 10)).after 20 .abort).value = none
 #guard UeModes.operationMode true true = .csPs1
 #guard UeModes.operationMode false false = .ps2
 #guard UeModes.originatingDomains true true .imsPreferred = some [.ims, .cs]
@@ -39,5 +44,16 @@ namespace FiveGLean.TS24301
 #guard Coverage.stopsOffset .paging
 #guard Disaster.onSelected none 3 = .attachNow
 #guard Disaster.registrationFor true = .tau true
+
+#guard Satellite.periodicScan .reenableAndStayInNbIot ⟨1, 1, false⟩
+  [⟨1, 1, false⟩, ⟨2, 1, true⟩] = [⟨2, 1, true⟩]
+#guard Satellite.disableNbAfterReject true .attachReject 15 true true true [] 7 = some ⟨true, [7]⟩
+#guard Satellite.disableNbAfterReject true .attachReject 3 true true true [] 7 = none
+#guard (Satellite.storeEntry .satelliteEutra 3 {} 7 0 (some 60) 10).plmnList = [⟨7, 0, 60⟩]
+#guard (Satellite.storeEntry .eutra 3 {} 7 1 none 10).lspList = [⟨7, 1, 10⟩]
+
+#guard Satellite.listCapacity 1 = 3
+#guard Satellite.removes ⟨7, 0, 9⟩ (some ⟨7, true⟩) false
+#guard Satellite.removes ⟨7, 0, 9⟩ (some ⟨7, false⟩) false = false
 
 end FiveGLean.TS24301

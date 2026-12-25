@@ -301,3 +301,13 @@ other sentences are headings of tables ("The UE is operating in ...") and state 
 
 The clause 4.4.2.5 sentence says that ciphering may and integrity protection shall be started at
 the CS to PS SRVCC handover (see TS 36.331). No model starts them.
+
+## Link-by-link validation of clauses 4.5 to 4.8
+
+4.6.1-001 requires a relay node to support every procedure that is mandatory for a UE supporting
+S1 mode only. The list of those procedures is not modelled, and a subset test on two free lists
+states nothing about it.
+
+4.11.1-002 lets an MME determine that a UE uses satellite access and enforce a mobility
+restriction as specified in TS 23.401. Neither the determination nor the restriction is modelled
+here.
