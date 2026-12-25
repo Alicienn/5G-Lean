@@ -8138,3 +8138,28 @@ link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-045	FiveGLean.TS23502.Tru
 link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-046	FiveGLean.TS23502.Trusted.uliForPcf	b3446c4b0cabf32c	df48d6e107a90b02	8942774d6be6b90f	(forwardToSmf received).uli
 link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-047	FiveGLean.TS23502.Trusted.tngfCreateChildSa	e9d271ca8bd8c87d	f44285af834eb597	966886a0f6e7e38f	flows.map (·.qfi), additionalQos flows
 link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-048	FiveGLean.TS23502.Trusted.qosEntry	09f1e645db9c3c92	d97bf3c8542737a0	7a1c990faeb9371b	characteristics f fiveQi configured, (gbrInfo f).1
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-052	FiveGLean.TS23502.Trusted.additionalQos	6df18304eaf8bfd3	f35ede7cac405568	e5600077971ebfd3	{ f with notificationControl := false }
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-054	FiveGLean.TS23502.Trusted.aggregationAllowed	b97661cba54d242e	75ea3191b3dd6c44	1862b776e7f7a1f3	flows.all (·.gfbr.isSome) || flows.all (·.gfbr.isNone)
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-056	FiveGLean.TS23502.Trusted.tngfL4sSa	69a9002896cb9ece	a48226675a97b719	7adee28ce3e9d7cb	Untrusted.l4sSa l4sEnabled establish session qfi up
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-064	FiveGLean.TS23502.Trusted.tngfL4sSa	69a9002896cb9ece	a48226675a97b719	7adee28ce3e9d7cb	Untrusted.l4sSa l4sEnabled establish session qfi up
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-059	FiveGLean.TS23502.Trusted.reattemptChildSa	8aab20bde50e3ed0	6c5c2d4253492f10	646149327e5586b7	if a == .reject && operatorRetry then some { rejected with additionalQosInformation := [] }
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-061	FiveGLean.TS23502.Trusted.tngfCreateChildSa	d3ce082f43f496a4	f44285af834eb597	966886a0f6e7e38f	flows.map (·.qfi), additionalQos flows
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-065	FiveGLean.TS23502.Trusted.dscpMark	57a5efa7e5d92ffe	21dc8ecdaea47112	b441f84ae7ccd50f	def dscpMark (dscp : Option Nat) (packet : Nat) : Nat × Option Nat := (packet, dscp)
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-066	FiveGLean.TS23502.Trusted.tngfModifyChildSa	152390ae1f2a4f8b	20c8ba1307ded231	18267980a79b97a3	flows.map (·.qfi), additionalQos flows
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-070	FiveGLean.TS23502.Trusted.onReservationLost	86891930ff808881	e41e940f4762555f	d48c19dea2de8cd7	if released then some ⟨childSa⟩ else none
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-074	FiveGLean.TS23502.Trusted.n5cwNai	bea7d012ec15e051	4d24e061f63c1aac	a0fc9fc2aecd2c5b	visitedRealm.or credentialsHolderRealm
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-075	FiveGLean.TS23502.Trusted.n5cwNai	012ec41d8bdf3ca0	4d24e061f63c1aac	a0fc9fc2aecd2c5b	visitedRealm.or credentialsHolderRealm
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-077	FiveGLean.TS23502.Trusted.twifCreatesSession	02e275ef9e9cb991	2e57157c143fb288	5d7a1759091cac13	(ipConfigurationRequest && react) || otherTrigger
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-079	FiveGLean.TS23502.Trusted.validTwifSessionIds	a9b5a5b85f6fe66e	5118692f5c1173f6	7fcec263a737251b	ids.all (· == ids.headD 0)
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-080	FiveGLean.TS23502.Trusted.twifReserveWlan	fe1d04052e14cbc7	428fddfd791fdded	6af155e8e9ebb907	if reserve then some ⟨device, qfis⟩ else none
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-082	FiveGLean.TS23502.Trusted.twifUplink	ce89562dac6bc73e	7bc9ccdb86cf685f	1cf61ded43e63baf	tngfUplink sendIdentities nas n3Terminations uli
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-083	FiveGLean.TS23502.Trusted.createSmContextWithTwif	e0d614c254e6c986	89ff2d79cc4e532e	48e68d3e85894397	forwardToSmf received
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-084	FiveGLean.TS23502.Trusted.selectLocalUpf	4d36448948b91fcc	0de6f10be715a78a	3a26f4fda8f623d7	(upfs.find? fun u => (request.gatewayIdentities.getD []).any u.2.contains).map
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-088	FiveGLean.TS23502.Trusted.nasEndpoint	24e36bad47bd3890	ec194120fbb146b7	24355ff21bc6ce13	if behindTwif then .twif else .ue
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-096	FiveGLean.TS23502.Trusted.nasEndpoint	857487352926ff4c	ec194120fbb146b7	24355ff21bc6ce13	if behindTwif then .twif else .ue
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-089	FiveGLean.TS23502.Trusted.twifDeregistrationRelease	0e8b3b7876119606	a2fc2c6daeb51e98	cf17ae206fbc9b83	if initiate then some ⟨device⟩ else none
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-091	FiveGLean.TS23502.Trusted.twifServiceRequestScope	33b7a04e31690e49	d912abae23eff32a	b99be13c91c0d96f	Untrusted.serviceRequestScope state associated requested
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-092	FiveGLean.TS23502.Trusted.twifServiceRequestScope	22b5c9167231ee8e	d912abae23eff32a	b99be13c91c0d96f	Untrusted.serviceRequestScope state associated requested
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-097	FiveGLean.TS23502.Trusted.trustedUserPlane	413144cd25de3666	f42ee1d3b1cf1466	7340500604b5808f	if behindTwif then .ytConnection else .ikeCreateChildSa
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.13.2.2-002	FiveGLean.TS23502.Sms.triggerAuthorisation	db06de915eb97949	50a806e0a3a7ae0c	46c59628fe6beb97	(if query then [.udrQuery .allowedAfList] else [], udmPolicy af)
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.13.2.2-003	FiveGLean.TS23502.Sms.smsfIdentityQuery	7c2972152bc600fc	55558c08699f574f	503b1d3b1c95f96b	if query then [.udrQuery .smsfIdentities] else []
