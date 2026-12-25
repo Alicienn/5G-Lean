@@ -611,8 +611,16 @@ def dccfMfafConfigure (accessTokenDccf : SignedToken) : MfafConfigure := ⟨acce
 
 /-- Data through the messaging framework, and the interfaces of the MFAF, are
 protected by the mechanism of the service based architecture. -/
-@[req "REQ-33501-X.1-010" "REQ-33501-X.1-011"]
 theorem mfaf_protected_as_sba : mandatory .mfaf = [.tls] ∧ Mechanism.tls.gives = .full :=
+  ⟨rfl, rfl⟩
+
+/-- The messaging framework uses TLS, the mechanism of the service based architecture, which
+gives integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-X.1-010" "REQ-33501-X.1-011"]
+theorem messaging_framework_is_integrity_confidentiality_and_replay_protected :
+    mandatory .mfaf = [.tls] ∧
+      Mechanism.tls.gives =
+        { integrity := true, confidentiality := true, antiReplay := true } :=
   ⟨rfl, rfl⟩
 
 /-- When the vPLMN and hPLMN are under the same regulation the NWDAF is the
@@ -663,7 +671,7 @@ def analyticsGrant (nrf : String) (now lifetime : Nat) (authorized : TokenReques
   else none
 
 /-- The claims hold the requested parameters, all of them allowed. -/
-@[req "REQ-33501-X.9-001" "REQ-33501-X.9-002" "REQ-33501-X.12.2.2-004"]
+@[req "REQ-33501-X.9-001" "REQ-33501-X.9-002"]
 theorem analytics_claims (n : String) (now l : Nat) (a : TokenRequest → Bool)
     (al : Option String → Nat → Bool) (c : NfCertificate) (q : AnalyticsTokenRequest)
     (t : AnalyticsToken) (h : analyticsGrant n now l a al c q = some t) :
@@ -674,6 +682,20 @@ theorem analytics_claims (n : String) (now l : Nat) (a : TokenRequest → Bool)
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨rfl, List.all_eq_true.mp ha⟩
   · simp at h
+
+/-- The token carries the VFL interoperability indicator, the Analytics IDs and the AF ID of
+the request. -/
+@[req "REQ-33501-X.12.2.2-004"]
+theorem token_claims_carry_indicator_analytics_id_and_af_id (nrf : String) (now lifetime : Nat)
+    (authorized : TokenRequest → Bool) (allowed : Option String → Nat → Bool)
+    (certificate : NfCertificate) (request : AnalyticsTokenRequest) (token : AnalyticsToken)
+    (granted : analyticsGrant nrf now lifetime authorized allowed certificate request =
+      some token) :
+    token.scope.vflIndicator = request.scope.vflIndicator ∧
+      token.scope.analyticsIds = request.scope.analyticsIds ∧
+      token.scope.afId = request.scope.afId := by
+  rw [(analytics_claims _ _ _ _ _ _ _ _ granted).1]
+  exact ⟨rfl, rfl, rfl⟩
 
 /-- The operator's handling of analytics for a consumer PLMN. -/
 inductive RoamingHandling where
@@ -751,10 +773,18 @@ theorem roaming_served_by_policy (p : RoamingNwdafp) (e : VerifyEnv) (v : String
 
 /-- A request for ML models on behalf of another consumer names it in the token
 request. -/
-@[req "REQ-33501-X.10-001"]
 def mlModelTokenRequest (q : TokenRequest) (other : Option MlModelConsumer) :
     AnalyticsTokenRequest :=
   ⟨q, { onBehalfOf := other }⟩
+
+/-- A token request made on behalf of another ML model consumer names its NF instance ID and
+its Vendor ID. -/
+@[req "REQ-33501-X.10-001"]
+theorem model_token_request_names_instance_and_vendor_of_consumer (request : TokenRequest)
+    (nfInstanceId vendorId : String) :
+    (mlModelTokenRequest request
+        (other := some { nfInstanceId := nfInstanceId, vendorId := vendorId })).scope.onBehalfOf =
+      some { nfInstanceId := nfInstanceId, vendorId := vendorId } := rfl
 
 /-- The Nnwdaf_MLModelProvision request. -/
 structure MlProvisionRequest where
@@ -823,11 +853,32 @@ def vflScope (c : VflClient) (analyticsId : Nat) (indicator : Option String) : A
   { analyticsIds := [analyticsId], vflIndicator := indicator,
     afId := match c with | .externalAf a => some a | _ => none }
 
-@[req "REQ-33501-X.12.2.1-001" "REQ-33501-X.12.2.1-002"]
 theorem vflScope_af (c : VflClient) (i : Nat) (ind : Option String) :
     (∀ a, c = .externalAf a → (vflScope c i ind).afId = some a) ∧
       ((∀ a, c ≠ .externalAf a) → (vflScope c i ind).afId = none) := by
   cases c <;> simp [vflScope]
+
+/-- For an external AF as VFL client the parameters claimed are the VFL interoperability
+indicator, the Analytics ID and the AF ID. -/
+@[req "REQ-33501-X.12.2.1-001"]
+theorem external_af_client_claims_indicator_analytics_id_and_af_id (afId : String)
+    (analyticsId : Nat) (interoperabilityIndicator : Option String) :
+    vflScope (.externalAf afId) analyticsId interoperabilityIndicator =
+      { analyticsIds := [analyticsId], vflIndicator := interoperabilityIndicator,
+        afId := some afId } := rfl
+
+/-- For an NWDAF or an internal AF as VFL client they are the VFL interoperability indicator
+and the Analytics ID. -/
+@[req "REQ-33501-X.12.2.1-002"]
+theorem nwdaf_or_internal_af_client_claims_indicator_and_analytics_id (clientId : String)
+    (analyticsId : Nat) (interoperabilityIndicator : Option String) :
+    vflScope (.nwdaf clientId) analyticsId interoperabilityIndicator =
+        { analyticsIds := [analyticsId], vflIndicator := interoperabilityIndicator,
+          afId := none } ∧
+      vflScope (.internalAf clientId) analyticsId interoperabilityIndicator =
+        { analyticsIds := [analyticsId], vflIndicator := interoperabilityIndicator,
+          afId := none } :=
+  ⟨rfl, rfl⟩
 
 inductive VflTarget where
   | nef
@@ -925,10 +976,37 @@ theorem msgin5g_as_uses_tls (b : Bool) : .tls ∈ msgin5gAsProtection b := by
 /-- Direct communication between a message gateway and the MSGin5G server: the
 authentication of the transport layer protection, else implicit; token based
 authorization is not deployed without transport layer protection. -/
-@[req "REQ-33501-Y.5-001" "REQ-33501-Y.5-002" "REQ-33501-Y.5-003" "REQ-33501-Y.5-004"]
 def msgin5gGatewayDeployment (tokenBased transportProtection : Bool) : Option PeerAuth :=
   if validDeployment tokenBased transportProtection then some (directAuth transportProtection)
   else none
+
+/-- In direct communication the message gateway and the MSGin5G server authenticate by the
+transport layer protection or implicitly. -/
+@[req "REQ-33501-Y.5-001"]
+theorem gateway_authentication_is_transport_layer_or_implicit
+    (tokenBased transportProtection : Bool) (method : PeerAuth)
+    (deployed : msgin5gGatewayDeployment tokenBased transportProtection = some method) :
+    method = .transportLayer ∨ method = .implicit := by
+  cases tokenBased <;> cases transportProtection <;>
+    simp_all [msgin5gGatewayDeployment, validDeployment, directAuth]
+
+/-- With protection at the transport layer its authentication is used. -/
+@[req "REQ-33501-Y.5-002"]
+theorem gateway_uses_transport_layer_authentication_when_protected (tokenBased : Bool) :
+    msgin5gGatewayDeployment tokenBased (transportProtection := true) =
+      some .transportLayer := by
+  cases tokenBased <;> rfl
+
+/-- Without protection at the transport layer the authentication may be implicit. -/
+@[req "REQ-33501-Y.5-003"]
+theorem gateway_authentication_is_implicit_without_transport_protection :
+    msgin5gGatewayDeployment (tokenBased := false) (transportProtection := false) =
+      some .implicit := rfl
+
+/-- Token based authorization is not deployed without protection at the transport layer. -/
+@[req "REQ-33501-Y.5-004"]
+theorem gateway_token_authorization_needs_transport_protection :
+    msgin5gGatewayDeployment (tokenBased := true) (transportProtection := false) = none := rfl
 
 /-! ## AUN3 devices (annex Z) -/
 
