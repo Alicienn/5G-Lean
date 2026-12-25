@@ -4454,3 +4454,19 @@ link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.4-033	FiveGLean.TS29500.onA
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.5-001	FiveGLean.TS29500.callbackBindingOk	76bc72509b62d9f1	001e3955e41978df	0673e69aefd126cb	appliesToNotifications scope
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.12.5-003	FiveGLean.TS29500.callbackBindingOk	f4952703a2337ce8	001e3955e41978df	0673e69aefd126cb	appliesToNotifications scope
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.2.1-002	FiveGLean.TS29500.correlationOk	69895a1540bec172	eafdc31299d90720	be1ef35c317887c3	!ids.isEmpty && decide (ids.map (·.ctype)).Nodup
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.2.1-004	FiveGLean.TS29500.correlationOk	c266d61257d6e5ad	eafdc31299d90720	be1ef35c317887c3	ids.all (fun i => allowed i.ctype)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.2.2-008	FiveGLean.TS29500.forwardCorrelation	30c92fbb00a28fc4	70eded4e5c7e3ad3	09851b72d0df0dd3	if isSepp && remove then [] else ids
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.2.2-011	FiveGLean.TS29500.forwardCorrelation	8b71babab5e94535	70eded4e5c7e3ad3	09851b72d0df0dd3	if isSepp && remove then [] else ids
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.3.2-001	FiveGLean.TS29500.requestPeerInfo	c88bff564f897e00	3ad6563cda85381e	2173aadca463832f	source := some self, destination := destinationId.orElse
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.3.2-002	FiveGLean.TS29500.responsePeerInfo	467e64ae5bc24132	eaf380b51461f36e	88b71971ff7d605b	destination := request.bind (·.source)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.3.2-004	FiveGLean.TS29500.responsePeerInfo	5f3898992d2d5573	eaf380b51461f36e	88b71971ff7d605b	(server : String) (request : Option PeerInfo)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.3.2-005	FiveGLean.TS29500.responsePeerInfo	e2fd0eeb41c0ec2d	eaf380b51461f36e	88b71971ff7d605b	source := some server
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.13.3.2-008	FiveGLean.TS29500.proxyErrorPeerInfo	93f714243cb2e86b	5d82351cd82b819b	eec8a749795c2207	source := some proxy, destination := request.source
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.2-001	FiveGLean.TS29500.purposeHeader	7fd92363569fee15	bbb7b14f0434991b	c955521b4bb12553	if targetOtherPlmn then purpose else none
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-005	FiveGLean.TS29500.evaluatePurpose	3a50683a0ff06b18	874b3179b02c882e	3936ab6be635508f	(policy.allowed source target).contains p
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-006	FiveGLean.TS29500.evaluatePurpose	31d762d309627c60	874b3179b02c882e	3936ab6be635508f	(policy.allowed source target).contains p
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-008	FiveGLean.TS29500.evaluatePurpose	5a82d6fd1da1c581	874b3179b02c882e	3936ab6be635508f	if ok then .process else .reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-010	FiveGLean.TS29500.evaluatePurpose	0ba0275cad1c797b	874b3179b02c882e	3936ab6be635508f	p == .roaming || p == .interPlmnMobility
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-009	FiveGLean.TS29500.evaluatePurpose_not_allowed	a3ad564bdd8117a1	ae52dee96a085887	ae297292dd52e397	.reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-B-001	FiveGLean.TS29500.callbackValue	5c1433e62a62b1c6	3272bb8185cae446	3d80fb1133ae00d3	serviceName ++ "_" ++ operation
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-B-002	FiveGLean.TS29500.callbackValueEq	215c4b87e4593ac2	00f4d2c591b8d980	41a174cb190b2173	a.toLower == b.toLower
