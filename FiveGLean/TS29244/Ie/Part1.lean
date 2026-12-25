@@ -558,14 +558,16 @@ theorem rtpInfo_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x1F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) :=
   Field.decode_num_ignores_spare 1 0x1F r tail (by simpa using h)
 
-/-- Spare bits 6 to 8 of an instance: a sender puts them at zero and a receiver discards
-whatever they carry. -/
+/-- Spare bits 6 to 8 of the flags octet of an instance, its first field: a sender puts them
+at zero and a receiver discards whatever they carry. -/
 @[req "REQ-29244-8.2.5-034"]
-theorem rtpInfo_spare_both (n r : Nat) (tail : List UInt8)
-    (h : (Field.num 1 0x1F).fits (.num n) = true) (hr : r < 256 ^ 1) :
-    readNat 1 ((Field.num 1 0x1F).encode (.num n) ++ tail) = some (n &&& 0x1F, tail) ∧
-      (Field.num 1 0x1F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) :=
-  ⟨Field.encode_num_spare_zero 1 0x1F n tail h, Field.decode_num_ignores_spare 1 0x1F r tail hr⟩
+theorem rtpInfo_spare_both (s : Slot) (hs : rtpInfo[0]? = some s)
+    (n r : Nat) (tail : List UInt8) (h : s.field.fits (.num n) = true) (hr : r < 256 ^ 1) :
+    readNat 1 (s.field.encode (.num n) ++ tail) = some (n &&& 0x1F, tail) ∧
+      s.field.decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) := by
+  obtain rfl : s = flags 0x1F := (Option.some.inj hs).symm
+  exact ⟨Field.encode_num_spare_zero 1 0x1F n tail h,
+    Field.decode_num_ignores_spare 1 0x1F r tail hr⟩
 
 /-- Value ranges of the Payload Type and MID header extension ID fields. -/
 @[req "REQ-29244-8.2.5-036" "REQ-29244-8.2.5-040"]
