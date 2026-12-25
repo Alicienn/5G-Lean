@@ -193,14 +193,26 @@ end LocalAtDomain
 
 /-- The External Identifier `username@realm`: the username part contains a Local Identifier
 and the realm part a Domain Identifier (TS 23.682). -/
-@[req "REQ-23003-19.7.2-002" "REQ-23003-19.7.2-003" "REQ-23003-19.7.2-004"]
+@[req "REQ-23003-19.7.2-004"]
 structure ExternalIdentifier where
   id : LocalAtDomain
 
 /-- The External Group Identifier `groupname@realm`. -/
-@[req "REQ-23003-19.7.3-001" "REQ-23003-19.7.3-002" "REQ-23003-19.7.3-003"]
+@[req "REQ-23003-19.7.3-003"]
 structure ExternalGroupIdentifier where
   id : LocalAtDomain
+
+/-- The External Identifier has the form `username@realm` of clause 2.1 of IETF RFC 4282,
+so its username part, the Local Identifier, is not empty. -/
+@[req "REQ-23003-19.7.2-002" "REQ-23003-19.7.2-003"]
+def ExternalIdentifier.Conforms (x : ExternalIdentifier) : Prop :=
+  FiveGLean.TS23003.Wlan.IsNaiForm x.id.toChars
+
+/-- The External Group Identifier has the form `groupname@realm` of clause 2.1 of IETF
+RFC 4282, so its groupname part, the Local Identifier, is not empty. -/
+@[req "REQ-23003-19.7.3-001" "REQ-23003-19.7.3-002"]
+def ExternalGroupIdentifier.Conforms (x : ExternalGroupIdentifier) : Prop :=
+  FiveGLean.TS23003.Wlan.IsNaiForm x.id.toChars
 
 /-- A subscription associated to an IMSI may have one or several External Identifiers. -/
 @[req "REQ-23003-19.7.2-001"]
