@@ -497,7 +497,7 @@ def deactivation (sync : Bool) : List Step :=
   .deactivateScg :: when_ sync [.releaseSuccessPsCellConfig] ++ [.procedureEnds]
 
 /-- The SCG without `scg-State` in (NG)EN-DC. -/
-@[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-126" "REQ-38331-5.3.5.3-127"]
+@[req "REQ-38331-5.3.5.3-126" "REQ-38331-5.3.5.3-127"]
 def activationEnDc (c : Ctx) (m : Message) : List Step :=
   match c.path, c.scgState with
   | .eutra _ _, false =>
@@ -508,8 +508,7 @@ def activationEnDc (c : Ctx) (m : Message) : List Step :=
   | _, _ => []
 
 /-- The SCG without `scg-State` for an `nr-SCG` received on SRB1 (NR-DC). -/
-@[req "REQ-38331-5.3.5.3-136" "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-138"
-  "REQ-38331-5.3.5.3-139"]
+@[req "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-138" "REQ-38331-5.3.5.3-139"]
 def activationNrDc (c : Ctx) (m : Message) : List Step :=
   if c.path = .nrScg ∧ c.scgState = false then
     .activateScg ::
@@ -564,8 +563,7 @@ def submission (c : Ctx) (m : Message) : List Step :=
 /-- With `scg-State` in (NG)EN-DC the SCG is deactivated and the procedure
 ends, for a message received from E-UTRA or over SRB3 within
 `DLInformationTransferMRDC`. -/
-@[req "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-129" "REQ-38331-5.3.5.3-132"
-  "REQ-38331-5.3.5.3-133"]
+@[req "REQ-38331-5.3.5.3-129" "REQ-38331-5.3.5.3-133"]
 theorem deactivation_without_random_access (c : Ctx) (m : Message) (h : c.scgState = true) :
     (∀ inResume cpc, c.path = .eutra inResume cpc →
       (submission c m).tail = [.deactivateScg, .procedureEnds]) ∧

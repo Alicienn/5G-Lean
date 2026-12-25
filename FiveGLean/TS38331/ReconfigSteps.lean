@@ -3,6 +3,7 @@ import FiveGLean.TS38331.Sib1Use
 import FiveGLean.TS38331.PagingSteps
 import FiveGLean.TS38331.ScgActivation
 import FiveGLean.TS38331.IabAndPosInfo
+import FiveGLean.TS38331.Completion
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -55,5 +56,39 @@ def dedicatedPosAssistance (config : Option (Reception.SetupRelease IabPos.Repor
   | some (.setup r) =>
     some (IabPos.assistanceMessage tegs now margin, IabPos.reportTimes r period periods)
   | _ => none
+
+/-- The SCG activation (5.3.5.13a) and deactivation (5.3.5.13b) procedures that
+the steps after an `RRCReconfiguration` order, run on the SCG state. -/
+def runScgSteps (bfdAndRlm wasConnected srb3Configured srb3Released : Bool)
+    (steps : List Completion.Step) (s : ScgActivation.Scg) :
+    ScgActivation.Scg × List ScgActivation.Action :=
+  steps.foldl (fun st step =>
+    match step with
+    | .activateScg =>
+      let r := ScgActivation.activate true st.1
+      (r.1, st.2 ++ r.2)
+    | .deactivateScg =>
+      let r := ScgActivation.deactivate bfdAndRlm wasConnected srb3Configured srb3Released st.1
+      (r.1, st.2 ++ r.2)
+    | _ => st) (s, [])
+
+/-- What the submission of the completion does to the SCG: without `scg-State`
+it is activated, with it the SCG is deactivated, on every path on which the
+message can arrive in MR-DC. -/
+@[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-132"
+  "REQ-38331-5.3.5.3-136"]
+def scgAfterCompletion (c : Completion.Ctx) (m : Reception.Message)
+    (bfdAndRlm wasConnected srb3Configured srb3Released : Bool) (s : ScgActivation.Scg) :
+    ScgActivation.Scg × List ScgActivation.Action :=
+  runScgSteps bfdAndRlm wasConnected srb3Configured srb3Released (Completion.submission c m) s
+
+#guard (scgAfterCompletion { path := .eutra false false } {} false false false false
+  { activated := false }).1.activated
+#guard (scgAfterCompletion { path := .nrScg } {} false false false false
+  { activated := false }).1.activated
+#guard !(scgAfterCompletion { path := .eutra false false, scgState := true } {} false false
+  false false {}).1.activated
+#guard !(scgAfterCompletion { path := .eutraSrb3Transfer, scgState := true } {} false false
+  false false {}).1.activated
 
 end FiveGLean.TS38331.ReconfigSteps
