@@ -30,16 +30,20 @@ namespace FiveGLean.TS24301.Auth
 #guard rejectResetsCounter true false (some .serviceRequest) == some .serviceRequestAttempts
 #guard rejectUsimInvalid true false false false false && !rejectUsimInvalid true false true false false
 #guard rejectCounters true false ⟨some 1, none⟩ 8 9 == ⟨some 8, none⟩
-#guard (rejectDelegation true false).length == 10 && (rejectDelegation false true).length == 6
-#guard startsT3247 false true false false false false == some (30, 60)
-#guard startsT3247 true true false false false false == none
+#guard (rejectDelegation true false true false).length == 10
+#guard (rejectDelegation false true false true).length == 6
+#guard rejectDelegation false false true true == []
+#guard startsT3247 false true false false false false 0 == some 30
+#guard startsT3247 false true false false false false 30 == some 60
+#guard startsT3247 true true false false false false 0 == none
 #guard (rejectActions true [3410, 3411]).map (·.stoppedTimers) == some [3410]
 #guard (mmeAfterReject true true false).map (·.deactivatesNonEmergencyAt) == some .authenticationCompletion
 #guard failureForMacOrSeparation .macInvalid == some (20, 'c')
 #guard failureForMacOrSeparation .separationBitZero == some (26, 'd')
-#guard failureForSqn .sqnOutOfRange == some (21, 'e', true) && failureForSqn .ok == none
+#guard failureForSqn 9 .sqnOutOfRange == some ⟨21, 9, 'e'⟩ && failureForSqn 9 .ok == none
 #guard afterAuthenticationFailure { rand := some 1, res := some 2 } == {}
-#guard onT3460Expiry 1 == .retransmitAndRestartT3460 && onT3460Expiry 5 == .abortAndRelease
+#guard onT3460Expiry 1 none == .retransmitAndRestartT3460
+#guard onT3460Expiry 5 (some .attach) == .abortAndRelease (some .attach)
 #guard (macFailureResponse .macInvalid).map (·.startsTimer) == some 3418
 #guard (synchFailureResponse .sqnOutOfRange).map (·.startsTimer) == some 3420
 #guard (nonEpsFailureResponse .separationBitZero).map (·.cause) == some 26
@@ -52,20 +56,26 @@ namespace FiveGLean.TS24301.Auth
 #guard secondRequestDuringT3418 false false true == some 'e'
 #guard requestDuringT3420 true false false false == none
 #guard (resynchronisation true).isSome
-#guard (reinitiate [3418, 3410] true false).stoppedTimers == [3418]
+#guard (onTransmissionFailure [3418, 3410] true false).stoppedTimers == [3418]
 #guard (serviceRequestTransmissionFailure [] true false).initiatesTau
 #guard (taiNotInList false false).map (·.mayDiscardResponse) == some true
-#guard mmeRetransmitsAfterHandover true true false false && mmeRetransmitsAfterHandover false false true true
+#guard mmeRetransmitsAfterHandover true true true false false
+#guard mmeRetransmitsAfterHandover true false false true true
+#guard !mmeRetransmitsAfterHandover false true true true true
 #guard (discardsRejectWithoutTimers false false false false).isSome
 #guard discardsRejectWithoutTimers true false false false == none
 #guard networkFailsCheck true false [] && networkFailsCheck false false [(20, true), (21, true), (26, false)]
 #guard !networkFailsCheck false false [(20, true), (21, false), (26, true)]
-#guard mmeMayRespond true == .nullAlgorithms && mmeMayRespond false == .abortKeepContext
+#guard mmeMayRespond true true false false (some .nullAlgorithms) == some .nullAlgorithms
+#guard mmeMayRespond false false true true none == none
+#guard mmeMayRespond true false false true (some .abortKeepContext) == none
 #guard (mmeDeactivatesNonEmergency true true true).map (·.deactivatesOnCompletion) == some true
 #guard (smcDuringFailureTimer true false true (some 3418)).isSome
 #guard smcDuringFailureTimer false false true (some 3418) == none
 #guard (emergencyOnExpiry true false).map (·.disconnectsNow) == some true
 #guard (rlosOnExpiry true).map (·.keepsSecurityContext) == some true
-#guard restartsRetransmissionTimers true false && !restartsRetransmissionTimers true true
+#guard restartsRetransmissionTimers true true false && !restartsRetransmissionTimers true true true
+#guard !restartsRetransmissionTimers false true false
+#guard rlosRestartsTimers true true false && !rlosRestartsTimers false true false
 
 end FiveGLean.TS24301.Auth

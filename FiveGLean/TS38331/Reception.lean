@@ -392,6 +392,7 @@ def conditionalCleanup (m : Message) : Stage := fun d =>
 
 /-- The source MAC is reset, and for each DAPS bearer the source RLC entity and
 logical channel are released and PDCP leaves DAPS. -/
+@[req "REQ-38331-5.3.7.2-057"]
 def dapsReleaseBearers : Stage := fun d =>
   let daps := d.mcg.bearers.filter (·.daps)
   ({ d with mcg := { d.mcg with bearers := d.mcg.bearers.map (fun b => { b with daps := false }) } },

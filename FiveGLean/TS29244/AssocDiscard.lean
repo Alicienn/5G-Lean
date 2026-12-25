@@ -344,13 +344,13 @@ theorem checkAssocUpdateReq_discard (ctx : SenderContext) (req : AssocUpdateRequ
   case alt =>
     unfold checkUpdateReqAltSmfAddrs discardUnexpectedUpdateReq
     rcases req.cpFeatures with _ | f
-    · cases ctx.role <;> simp [ok]
+    · cases ctx.role <;> simp [ok] <;> no_unexpected
     · cases ctx.role <;> cases hs : (f.sset || f.mpas) <;>
         simp [hs, ok] <;> no_unexpected
   case smfSet =>
     unfold checkUpdateReqSmfSetId discardUnexpectedUpdateReq
     rcases req.cpFeatures with _ | f
-    · simp [ok]
+    · cases ctx.role <;> cases ctx.smfSetIdChanged <;> simp [ok] <;> no_unexpected
     · cases ctx.role <;> cases hm : f.mpas <;> cases ctx.smfSetIdChanged <;>
         simp [hm, ok] <;> no_unexpected
   case drift =>
@@ -810,7 +810,7 @@ theorem checkAssocUpdateReq_invalidOnly (ctx : SenderContext) (req : AssocUpdate
       have hmem : a ∈ (discardInvalidUpdateReq ctx req).altSmfAddrs := by
         unfold discardUnexpectedUpdateReq at ha
         dsimp only at ha
-        split at ha <;> split at ha <;> first | exact ha | cases ha
+        split at ha <;> first | exact ha | cases ha
       simp [(List.mem_filter.1 hmem).2]
     unfold checkUpdateReqAltSmfAddrs
     simp only [hvalid]
@@ -822,7 +822,7 @@ theorem checkAssocUpdateReq_invalidOnly (ctx : SenderContext) (req : AssocUpdate
       have h' : (discardInvalidUpdateReq ctx req).smfSetId = some fqdn := by
         unfold discardUnexpectedUpdateReq at h
         dsimp only at h
-        split at h <;> split at h <;> first | exact h | cases h
+        split at h <;> first | exact h | cases h
       simpa using (Option.filter_eq_some_iff.1 h').2
     unfold checkUpdateReqSmfSetId
     split

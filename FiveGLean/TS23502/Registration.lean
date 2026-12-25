@@ -689,8 +689,9 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
     ueRadioCapId := (regRadioCapIdIe s inp.ueMmCap).1
     pei := ueEmergencyPei inp.regType s.storedIds.pei
     disasterPlmnId := selectDisasterPlmnId inp
-    releaseRequest := inp.releaseRequest
-    pagingRestrictionInfo := inp.pagingRestrictionInfo
+    releaseRequest := inp.releaseRequest && s.multiUsimAllowed.connectionRelease
+    pagingRestrictionInfo :=
+      if s.multiUsimAllowed.pagingRestriction then inp.pagingRestrictionInfo else none
   }
   (anParams, req)
 
@@ -701,7 +702,6 @@ def ueCanUsePlmnService (s : RegUeState) (access : Access) (isEmergency : Bool) 
   isEmergency || (s.rm.get access == .registered && !s.waitingForNssaa)
 
 /-- Whether the UE is permitted to use a requested Multi-USIM feature. -/
-@[req "REQ-23502-4.2.2.2.2-145"]
 def ueCanUseMultiUsimFeature (s : RegUeState) (feature : RegMultiUsimFeatures → Bool) : Bool :=
   feature s.multiUsimAllowed
 
@@ -1282,7 +1282,7 @@ inductive RegPostNssaaAction where
   deriving DecidableEq, Repr
 
 /-- Compute the AMF step-25 post-NSSAA action once all pending S-NSSAIs finish. -/
-@[req "REQ-23502-4.2.2.2.2-162" "REQ-23502-4.2.2.2.2-163"]
+@[req "REQ-23502-4.2.2.2.2-163"]
 def amfPostNssaaAction (allowed : List RegSnssai) (remainingDefaults : List RegSnssai)
     (rejected : List RegRejectedSnssai) : RegPostNssaaAction :=
   if allowed.isEmpty && remainingDefaults.isEmpty then .networkDeregister rejected
@@ -1290,7 +1290,6 @@ def amfPostNssaaAction (allowed : List RegSnssai) (remainingDefaults : List RegS
 
 /-- Check whether the AMF should steer the UE away from 5GC to EPS, taking
 Preferred/Supported Network Behaviour compatibility and EPC availability into account. -/
-@[req "REQ-23502-4.2.2.2.2-129"]
 def amfCheckSteerToEps (cfg : RegAmfConfig) (compatOk : Bool) : Bool :=
   compatOk && cfg.steerToEps && cfg.epcAvailable
 
@@ -1481,8 +1480,7 @@ def amfDetermineExtendedConnectedTime (cfg : RegAmfConfig) (req : RegRequest) :
 
 /-- Determine WUS, PEIPS, LP-WUSPS assistance information and LP-WUS Disabled indication
 based on UE capabilities and network support. -/
-@[req "REQ-23502-4.2.2.2.2-132" "REQ-23502-4.2.2.2.2-133" "REQ-23502-4.2.2.2.2-134"
-  "REQ-23502-4.2.2.2.2-135"]
+@[req "REQ-23502-4.2.2.2.2-132"]
 def amfSelectPagingAssistance (cfg : RegAmfConfig) (req : RegRequest) :
     Option Nat × Option Nat × Option Nat × Bool :=
   (if cfg.wusGroupingSupported then some 1 else none,
@@ -1594,8 +1592,12 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
   let (keptSessions, releasedIds) :=
     releaseSessionsNotInStatus cfg.access s.sessions req.pduSessionStatus
   let (newPagingRestr, pagingRestrAcc) := amfUpdatePagingRestriction cfg s req
+  -- MICO mode accepted while the AMF knows of pending mobile terminated data or signalling
+  let micoPending :=
+    req.micoIndication && cfg.micoAllowed && (cfg.mtDataPending || cfg.signallingPending)
   let (relNow, relBeforeUnavail) :=
-    amfEvaluateSignallingRelease effectiveFollowOn cfg.signallingPending req.unavailability
+    amfEvaluateSignallingRelease effectiveFollowOn (cfg.signallingPending || micoPending)
+      req.unavailability
       (cfg.access == .threeGpp && req.releaseRequest)
       (!(amfSessionsToActivate cfg s req).isEmpty) cfg.initiatedInCmConnected
   let newArea :=
@@ -1644,7 +1646,8 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     equivalentSnpns := equivSnpns
     registeredNid := regNid
     enhancedCoverageRestricted := sub.enhancedCoverageRestricted
-    extendedConnectedTime := extConn
+    extendedConnectedTime :=
+      extConn <|> if micoPending then cfg.extendedConnectedTime else none
     serviceGapTime := sub.serviceGapTime
     wusAssistanceInfo := wusInfo
     peipsAssistanceInfo := peipsInfo

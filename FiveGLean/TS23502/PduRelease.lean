@@ -1269,11 +1269,13 @@ def ssc3MhUpdateValidLifetime (s : Ssc3MhState) (signalledValidLifetime : Nat) :
     oldValidLifetime := signalledValidLifetime
     phase := .oldPrefixDeprecated }
 
-/-- The valid lifetime that the SMF signals for the old prefix: the one of its local
-configuration when it has one. -/
+/-- The valid lifetime that the SMF signals for the old prefix. The SMF may decide it from its
+local configuration (`usesConfiguration`); otherwise, or with nothing configured, it takes the
+value it decided by other means. -/
 @[req "REQ-23502-4.3.5.3-006"]
-def ssc3MhSignalledValidLifetime (locallyConfigured : Option Nat) (otherwise : Nat) : Nat :=
-  locallyConfigured.getD otherwise
+def ssc3MhSignalledValidLifetime (usesConfiguration : Bool) (locallyConfigured : Option Nat)
+    (otherwise : Nat) : Nat :=
+  if usesConfiguration then locallyConfigured.getD otherwise else otherwise
 
 /-- Regardless of the previous remaining valid lifetime, the UE updates the old prefix
 valid lifetime to exactly the signalled value and sets preferred lifetime to 0. -/

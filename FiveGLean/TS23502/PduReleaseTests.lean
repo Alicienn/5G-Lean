@@ -212,4 +212,9 @@ example : (sscEthHandoverSignal ethState true).expectEndMarker = false := by
 #guard relAmfOptimizationOrAccessReleaseAllowed true .mbsrUnauthorized == true
 #guard relAmfLadnReleaseAllowed false .ladnServiceAreaRemoved == false
 
+-- The SMF may, but need not, decide the valid lifetime from its local configuration.
+#guard ssc3MhSignalledValidLifetime true (some 30) 60 == 30
+#guard ssc3MhSignalledValidLifetime false (some 30) 60 == 60
+#guard ssc3MhSignalledValidLifetime true none 60 == 60
+
 end FiveGLean.TS23502

@@ -15,13 +15,6 @@ namespace FiveGLean.TS23502.Handover
 
 open FiveGLean.Spec
 
-/-- Why the source node triggers a handover. -/
-inductive HandoverCause where
-  | radio
-  | load
-  | service
-  deriving DecidableEq, Repr
-
 /-- Radio access of the target of a handover from NR. -/
 inductive Target where
   | ngRan
@@ -29,11 +22,11 @@ inductive Target where
   deriving DecidableEq, Repr
 
 /-- The handover targets that a source node may choose: always another NG-RAN node, and also
-E-UTRA connected to 5GC for an NR source when a specific service (a voice QoS flow is one
-example) is the trigger. -/
+E-UTRA connected to 5GC for an NR source. Radio conditions, load balancing and a specific service
+are only examples of what triggers the handover, so the trigger does not restrict the targets. -/
 @[req "REQ-23502-4.9.1.1-001"]
-def handoverTargetsAllowed (cause : HandoverCause) (sourceIsNr : Bool) : List Target :=
-  if cause == .service && sourceIsNr then [.ngRan, .eutra5gc] else [.ngRan]
+def handoverTargetsAllowed (sourceIsNr : Bool) : List Target :=
+  if sourceIsNr then [.ngRan, .eutra5gc] else [.ngRan]
 
 /-- An inter NG-RAN node handover procedure. -/
 inductive Procedure where
@@ -372,12 +365,13 @@ structure CnTunnelAllocationRequest where
   targetNetworkInstance : Nat
   deriving DecidableEq, Repr
 
-/-- When the source and the target node are in different IP domains, the SMF may ask the UPF to
-allocate new CN Tunnel Info and provides the target Network Instance. -/
+/-- When the CN Tunnel Info towards the target node may differ from the one towards the source
+node (different IP domains are one reason), the SMF may ask the UPF to allocate new CN Tunnel Info
+and provides the target Network Instance. -/
 @[req "REQ-23502-4.9.1.2.2-020"]
-def mayAskCnTunnel (sourceDomain targetDomain : Nat) (asks : Bool) (targetNetworkInstance : Nat) :
+def mayAskCnTunnel (differsForTarget asks : Bool) (targetNetworkInstance : Nat) :
     Option CnTunnelAllocationRequest :=
-  if sourceDomain != targetDomain && asks then some ⟨targetNetworkInstance⟩ else none
+  if differsForTarget && asks then some ⟨targetNetworkInstance⟩ else none
 
 /-- For accepted delay-critical GBR flows the SMF may update CN PDB and TSCAI, in
 the response or in a separate modification. -/
