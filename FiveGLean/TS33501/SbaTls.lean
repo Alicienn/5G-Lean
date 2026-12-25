@@ -620,13 +620,11 @@ theorem consistent_same_ciphering (mine theirs : EncryptionPolicy) (m : Placemen
   exact ⟨fun hx => h.1 _ (by simpa using hx), fun hx => h.2 _ (by simpa using hx)⟩
 
 /-- The IEs of one data type. -/
-@[req "REQ-33501-13.2.3.3-002" "REQ-33501-13.2.3.3-003" "REQ-33501-13.2.3.3-004"]
 def iesOfType (m : PlacementMapping) (t : DataType) : List String :=
   (m.ies.filter fun x => x.2 == t).map (·.1)
 
 /-- A mapping tells for each type, cryptographic material and authorization
 tokens included, exactly which IEs hold it. -/
-@[req "REQ-33501-13.2.3.3-005" "REQ-33501-13.2.3.3-006"]
 theorem mem_iesOfType (m : PlacementMapping) (t : DataType) (ie : String) :
     ie ∈ iesOfType m t ↔ (ie, t) ∈ m.ies := by
   simp only [iesOfType, List.mem_map, List.mem_filter, beq_iff_eq]
@@ -635,6 +633,36 @@ theorem mem_iesOfType (m : PlacementMapping) (t : DataType) (ie : String) :
     exact hx
   · intro h
     exact ⟨(ie, t), ⟨h, rfl⟩, rfl⟩
+
+/-- A mapping tells which IEs contain SUPI or NAI. -/
+@[req "REQ-33501-13.2.3.3-002"]
+theorem mapping_tells_supi_or_nai_ies (m : PlacementMapping) (ie : String) :
+    ie ∈ iesOfType m .supiOrNai ↔ (ie, .supiOrNai) ∈ m.ies :=
+  mem_iesOfType m .supiOrNai ie
+
+/-- A mapping tells which IEs contain authentication vectors. -/
+@[req "REQ-33501-13.2.3.3-003"]
+theorem mapping_tells_authentication_vector_ies (m : PlacementMapping) (ie : String) :
+    ie ∈ iesOfType m .authenticationVector ↔ (ie, .authenticationVector) ∈ m.ies :=
+  mem_iesOfType m .authenticationVector ie
+
+/-- A mapping tells which IEs contain location data. -/
+@[req "REQ-33501-13.2.3.3-004"]
+theorem mapping_tells_location_ies (m : PlacementMapping) (ie : String) :
+    ie ∈ iesOfType m .location ↔ (ie, .location) ∈ m.ies :=
+  mem_iesOfType m .location ie
+
+/-- A mapping tells which IEs contain cryptographic material. -/
+@[req "REQ-33501-13.2.3.3-005"]
+theorem mapping_tells_cryptographic_material_ies (m : PlacementMapping) (ie : String) :
+    ie ∈ iesOfType m .cryptographicMaterial ↔ (ie, .cryptographicMaterial) ∈ m.ies :=
+  mem_iesOfType m .cryptographicMaterial ie
+
+/-- A mapping tells which IEs contain authorization tokens. -/
+@[req "REQ-33501-13.2.3.3-006"]
+theorem mapping_tells_authorization_token_ies (m : PlacementMapping) (ie : String) :
+    ie ∈ iesOfType m .authorizationToken ↔ (ie, .authorizationToken) ∈ m.ies :=
+  mem_iesOfType m .authorizationToken ie
 
 /-- Segment-wise path matching: `*` stands for exactly one path segment. -/
 def segCovers : List String → List String → Bool
@@ -700,10 +728,23 @@ def applyRiEdit (p : ModificationPolicy) (encrypted : List String)
 
 /-- Together they say which IEs are confidentiality protected and which an RI may
 modify. -/
-@[req "REQ-33501-13.2.3.1-001"]
 def protectionOfIe (s : ProtectionSuite) (m : PlacementMapping) (ie : String) : Bool × Bool :=
   ((mustEncrypt s.encryption m).contains ie,
     s.modification.any fun p => modificationAllowed p (mustEncrypt s.encryption m) ie)
+
+/-- What the protection policy suite says of one IE. -/
+structure IeProtection where
+  confidential : Bool
+  modifiableByRi : Bool
+  deriving DecidableEq, Repr
+
+/-- Together the data-type encryption policy and the modification policies determine whether an
+IE is confidentiality protected and whether an RI may modify it. -/
+@[req "REQ-33501-13.2.3.1-001"]
+def ieProtection (s : ProtectionSuite) (m : PlacementMapping) (ie : String) : IeProtection :=
+  { confidential := (mustEncrypt s.encryption m).contains ie
+    modifiableByRi :=
+      s.modification.any fun p => modificationAllowed p (mustEncrypt s.encryption m) ie }
 
 theorem never_both (s : ProtectionSuite) (m : PlacementMapping) (ie : String)
     (h : (protectionOfIe s m ie).1 = true) : (protectionOfIe s m ie).2 = false := by
@@ -788,9 +829,34 @@ theorem modification_policy_resides_in_sepp (s : SeppPolicies) (partner provider
 
 /-- An N32 connection is set up only when a modification policy was agreed with
 each of the RI providers on the way. -/
-@[req "REQ-33501-13.2.3.4-002"]
 def mayEstablishN32 (s : SeppPolicies) (partner : String) (providers : List String) : Bool :=
   providers.all fun p => (policyFor s partner p).isSome
+
+/-- An N32 connection with a partner over the given RI providers. -/
+structure N32Connection where
+  partner : String
+  providers : List String
+  deriving DecidableEq, Repr
+
+def establishN32 (s : SeppPolicies) (partner : String) (providers : List String) :
+    Option N32Connection :=
+  if mayEstablishN32 s partner providers then
+    some { partner := partner, providers := providers }
+  else none
+
+/-- A connection is established only when a modification policy was agreed with each of its RI
+providers beforehand. -/
+@[req "REQ-33501-13.2.3.4-002"]
+theorem connection_needs_agreed_modification_policies (s : SeppPolicies) (partner : String)
+    (providers : List String) (connection : N32Connection)
+    (established : establishN32 s partner providers = some connection) :
+    ∀ provider ∈ connection.providers, (policyFor s partner provider).isSome = true := by
+  unfold establishN32 at established
+  split at established
+  · rename_i may
+    obtain rfl := Option.some.inj established
+    exact List.all_eq_true.mp may
+  · simp at established
 
 /-- The policy stored for receiving from a partner through one of its RI
 providers. -/
@@ -1132,8 +1198,7 @@ structure SessionSecurity where
   ivs : List (List UInt8)
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.2.4.3-004" "REQ-33501-13.2.2.4.3-005" "REQ-33501-13.2.2.4.3-006"
-  "REQ-33501-13.2.2.4.3-008"]
+@[req "REQ-33501-13.2.2.4.3-004" "REQ-33501-13.2.2.4.3-005" "REQ-33501-13.2.2.4.3-008"]
 structure PolicyRecords where
   encryptionPolicyIds : List Nat
   modificationPolicies : List (Nat × ModificationPolicy)
@@ -1142,7 +1207,7 @@ structure PolicyRecords where
 
 /-- One entry of the RI security information list: provider identifier and its
 raw public keys or certificates. -/
-@[req "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-011" "REQ-33501-13.2.2.4.3-012"]
+@[req "REQ-33501-13.2.2.4.3-011" "REQ-33501-13.2.2.4.3-012"]
 structure RiEntry where
   providerId : String
   publicKeys : List String
@@ -1184,6 +1249,17 @@ def n32fContextWith (peer : PeerInfo) (sessionKeys : List (List UInt8)) (cipherS
         counters := counters }
     riList := riSecurityInformation
     info := info }
+
+/-- The modification policy IDs of a security context. -/
+@[req "REQ-33501-13.2.2.4.3-006"]
+def N32fContext.modificationPolicyIds (c : N32fContext) : List Nat :=
+  c.policies.modificationPolicies.map fun (policyId, _) => policyId
+
+/-- The RI provider identifiers of a security context: those that its modification policies
+name. -/
+@[req "REQ-33501-13.2.2.4.3-007"]
+def N32fContext.riProviderIdentifiers (c : N32fContext) : List String :=
+  c.policies.modificationPolicies.map fun (_, policy) => policy.provider
 
 /-- The context ID carried over N32-f identifies the set of security related configuration
 parameters that applies to a protected message received from the other SEPP. -/
