@@ -304,12 +304,12 @@ neither N1 nor N2 SM signalling is needed, a PDU Session status mismatch being o
 def relAmfReleaseSmContextAllowed (needsN1 needsN2 : Bool) : Bool :=
   !needsN1 && !needsN2
 
-/-- The (R)AN indicates to the SMF that the resources of a PDU Session are released, when all
-its QoS Flows are released or when it otherwise decides so. -/
+/-- The (R)AN may decide to indicate to the SMF that the resources of a PDU Session are released,
+for example when all its QoS Flows are released. -/
 @[req "REQ-23502-4.3.4.2-003"]
-def relRanReleaseIndication (sessionId : RelPduSessionId) (remainingQosFlows : Nat)
-    (ranDecides : Bool) : Option RelPduSessionId :=
-  if remainingQosFlows == 0 || ranDecides then some sessionId else none
+def relRanReleaseIndication (sessionId : RelPduSessionId) (ranDecides : Bool) :
+    Option RelPduSessionId :=
+  if ranDecides then some sessionId else none
 
 /-- External or local-policy SMF trigger scenarios (step 1e: DN authorization cancel,
 UDM subscription change, CHF request, or locally configured policy such as SSC
@@ -409,12 +409,20 @@ def relAmfUpdateReleaseAllowed (needsN1 : Bool) (reason : RelAmfReleaseReason) :
 /-- The cases in which the AMF may invoke `UpdateSMContext` with a release indication. The first
 four are examples of the case where N1 signalling is needed; the others are cases of their own,
 among them the MWAB-UE BH release and the congested or unavailable slice instance. -/
-@[req "REQ-23502-4.3.4.2-010" "REQ-23502-4.3.4.2-016" "REQ-23502-4.3.4.2-017"]
+@[req "REQ-23502-4.3.4.2-016" "REQ-23502-4.3.4.2-017"]
 def relAmfReleaseIndicationCase (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .sliceInstanceUnavailable | .nsReauthFailure | .sliceAuthRevocation
   | .cpOnlyNotApplicable => needsN1
   | .mbsrUnauthorized | .mwabBhInvalid | .sliceCongestedOrUnavailable | .noLadnServiceArea
   | .ladnServiceAreaRemoved => true
+
+/-- The AMF may invoke `UpdateSMContext` with a release indication where N1 signalling is needed
+before the SM context is released, whatever the reason, or in one of the cases listed on their
+own. The slice and authorization procedures that the clause names are examples of the first. -/
+@[req "REQ-23502-4.3.4.2-010"]
+def relAmfReleaseIndicationAllowed (needsN1 : Bool) (listed : Option RelAmfReleaseReason) :
+    Bool :=
+  needsN1 || listed.any (relAmfReleaseIndicationCase false)
 
 /-- The AMF may invoke the release when there was no LADN service area for the DNN and S-NSSAI of
 the PDU Session and it now configures one, or when the session is subject to LADN per DNN and
