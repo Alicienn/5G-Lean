@@ -21,6 +21,8 @@ open AttachReject
 #guard mmeAttachRejectCause false false false true == some 31
 #guard (mmeSfAttachReject true true true (some { waitTime := some 3 })).map (·.emmCause) == some 83
 #guard mmeSfAttachReject false true true none == none
+#guard mmeSfRejectIe (some 3) (some .deleteStored) == some { waitTime := some 3, listUpdate := some .deleteStored }
+#guard mmeSfRejectIe none none == none
 #guard mmeCauseNot83WithoutSf false 15
 #guard mmeDisasterReject true false == some 80
 #guard (mmeLocationReject false true true true).map (·.emmCause) == some 78
@@ -42,6 +44,7 @@ open AttachReject
 #guard (c368Counters 8 { singleReg := true }).fiveGHandled == false
 #guard (c8FiveGs 8 true).map (·.updateStatus) == some 3
 #guard c8FiveGs 3 true == none
+#guard (c8FiveGs 8 true).map (·.state) == some .deregistered
 #guard (c7State 7 {}).state == .dereg
 #guard c7State 3 {} == {}
 #guard c7Delegated 3 { singleReg := true } == {}

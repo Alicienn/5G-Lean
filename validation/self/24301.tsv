@@ -273,6 +273,7 @@ self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-019	FiveGLean.TS24301.SecCt
 self	24301-429346d7-282d55.a.k.f.c	REQ-24301-4.4.2.3-022	FiveGLean.TS24301.SecCtx.reestablishmentChoices
 self	24301-429346d7-49f480.a.k.f.c	REQ-24301-5.2.3.2.4-001	FiveGLean.TS24301.States.mayEnterPlmnSearch
 self	24301-429346d7-49f6a4.a.k.f.c	REQ-24301-4.4.3.5-001	FiveGLean.TS24301.NasProt.onCloseToWrap
+self	24301-429346d7-4e95b8.a.k.f.c	REQ-24301-5.5.1.2.4-109	FiveGLean.TS24301.AttachAccept.ueRedirectionOnEvent
 self	24301-429346d7-8a1bad.a.k.f.c	REQ-24301-5.4.2.6-008	FiveGLean.TS24301.Auth.failureForSqn
 self	24301-429346d7-8a1bad.a.k.f.c	REQ-24301-5.4.2.7-002	FiveGLean.TS24301.Auth.onT3460Expiry
 self	24301-429346d7-8a547e.a.k.f.c	REQ-24301-5.5.1.2.4-017	FiveGLean.TS24301.AttachAccept.mmeNegotiatedNbDrx

@@ -77,7 +77,7 @@ def mayActivateDedicatedBearers (wbS1 nbS1 : Bool) : Bool := wbS1 && !nbS1
 
 /-- With EMM-REGISTERED without PDN connection on both sides and an ESM DUMMY MESSAGE in the
 request, the accept carries an ESM DUMMY MESSAGE. -/
-@[req "REQ-24301-5.5.1.2.4-012" "REQ-24301-5.5.1.2.4-118"]
+@[req "REQ-24301-5.5.1.2.4-012"]
 def dummyMessageReturned (ue mme dummyReceived : Bool) : Bool := ue && mme && dummyReceived
 
 /-- In NB-S1 mode the EMC BS bit is zero. -/
@@ -516,15 +516,16 @@ def ueRedirection (redirPolicyBit : Option RedirPolicy) : RedirUpdate :=
   ⟨p, p⟩
 
 /-- The policy is reset to "not allowed" on a PLMN change, switch on or USIM removal. -/
-@[req "REQ-24301-5.5.1.2.4-110" "REQ-24301-5.5.1.2.4-111" "REQ-24301-5.5.1.2.4-112"]
 def redirectionResetEvent (plmnChanged switchedOn uiccRemoved : Bool) : Bool :=
   plmnChanged || switchedOn || uiccRemoved
 
 /-- On any of these events the UE sets the policy to "not allowed" and indicates it to the lower
-layers. -/
-@[req "REQ-24301-5.5.1.2.4-109"]
-def ueRedirectionOnEvent (plmnChanged switchedOn uiccRemoved : Bool) : Option RedirUpdate :=
-  if redirectionResetEvent plmnChanged switchedOn uiccRemoved then some ⟨.notAllowed, .notAllowed⟩
+layers. The events are an EPS attach or tracking area updating initiated in a PLMN other than the
+one of the last successful one, switching on, and removal of the UICC containing the USIM. -/
+@[req "REQ-24301-5.5.1.2.4-109" "REQ-24301-5.5.1.2.4-110" "REQ-24301-5.5.1.2.4-111" "REQ-24301-5.5.1.2.4-112"]
+def ueRedirectionOnEvent (procedureInPlmnOtherThanLastSuccessful switchedOn uiccRemoved : Bool) :
+    Option RedirUpdate :=
+  if redirectionResetEvent procedureInPlmnOtherThanLastSuccessful switchedOn uiccRemoved then some ⟨.notAllowed, .notAllowed⟩
   else none
 
 /-- An entry of the Allowed CSG list. `namesInLists` below stands for the HNB names present in
@@ -555,10 +556,32 @@ structure UeAfterAttachAccept where
   forwardedToEsm : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.4-115" "REQ-24301-5.5.1.2.4-116" "REQ-24301-5.5.1.2.4-117"]
+@[req "REQ-24301-5.5.1.2.4-117"]
 def ueOnAttachAccept (requestedPdn defaultBearerActivated : Bool) : UeAfterAttachAccept :=
   { attachCounter := 0, registered := true, updated := true,
     completeSent := requestedPdn && defaultBearerActivated, forwardedToEsm := requestedPdn }
+
+/-- A UE that requested PDN connectivity forwards to the ESM sublayer the default bearer request
+combined with the ATTACH ACCEPT. -/
+@[req "REQ-24301-5.5.1.2.4-115"]
+def ueForwardsToEsm (acceptCombinedWithDefaultBearerRequest requestedPdn : Bool) : Bool :=
+  acceptCombinedWithDefaultBearerRequest && requestedPdn
+
+/-- ESM message carried by the ATTACH COMPLETE. -/
+inductive CompleteEsmMessage where
+  | activateDefaultBearerContextAccept
+  | esmDummyMessage
+  deriving DecidableEq, Repr
+
+/-- The ESM message the UE sends with ATTACH COMPLETE: an ESM DUMMY MESSAGE when both ends support
+EMM-REGISTERED without PDN connection and the accept carried one, the default bearer context accept
+once the ESM sublayer indicates the activation; `none` while there is nothing to send. -/
+@[req "REQ-24301-5.5.1.2.4-116" "REQ-24301-5.5.1.2.4-118"]
+def ueAttachCompleteEsm (ueSupportsNoPdn mmeSupportsNoPdn acceptCarriesEsmDummy
+    defaultBearerActivationIndicated : Bool) : Option CompleteEsmMessage :=
+  if ueSupportsNoPdn && mmeSupportsNoPdn && acceptCarriesEsmDummy then some .esmDummyMessage
+  else if defaultBearerActivationIndicated then some .activateDefaultBearerContextAccept
+  else none
 
 /-- Which counters the UE resets on ATTACH ACCEPT. -/
 structure CounterResets where
@@ -620,11 +643,17 @@ structure RadioCapId where
   value : Nat
   deriving DecidableEq, Repr
 
-/-- The stored IDs after a deletion indication, and whether a tracking area updating procedure
-follows the attach. -/
+/-- A tracking area updating procedure the UE has to initiate after an attach: once the attach is
+completed, over the existing NAS signalling connection. -/
+inductive FollowUpTau where
+  | afterAttachOnExistingConnection
+  deriving DecidableEq, Repr
+
+/-- The stored IDs after a deletion indication, and the tracking area updating procedure that
+follows the attach, if any. -/
 structure RadioCapDeletion where
   ids : List RadioCapId
-  tauAfterAttach : Bool
+  tau : Option FollowUpTau
   deriving DecidableEq, Repr
 
 /-- In WB-S1 mode with the RACS bit set, a deletion indication deletes the network assigned IDs of
@@ -633,30 +662,50 @@ the registered PLMN and a tracking area updating procedure follows. -/
 def ueOnRadioCapIdDeletion (ids : List RadioCapId) (registeredPlmn : Nat)
     (wbS1 racsSet deletionRequested : Bool) : RadioCapDeletion :=
   if wbS1 && racsSet && deletionRequested then
-    ⟨ids.filter (fun i => !(i.networkAssigned && i.plmn == registeredPlmn)), true⟩
-  else ⟨ids, false⟩
+    ⟨ids.filter (fun i => !(i.networkAssigned && i.plmn == registeredPlmn)),
+      some .afterAttachOnExistingConnection⟩
+  else ⟨ids, none⟩
 
-/-- A received radio capability ID is stored. -/
+/-- In WB-S1 mode with the RACS bit set, a radio capability ID received in the accept is stored. -/
 @[req "REQ-24301-5.5.1.2.4-133"]
-def ueStoredRadioCapId (stored received : Option Nat) : Option Nat := received.orElse (fun _ => stored)
+def ueStoredRadioCapId (wbS1 racsSet : Bool) (stored received : Option Nat) : Option Nat :=
+  if wbS1 && racsSet then received.orElse (fun _ => stored) else stored
 
-/-- Forbidden TAIs received in the accept are stored if they belong to the serving or equivalent
-PLMNs and are not stored yet. -/
-@[req "REQ-24301-5.5.1.2.4-134" "REQ-24301-5.5.1.2.4-135"]
+/-- TAIs received for one list of forbidden tracking areas are stored if they belong to the serving
+or an equivalent PLMN and are not stored yet. -/
 def ueForbiddenTaiStore (stored received : List (Nat × Nat)) (plmns : List Nat) : List (Nat × Nat) :=
   stored ++ received.filter (fun t => plmns.contains t.1 && !stored.contains t)
 
-/-- The UE may use the received or a UE determined unavailability duration and start. -/
+/-- The two lists of forbidden tracking areas, each TAI as a PLMN identity and a tracking area
+code. -/
+structure ForbiddenTaiLists where
+  forRoaming : List (Nat × Nat) := []
+  forRegionalProvision : List (Nat × Nat) := []
+  deriving DecidableEq, Repr
+
+/-- The TAIs of each IE of the accept are stored in the list the IE is for; the TAIs of other PLMNs
+are ignored. -/
+@[req "REQ-24301-5.5.1.2.4-134" "REQ-24301-5.5.1.2.4-135"]
+def ueStoreForbiddenTaiIes (lists : ForbiddenTaiLists) (roamingIe regionalIe : List (Nat × Nat))
+    (servingAndEquivalentPlmns : List Nat) : ForbiddenTaiLists :=
+  { forRoaming := ueForbiddenTaiStore lists.forRoaming roamingIe servingAndEquivalentPlmns
+    forRegionalProvision :=
+      ueForbiddenTaiStore lists.forRegionalProvision regionalIe servingAndEquivalentPlmns }
+
+/-- The UE may use the received or a UE determined unavailability duration. -/
 @[req "REQ-24301-5.5.1.2.4-136" "REQ-24301-5.5.1.2.4-137" "REQ-24301-5.5.1.2.4-138"]
 def unavailabilityValue (received : Option Nat) (ueDetermined : Nat) (useReceived : Bool) : Nat :=
   match received with
   | some r => if useReceived then r else ueDetermined
   | none => ueDetermined
 
-/-- Same choice for the start of the unavailability period. -/
+/-- The UE may use the received start of the unavailability period or a UE determined one. -/
 @[req "REQ-24301-5.5.1.2.4-139" "REQ-24301-5.5.1.2.4-140" "REQ-24301-5.5.1.2.4-141"]
-def unavailabilityStart (received : Option Nat) (ueDetermined : Nat) (useReceived : Bool) : Nat :=
-  unavailabilityValue received ueDetermined useReceived
+def unavailabilityStart (receivedStart : Option Nat) (ueDeterminedStart : Nat)
+    (useReceived : Bool) : Nat :=
+  match receivedStart with
+  | some r => if useReceived then r else ueDeterminedStart
+  | none => ueDeterminedStart
 
 /-- The values T3451 and T3452 are running with, if they run. -/
 structure SfUeTimers where
@@ -665,15 +714,18 @@ structure SfUeTimers where
   deriving DecidableEq, Repr
 
 /-- With a non-zero S&F wait time the UE stops T3451 and T3452 and starts T3451 with it. -/
-@[req "REQ-24301-5.5.1.2.4-142" "REQ-24301-5.5.3.2.4-229"]
 def ueSfWaitTime (s : SfUeTimers) (wait : Option Nat) : SfUeTimers :=
   match wait with
   | some w => if w == 0 then s else ⟨some w, none⟩
   | none => s
 
-/-- How the MME determines the PLMN with disaster condition. In `disasterPlmnSource`, a GUTI
-mapped from a 5G-GUTI is `some true` for a PLMN of the country of the PLMN providing disaster
-roaming, `some false` for another country, and `none` when the IE carries no such GUTI. -/
+/-- A UE supporting S&F satellite operation that receives the S&F satellite operation parameters
+applies the wait time in them. -/
+@[req "REQ-24301-5.5.1.2.4-142" "REQ-24301-5.5.3.2.4-229"]
+def ueOnSfParameters (ueSupportsSf : Bool) (s : SfUeTimers) (wait : Option Nat) : SfUeTimers :=
+  if ueSupportsSf then ueSfWaitTime s wait else s
+
+/-- Where the MME takes the PLMN with disaster condition from. -/
 inductive DisasterPlmnSource where
   | ueDetermined
   | additionalGuti
@@ -681,15 +733,34 @@ inductive DisasterPlmnSource where
   | agreement
   deriving DecidableEq, Repr
 
+/-- The Additional GUTI IE of the ATTACH REQUEST: not included, included without a GUTI mapped from
+a 5G-GUTI, or with one whose PLMN is or is not of the country of the PLMN providing disaster
+roaming. -/
+inductive AdditionalGutiIe where
+  | notIncluded
+  | notMappedFrom5gGuti
+  | mappedFrom5gGuti (sameCountry : Bool)
+  deriving DecidableEq, Repr
+
+/-- The source for a disaster roaming attach. `identityGuti` is `some` when the EPS mobile identity
+holds a GUTI mapped from a 5G-GUTI, `true` for a PLMN of the country of the PLMN providing disaster
+roaming. A PLMN of another country leads to the roaming agreement only if E-UTRAN broadcasts the
+disaster roaming indication. `none`: the sentence gives no source. -/
 @[req "REQ-24301-5.5.1.2.4-146" "REQ-24301-5.5.1.2.4-147" "REQ-24301-5.5.1.2.4-148" "REQ-24301-5.5.1.2.4-149"]
-def disasterPlmnSource (ueIe : Bool) (additionalGuti identityGuti : Option Bool) :
-    DisasterPlmnSource :=
-  if ueIe then .ueDetermined
+def disasterPlmnSource (disasterRoamingAttach ueDeterminedPlmnIe : Bool)
+    (additionalGuti : AdditionalGutiIe) (identityGuti : Option Bool)
+    (broadcastsDisasterRoaming : Bool) : Option DisasterPlmnSource :=
+  let otherCountry := if broadcastsDisasterRoaming then some DisasterPlmnSource.agreement else none
+  if !disasterRoamingAttach then none
+  else if ueDeterminedPlmnIe then some .ueDetermined
   else match additionalGuti with
-    | some sameCountry => if sameCountry then .additionalGuti else .agreement
-    | none => match identityGuti with
-      | some sameCountry => if sameCountry then .epsMobileIdentity else .agreement
-      | none => .agreement
+    | .mappedFrom5gGuti sameCountry =>
+        if sameCountry then some .additionalGuti else otherCountry
+    | .notMappedFrom5gGuti => none
+    | .notIncluded => match identityGuti with
+      | some true => some .epsMobileIdentity
+      | some false => otherCountry
+      | none => none
 
 /-- Disaster roaming attach: no EPS attach result IE. -/
 @[req "REQ-24301-5.5.1.2.4-150"]
@@ -714,9 +785,19 @@ def ueMintPlmnList (stored : List (Nat × List Nat)) (rplmn : Nat) (received : O
       else stored.filter (·.1 != rplmn)
   | none => stored
 
-/-- MINT-EPS: the wait ranges received replace the stored ones. -/
+/-- The disaster roaming wait range and the disaster return wait range stored in the ME. -/
+structure DisasterWaitRanges where
+  roaming : Option Nat := none
+  return_ : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- A UE supporting MINT-EPS replaces each stored wait range by the one received in the IE for it. -/
 @[req "REQ-24301-5.5.1.2.4-153" "REQ-24301-5.5.1.2.4-154"]
-def ueMintStore {α : Type} (stored : Option α) (received : Option α) (ueMint : Bool) : Option α :=
-  if ueMint then received.orElse (fun _ => stored) else stored
+def ueDisasterWaitRanges (stored : DisasterWaitRanges) (roamingIe returnIe : Option Nat)
+    (ueMint : Bool) : DisasterWaitRanges :=
+  if ueMint then
+    { roaming := roamingIe.orElse (fun _ => stored.roaming)
+      return_ := returnIe.orElse (fun _ => stored.return_) }
+  else stored
 
 end FiveGLean.TS24301.AttachAccept
