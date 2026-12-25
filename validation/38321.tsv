@@ -9192,3 +9192,29 @@ link	38321-ec1b10cb-0b0ac7.a.k.f.c	ok	REQ-38321-5.22.1.1-006	FiveGLean.TS38321.s
 link	38321-ec1b10cb-0b0ac7.a.k.f.c	ok	REQ-38321-5.22.1.1-008	FiveGLean.TS38321.slGrantOnPdcchDedicated	cc2b6351e965be88	31e533bd3675ea49	6b72ce6ce7e0245b	[.determinePscchAndSlPrsOccasionsForInitialAndRetx]
 link	38321-ec1b10cb-0b0ac7.a.k.f.c	ok	REQ-38321-5.22.1.1-009	FiveGLean.TS38321.slGrantOnPdcchDedicated	a0a1e5426422990f	31e533bd3675ea49	6b72ce6ce7e0245b	.storeConfigured, .triggerConfirmation
 link	38321-ec1b10cb-0b0ac7.a.k.f.c	ok	REQ-38321-5.22.1.1-010	FiveGLean.TS38321.slGrantOnPdcchDedicated	2563bb683c5ec9f1	31e533bd3675ea49	6b72ce6ce7e0245b	.triggerConfirmation, .initialiseConfiguredToDeterminePscchAndSlPrsOccasions]
+batch	38321-ec1b10cb-845838.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-011	FiveGLean.TS38321.slGrantOnPdcchDedicated	36d20adf7a2c0871	31e533bd3675ea49	6b72ce6ce7e0245b	.initialiseConfiguredToDeterminePscchAndSlPrsOccasions]
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-012	FiveGLean.TS38321.slGrantOnPdcchDedicated	35941149265450a3	31e533bd3675ea49	6b72ce6ce7e0245b	| .slPrsCsRnti, .cgDeactivation => [.triggerConfirmation]
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-014	FiveGLean.TS38321.slIucCoexOk	2929847488b83c89	89a38a631d1e178d	80bb8f33cc0e200f	!x.applies || (if initial then slLteFirst o else slLteSlotOk selectedForThisSidelinkProcess o)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-016	FiveGLean.TS38321.slSelectMcs	a3cce6646a33efe0	62f9497baa437c66	d2ac3667a6eee647	(slPickList mcsTablesAllowedInPoolOfSidelinkGrant rt).map
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-018	FiveGLean.TS38321.slPrsReservationPeriod	35fc4dac45908abb	a8890c0c20fb8f05	a9482a4b89940deb	(if scheme1 || !multiPrsScheme2 then 0 else selected)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-019	FiveGLean.TS38321.slPrsReservationPeriod	e6b1a17c1627249c	a8890c0c20fb8f05	a9482a4b89940deb	then 0 else selected)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-020	FiveGLean.TS38321.slCgPrsOccasionActions	3884fba5d9f944df	fe413d68483472b1	0f9c943e8f18bfaf	.setPrsProcessIdOfThisAndSubsequentOccasionsInPeriod pidAssociatedWithThisPscchDuration
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-021	FiveGLean.TS38321.slCgPrsOccasionActions	b6737c8e279409af	fe413d68483472b1	0f9c943e8f18bfaf	.initialTransmission] else [])
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-022	FiveGLean.TS38321.slCgPrsOccasionActions	223401f33a714c48	fe413d68483472b1	0f9c943e8f18bfaf	++ [.processGrantWithSlPrsTransmissionInformation]
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-144	FiveGLean.TS38321.slReservationInterval	8e920fc7aece8760	ae9067fecf5a1633	55c87c5235aa5e1b	| .mode1 => .setResourceReservationInterval 0
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-146	FiveGLean.TS38321.slReservationInterval	8e920fc7aece8760	ae9067fecf5a1633	55c87c5235aa5e1b	(if useNext then selected else 0)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.1-147	FiveGLean.TS38321.slReservationInterval	d1824975994608b4	ae9067fecf5a1633	55c87c5235aa5e1b	.setResourceReservationInterval (if useNext then selected else 0)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-003	FiveGLean.TS38321.slReselect	23726404c5eb3384	537c5ef959d7def1	3add65f0ab8e6023	let kept := slRemove grant removed
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-007	FiveGLean.TS38321.slReselect	306cebe90d193f3d	537c5ef959d7def1	3add65f0ab8e6023	let kept := slRemove grant removed
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-012	FiveGLean.TS38321.slReselect	9925c3ff93dfdba4	537c5ef959d7def1	3add65f0ab8e6023	if !slReselApplies mode2 c trig removed then grant else
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-004	FiveGLean.TS38321.slReselect_reevaluation_data	91d65d376ff42df9	9444d705c9686df8	7bd9fbd4f94c736f	o ∈ slReselect mode2 c .reevaluation false grant removed univ n
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-005	FiveGLean.TS38321.slReselect_reevaluation_prs	38e71117c3ee6b0c	9d24a6cffa26a987	aee2ee44ca7f35ef	(o ∈ univ ∧ c.prsPhy o = true ∧ slPrsBudgetOk c o = true ∧ slRetxOk c.prsMaxTx
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-006	FiveGLean.TS38321.slReevaluate	5bbe9d9c8b809d79	25b57fb7b6eb67ec	fc0bcf1003a1bb5b	if indicated && !priorSci then slReplace opps removed repl available else opps
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-008	FiveGLean.TS38321.slReselect_preemption_drx	cc2e5a3f0449312c	4e2a18740c907230	263b32bbee75b787	removed.slot < o.slot ∧ c.active o.slot = true
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-009	FiveGLean.TS38321.slReselect_preemption_no_drx	321355f84788421f	bc1ca682207f8758	512238e3ad862ba3	(hd : c.drx = false)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-010	FiveGLean.TS38321.slReselect_preemption_prs	5c1a2c275a6a3df5	63a24b8b7ad90dbd	4fc15f24bd61c283	o ∈ slReselect mode2 c .preemption true grant removed univ n
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-013	FiveGLean.TS38321.slReselect_conflict_mu0	b88d988cf390b886	f518a8d90d775082	c095bc9467ebe78f	(o ∈ univ ∧ c.conflict o = false ∧ slCandData c (slRemove grant removed) o = true)
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-014	FiveGLean.TS38321.slReselect_conflict_mu1	6d6fd6bc5200c286	0b2d808eaf570964	83dd3baa117ac95b	slLteSlotOk (slRemove grant removed) o = true
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-015	FiveGLean.TS38321.slReselect_conflict_no_coex	d51645f829af0ede	8ac27507e8d2101f	c8edb4dccc659037	o ∈ slReselect mode2 c (.conflict mu false) false grant removed univ n
+link	38321-ec1b10cb-845838.a.k.f.c	ok	REQ-38321-5.22.1.2-017	FiveGLean.TS38321.slLbtReselect_random	bb53ba6a0e225879	83e934d1e6d8bb9a	f5512652d6e9b3cb	c.inPool o = true ∧ c.lbtFailed o = false
