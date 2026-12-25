@@ -95,23 +95,40 @@ theorem upfMultipathAddresses_complete (hasV4 hasV6 : Bool) (control : Env)
   cases hasV4 <;> cases hasV6 <;>
     simp [multipathAddressesComplete, upfMultipathAddresses, numAt]
 
+/-- The MPQUIC Address Information the UPF returns for a PDU session with the IP versions `hasV4`
+and `hasV6`: an Ethernet session has no IP version of its own, and the UPF allocates both. -/
+def upfSessionMpquicAddressInfo (ethernet hasV4 hasV6 : Bool) (proxyType port : Nat)
+    (v4 v6 : List UInt8) : Env :=
+  upfMpquicAddressInfo (ethernet || hasV4) (ethernet || hasV6) proxyType port v4 v6
+
+/-- The Link-Specific Multipath IP Address the UPF returns for a PDU session, chosen in the same
+way. -/
+def upfSessionMultipathAddresses (ethernet hasV4 hasV6 : Bool) (v4 v6 nv4 nv6 : List UInt8) : Env :=
+  upfMultipathAddresses (ethernet || hasV4) (ethernet || hasV6) v4 v6 nv4 nv6
+
 /-- For an Ethernet session the UPF follows the advice to allocate both MPQUIC proxy
-addresses, by allocating them as for a session with both IP versions. -/
+addresses. -/
 @[req "REQ-29244-5.20.2A.2-013"]
-theorem upfMpquicAddressInfo_ethernet (ethernet upfSupportsE : Bool) (control : Env)
+theorem upfMpquicAddressInfo_ethernet (ethernet upfSupportsE hasV4 hasV6 : Bool) (control : Env)
     (proxyType port : Nat) (v4 v6 : List UInt8) :
     mpquicEthernetProxyAsAdvised ethernet upfSupportsE control
-      (upfMpquicAddressInfo true true proxyType port v4 v6) = true := by
-  simp [mpquicEthernetProxyAsAdvised, upfMpquicAddressInfo, bitAt, numAt]
-  exact Or.inr (by decide)
+      (upfSessionMpquicAddressInfo ethernet hasV4 hasV6 proxyType port v4 v6) = true := by
+  cases ethernet
+  · simp [mpquicEthernetProxyAsAdvised]
+  · simp [mpquicEthernetProxyAsAdvised, upfSessionMpquicAddressInfo, upfMpquicAddressInfo, bitAt,
+      numAt]
+    exact Or.inr (by decide)
 
 /-- For an Ethernet session the UPF likewise allocates all four multipath addresses. -/
 @[req "REQ-29244-5.20.2A.2-014"]
-theorem upfMultipathAddresses_ethernet (ethernet upfSupportsE : Bool) (control : Env)
+theorem upfMultipathAddresses_ethernet (ethernet upfSupportsE hasV4 hasV6 : Bool) (control : Env)
     (v4 v6 nv4 nv6 : List UInt8) :
     mpquicEthernetMultipathAsAdvised ethernet upfSupportsE control
-      (upfMultipathAddresses true true v4 v6 nv4 nv6) = true := by
-  simp [mpquicEthernetMultipathAsAdvised, upfMultipathAddresses, numAt]
+      (upfSessionMultipathAddresses ethernet hasV4 hasV6 v4 v6 nv4 nv6) = true := by
+  cases ethernet
+  · simp [mpquicEthernetMultipathAsAdvised]
+  · simp [mpquicEthernetMultipathAsAdvised, upfSessionMultipathAddresses, upfMultipathAddresses,
+      numAt]
 
 /-! ## 8.2.227 Transport Mode: a 4 bit value -/
 
