@@ -16346,3 +16346,19 @@ link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-027	FiveGLean.TS24501.
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-032	FiveGLean.TS24501.MM.Transport.Ue.reRegistrationsI	1e2db001d449d97e	fdc2625e001abc45	58ce3110216a6c33	stepsOfActs (reRegPlanI p)
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-033	FiveGLean.TS24501.MM.Transport.Ue.reRegistrationsI	99bea0e3273dde37	fdc2625e001abc45	58ce3110216a6c33	stepsOfActs (reRegPlanI p)
 link	24501-a2d4644a-bcae4f.a.k.f.c	ok	REQ-24501-5.4.5.3.3-034	FiveGLean.TS24501.MM.Transport.Ue.reRegistrationsI	cad02268b419206c	fdc2625e001abc45	58ce3110216a6c33	stepsOfActs (reRegPlanI p)
+batch	24501-a2d4644a-43b382.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.4.5.3.3-047	FiveGLean.TS24501.MM.Transport.Ue.reRegistrationsIv	756dbe5ee1e6dc00	e3925ed964a4bfda	e5a5f50504329607	stepsOfActs (reRegPlanIv p).toList
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.4.5.3.3-048	FiveGLean.TS24501.MM.Transport.Ue.reRegistrationsIv	fcfbe9cd02e16671	e3925ed964a4bfda	e5a5f50504329607	stepsOfActs (reRegPlanIv p).toList
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.4.5.3.3-049	FiveGLean.TS24501.MM.Transport.Ue.reRegistrationsIv	bbd6e6c09baaf8a7	e3925ed964a4bfda	e5a5f50504329607	stepsOfActs (reRegPlanIv p).toList
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.4.5.3.3-063	FiveGLean.TS24501.MM.Transport.Ue.entries	404b1ffc6d51c71c	f10198403f8d9e74	96c3d01981e85a2f	let r := single cfg f u (ofEntry e)
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.1-023	FiveGLean.TS24501.MM.Gaps.resetsRegAttempts	2e9d1a5f9987220a	8adb4d23b92cd1a0	67b109dadaef1617	| .epsProcedureCompletedSingleReg => a == .threeGpp
+link	24501-a2d4644a-43b382.a.k.f.c	hollow	REQ-24501-5.5.1.2.2-008	FiveGLean.TS24501.MM.Reg.Request.additionalGuti_mapped_case	7fb69ebf0a6de71f	72c2aefb452c514d	52627a324e6a476f	the theorem only equates the IE with additionalGutiOf and does not state that the 5G-GUTI of the same PLMN comes first
+link	24501-a2d4644a-43b382.a.k.f.c	hollow	REQ-24501-5.5.1.2.2-009	FiveGLean.TS24501.MM.Reg.Request.additionalGuti_mapped_case	b69811f03fd5aaba	72c2aefb452c514d	52627a324e6a476f	the theorem only equates the IE with additionalGutiOf and does not state the equivalent PLMN rank
+link	24501-a2d4644a-43b382.a.k.f.c	hollow	REQ-24501-5.5.1.2.2-010	FiveGLean.TS24501.MM.Reg.Request.additionalGuti_mapped_case	3c2762f8e2aca1d1	72c2aefb452c514d	52627a324e6a476f	the theorem only equates the IE with additionalGutiOf and does not state the other PLMN rank
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-011	FiveGLean.TS24501.MM.Reg.Request.selectIdentity	5fe7feea27a68360	086cf7d2408df367	477011986ab7a313	| some (x, n) => ⟨.guti x, n, none⟩
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-012	FiveGLean.TS24501.MM.Reg.Request.selectIdentity	8d228c967ea5e055	086cf7d2408df367	477011986ab7a313	| some (x, n) => ⟨.guti x, n, none⟩
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-013	FiveGLean.TS24501.MM.Reg.Request.selectIdentity	5156c00e110b050f	086cf7d2408df367	477011986ab7a313	| some (x, n) => ⟨.guti x, n, none⟩
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-014	FiveGLean.TS24501.MM.Reg.Request.selectIdentity	816d3ff576229be3	086cf7d2408df367	477011986ab7a313	| some (x, n) => ⟨.guti x, n, none⟩
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-015	FiveGLean.TS24501.MM.Reg.Request.selectIdentity	a643136818f8fde3	086cf7d2408df367	477011986ab7a313	| some (x, n) => ⟨.guti x, n, none⟩
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-016	FiveGLean.TS24501.MM.Reg.Request.selectIdentity	888ed021555f8302	086cf7d2408df367	477011986ab7a313	| some (x, n) => ⟨.guti x, n, none⟩
+link	24501-a2d4644a-43b382.a.k.f.c	ok	REQ-24501-5.5.1.2.2-042	FiveGLean.TS24501.MM.Reg.Clauses.requestedNssai_timeValid	feea034e9468c40f	12575edf6536cd75	090d32c1309d26cb	¬(supported = true ∧ thisAccess x.1 = some false)
