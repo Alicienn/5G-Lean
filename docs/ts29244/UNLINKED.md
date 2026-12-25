@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2473 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2474 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -89,6 +89,8 @@ write next; a data type alone does not cover them.
   and no sender or receiver calls them.
 - 8.2.43 (001, 002): when several CSIDs may be sent and how a Modification Request removes an
   FQ-CSID. Predicates exist, but no sender calls the first and no handler removes an FQ-CSID.
+- 8.2.67 (005): the field syntax of an HTTP header. The predicate exists, but the Header
+  Enrichment codec does not check it.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
 - Annex D: N16 and I-SMF handling.
 - 7.4.5 and 7.4.6: no sender of a node message is restricted to its function and reference point,
@@ -570,7 +572,7 @@ write next; a data type alone does not cover them.
 | 8.2.63 | 1 | 010 |
 | 8.2.64 | 5 | 002-006 |
 | 8.2.66 | 2 | 005-006 |
-| 8.2.67 | 1 | 002 |
+| 8.2.67 | 2 | 002 005 |
 | 8.2.68 | 7 | 002-003 005-009 |
 | 8.2.69 | 3 | 002-004 |
 | 8.2.7 | 1 | 002 |

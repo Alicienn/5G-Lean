@@ -7519,3 +7519,29 @@ link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.63-002	FiveGLean.TS29244.Ie.
 link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.63-003	FiveGLean.TS29244.Ie.packetRate_downlink	e46b7b6f31b26497	0be14780d8c32940	7f64b0b773fbb64b	unit.isSome = bitAt vs 0 2 ∧ rate.isSome = bitAt vs 0 2
 link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.63-004	FiveGLean.TS29244.Ie.packetRate_additionalUplink	c3f7d3e2082e2af5	619e1394a5c34c9a	1cc2d3a7bce0055b	unit.isSome = (bitAt vs 0 3 && bitAt vs 0 1)
 link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.63-005	FiveGLean.TS29244.Ie.packetRate_additionalUplink	38da0c76761e7597	619e1394a5c34c9a	1cc2d3a7bce0055b	rate.isSome = (bitAt vs 0 3 && bitAt vs 0 1)
+batch	29244-16c1aef1-d48c78.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.63-006	FiveGLean.TS29244.Ie.packetRate_additionalDownlink	6b627fb59b61878d	f4b2336bdfc02099	69ddcc34bddce237	unit.isSome = (bitAt vs 0 3 && bitAt vs 0 2)
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.63-007	FiveGLean.TS29244.Ie.packetRate_additionalDownlink	64a735134cf0786d	f4b2336bdfc02099	69ddcc34bddce237	rate.isSome = (bitAt vs 0 3 && bitAt vs 0 2)
+link	29244-16c1aef1-d48c78.a.k.f.c	hollow	REQ-29244-8.2.67-005	FiveGLean.TS29244.Ie.httpFieldWellFormed	6bae6f6729a84c16	31cd86bd34f2d8c4	4b65a3520ea5431b	nothing calls the predicate and the Header Enrichment codec accepts any octets
+link	29244-16c1aef1-d48c78.a.k.f.c	hollow	REQ-29244-8.2.68-004	FiveGLean.TS29244.Urr.inactive_measurement_pauses	3e2e76a1080926a8	0e664c0dc96a3b7e	55c03351210369b7	only the state of a newly provisioned URR is covered, not a URR set inactive by an update
+link	29244-16c1aef1-d48c78.a.k.f.c	wrong	REQ-29244-8.2.68-010	FiveGLean.TS29244.Ie.measurementPaused	59177f8d5c2a60f2	0898310e80e44718	ef3f98b8cb76bd37	a side copy: the Update URR procedure applies INAM without CIAM to an ASPOC URR and ignores INAM with CIAM to a URR without ASPOC
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.70-010	FiveGLean.TS29244.Ie.remoteGtpuPeer	d865e34c615ea1b0	3f0cae3d522999dc	11e84e4a8b1131cb	(sized 2).ifBit 0 4
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.70-011	FiveGLean.TS29244.Ie.remoteGtpuPeer	4cf5fdfff15d0a14	3f0cae3d522999dc	11e84e4a8b1131cb	(uint 4).ifBit 0 5
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.76-004	FiveGLean.TS29244.Ie.ociAssociatedWithNodeId	30957283ccf66975	41746088d49b49b2	88ed09b80815be9b	includesOci && ((msgType == 51 && isRejectionCause cause) || tiedToNodeId)
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.80-004	FiveGLean.TS29244.Ie.ruleIdType	9ddf48e2c761e599	ec118979aa2c3489	51f1ed8d01ecd91b	if v ≤ 6 then v else 1
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.80-005	FiveGLean.TS29244.Ie.failedRuleIdValue	921f7b9bd953be45	214fb0d69cb1f878	0162ab021f4a1673	some (.bytes ((ruleIdIe t).encode [some (.num ruleId)]).content)
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.91-002	FiveGLean.TS29244.Ie.additionalReportsValue	001653a4d7c49029	e917f57dd6cf141d	938aaf52edf48137	if more then 32768 else total % 32768
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.91-003	FiveGLean.TS29244.Ie.additionalReportsCount	8631ca5b54eeeffd	127f198b4ec4690d	97edb393e9b8e05b	some (v % 32768)
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.91-004	FiveGLean.TS29244.Ie.additionalReportsCount	8e8f2d9f9b0e6d79	127f198b4ec4690d	97edb393e9b8e05b	if v / 32768 % 2 == 1 then none else some (v % 32768)
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.124-002	FiveGLean.TS29244.Ie.SteeringFunctionalityValue.bits	0517352a9f795766	eebc2fe961ee1ffc	d2444c547df0e197	.mpquicE => 4
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.125-002	FiveGLean.TS29244.Ie.SteeringModeValue.bits	de8d887d91d4a1f0	f088656eed0a5824	b98ca10b86ed8247	.redundant => 4
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.126-002	FiveGLean.TS29244.Ie.weightValue	652e83af24bc235a	6514be3ef86b0760	d15f5841a35b5e8f	if v ≤ 100 then v else 0
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.127-002	FiveGLean.TS29244.Ie.PriorityValue.bits	b59da628a99afdb1	03e55a045f5c39c2	16a061c31b3d380f	.secondary => 6
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.129-005	FiveGLean.TS29244.Ie.reselection_prefers_ppe	037e873b405d1b05	e9cb0a6eed32c744	41ffffecce765483	e.preferred = true
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.130-003	FiveGLean.TS29244.Ie.replicatedCopy	493740e6cfd65368	2e6823b22456c128	9a6e2692c2c07573	if replicatePacket vs o then some ⟨payload, rules⟩ else none
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.130-005	FiveGLean.TS29244.Ie.replicatedCopy	493740e6cfd65368	2e6823b22456c128	9a6e2692c2c07573	if replicatePacket vs o then some ⟨payload, rules⟩ else none
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.130-007	FiveGLean.TS29244.Ie.replicatedCopy	493740e6cfd65368	2e6823b22456c128	9a6e2692c2c07573	if replicatePacket vs o then some ⟨payload, rules⟩ else none
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.134-002	FiveGLean.TS29244.AssocMsg.assocSetupRespFlags_meaning	a1341612d5e98593	e3013fb730dc939c	faa03e022e593587	f.psrei = true → ctx.existingAssoc = true ∧ ctx.sessionsRetained = true
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.134-004	FiveGLean.TS29244.AssocMsg.assocSetupRespFlags_meaning	414827d382773f4f	e3013fb730dc939c	faa03e022e593587	f.uupsi = true → ctx.configuredForIpups = true
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.137-004	FiveGLean.TS29244.Ie.ipMulticastAddress	35ab36cb0a0cde32	c6d58bea2f85f1a5	f3b090859337446f	(octets 4).when (fun e => bitAt e 0 3 && bitAt e 0 2)
+link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-8.2.137-005	FiveGLean.TS29244.Ie.ipMulticastAddress_ipv6Range	9252f8a074ec1eaf	13fc5cae9fa0a23f	5e5cd96a23e12ad7	start.isSome = bitAt vs 0 1 ∧ stop.isSome = bitAt vs 0 1

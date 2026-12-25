@@ -559,7 +559,7 @@ def applyUrrUpdate (features : UrrFeatures) (st : UrrState) (u : UrrUpdate) : Ur
     | none => st
   let st2 := match u.inactiveMeasurement with
     | some inam =>
-      if u.ciam then applyCiamFlag features st1 true inam
+      if features.nspoc && st1.rule.info.aspoc then applyCiamFlag features st1 u.ciam inam
       else if inam then (setInactiveMeasurement st1 true).2
       else resumeFromInam st1 u.numberOfReports
     | none => st1
@@ -616,6 +616,35 @@ Reports IE with a null length in an Update URR. -/
 @[req "REQ-29244-5.2.2.2.1-052"]
 def cpUnlimitReports (urrId : RuleId) : UsageModification :=
   { updates := [{ urrId := urrId, numberOfReports := .nullLength }] }
+
+/-- For a URR with `ASPOC`, an Update URR with `CIAM` stops or resumes the measurement as
+`INAM` says. -/
+@[req "REQ-29244-8.2.68-010"]
+theorem update_ciam_follows_inam (features : UrrFeatures) (st : UrrState) (u : UrrUpdate)
+    (inam : Bool) (hf : features.nspoc = true) (ha : st.rule.info.aspoc = true)
+    (hc : u.ciam = true) (hi : u.inactiveMeasurement = some inam) :
+    (applyUrrUpdate features st u).inactive = inam := by
+  cases ht : u.reportingTriggers <;> cases inam <;> cases hn : u.numberOfReports <;>
+    simp [applyUrrUpdate, applyCiamFlag, updateReportingTriggers, resumeAfterNorp,
+      updateNumberOfReports, ht, hi, hc, ha, hf, hn]
+
+/-- For a URR with `ASPOC`, the `INAM` flag of an Update URR without `CIAM` is ignored. -/
+@[req "REQ-29244-8.2.68-011"]
+theorem update_without_ciam_ignores_inam (features : UrrFeatures) (st : UrrState)
+    (u : UrrUpdate) (hf : features.nspoc = true) (ha : st.rule.info.aspoc = true)
+    (hc : u.ciam = false) :
+    applyUrrUpdate features st u =
+      applyUrrUpdate features st { u with inactiveMeasurement := none } := by
+  cases ht : u.reportingTriggers <;> cases hi : u.inactiveMeasurement <;>
+    simp [applyUrrUpdate, applyCiamFlag, updateReportingTriggers, ht, hi, hc, ha, hf]
+
+/-- The `CIAM` flag changes nothing for a URR without `ASPOC`. -/
+@[req "REQ-29244-8.2.68-012"]
+theorem update_ciam_ignored_without_aspoc (features : UrrFeatures) (st : UrrState)
+    (u : UrrUpdate) (ciam : Bool) (ha : st.rule.info.aspoc = false) :
+    applyUrrUpdate features st { u with ciam := ciam } = applyUrrUpdate features st u := by
+  cases ht : u.reportingTriggers <;> cases hi : u.inactiveMeasurement <;>
+    simp [applyUrrUpdate, updateReportingTriggers, ht, hi, ha]
 
 /-- The CP function may resume a URR that was deactivated with `INAM` set to 1
 (`deactivatedByInam`) by setting `INAM` to 0 in an Update URR, with or without the Number of
