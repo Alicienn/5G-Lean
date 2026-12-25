@@ -1480,8 +1480,10 @@ theorem aun3_final_response_contents (msk kseaf supi : Octets) :
 /-- When the authentication succeeds, the AUSF takes K_AUSF from the EMSK as in clause
 6.1.3.1: its most significant 256 bits. -/
 @[req "REQ-33501-7.2.1-152"]
-def aun3Kausf (verified : Bool) (emsk : Octets) : Option Octets :=
-  if verified then some (emsk.take 32) else none
+def aun3Kausf (mac : Octets → Octets → Octets) (kAut packet atMac res xres emsk : Octets) :
+    Option Octets :=
+  if ausfVerifiesAkaPrimeResponse mac kAut packet atMac res xres then some (emsk.take 32)
+  else none
 
 theorem msk_excludes_hierarchy (b : Bool) : (aun3Keys b).msk = !(aun3Keys b).kamfDerived := by
   cases b <;> rfl

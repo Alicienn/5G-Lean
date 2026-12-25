@@ -31,10 +31,27 @@ structure DualContexts (α : Type) where
   fiveGs : Option α
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-8.1-001" "REQ-33501-8.1-002" "REQ-33501-8.1-003"]
+@[req "REQ-33501-8.1-002" "REQ-33501-8.1-003"]
 def DualContexts.use {α : Type} (c : DualContexts α) : SystemKind → Option α
   | .eps => c.eps
   | .fiveGs => c.fiveGs
+
+/-- The UE takes a new security context for one of the two systems into its store. -/
+def DualContexts.store {α : Type} (c : DualContexts α) (system : SystemKind) (context : α) :
+    DualContexts α :=
+  match system with
+  | .eps => { c with eps := some context }
+  | .fiveGs => { c with fiveGs := some context }
+
+/-- The UE maintains the EPS and the 5G security context independently of each other: a new
+context for one system is the one used with that system, and leaves the context used with the
+other system as it was. -/
+@[req "REQ-33501-8.1-001"]
+theorem dual_contexts_independent {α : Type} (c : DualContexts α) (system used : SystemKind)
+    (context : α) :
+    (c.store system context).use used =
+      if used = system then some context else c.use used := by
+  cases system <;> cases used <;> rfl
 
 /-- Upon a registration during mobility from EPS to 5GS, the SUPI for which the UDM triggers
 the procedure of clause 6.1.5: that of the UE when the local authentication policy of the
@@ -288,7 +305,6 @@ inductive EpsOutcome where
 
 /-- The AMF fetches the context from the MME, which verifies the enclosed TAU or
 Attach; then the AMF verifies the 5G integrity when it holds the context. -/
-@[req "REQ-33501-8.2-013" "REQ-33501-8.2-014"]
 def amfOnEpsRegistration (mmeVerifies : Bool) (nativeCheck : Option Bool) (preferMapped : Bool) :
     EpsOutcome :=
   if nativeCheck = some true then .useNative
@@ -307,6 +323,39 @@ def amfVerifyRegistrationByGuti (contextOfGuti : Nat → Option (Octets → Octe
       reg.mac.map fun mac => integrity (encode { reg with mac := none }) == mac
   | none => none
 
+/-- What the AMF does with a Registration Request from EPS: its own verification of the request
+with the 5G context of the 5G-GUTI, and the decision that follows from it. -/
+def amfHandleEpsRegistration (contextOfGuti : Nat → Option (Octets → Octets))
+    (encode : EpsRegistration → Octets) (mmeVerifies preferMapped : Bool)
+    (reg : EpsRegistration) : EpsOutcome :=
+  amfOnEpsRegistration mmeVerifies (amfVerifyRegistrationByGuti contextOfGuti encode reg)
+    preferMapped
+
+/-- When the verification of the Registration Request fails, or the 5G context is not
+available, the AMF treats it as it treats the same request without protection. -/
+@[req "REQ-33501-8.2-013"]
+theorem unverified_registration_treated_as_unprotected
+    (contextOfGuti : Nat → Option (Octets → Octets)) (encode : EpsRegistration → Octets)
+    (mmeVerifies preferMapped : Bool) (reg : EpsRegistration)
+    (h : amfVerifyRegistrationByGuti contextOfGuti encode reg ≠ some true) :
+    amfHandleEpsRegistration contextOfGuti encode mmeVerifies preferMapped reg =
+      amfHandleEpsRegistration contextOfGuti encode mmeVerifies preferMapped
+        { reg with nativeGuti := none, mac := none } := by
+  have unprotected : amfVerifyRegistrationByGuti contextOfGuti encode
+      { reg with nativeGuti := none, mac := none } = none := rfl
+  simp [amfHandleEpsRegistration, amfOnEpsRegistration, unprotected, h]
+
+/-- In that case, with the context of the source MME at hand, the AMF either derives a mapped
+5G context from it or initiates a primary authentication, as it chooses. -/
+@[req "REQ-33501-8.2-014"]
+theorem unverified_registration_mapped_or_authenticated
+    (contextOfGuti : Nat → Option (Octets → Octets)) (encode : EpsRegistration → Octets)
+    (preferMapped : Bool) (reg : EpsRegistration)
+    (h : amfVerifyRegistrationByGuti contextOfGuti encode reg ≠ some true) :
+    amfHandleEpsRegistration contextOfGuti encode (mmeVerifies := true) preferMapped reg =
+      if preferMapped then .mapped else .authenticate := by
+  simp [amfHandleEpsRegistration, amfOnEpsRegistration, h]
+
 theorem native_wins (m p : Bool) : amfOnEpsRegistration m (some true) p = .useNative := by
   simp [amfOnEpsRegistration]
 
@@ -319,9 +368,13 @@ def amfEpsParametersKept {α : Type} (mmeVerifies : Bool) (nativeCheck : Option 
 
 /-- When the 5G context verifies the request the AMF disposes of the EPS parameters. -/
 @[req "REQ-33501-8.2-012"]
-theorem eps_parameters_disposed_on_success {α : Type} (m p : Bool) (received : Option α) :
-    amfEpsParametersKept m (some true) p received = none := by
-  simp [amfEpsParametersKept, native_wins]
+theorem eps_parameters_disposed_on_success {α : Type}
+    (contextOfGuti : Nat → Option (Octets → Octets)) (encode : EpsRegistration → Octets)
+    (mmeVerifies preferMapped : Bool) (reg : EpsRegistration) (received : Option α)
+    (h : amfVerifyRegistrationByGuti contextOfGuti encode reg = some true) :
+    amfEpsParametersKept mmeVerifies (amfVerifyRegistrationByGuti contextOfGuti encode reg)
+      preferMapped received = none := by
+  simp [amfEpsParametersKept, amfOnEpsRegistration, h]
 
 /-- A mapped context uses the COUNT of the enclosed message, identifies the EPS
 context by ngKSI, stores the EPS algorithms and is activated by NAS SMC. -/
@@ -474,8 +527,7 @@ def amfForwardEps (kamf : Octets) (ksi : Nat) (c : Counts) (stored : Nat × Nat)
   { kasme := m.key, eksi := m.ksi, counts := m.counts, epsAlgs := m.algs,
     initialUplinkCount := 2 ^ 32 - 1, keNb, nh := epsNhTwice m.key keNb, ncc := 2 }
 
-/-- The source AMF may add the UE's NR security capabilities. -/
-@[req "REQ-33501-8.3.2-007"]
+/-- The Forward Relocation content with the UE's NR security capabilities added. -/
 def withNrCapabilities (f : ForwardedEps) (caps : Option Octets) : ForwardedEps :=
   { f with nrCapabilities := caps }
 
@@ -516,6 +568,15 @@ theorem forwarded_request_contents (accessAllowed capabilitiesOk : Bool) (kamf :
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   · simp at h
 
+/-- The Forward Relocation Request as the source AMF sends it: the prepared context, with the
+UE's NR security capabilities when the source AMF chooses to send them. -/
+@[req "REQ-33501-8.3.2-007"]
+def amfForwardRelocationRequestToEps (accessAllowed capabilitiesOk : Bool) (kamf : Octets)
+    (ksi : Nat) (c : Counts) (stored : Nat × Nat) (epsCapabilities : Octets)
+    (nrCapabilities : Option Octets) : Option (ForwardedEps × Counts) :=
+  (amfPrepareHandoverToEps accessAllowed capabilitiesOk kamf ksi c stored epsCapabilities).map
+    fun r => (withNrCapabilities r.1 nrCapabilities, r.2)
+
 /-- The EPS NAS keys (K_NASenc, K_NASint) from K_ASME and the EPS algorithms (TS 33.401
 Annex A.7). -/
 def epsNasKeys (kasme : Octets) (algs : Nat × Nat) : Octets × Octets :=
@@ -532,17 +593,18 @@ structure HoCommandToEps where
   countLsb : Nat
   deriving DecidableEq, Repr
 
-/-- The MME returns the target-to-source container of the eNB in the Forward Relocation
-Response; the source AMF puts it with the 8 LSB of the downlink COUNT it used into the
-Handover Command to the source node. -/
-@[req "REQ-33501-8.3.2-010"]
-def amfHandoverCommandToEps (targetContainer : Octets) (downlinkUsed : Nat) : HoCommandToEps :=
-  { targetContainer, countLsb := downlinkUsed % 256 }
-
 /-- The Forward Relocation Response of the target MME to the source AMF. -/
 structure ForwardRelocationResponse where
   targetContainer : Octets
   deriving DecidableEq, Repr
+
+/-- The source AMF puts the target-to-source container of the response, with the 8 LSB of the
+downlink COUNT of the context it prepared (the one K'_ASME was derived with), into the Handover
+Command to the source node. -/
+@[req "REQ-33501-8.3.2-010"]
+def amfHandoverCommandToEps (response : ForwardRelocationResponse) (prepared : ForwardedEps) :
+    HoCommandToEps :=
+  { targetContainer := response.targetContainer, countLsb := prepared.counts.downlink % 256 }
 
 /-- The target MME puts the target to source transparent container received from the target
 eNB into the Forward Relocation Response. -/
@@ -562,11 +624,17 @@ the AMF into the Handover Command to the UE. -/
 def gnbHandoverCommandToUe (fromAmf : HoCommandToEps) : HoCommandToUe :=
   ⟨fromAmf.targetContainer, fromAmf.countLsb⟩
 
-/-- The source gNB/ng-eNB passes both on to the UE. -/
-theorem ue_receives_container_and_count (container : Octets) (downlink : Nat) :
-    (amfHandoverCommandToEps container downlink).targetContainer = container ∧
-      (amfHandoverCommandToEps container downlink).countLsb = downlink % 256 :=
-  ⟨rfl, rfl⟩
+/-- The source gNB/ng-eNB passes the container and the 8 LSB of the COUNT of the K'_ASME
+derivation on to the UE. -/
+theorem ue_receives_container_and_count (accessAllowed capabilitiesOk : Bool) (kamf : Octets)
+    (ksi : Nat) (c c' : Counts) (stored : Nat × Nat) (caps : Octets) (f : ForwardedEps)
+    (h : amfPrepareHandoverToEps accessAllowed capabilitiesOk kamf ksi c stored caps =
+      some (f, c')) (container : Octets) :
+    let command := gnbHandoverCommandToUe (amfHandoverCommandToEps ⟨container⟩ f)
+    command.targetContainer = container ∧ command.countLsb = c.downlink % 256 := by
+  have counts := (forwarded_request_contents accessAllowed capabilitiesOk kamf ksi c c' stored
+    caps f h).2.2.1
+  simp [gnbHandoverCommandToUe, amfHandoverCommandToEps, counts]
 
 /-- The handover command carries the 8 low bits of the downlink COUNT used. -/
 def handoverCount (downlink : Nat) : Nat := downlink % 256
@@ -746,11 +814,15 @@ def ueTakeMappedEpsIntoUse (f : ForwardedEps) (storedEpsAlgs : Nat × Nat) (pci 
     (asAlgs : Nat × Nat) : UeEpsKeysInUse :=
   ⟨ueEpsNasKeys f storedEpsAlgs, ueEpsAsKeys f pci earfcn asAlgs⟩
 
-/-- The Handover Complete message is sent at once under the new mapped EPS context, ciphered
-and integrity protected with its RRC keys. -/
+/-- The Handover Complete message as the UE sends it: the message and its MAC ciphered, with
+the RRC keys of the mapped EPS context that the UE derived from the Handover Command. -/
 @[req "REQ-33501-8.3.2-021"]
-def ueHandoverCompleteToEps (keys : EpsAsKeys) : MessageProtection × Octets × Octets :=
-  ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
+def ueHandoverCompleteToEps (cipher mac : Octets → Octets → Octets) (kamf : Octets) (ksi : Nat)
+    (c : Counts) (stored lsb : Nat) (algs : Nat × Nat) (pci earfcn : Nat) (asAlgs : Nat × Nat)
+    (complete : Octets) : Option Octets :=
+  (ueHandoverToEps kamf ksi c stored lsb algs).map fun r =>
+    let keys := ueEpsAsKeys r.1 pci earfcn asAlgs
+    cipher keys.kRrcEnc (complete ++ mac keys.kRrcInt complete)
 
 /-- Once the handover to EPS has succeeded, the UE deletes any mapped 5G context and then
 makes a full native non-current one the current one. -/
@@ -827,9 +899,11 @@ structure TargetAmfState where
   kNasInt : Octets
   deriving DecidableEq, Repr
 
-/-- The NAS MAC over the container, with COUNT 2^32 - 1 (clause 6.9.2.3.3). -/
+/-- The NAS MAC over the container (clause 6.9.2.3.3): taken with K_NASint, derived from K'_AMF
+for the integrity algorithm the container names, with COUNT 2^32 - 1. -/
 def containerMac (mac : Octets → Nat → NasContainer → Octets) (kamf : Octets)
-    (bare : NasContainer) : Octets := mac kamf (2 ^ 32 - 1) { bare with mac := [] }
+    (bare : NasContainer) : Octets :=
+  mac (algKey kamf .nasInt (UInt8.ofNat bare.algs.2) 128) (2 ^ 32 - 1) { bare with mac := [] }
 
 /-- The target AMF maps the context from K_ASME and the NH, derives the temporary K_gNB with
 uplink COUNT 2^32 - 1, builds the container (NCC of the MME's pair, MAC with COUNT 2^32 - 1),
@@ -860,13 +934,13 @@ theorem target_amf_temp_key (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat 
   ⟨rfl, rfl⟩
 
 /-- The container carries the selected algorithms, the ngKSI of the mapped K_AMF, the NCC of
-the NH it was derived from and a NAS MAC computed with COUNT 2^32 - 1. -/
+the NH it was derived from and a NAS MAC computed with K_NASint and COUNT 2^32 - 1. -/
 @[req "REQ-33501-8.4.2-009" "REQ-33501-8.4.2-010" "REQ-33501-8.4.2-011"]
 theorem target_amf_container (k : Octets) (i : Nat) (mme : EpsNhPair) (e n : Nat × Nat)
     (m : Octets → Nat → NasContainer → Octets) :
     let out := targetAmfFromEps k i mme e n m
     out.1.algs = n ∧ out.1.ksi = ⟨i, true⟩ ∧ out.1.ncc = mme.ncc ∧
-      out.1.mac = m out.2.kamf (2 ^ 32 - 1) { out.1 with mac := [] } :=
+      out.1.mac = m out.2.kNasInt (2 ^ 32 - 1) { out.1 with mac := [] } :=
   ⟨rfl, rfl, rfl, rfl⟩
 
 /-- After the NAS Container the AMF's downlink NAS COUNT is one more than the downlink COUNT
@@ -966,7 +1040,8 @@ theorem eps_to_5gs_nh_agree (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
       nextHop (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs nas).kamf
         (kgnb (ueKeysFromEps kasme mme.nh pci arfcn epsAlgs nas).kamf 0xFFFFFFFF .threeGpp) := rfl
 
-/-- The UE accepts the container only when its MAC verifies under the K'_AMF it derived. -/
+/-- The UE accepts the container only when its MAC verifies with the K_NASint of the K'_AMF it
+derived. -/
 def ueVerifiesContainer (mac : Octets → Nat → NasContainer → Octets) (kamf : Octets)
     (c : NasContainer) : Bool := c.mac == containerMac mac kamf c
 
@@ -980,7 +1055,7 @@ theorem container_verifies (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
 /-- The UE verifies the NAS MAC; on failure it aborts and keeps the old
 contexts. On success the mapped context becomes current and a native current context
 becomes the non-current one. -/
-@[req "REQ-33501-8.4.2-023" "REQ-33501-8.4.2-024"]
+@[req "REQ-33501-8.4.2-024"]
 def ueHandoverFromEps {α : Type} (u : UeContexts α) (macOk : Bool) (mapped : α) : UeContexts α :=
   if macOk then
     { current := some ⟨mapped, true⟩,
@@ -997,6 +1072,22 @@ def ueCheckContainerFromEps {α : Type} (nia : NascMacInput → BitVec 32) (kNas
     (receivedMac : BitVec 32) (u : UeContexts α) (mapped : α) : Option (UeContexts α) :=
   if nascMac nia kNasInt content = receivedMac then some (ueHandoverFromEps u true mapped)
   else none
+
+/-- The security contexts of the UE after it checked the NAS Container: those of the handover
+when the check succeeds, the ones it had when it aborts. -/
+def ueContextsAfterContainer {α : Type} (nia : NascMacInput → BitVec 32)
+    (kNasInt content : Octets) (receivedMac : BitVec 32) (u : UeContexts α) (mapped : α) :
+    UeContexts α :=
+  (ueCheckContainerFromEps nia kNasInt content receivedMac u mapped).getD u
+
+/-- When the NAS MAC of the container does not verify, the UE keeps exactly the security contexts
+it had: the newly derived one is not among them. -/
+@[req "REQ-33501-8.4.2-023"]
+theorem ue_keeps_contexts_on_container_failure {α : Type} (nia : NascMacInput → BitVec 32)
+    (kNasInt content : Octets) (receivedMac : BitVec 32) (u : UeContexts α) (mapped : α)
+    (h : nascMac nia kNasInt content ≠ receivedMac) :
+    ueContextsAfterContainer nia kNasInt content receivedMac u mapped = u := by
+  simp [ueContextsAfterContainer, ueCheckContainerFromEps, h]
 
 theorem failed_mac_keeps {α : Type} (u : UeContexts α) (m : α) :
     ueHandoverFromEps u false m = u := rfl
@@ -1054,15 +1145,18 @@ def targetAmfValidatesRegistration (mapped : TargetAmfState) (nia : Octets → O
 /-- The target AMF asks the old AMF only after it verified the Registration Request with the
 mapped context, naming the additional GUTI and saying that the UE is validated. -/
 @[req "REQ-33501-8.4.2-029"]
-def targetContextRequest (macOk : Bool) (reg : PostHandoverRegistration) :
-    Option PostHandoverContextRequest :=
-  if macOk then reg.additionalGuti.map fun g => { additionalGuti := g, ueValidated := true }
+def targetContextRequest (mapped : TargetAmfState) (nia : Octets → Octets → Octets)
+    (message mac : Octets) (reg : PostHandoverRegistration) : Option PostHandoverContextRequest :=
+  if targetAmfValidatesRegistration mapped nia message mac then
+    reg.additionalGuti.map fun g => { additionalGuti := g, ueValidated := true }
   else none
 
-theorem context_request_after_validation (reg : PostHandoverRegistration)
-    (r : PostHandoverContextRequest) (macOk : Bool)
-    (h : targetContextRequest macOk reg = some r) :
-    macOk = true ∧ r.ueValidated = true ∧ reg.additionalGuti = some r.additionalGuti := by
+theorem context_request_after_validation (mapped : TargetAmfState)
+    (nia : Octets → Octets → Octets) (message mac : Octets) (reg : PostHandoverRegistration)
+    (r : PostHandoverContextRequest)
+    (h : targetContextRequest mapped nia message mac reg = some r) :
+    targetAmfValidatesRegistration mapped nia message mac = true ∧ r.ueValidated = true ∧
+      reg.additionalGuti = some r.additionalGuti := by
   unfold targetContextRequest at h
   split at h
   · obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp h
