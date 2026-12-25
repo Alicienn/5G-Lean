@@ -278,8 +278,6 @@ theorem onboardingPre_valid : ∀ l ∈ onboardingPre, isDnsLabel l = true := by
 
 /-- `n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, with the MNC and MCC of the
 PLMN where the N3IWF is located. -/
-@[req "REQ-23003-28.3.2.2.2-005" "REQ-23003-28.3.2.2.2-007"
-  "REQ-23003-28.3.2.2.2-008" "REQ-23003-28.3.2.2.2-009" "REQ-23003-28.3.2.2.2-010"]
 def operatorIdFqdn (p : PlmnId) : List Char := operatorId.print [] p
 
 /-- The N3IWF FQDN is composed of seven labels: the first two are `n3iwf.5gc`, the third
@@ -358,13 +356,9 @@ theorem operatorIdFqdn_isDomainName (p : PlmnId) : isDomainName (operatorIdFqdn 
 /-! ## Tracking Area Identity based N3IWF FQDN (clause 28.3.2.2.3) -/
 
 /-- Tracking Area Identity based N3IWF FQDN with a 2 octet TAC. -/
-@[req "REQ-23003-28.3.2.2.3-001" "REQ-23003-28.3.2.2.3-002" "REQ-23003-28.3.2.2.3-003"
-  "REQ-23003-28.3.2.2.3-004" "REQ-23003-28.3.2.2.3-005"]
 def taiFqdn16 (t : PlmnTac 16) : List Char := tai16.print [] t
 
 /-- 5GS Tracking Area Identity based N3IWF FQDN with a 3 octet TAC. -/
-@[req "REQ-23003-28.3.2.2.3-006" "REQ-23003-28.3.2.2.3-007" "REQ-23003-28.3.2.2.3-008"
-  "REQ-23003-28.3.2.2.3-009" "REQ-23003-28.3.2.2.3-010"]
 def taiFqdn24 (t : PlmnTac 24) : List Char := tai24.print [] t
 
 theorem taiFqdn16_labels (t : PlmnTac 16) :
@@ -410,7 +404,6 @@ theorem taiFqdn24_isDomainName (t : PlmnTac 24) : isDomainName (taiFqdn24 t) = t
 
 /-- `n3iwf.5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`: it contains the MCC of the
 country in which the UE is located. -/
-@[req "REQ-23003-28.3.2.2.4.1-001" "REQ-23003-28.3.2.2.4.1-007"]
 def visitedCountryFqdn (c : Mcc) : List Char := visited.print [] c
 
 /-- The Visited Country FQDN has seven labels: `n3iwf.5gc` first, the MCC third,
@@ -426,12 +419,10 @@ theorem visitedCountryFqdn_labels (c : Mcc) :
   simpa [visitedCountryFqdn, visited] using this
 
 /-- Visited Country Emergency N3IWF FQDN: the label `sos` before `n3iwf.5gc`. -/
-@[req "REQ-23003-28.3.2.2.4.2-001" "REQ-23003-28.3.2.2.4.2-002"]
 def visitedCountryEmergencyFqdn (c : Mcc) : List Char := visited.print sosPre c
 
 /-- Visited Country FQDN for N3IWF supporting Onboarding: the label `onboarding` is
 added to the Visited Country FQDN. -/
-@[req "REQ-23003-28.3.2.2.4.3-001"]
 def visitedCountryOnboardingFqdn (c : Mcc) : List Char := visited.print onboardingPre c
 
 theorem visitedCountryEmergencyFqdn_eq (c : Mcc) :
@@ -486,7 +477,6 @@ theorem snpnIdLabel_eq (s : SnpnId) :
       lit "snpnid" ++ (s.plmn.mcc.toChars ++ s.plmn.mnc.toChars3 ++ s.nid.toChars) := rfl
 
 /-- `n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.6.1-004"]
 def snpnIdFqdn (x : SnpnCountry) : List Char := snpnId.print [] x
 
 /-- The SNPN Identifier based N3IWF FQDN has seven labels: `n3iwf.5gc`, the SNPN
@@ -503,8 +493,6 @@ theorem snpnIdFqdn_labels (x : SnpnCountry) :
 
 /-- `n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.visited-country.pub.3gppnetwork.org`, with
 `SNPNID = MCC || MNC || NID`. -/
-@[req "REQ-23003-28.3.2.2.6.1-009" "REQ-23003-28.3.2.2.6.1-016"
-  "REQ-23003-28.3.2.2.6.1-019"]
 def visitedSnpnFqdn (x : SnpnCountry) : List Char := visitedSnpn.print [] x
 
 /-- The Visited Country FQDN for SNPN N3IWF is composed of eight labels. -/
@@ -521,7 +509,6 @@ theorem visitedSnpnFqdn_labels (x : SnpnCountry) :
 
 /-- `onboarding.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`: the
 SNPN identified by the DNS response shall support onboarding. -/
-@[req "REQ-23003-28.3.2.2.6.2-006"]
 def visitedSnpnOnboardingFqdn (c : Mcc) : List Char := visitedSnpnLabelled.print onboardingPre c
 
 /-- Visited Country FQDN for SNPN N3IWF supporting Onboarding has eight labels: the first is
@@ -537,7 +524,6 @@ theorem visitedSnpnOnboardingFqdn_labels (c : Mcc) :
   simpa [visitedSnpnOnboardingFqdn, visitedSnpnLabelled, onboardingPre] using this
 
 /-- `sos.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.6.3-001" "REQ-23003-28.3.2.2.6.3-008"]
 def visitedSnpnEmergencyFqdn (c : Mcc) : List Char := visitedSnpnLabelled.print sosPre c
 
 /-- Visited Country Emergency SNPN FQDN: eight labels, the first one is `sos`. -/
@@ -552,12 +538,10 @@ theorem visitedSnpnEmergencyFqdn_labels (c : Mcc) :
 
 /-- Replacement field of the emergency SNPN case: the SNPN Identifier based N3IWF FQDN
 with the label `sos` before `n3iwf.5gc`. -/
-@[req "REQ-23003-28.3.2.2.6.4-002"]
 def snpnIdEmergencyFqdn (x : SnpnCountry) : List Char := snpnId.print sosPre x
 
 /-- Replacement field of the onboarding SNPN case: Operator Identifier based Onboarding
 FQDN for SNPN N3IWF `onboarding.n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.7.2-004"]
 def snpnIdOnboardingFqdn (x : SnpnCountry) : List Char := snpnId.print onboardingPre x
 
 theorem parseSnpnIdFqdn (x : SnpnCountry) :
@@ -623,11 +607,9 @@ def DnsProvisionable (s : SnpnId) : Prop := s.nid.assignmentMode ≠ .selfAssign
 /-! ## Operator Identifier based Onboarding and Emergency FQDN -/
 
 /-- `sos.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.5.2-002"]
 def operatorIdEmergencyFqdn (p : PlmnId) : List Char := operatorId.print sosPre p
 
 /-- `onboarding.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.5.3-004"]
 def operatorIdOnboardingFqdn (p : PlmnId) : List Char := operatorId.print onboardingPre p
 
 theorem operatorIdEmergencyFqdn_eq (p : PlmnId) :
@@ -664,19 +646,16 @@ theorem operatorIdOnboardingFqdn_isDomainName (p : PlmnId) :
 /-! ## Prefixed variants for Slice-specific N3IWF prefix configuration (clauses 28.3.2.2.8 and 28.3.2.2.9) -/
 
 /-- `<Prefix>.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.2.8-001" "REQ-23003-28.3.2.2.8-002"]
 def prefixedOperatorIdFqdn (pfx : SlicePrefix) (p : PlmnId) : List Char :=
   operatorId.print [pfx.label] p
 
 /-- `<Prefix>.tac-lb<..>.tac-hb<..>.tac.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`
 (2 octet TAC), the prefix is added before the TAC. -/
-@[req "REQ-23003-28.3.2.2.9-001" "REQ-23003-28.3.2.2.9-002"]
 def prefixedTaiFqdn16 (pfx : SlicePrefix) (t : PlmnTac 16) : List Char :=
   tai16.print [pfx.label] t
 
 /-- `<Prefix>.tac-lb<..>.tac-mb<..>.tac-hb<..>.5gstac.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`
 (3 octet TAC). -/
-@[req "REQ-23003-28.3.2.2.9-003"]
 def prefixedTaiFqdn24 (pfx : SlicePrefix) (t : PlmnTac 24) : List Char :=
   tai24.print [pfx.label] t
 
@@ -1188,6 +1167,264 @@ example : isDomainName (prefixedOperatorIdFqdn examplePrefix plmn345_12) = true 
 #guard (tai16.parseExact? [] true
   (lit "tac-lb21.tac-hb0B.tac.n3iwf.5gc.mnc012.mcc345.pub.3gppnetwork.org")) =
   some ⟨plmn345_12, ⟨0x0B21, by decide⟩⟩
+
+/-! ## Written-out forms of the N3IWF FQDN formats -/
+
+/-- The Operator Identifier based N3IWF FQDN is
+`n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.2-005"]
+theorem operatorIdFqdn_form (p : PlmnId) :
+    operatorIdFqdn p = "n3iwf.5gc.".toList ++ p.labels ++ ".pub.3gppnetwork.org".toList := by
+  simp [operatorIdFqdn, Fmt.print, operatorId, joinDots, PlmnId.labels, mncLabel, mccLabel, lit]
+
+/-- The `<MNC>` and the `<MCC>` of the Operator Identifier based N3IWF FQDN are 3 digits. -/
+@[req "REQ-23003-28.3.2.2.2-007" "REQ-23003-28.3.2.2.2-008" "REQ-23003-28.3.2.2.2-009"]
+theorem operatorIdFqdn_digits (p : PlmnId) :
+    operatorIdFqdn p = "n3iwf.5gc.".toList ++ ("mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+      p.mcc.toChars) ++ ".pub.3gppnetwork.org".toList ∧
+    p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 :=
+  ⟨operatorIdFqdn_form p, mnc_toChars3_length _, mcc_toChars_length _⟩
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the N3IWF FQDN. -/
+@[req "REQ-23003-28.3.2.2.2-010"]
+theorem operatorIdFqdn_pads_mnc (mcc : Mcc) (d e : Digit) :
+    operatorIdFqdn ⟨mcc, .two d e⟩ = "n3iwf.5gc.mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".pub.3gppnetwork.org".toList := by
+  rw [operatorIdFqdn_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars,
+    show Digit.toChar 0 = '0' from rfl]
+
+/-- The TAI based N3IWF FQDN with a 2 octet TAC is
+`tac-lb<lb>.tac-hb<hb>.tac.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.3-001"]
+theorem taiFqdn16_form (t : PlmnTac 16) :
+    taiFqdn16 t = "tac-lb".toList ++ hexFixed 2 (t.tac.val % 256) ++ ".tac-hb".toList ++
+      hexFixed 2 (t.tac.val / 256) ++ ".tac.n3iwf.5gc.".toList ++ t.plmn.labels ++
+      ".pub.3gppnetwork.org".toList := by
+  simp [taiFqdn16, Fmt.print, tai16, joinDots, PlmnId.labels, mncLabel, mccLabel, hexLabel, lit]
+
+/-- The `<MNC>` and `<MCC>` of the PLMN of the N3IWF are encoded on 3 digits. -/
+@[req "REQ-23003-28.3.2.2.3-002"]
+theorem taiFqdn16_digits (t : PlmnTac 16) :
+    t.plmn.mnc.toChars3.length = 3 ∧ t.plmn.mcc.toChars.length = 3 :=
+  ⟨mnc_toChars3_length _, mcc_toChars_length _⟩
+
+/-- A 2 digit MNC gets one `0` inserted at the left side. -/
+@[req "REQ-23003-28.3.2.2.3-003"]
+theorem taiFqdn16_pads_mnc (mcc : Mcc) (d e : Digit) (tac : Fin (2 ^ 16)) :
+    taiFqdn16 ⟨⟨mcc, .two d e⟩, tac⟩ = "tac-lb".toList ++ hexFixed 2 (tac.val % 256) ++
+      ".tac-hb".toList ++ hexFixed 2 (tac.val / 256) ++ ".tac.n3iwf.5gc.mnc".toList ++
+      ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".pub.3gppnetwork.org".toList := by
+  rw [taiFqdn16_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars,
+    show Digit.toChar 0 = '0' from rfl]
+
+/-- The TAC, the MCC and the MNC identify the Tracking Area Identity. -/
+@[req "REQ-23003-28.3.2.2.3-004"]
+theorem taiFqdn16_identifies (t u : PlmnTac 16) (hl : t.plmn.mnc.length = u.plmn.mnc.length)
+    (h : taiFqdn16 t = taiFqdn16 u) : t = u :=
+  taiFqdn16_injective hl h
+
+/-- Each TAC byte is printed on 2 digits, a `0` being inserted at the left side of a byte with
+less than 2 significant digits. -/
+@[req "REQ-23003-28.3.2.2.3-005"]
+theorem taiFqdn16_pads_tac (t : PlmnTac 16) :
+    (t.tac.val % 256 < 16 →
+      hexFixed 2 (t.tac.val % 256) = '0' :: hexFixed 1 (t.tac.val % 256)) ∧
+    (t.tac.val / 256 < 16 →
+      hexFixed 2 (t.tac.val / 256) = '0' :: hexFixed 1 (t.tac.val / 256)) :=
+  ⟨hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _⟩
+
+/-- The 5GS TAI based N3IWF FQDN with a 3 octet TAC is
+`tac-lb<lb>.tac-mb<mb>.tac-hb<hb>.5gstac.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.3-006"]
+theorem taiFqdn24_form (t : PlmnTac 24) :
+    taiFqdn24 t = "tac-lb".toList ++ hexFixed 2 (t.tac.val % 256) ++ ".tac-mb".toList ++
+      hexFixed 2 (t.tac.val / 256 % 256) ++ ".tac-hb".toList ++ hexFixed 2 (t.tac.val / 65536) ++
+      ".5gstac.n3iwf.5gc.".toList ++ t.plmn.labels ++ ".pub.3gppnetwork.org".toList := by
+  simp [taiFqdn24, Fmt.print, tai24, joinDots, PlmnId.labels, mncLabel, mccLabel, hexLabel, lit]
+
+/-- The `<MNC>` and `<MCC>` of the PLMN of the N3IWF are encoded on 3 digits. -/
+@[req "REQ-23003-28.3.2.2.3-007"]
+theorem taiFqdn24_digits (t : PlmnTac 24) :
+    t.plmn.mnc.toChars3.length = 3 ∧ t.plmn.mcc.toChars.length = 3 :=
+  ⟨mnc_toChars3_length _, mcc_toChars_length _⟩
+
+/-- A 2 digit MNC gets one `0` inserted at the left side. -/
+@[req "REQ-23003-28.3.2.2.3-008"]
+theorem taiFqdn24_pads_mnc (mcc : Mcc) (d e : Digit) (tac : Fin (2 ^ 24)) :
+    taiFqdn24 ⟨⟨mcc, .two d e⟩, tac⟩ = "tac-lb".toList ++ hexFixed 2 (tac.val % 256) ++
+      ".tac-mb".toList ++ hexFixed 2 (tac.val / 256 % 256) ++ ".tac-hb".toList ++
+      hexFixed 2 (tac.val / 65536) ++ ".5gstac.n3iwf.5gc.mnc".toList ++
+      ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".pub.3gppnetwork.org".toList := by
+  rw [taiFqdn24_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars,
+    show Digit.toChar 0 = '0' from rfl]
+
+/-- The TAC, the MCC and the MNC identify the 5GS Tracking Area Identity. -/
+@[req "REQ-23003-28.3.2.2.3-009"]
+theorem taiFqdn24_identifies (t u : PlmnTac 24) (hl : t.plmn.mnc.length = u.plmn.mnc.length)
+    (h : taiFqdn24 t = taiFqdn24 u) : t = u :=
+  taiFqdn24_injective hl h
+
+/-- Each TAC byte is printed on 2 digits, a `0` being inserted at the left side of a byte with
+less than 2 significant digits. -/
+@[req "REQ-23003-28.3.2.2.3-010"]
+theorem taiFqdn24_pads_tac (t : PlmnTac 24) :
+    (t.tac.val % 256 < 16 →
+      hexFixed 2 (t.tac.val % 256) = '0' :: hexFixed 1 (t.tac.val % 256)) ∧
+    (t.tac.val / 256 % 256 < 16 →
+      hexFixed 2 (t.tac.val / 256 % 256) = '0' :: hexFixed 1 (t.tac.val / 256 % 256)) ∧
+    (t.tac.val / 65536 < 16 →
+      hexFixed 2 (t.tac.val / 65536) = '0' :: hexFixed 1 (t.tac.val / 65536)) :=
+  ⟨hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _⟩
+
+/-- The Visited Country FQDN for N3IWF is
+`n3iwf.5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.4.1-001" "REQ-23003-28.3.2.2.4.1-007"]
+theorem visitedCountryFqdn_form (c : Mcc) :
+    visitedCountryFqdn c = "n3iwf.5gc.mcc".toList ++ c.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+  simp [visitedCountryFqdn, Fmt.print, visited, joinDots, mccLabel, lit]
+
+/-- The Visited Country Emergency N3IWF FQDN is the Visited Country FQDN with the label `sos`
+before `n3iwf.5gc`. -/
+@[req "REQ-23003-28.3.2.2.4.2-001" "REQ-23003-28.3.2.2.4.2-002"]
+theorem visitedCountryEmergencyFqdn_form (c : Mcc) :
+    visitedCountryEmergencyFqdn c = "sos.".toList ++ visitedCountryFqdn c ∧
+    visitedCountryEmergencyFqdn c = "sos.n3iwf.5gc.mcc".toList ++ c.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+  have h : visitedCountryEmergencyFqdn c = "sos.n3iwf.5gc.mcc".toList ++ c.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+    simp [visitedCountryEmergencyFqdn, Fmt.print, visited, sosPre, joinDots, mccLabel, lit]
+  exact ⟨visitedCountryEmergencyFqdn_eq c, h⟩
+
+/-- The onboarding variant adds the label `onboarding` to the Visited Country FQDN. -/
+@[req "REQ-23003-28.3.2.2.4.3-001"]
+theorem visitedCountryOnboardingFqdn_form (c : Mcc) :
+    visitedCountryOnboardingFqdn c =
+      "onboarding.n3iwf.5gc.mcc".toList ++ c.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+  simp [visitedCountryOnboardingFqdn, Fmt.print, visited, onboardingPre, joinDots, mccLabel,
+    lit]
+
+/-- The SNPN Identifier based N3IWF FQDN is
+`n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.6.1-004"]
+theorem snpnIdFqdn_form (x : SnpnCountry) :
+    snpnIdFqdn x = "n3iwf.5gc.snpnid".toList ++
+      (x.snpn.plmn.mcc.toChars ++ x.snpn.plmn.mnc.toChars3 ++ x.snpn.nid.toChars) ++
+      ".mcc".toList ++ x.country.toChars ++ ".pub.3gppnetwork.org".toList := by
+  simp [snpnIdFqdn, Fmt.print, snpnId, joinDots, snpnIdLabel, mccLabel, lit]
+
+/-- The Visited Country FQDN for SNPN N3IWF is
+`n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.visited-country.pub.3gppnetwork.org`, where `<SNPNID>` is
+the MCC, the MNC and the NID. -/
+@[req "REQ-23003-28.3.2.2.6.1-009" "REQ-23003-28.3.2.2.6.1-016"
+  "REQ-23003-28.3.2.2.6.1-019"]
+theorem visitedSnpnFqdn_form (x : SnpnCountry) :
+    visitedSnpnFqdn x = "n3iwf.5gc.snpnid".toList ++
+      (x.snpn.plmn.mcc.toChars ++ x.snpn.plmn.mnc.toChars3 ++ x.snpn.nid.toChars) ++
+      ".mcc".toList ++ x.country.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+  simp [visitedSnpnFqdn, Fmt.print, visitedSnpn, joinDots, snpnIdLabel, mccLabel, lit]
+
+/-- The Visited Country FQDN for SNPN N3IWF supporting Onboarding is
+`onboarding.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.6.2-006"]
+theorem visitedSnpnOnboardingFqdn_form (c : Mcc) :
+    visitedSnpnOnboardingFqdn c = "onboarding.n3iwf.snpn-5gc.mcc".toList ++ c.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+  simp [visitedSnpnOnboardingFqdn, Fmt.print, visitedSnpnLabelled, onboardingPre, joinDots,
+    mccLabel, lit]
+
+/-- The Visited Country Emergency SNPN FQDN is
+`sos.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.6.3-001" "REQ-23003-28.3.2.2.6.3-008"]
+theorem visitedSnpnEmergencyFqdn_form (c : Mcc) :
+    visitedSnpnEmergencyFqdn c = "sos.n3iwf.snpn-5gc.mcc".toList ++ c.toChars ++
+      ".visited-country.pub.3gppnetwork.org".toList := by
+  simp [visitedSnpnEmergencyFqdn, Fmt.print, visitedSnpnLabelled, sosPre, joinDots, mccLabel,
+    lit]
+
+/-- The emergency replacement field is the SNPN Identifier based N3IWF FQDN with the label
+`sos` before `n3iwf.5gc`. -/
+@[req "REQ-23003-28.3.2.2.6.4-002"]
+theorem snpnIdEmergencyFqdn_form (x : SnpnCountry) :
+    snpnIdEmergencyFqdn x = "sos.n3iwf.5gc.snpnid".toList ++
+      (x.snpn.plmn.mcc.toChars ++ x.snpn.plmn.mnc.toChars3 ++ x.snpn.nid.toChars) ++
+      ".mcc".toList ++ x.country.toChars ++ ".pub.3gppnetwork.org".toList := by
+  simp [snpnIdEmergencyFqdn, Fmt.print, snpnId, sosPre, joinDots, snpnIdLabel, mccLabel, lit]
+
+/-- The onboarding replacement field of an SNPN is
+`onboarding.n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.7.2-004"]
+theorem snpnIdOnboardingFqdn_form (x : SnpnCountry) :
+    snpnIdOnboardingFqdn x = "onboarding.n3iwf.5gc.snpnid".toList ++
+      (x.snpn.plmn.mcc.toChars ++ x.snpn.plmn.mnc.toChars3 ++ x.snpn.nid.toChars) ++
+      ".mcc".toList ++ x.country.toChars ++ ".pub.3gppnetwork.org".toList := by
+  simp [snpnIdOnboardingFqdn, Fmt.print, snpnId, onboardingPre, joinDots, snpnIdLabel, mccLabel,
+    lit]
+
+/-- The emergency replacement field is the Operator Identifier based N3IWF FQDN with the label
+`sos` before `n3iwf.5gc`. -/
+@[req "REQ-23003-28.3.2.2.5.2-002"]
+theorem operatorIdEmergencyFqdn_form (p : PlmnId) :
+    operatorIdEmergencyFqdn p = "sos.n3iwf.5gc.".toList ++ p.labels ++
+      ".pub.3gppnetwork.org".toList := by
+  simp [operatorIdEmergencyFqdn, Fmt.print, operatorId, sosPre, joinDots, PlmnId.labels,
+    mncLabel, mccLabel, lit]
+
+/-- The onboarding replacement field is
+`onboarding.n3iwf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.2.5.3-004"]
+theorem operatorIdOnboardingFqdn_form (p : PlmnId) :
+    operatorIdOnboardingFqdn p = "onboarding.n3iwf.5gc.".toList ++ p.labels ++
+      ".pub.3gppnetwork.org".toList := by
+  simp [operatorIdOnboardingFqdn, Fmt.print, operatorId, onboardingPre, joinDots, PlmnId.labels,
+    mncLabel, mccLabel, lit]
+
+/-- The Prefixed Operator Identifier based N3IWF FQDN is the Operator Identifier based one with
+`<Prefix>` before `n3iwf.5gc`. -/
+@[req "REQ-23003-28.3.2.2.8-001" "REQ-23003-28.3.2.2.8-002"]
+theorem prefixedOperatorIdFqdn_form (pfx : SlicePrefix) (p : PlmnId) :
+    prefixedOperatorIdFqdn pfx p = pfx.label ++ ".n3iwf.5gc.".toList ++ p.labels ++
+      ".pub.3gppnetwork.org".toList := by
+  simp [prefixedOperatorIdFqdn, Fmt.print, operatorId, joinDots, PlmnId.labels, mncLabel,
+    mccLabel, lit]
+
+/-- The Prefixed TAI based N3IWF FQDN adds `<Prefix>` before the TAC, for a 2 octet and for a
+3 octet TAC. -/
+@[req "REQ-23003-28.3.2.2.9-001"]
+theorem prefixedTaiFqdn_form (pfx : SlicePrefix) (t : PlmnTac 16) (u : PlmnTac 24) :
+    prefixedTaiFqdn16 pfx t = pfx.label ++ ".".toList ++ taiFqdn16 t ∧
+    prefixedTaiFqdn24 pfx u = pfx.label ++ ".".toList ++ taiFqdn24 u := by
+  constructor
+  · rw [prefixedTaiFqdn16, tai16.print_prefix _ _ (by simp)]
+    simp [joinDots, taiFqdn16]
+  · rw [prefixedTaiFqdn24, tai24.print_prefix _ _ (by simp)]
+    simp [joinDots, taiFqdn24]
+
+/-- The Prefixed TAI based N3IWF FQDN using a 2 octet TAC. -/
+@[req "REQ-23003-28.3.2.2.9-002"]
+theorem prefixedTaiFqdn16_form (pfx : SlicePrefix) (t : PlmnTac 16) :
+    prefixedTaiFqdn16 pfx t = pfx.label ++ ".tac-lb".toList ++ hexFixed 2 (t.tac.val % 256) ++
+      ".tac-hb".toList ++ hexFixed 2 (t.tac.val / 256) ++ ".tac.n3iwf.5gc.".toList ++
+      t.plmn.labels ++ ".pub.3gppnetwork.org".toList := by
+  simp [prefixedTaiFqdn16, Fmt.print, tai16, joinDots, PlmnId.labels, mncLabel, mccLabel,
+    hexLabel, lit]
+
+/-- The 5GS Prefixed TAI based N3IWF FQDN using a 3 octet TAC. -/
+@[req "REQ-23003-28.3.2.2.9-003"]
+theorem prefixedTaiFqdn24_form (pfx : SlicePrefix) (t : PlmnTac 24) :
+    prefixedTaiFqdn24 pfx t = pfx.label ++ ".tac-lb".toList ++ hexFixed 2 (t.tac.val % 256) ++
+      ".tac-mb".toList ++ hexFixed 2 (t.tac.val / 256 % 256) ++ ".tac-hb".toList ++
+      hexFixed 2 (t.tac.val / 65536) ++ ".5gstac.n3iwf.5gc.".toList ++ t.plmn.labels ++
+      ".pub.3gppnetwork.org".toList := by
+  simp [prefixedTaiFqdn24, Fmt.print, tai24, joinDots, PlmnId.labels, mncLabel, mccLabel,
+    hexLabel, lit]
 
 end N3iwf
 

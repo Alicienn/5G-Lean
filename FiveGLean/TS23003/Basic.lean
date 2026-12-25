@@ -232,6 +232,30 @@ theorem parseDecFixed_decFixed (w n : Nat) (h : n < 10 ^ w) :
 @[simp] theorem decFixed_length (w n : Nat) : (decFixed w n).length = w := by
   simp [decFixed, digitsToChars_length]
 
+/-- A number below `16 ^ w` printed on `w + 1` hexadecimal digits starts with a
+`0`. -/
+theorem hexFixed_succ_of_lt (w n : Nat) (h : n < 16 ^ w) :
+    hexFixed (w + 1) n = '0' :: hexFixed w n := by
+  have key : ∀ (w n : Nat), n < 16 ^ w → toFixed 16 (w + 1) n = 0 :: toFixed 16 w n := by
+    intro w
+    induction w with
+    | zero =>
+      intro n hn
+      obtain rfl : n = 0 := by omega
+      rfl
+    | succ w ih =>
+      intro n hn
+      have hq : n / 16 < 16 ^ w := by
+        rw [Nat.pow_succ] at hn
+        omega
+      conv => lhs; unfold toFixed
+      rw [ih _ hq]
+      conv => rhs; unfold toFixed
+      rfl
+  unfold hexFixed
+  rw [key w n h]
+  rfl
+
 /-! ## Character classes and generic text helpers -/
 
 /-- Does `pre` start `l`? If so, return the rest. -/

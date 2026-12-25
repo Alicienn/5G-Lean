@@ -1577,8 +1577,14 @@ theorem toBits_of_ofBits? {bs : List Bit} {c : AppCode} (h : ofBits? bs = some c
 
 /-- This release: the MCC and MNC of the ProSe Function that assigned the code are always
 included, so the E bit is always 1. -/
-@[req "REQ-23003-24.3.2-002" "REQ-23003-24.3.2-003"]
+@[req "REQ-23003-24.3.2-003"]
 def ThisRelease (c : AppCode) : Prop := c.plmn.E = true
+
+/-- In this release the MCC and the MNC are always included in the PLMN ID. -/
+@[req "REQ-23003-24.3.2-002"]
+theorem ThisRelease.mcc_mnc_included (c : AppCode) :
+    c.ThisRelease ↔ ∃ mccMnc, c.plmn.ids = some mccMnc :=
+  Option.isSome_iff_exists
 
 /-- The temporary identity contains a metadata index: `len` bits at position `pos` holding the
 value `v`. Position and length are operator specific (parameters). -/
@@ -2025,7 +2031,7 @@ theorem functionAddress_sixLabels (p : PlmnId) : (functionShape.labels p).length
 
 /-- The UE derives the address from the IMSI unless it is pre-configured or provisioned by the
 network. -/
-@[req "REQ-23003-24.5-003" "REQ-23003-24.5-004" "REQ-23003-24.5-005" "REQ-23003-24.5-006"]
+@[req "REQ-23003-24.5-003"]
 def functionAddress (configured : Option (List Char)) (mncLen : Nat) (imsi : List Digit) :
     Option (List Char) :=
   match configured with
@@ -2035,6 +2041,24 @@ def functionAddress (configured : Option (List Char)) (mncLen : Nat) (imsi : Lis
 theorem functionAddress_derived (i : Imsi) :
     functionAddress none i.plmn.mnc.length i.digits = some (functionShape.text i.plmn) :=
   deriveFromImsi_eq functionShape i
+
+/-- Step 1: the first 5 digits of the IMSI are the MCC and a 2 digit MNC, the first 6 are the
+MCC and a 3 digit MNC; a zero is added at the beginning of a 2 digit MNC. -/
+@[req "REQ-23003-24.5-004"]
+theorem splitImsi_first_digits (a b c d e f : Digit) (rest : List Digit) :
+    splitImsi 2 (a :: b :: c :: d :: e :: rest) = some ⟨⟨⟨a, b, c⟩, .two d e⟩, rest⟩ ∧
+    splitImsi 3 (a :: b :: c :: d :: e :: f :: rest) =
+      some ⟨⟨⟨a, b, c⟩, .three d e f⟩, rest⟩ ∧
+    (Mnc.two d e).toChars3 = ['0', d.toChar, e.toChar] := ⟨rfl, rfl, rfl⟩
+
+/-- Steps 2 and 3: the domain `mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org` with the label
+`prose-function.` added at the beginning. -/
+@[req "REQ-23003-24.5-005" "REQ-23003-24.5-006"]
+theorem functionAddress_form (i : Imsi) :
+    functionAddress none i.plmn.mnc.length i.digits =
+      some ("prose-function.".toList ++ (i.plmn.labels ++ ".pub.3gppnetwork.org".toList)) := by
+  rw [functionAddress_derived]
+  simp [functionShape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore]
 
 theorem functionAddress_configured (a : List Char) (n : Nat) (ds : List Digit) :
     functionAddress (some a) n ds = some a := rfl

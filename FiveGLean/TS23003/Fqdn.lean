@@ -1232,13 +1232,10 @@ theorem apiRoot_example :
 
 /-- `<AMF-id>.amf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, with an `<AMF-id>` of at
 least one label. -/
-@[req "REQ-23003-28.3.2.5-002" "REQ-23003-28.3.2.5-003" "REQ-23003-28.3.2.5-005"
-  "REQ-23003-28.3.2.5-004"]
 def amfNameFqdn (id : Labels) (p : PlmnId) : List Char :=
   homePlmn.print (id.labels ++ [lit "amf"]) p
 
 /-- `<AMF-id>.amf.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org` within an SNPN. -/
-@[req "REQ-23003-28.3.2.5-007" "REQ-23003-28.3.2.5-008"]
 def amfNameFqdnSnpn (id : Labels) (s : SnpnId) : List Char :=
   homeSnpn.print (id.labels ++ [lit "amf"]) s
 
@@ -1295,8 +1292,6 @@ theorem amfNameFqdn_isDomainName (id : Labels) (p : PlmnId)
 /-! ## 5GS TAI FQDN (clause 28.3.2.6) -/
 
 /-- The 5GS TAI FQDN. -/
-@[req "REQ-23003-28.3.2.6-001" "REQ-23003-28.3.2.6-002" "REQ-23003-28.3.2.6-003"
-  "REQ-23003-28.3.2.6-004" "REQ-23003-28.3.2.6-005" "REQ-23003-28.3.2.6-006"]
 def taiFqdn (t : PlmnTac 24) : List Char := tai5gs.print [] t
 
 theorem parseTaiFqdn (t : PlmnTac 24) :
@@ -1318,18 +1313,13 @@ theorem taiFqdn_isDomainName (t : PlmnTac 24) : isDomainName (taiFqdn t) = true 
 def amfSetSubdomain (p : PlmnId) : List Char := lit "amfset" ++ '.' :: homeNetworkDomain p
 
 /-- The AMF Set FQDN of a PLMN. -/
-@[req "REQ-23003-28.3.2.7-002" "REQ-23003-28.3.2.7-003" "REQ-23003-28.3.2.7-004"
-  "REQ-23003-28.3.2.7-005"]
 def amfSetFqdn (k : AmfSetKey PlmnId) : List Char := amfSetPlmn.print [] k
 
 /-- The AMF Set FQDN of an SNPN with a NID. -/
-@[req "REQ-23003-28.3.2.7-006" "REQ-23003-28.3.2.7-007" "REQ-23003-28.3.2.7-008"
-  "REQ-23003-28.3.2.7-009"]
 def amfSetFqdnSnpn (k : AmfSetKey SnpnId) : List Char := amfSetSnpn.print [] k
 
 /-- An AMF Set of an SNPN identified by an SNPN domain name pre-configured in the NF:
 `set<AMF Set Id>.region<AMF Region Id>.amfset.<SNPN domain name>`. -/
-@[req "REQ-23003-28.3.2.7-006" "REQ-23003-28.3.2.7-007"]
 def amfSetFqdnDomain (setId : AmfSetId) (region : AmfRegionId) (dom : Labels) : List Char :=
   joinDots ([hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels)
 
@@ -1364,8 +1354,6 @@ theorem parseAmfSetFqdnDomain?_amfSetFqdnDomain (setId : AmfSetId) (region : Amf
   simp [e1, e2, Labels.ofLabels?_labels]
 
 /-- The AMF Instance FQDN. -/
-@[req "REQ-23003-28.3.2.8-002" "REQ-23003-28.3.2.8-003" "REQ-23003-28.3.2.8-004"
-  "REQ-23003-28.3.2.8-005"]
 def amfInstanceFqdn (k : AmfInstanceKey) : List Char := amfInstance.print [] k
 
 /-- The AMF Instance FQDN uniquely identifies an AMF instance, when the MNCs of one MCC do
@@ -1415,16 +1403,13 @@ theorem amfInstanceFqdn_isDomainName (k : AmfInstanceKey) :
 /-! ## SMF Set FQDN (clause 28.3.2.9) -/
 
 /-- The SMF Set FQDN of a PLMN: `set<Set Id>.smfset.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.9-002" "REQ-23003-28.3.2.9-001" "REQ-23003-28.3.2.9-003"]
 def smfSetFqdn (k : SmfSetKey PlmnId) : List Char := smfSetPlmn.print [] k
 
 /-- The SMF Set FQDN of an SNPN with a NID. -/
-@[req "REQ-23003-28.3.2.9-004" "REQ-23003-28.3.2.9-005" "REQ-23003-28.3.2.9-006"]
 def smfSetFqdnSnpn (k : SmfSetKey SnpnId) : List Char := smfSetSnpn.print [] k
 
 /-- The SMF Set FQDN of an SNPN identified by a pre-configured SNPN domain name:
 `set<Set Id>.smfset.<SNPN domain name>`. -/
-@[req "REQ-23003-28.3.2.9-004"]
 def smfSetFqdnDomain (k : SmfSetKey Labels) : List Char :=
   joinDots ([lit "set" ++ k.setId, lit "smfset"] ++ k.net.labels)
 
@@ -1472,7 +1457,6 @@ theorem smfSetFqdnSnpn_isDomainName (k : SmfSetKey SnpnId) :
 
 /-- `<label(s) assigned by a PLMN>.smsf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, used as
 the Diameter identity of an SMSF. -/
-@[req "REQ-23003-28.3.2.10-001" "REQ-23003-28.3.2.10-002"]
 def smsfFqdn (ids : Labels) (p : PlmnId) : List Char :=
   homePlmn.print (ids.labels ++ [lit "smsf"]) p
 
@@ -1495,8 +1479,7 @@ theorem parseSmsfFqdn?_smsfFqdn (ids : Labels) (p : PlmnId) :
   homePlmn.parseIdKw?_print "smsf" (by decide) ids p
 
 /-- The 5G DDNMF FQDN. -/
-@[req "REQ-23003-28.3.2.11-001" "REQ-23003-28.3.2.11-002" "REQ-23003-28.3.2.11-003"
-  "REQ-23003-28.3.2.11-004"]
+@[req "REQ-23003-28.3.2.11-001"]
 def ddnmfFqdn (p : PlmnId) : List Char := ddnmf.print [] p
 
 theorem parseDdnmfFqdn (p : PlmnId) :
@@ -1546,7 +1529,7 @@ theorem isDnsLabel_chars {l : List Char} (h : isDnsLabel l = true) :
 
 /-- The home network domain name of the OCS is an Internet domain name as specified in
 RFC 1035 and RFC 1123 (dot-separated labels of at most 63 characters). -/
-@[req "REQ-23003-25.2-001" "REQ-23003-25.2-002" "REQ-23003-25.2-003"]
+@[req "REQ-23003-25.2-001"]
 def OcsDomainName (s : List Char) : Prop := isDomainName s = true
 
 /-- Every label of an OCS home network domain name consists of letters, digits and
@@ -1560,13 +1543,48 @@ theorem OcsDomainName.labels {s : List Char} (h : OcsDomainName s) :
   simp only [Bool.and_eq_true, List.all_eq_true] at h
   exact isDnsLabel_chars (h.2 l hl)
 
+/-- Every label of an OCS home network domain name consists of alphabetic characters, digits
+and the hyphen. -/
+@[req "REQ-23003-25.2-002"]
+theorem OcsDomainName.label_chars {s : List Char} (h : OcsDomainName s) :
+    ∀ l ∈ s.splitOn '.', ∀ c ∈ l, c.isAlpha = true ∨ c.isDigit = true ∨ c = '-' := by
+  intro l hl c hc
+  have := (OcsDomainName.labels h l hl).1 c hc
+  simpa [Char.isAlphanum, or_assoc] using this
+
+/-- Every label of an OCS home network domain name begins and ends with an alphabetic
+character or a digit. -/
+@[req "REQ-23003-25.2-003"]
+theorem OcsDomainName.label_ends {s : List Char} (h : OcsDomainName s) :
+    ∀ l ∈ s.splitOn '.',
+      (∃ a, l.head? = some a ∧ (a.isAlpha = true ∨ a.isDigit = true)) ∧
+      (∃ z, l.getLast? = some z ∧ (z.isAlpha = true ∨ z.isDigit = true)) := by
+  intro l hl
+  have := (OcsDomainName.labels h l hl).2
+  simpa [Char.isAlphanum] using this
+
 /-- The OCS home network domain name `ocs.mnc<MNC>.mcc<MCC>.3gppnetwork.org` of a PLMN. -/
-@[req "REQ-23003-25.2-005" "REQ-23003-25.2-006" "REQ-23003-25.2-007"]
 def ocsDomain (p : PlmnId) : List Char := ocs.print [] p
 
+@[req "REQ-23003-25.2-005"]
 theorem ocsDomain_eq (p : PlmnId) :
     ocsDomain p = lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org") := by
   simp [ocsDomain, Fmt.print, ocs, joinDots, PlmnId.labels, mncLabel, mccLabel, lit]
+
+/-- Both the `<MNC>` and the `<MCC>` fields are 3 digits long. -/
+@[req "REQ-23003-25.2-006"]
+theorem ocsDomain_digits (p : PlmnId) :
+    p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 ∧
+    ocsDomain p = lit "ocs." ++ ("mnc".toList ++ p.mnc.toChars3 ++ ".mcc".toList ++
+      p.mcc.toChars ++ lit ".3gppnetwork.org") :=
+  ⟨by cases p.mnc <;> rfl, rfl, ocsDomain_eq p⟩
+
+/-- A zero is added at the beginning of a 2 digit MNC. -/
+@[req "REQ-23003-25.2-007"]
+theorem ocsDomain_pads_mnc (mcc : Mcc) (d e : Digit) :
+    ocsDomain ⟨mcc, .two d e⟩ = lit "ocs." ++ ("mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ lit ".3gppnetwork.org") :=
+  ocsDomain_eq _
 
 theorem ocsDomain_name (p : PlmnId) : OcsDomainName (ocsDomain p) :=
   ocs.tail_isDomainName p (by decide)
@@ -1587,6 +1605,14 @@ def plmnOfImsi (twoDigitMnc : Bool) (imsi : List Digit) : Option PlmnId :=
   | false, a :: b :: c :: d :: e :: f :: _ => some ⟨⟨a, b, c⟩, .three d e f⟩
   | _, _ => none
 
+/-- Step 1: the first 5 digits are the MCC and a 2 digit MNC, the first 6 are the MCC and a
+3 digit MNC; a zero is added at the beginning of a 2 digit MNC. -/
+@[req "REQ-23003-25.2-008"]
+theorem plmnOfImsi_split (a b c d e f : Digit) (rest : List Digit) :
+    plmnOfImsi true (a :: b :: c :: d :: e :: rest) = some ⟨⟨a, b, c⟩, .two d e⟩ ∧
+    plmnOfImsi false (a :: b :: c :: d :: e :: f :: rest) = some ⟨⟨a, b, c⟩, .three d e f⟩ ∧
+    (Mnc.two d e).toChars3 = ['0', d.toChar, e.toChar] := ⟨rfl, rfl, rfl⟩
+
 theorem plmnOfImsi_digits (p : PlmnId) (msin : List Digit) :
     plmnOfImsi (decide (p.mnc.length = 2)) (p.digits ++ msin) = some p := by
   obtain ⟨⟨a, b, c⟩, mnc⟩ := p
@@ -1594,7 +1620,7 @@ theorem plmnOfImsi_digits (p : PlmnId) (msin : List Digit) :
 
 /-- The OCS home network domain derived from the IMSI (steps 1 to 3): MCC and MNC, the
 domain `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, then the label `ocs` at the beginning. -/
-@[req "REQ-23003-25.2-009" "REQ-23003-25.2-010" "REQ-23003-25.2-008"]
+@[req "REQ-23003-25.2-009" "REQ-23003-25.2-010"]
 def ocsFromImsi (twoDigitMnc : Bool) (imsi : List Digit) : Option (List Char) :=
   (plmnOfImsi twoDigitMnc imsi).map fun p =>
     lit "ocs." ++ (PlmnId.labels p ++ lit ".3gppnetwork.org")
@@ -1628,9 +1654,9 @@ example : (ocsFromImsi true [2, 3, 4, 1, 5, 0, 9, 9, 9, 9, 9, 9, 9, 9, 9]).map S
 /-! ## DNS subdomain for operator usage (clause 28.17) -/
 
 /-- `node.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-28.17-001"]
 def nodeZone (p : PlmnId) : List Char := homePlmn.print [lit "node"] p
 
+@[req "REQ-23003-28.17-001"]
 theorem nodeZone_eq (p : PlmnId) : nodeZone p = "node.".toList ++ homeNetworkDomain p := by
   rw [nodeZone, homePlmn.print_prefix _ p (by simp), homePlmn_print_nil]
   simp [joinDots, lit]
@@ -1877,5 +1903,314 @@ example : isDomainName (taiFqdn ⟨plmn345_12, ⟨0x0B1A21, by decide⟩⟩) = t
   some ⟨⟨3, 4, 5⟩, .three 0 1 2⟩
 #guard parseNrfFqdn? true (lit "nrf.5gc.mnc112.mcc345.3gppnetwork.org") = none
 #guard parseNrfFqdn? true (lit "nssf.5gc.mnc012.mcc345.3gppnetwork.org") = none
+
+/-! ## Written-out forms of the FQDN formats (clauses 28.3.2 and 28.17) -/
+
+/-- The AMF Name FQDN is `<AMF-id>.amf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, with the MNC and
+MCC of the PLMN of the AMF, both on 3 digits. -/
+@[req "REQ-23003-28.3.2.5-002" "REQ-23003-28.3.2.5-003"]
+theorem amfNameFqdn_form (id : Labels) (p : PlmnId) :
+    amfNameFqdn id p = joinDots id.labels ++ ".amf.5gc.".toList ++ p.labels ++
+      ".3gppnetwork.org".toList ∧ p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  refine ⟨?_, mnc_toChars3_length _, mcc_toChars_length _⟩
+  rw [amfNameFqdn, homePlmn.print_prefix _ _ (by simp),
+    joinDots_append id.labels [lit "amf"] id.ne (by simp)]
+  simp [Fmt.print, homePlmn, joinDots, PlmnId.labels, mncLabel, mccLabel, lit]
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the AMF Name FQDN. -/
+@[req "REQ-23003-28.3.2.5-004"]
+theorem amfNameFqdn_pads_mnc (id : Labels) (mcc : Mcc) (d e : Digit) :
+    amfNameFqdn id ⟨mcc, .two d e⟩ = joinDots id.labels ++ ".amf.5gc.mnc".toList ++
+      ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++ ".3gppnetwork.org".toList := by
+  rw [(amfNameFqdn_form id _).1]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The `<AMF-id>` contains at least one label. -/
+@[req "REQ-23003-28.3.2.5-005"]
+theorem amfId_has_label (id : Labels) : 1 ≤ id.labels.length :=
+  List.length_pos_iff.mpr id.ne
+
+/-- In the SNPN AMF Name FQDN the MNC and MCC are on 3 digits, a 2 digit MNC getting a `0`
+at the left side. -/
+@[req "REQ-23003-28.3.2.5-007"]
+theorem amfNameFqdnSnpn_mnc_mcc (s : SnpnId) (mcc : Mcc) (d e : Digit) (nid : Nid)
+    (id : Labels) :
+    s.plmn.mnc.toChars3.length = 3 ∧ s.plmn.mcc.toChars.length = 3 ∧
+    amfNameFqdnSnpn id ⟨⟨mcc, .two d e⟩, nid⟩ = joinDots id.labels ++ ".amf.5gc.nid".toList ++
+      nid.toChars ++ ".mnc".toList ++ ['0', d.toChar, e.toChar] ++ ".mcc".toList ++
+      mcc.toChars ++ ".3gppnetwork.org".toList := by
+  refine ⟨mnc_toChars3_length _, mcc_toChars_length _, ?_⟩
+  rw [amfNameFqdnSnpn, homeSnpn.print_prefix _ _ (by simp),
+    joinDots_append id.labels [lit "amf"] id.ne (by simp)]
+  simp [Fmt.print, homeSnpn, joinDots, mncLabel, mccLabel, nidLabel, lit, Mnc.toChars3, Mnc.padded,
+    digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The NID is encoded as 11 hexadecimal digits. -/
+@[req "REQ-23003-28.3.2.5-008"]
+theorem amfNameFqdnSnpn_nid (id : Labels) (s : SnpnId) :
+    amfNameFqdnSnpn id s = joinDots id.labels ++ ".amf.5gc.nid".toList ++
+      (hexFixed 1 s.nid.mode.val ++ hexFixed 10 s.nid.value.val) ++ ".".toList ++
+      s.plmn.labels ++ ".3gppnetwork.org".toList ∧
+    (hexFixed 1 s.nid.mode.val ++ hexFixed 10 s.nid.value.val).length = 11 := by
+  refine ⟨?_, by simp⟩
+  rw [amfNameFqdnSnpn, homeSnpn.print_prefix _ _ (by simp),
+    joinDots_append id.labels [lit "amf"] id.ne (by simp)]
+  simp [Fmt.print, homeSnpn, joinDots, PlmnId.labels, mncLabel, mccLabel, nidLabel,
+    Nid.toChars, lit]
+
+/-- The 5GS TAI FQDN is
+`tac-lb<lb>.tac-mb<mb>.tac-hb<hb>.5gstac.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, built from the
+TAC, the MNC and the MCC of the TAI. -/
+@[req "REQ-23003-28.3.2.6-001" "REQ-23003-28.3.2.6-002"]
+theorem taiFqdn_form (t : PlmnTac 24) :
+    taiFqdn t = "tac-lb".toList ++ hexFixed 2 (t.tac.val % 256) ++ ".tac-mb".toList ++
+      hexFixed 2 (t.tac.val / 256 % 256) ++ ".tac-hb".toList ++ hexFixed 2 (t.tac.val / 65536) ++
+      ".5gstac.5gc.".toList ++ t.plmn.labels ++ ".3gppnetwork.org".toList := by
+  simp [taiFqdn, Fmt.print, tai5gs, joinDots, PlmnId.labels, mncLabel, mccLabel, hexLabel, lit]
+
+/-- The MNC and the MCC of the 5GS TAI FQDN are 3 digits. -/
+@[req "REQ-23003-28.3.2.6-003" "REQ-23003-28.3.2.6-004"]
+theorem taiFqdn_digits (t : PlmnTac 24) :
+    t.plmn.mnc.toChars3.length = 3 ∧ t.plmn.mcc.toChars.length = 3 :=
+  ⟨mnc_toChars3_length _, mcc_toChars_length _⟩
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the 5GS TAI FQDN. -/
+@[req "REQ-23003-28.3.2.6-005"]
+theorem taiFqdn_pads_mnc (mcc : Mcc) (d e : Digit) (tac : Fin (2 ^ 24)) :
+    taiFqdn ⟨⟨mcc, .two d e⟩, tac⟩ = "tac-lb".toList ++ hexFixed 2 (tac.val % 256) ++
+      ".tac-mb".toList ++ hexFixed 2 (tac.val / 256 % 256) ++ ".tac-hb".toList ++
+      hexFixed 2 (tac.val / 65536) ++ ".5gstac.5gc.mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".3gppnetwork.org".toList := by
+  rw [taiFqdn_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- Each TAC byte is printed on 2 digits, a `0` being inserted at the left side of a byte with
+less than 2 significant digits. -/
+@[req "REQ-23003-28.3.2.6-006"]
+theorem taiFqdn_pads_tac (t : PlmnTac 24) :
+    (t.tac.val % 256 < 16 →
+      hexFixed 2 (t.tac.val % 256) = '0' :: hexFixed 1 (t.tac.val % 256)) ∧
+    (t.tac.val / 256 % 256 < 16 →
+      hexFixed 2 (t.tac.val / 256 % 256) = '0' :: hexFixed 1 (t.tac.val / 256 % 256)) ∧
+    (t.tac.val / 65536 < 16 →
+      hexFixed 2 (t.tac.val / 65536) = '0' :: hexFixed 1 (t.tac.val / 65536)) :=
+  ⟨hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _⟩
+
+/-- The AMF Set FQDN is
+`set<AMF Set Id>.region<AMF Region Id>.amfset.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.7-002"]
+theorem amfSetFqdn_form (k : AmfSetKey PlmnId) :
+    amfSetFqdn k = "set".toList ++ hexFixed 3 k.setId.val ++ ".region".toList ++
+      hexFixed 2 k.region.val ++ ".amfset.5gc.".toList ++ k.net.labels ++
+      ".3gppnetwork.org".toList := by
+  simp [amfSetFqdn, Fmt.print, amfSetPlmn, joinDots, PlmnId.labels, mncLabel, mccLabel,
+    hexLabel, lit]
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the AMF Set FQDN. -/
+@[req "REQ-23003-28.3.2.7-003"]
+theorem amfSetFqdn_pads_mnc (mcc : Mcc) (d e : Digit) (s : AmfSetId) (r : AmfRegionId) :
+    amfSetFqdn ⟨⟨mcc, .two d e⟩, s, r⟩ = "set".toList ++ hexFixed 3 s.val ++
+      ".region".toList ++ hexFixed 2 r.val ++ ".amfset.5gc.mnc".toList ++
+      ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".3gppnetwork.org".toList := by
+  rw [amfSetFqdn_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The `<AMF Region Id>` is printed on 2 digits, with `0` inserted at the left side. -/
+@[req "REQ-23003-28.3.2.7-004"]
+theorem amfSetFqdn_pads_region (r : AmfRegionId) :
+    (hexFixed 2 r.val).length = 2 ∧
+    (r.val < 16 → hexFixed 2 r.val = '0' :: hexFixed 1 r.val) :=
+  ⟨hexFixed_length _ _, hexFixed_succ_of_lt 1 _⟩
+
+/-- The `<AMF Set Id>` is printed on 3 digits, with `0` digits inserted at the left side. -/
+@[req "REQ-23003-28.3.2.7-005"]
+theorem amfSetFqdn_pads_setId (s : AmfSetId) :
+    (hexFixed 3 s.val).length = 3 ∧
+    (s.val < 256 → hexFixed 3 s.val = '0' :: hexFixed 2 s.val) ∧
+    (s.val < 16 → hexFixed 3 s.val = '0' :: '0' :: hexFixed 1 s.val) :=
+  ⟨hexFixed_length _ _, hexFixed_succ_of_lt 2 _, fun h => by
+    rw [hexFixed_succ_of_lt 2 _ (Nat.lt_trans h (by decide)), hexFixed_succ_of_lt 1 _ h]⟩
+
+/-- An AMF Set of an SNPN is identified by its AMF Set ID, AMF Region ID and either its NID,
+MNC and MCC or an SNPN domain name: the FQDN is
+`set<..>.region<..>.amfset.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org` or
+`set<..>.region<..>.amfset.<SNPN domain name>`. -/
+@[req "REQ-23003-28.3.2.7-006" "REQ-23003-28.3.2.7-007"]
+theorem amfSetFqdnSnpn_or_domain (k : AmfSetKey SnpnId) (dom : Labels) :
+    amfSetFqdnSnpn k = "set".toList ++ hexFixed 3 k.setId.val ++ ".region".toList ++
+      hexFixed 2 k.region.val ++ ".amfset.5gc.nid".toList ++ k.net.nid.toChars ++ ".".toList ++
+      k.net.plmn.labels ++ ".3gppnetwork.org".toList ∧
+    amfSetFqdnDomain k.setId k.region dom = "set".toList ++ hexFixed 3 k.setId.val ++
+      ".region".toList ++ hexFixed 2 k.region.val ++ ".amfset.".toList ++
+      joinDots dom.labels := by
+  constructor
+  · simp [amfSetFqdnSnpn, Fmt.print, amfSetSnpn, joinDots, PlmnId.labels, mncLabel, mccLabel,
+      nidLabel, hexLabel, lit]
+  · rw [amfSetFqdnDomain, joinDots_append _ _ (by simp) dom.ne]
+    simp [joinDots, hexLabel, lit]
+
+/-- The MNC and MCC of the SNPN AMF Set FQDN are 3 digits, a 2 digit MNC getting a `0` at the
+left side. -/
+@[req "REQ-23003-28.3.2.7-008"]
+theorem amfSetFqdnSnpn_mnc_mcc (k : AmfSetKey SnpnId) (mcc : Mcc) (d e : Digit) (nid : Nid) :
+    k.net.plmn.mnc.toChars3.length = 3 ∧ k.net.plmn.mcc.toChars.length = 3 ∧
+    amfSetFqdnSnpn ⟨⟨⟨mcc, .two d e⟩, nid⟩, k.setId, k.region⟩ = "set".toList ++
+      hexFixed 3 k.setId.val ++ ".region".toList ++ hexFixed 2 k.region.val ++
+      ".amfset.5gc.nid".toList ++ nid.toChars ++ ".mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".3gppnetwork.org".toList := by
+  refine ⟨mnc_toChars3_length _, mcc_toChars_length _, ?_⟩
+  simp [amfSetFqdnSnpn, Fmt.print, amfSetSnpn, joinDots, mncLabel, mccLabel, nidLabel,
+    hexLabel, lit, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The NID of the SNPN AMF Set FQDN is encoded as 11 hexadecimal digits. -/
+@[req "REQ-23003-28.3.2.7-009"]
+theorem amfSetFqdnSnpn_nid (k : AmfSetKey SnpnId) :
+    nidLabel k.net.nid = "nid".toList ++
+      (hexFixed 1 k.net.nid.mode.val ++ hexFixed 10 k.net.nid.value.val) ∧
+    (hexFixed 1 k.net.nid.mode.val ++ hexFixed 10 k.net.nid.value.val).length = 11 ∧
+    nidLabel k.net.nid ∈ (amfSetFqdnSnpn k).splitOn '.' :=
+  ⟨rfl, by simp, by
+    rw [amfSetFqdnSnpn, amfSetSnpn.print_splitOn [] k (by simp)]
+    simp [amfSetSnpn]⟩
+
+/-- The AMF Instance FQDN is
+`pt<AMF Pointer>.set<AMF Set Id>.region<AMF Region Id>.amfi.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`.
+-/
+@[req "REQ-23003-28.3.2.8-002"]
+theorem amfInstanceFqdn_form (k : AmfInstanceKey) :
+    amfInstanceFqdn k = "pt".toList ++ hexFixed 2 k.pointer.val ++ ".set".toList ++
+      hexFixed 3 k.setId.val ++ ".region".toList ++ hexFixed 2 k.region.val ++
+      ".amfi.5gc.".toList ++ k.plmn.labels ++ ".3gppnetwork.org".toList := by
+  simp [amfInstanceFqdn, Fmt.print, amfInstance, joinDots, PlmnId.labels, mncLabel, mccLabel,
+    hexLabel, lit]
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the AMF Instance FQDN. -/
+@[req "REQ-23003-28.3.2.8-003"]
+theorem amfInstanceFqdn_pads_mnc (mcc : Mcc) (d e : Digit) (p : AmfPointer) (s : AmfSetId)
+    (r : AmfRegionId) :
+    amfInstanceFqdn ⟨⟨mcc, .two d e⟩, p, s, r⟩ = "pt".toList ++ hexFixed 2 p.val ++
+      ".set".toList ++ hexFixed 3 s.val ++ ".region".toList ++ hexFixed 2 r.val ++
+      ".amfi.5gc.mnc".toList ++ ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".3gppnetwork.org".toList := by
+  rw [amfInstanceFqdn_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The AMF Pointer and the AMF Region Id are printed on 2 digits, with `0` inserted at the
+left side. -/
+@[req "REQ-23003-28.3.2.8-004"]
+theorem amfInstanceFqdn_pads_pointer_region (p : AmfPointer) (r : AmfRegionId) :
+    (hexFixed 2 p.val).length = 2 ∧ (hexFixed 2 r.val).length = 2 ∧
+    (p.val < 16 → hexFixed 2 p.val = '0' :: hexFixed 1 p.val) ∧
+    (r.val < 16 → hexFixed 2 r.val = '0' :: hexFixed 1 r.val) :=
+  ⟨hexFixed_length _ _, hexFixed_length _ _, hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _⟩
+
+/-- The AMF Set Id of the AMF Instance FQDN is printed on 3 digits, with `0` digits inserted at
+the left side. -/
+@[req "REQ-23003-28.3.2.8-005"]
+theorem amfInstanceFqdn_pads_setId (s : AmfSetId) :
+    (hexFixed 3 s.val).length = 3 ∧
+    (s.val < 256 → hexFixed 3 s.val = '0' :: hexFixed 2 s.val) ∧
+    (s.val < 16 → hexFixed 3 s.val = '0' :: '0' :: hexFixed 1 s.val) :=
+  amfSetFqdn_pads_setId s
+
+/-- The SMF Set FQDN is `set<Set Id>.smfset.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.9-002"]
+theorem smfSetFqdn_form (k : SmfSetKey PlmnId) :
+    smfSetFqdn k = "set".toList ++ k.setId ++ ".smfset.5gc.".toList ++ k.net.labels ++
+      ".3gppnetwork.org".toList := by
+  simp [smfSetFqdn, Fmt.print, smfSetPlmn, joinDots, PlmnId.labels, mncLabel, mccLabel, lit]
+
+/-- The label `smfset` is added at the beginning of the Home Network Domain, after the label
+of the set. -/
+@[req "REQ-23003-28.3.2.9-001"]
+theorem smfSetFqdn_subdomain (k : SmfSetKey PlmnId) :
+    smfSetFqdn k = "set".toList ++ k.setId ++ ".smfset.".toList ++
+      homeNetworkDomain k.net := by
+  rw [smfSetFqdn_form]
+  simp [homeNetworkDomain]
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the SMF Set FQDN. -/
+@[req "REQ-23003-28.3.2.9-003"]
+theorem smfSetFqdn_pads_mnc (mcc : Mcc) (d e : Digit) (s : List Char)
+    (h : isDnsLabel (lit "set" ++ s) = true) :
+    smfSetFqdn ⟨⟨mcc, .two d e⟩, s, h⟩ = "set".toList ++ s ++ ".smfset.5gc.mnc".toList ++
+      ['0', d.toChar, e.toChar] ++ ".mcc".toList ++ mcc.toChars ++
+      ".3gppnetwork.org".toList := by
+  rw [smfSetFqdn_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The SMF Set FQDN of an SNPN is constructed from its NID, MNC and MCC, or from an SNPN
+domain name. -/
+@[req "REQ-23003-28.3.2.9-004"]
+theorem smfSetFqdnSnpn_or_domain (k : SmfSetKey SnpnId) (d : SmfSetKey Labels) :
+    smfSetFqdnSnpn k = "set".toList ++ k.setId ++ ".smfset.5gc.nid".toList ++
+      k.net.nid.toChars ++ ".".toList ++ k.net.plmn.labels ++ ".3gppnetwork.org".toList ∧
+    smfSetFqdnDomain d = "set".toList ++ d.setId ++ ".smfset.".toList ++
+      joinDots d.net.labels := by
+  constructor
+  · simp [smfSetFqdnSnpn, Fmt.print, smfSetSnpn, joinDots, PlmnId.labels, mncLabel, mccLabel,
+      nidLabel, lit]
+  · rw [smfSetFqdnDomain, joinDots_append _ _ (by simp) d.net.ne]
+    simp [joinDots, lit]
+
+/-- The MNC and MCC of the SNPN SMF Set FQDN are 3 digits, a 2 digit MNC getting a `0` at the
+left side. -/
+@[req "REQ-23003-28.3.2.9-005"]
+theorem smfSetFqdnSnpn_mnc_mcc (k : SmfSetKey SnpnId) (mcc : Mcc) (d e : Digit) (nid : Nid) :
+    k.net.plmn.mnc.toChars3.length = 3 ∧ k.net.plmn.mcc.toChars.length = 3 ∧
+    smfSetFqdnSnpn ⟨⟨⟨mcc, .two d e⟩, nid⟩, k.setId, k.valid⟩ = "set".toList ++ k.setId ++
+      ".smfset.5gc.nid".toList ++ nid.toChars ++ ".mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".3gppnetwork.org".toList := by
+  refine ⟨mnc_toChars3_length _, mcc_toChars_length _, ?_⟩
+  simp [smfSetFqdnSnpn, Fmt.print, smfSetSnpn, joinDots, mncLabel, mccLabel, nidLabel, lit,
+    Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
+
+/-- The NID of the SNPN SMF Set FQDN is encoded as 11 hexadecimal digits. -/
+@[req "REQ-23003-28.3.2.9-006"]
+theorem smfSetFqdnSnpn_nid (k : SmfSetKey SnpnId) :
+    nidLabel k.net.nid = "nid".toList ++
+      (hexFixed 1 k.net.nid.mode.val ++ hexFixed 10 k.net.nid.value.val) ∧
+    (hexFixed 1 k.net.nid.mode.val ++ hexFixed 10 k.net.nid.value.val).length = 11 ∧
+    nidLabel k.net.nid ∈ (smfSetFqdnSnpn k).splitOn '.' :=
+  ⟨rfl, by simp, by
+    rw [smfSetFqdnSnpn, smfSetSnpn.print_splitOn [] k (by simp)]
+    simp [smfSetSnpn]⟩
+
+/-- The SMSF FQDN is its Home Network Domain Name prefixed with the label `smsf` and the
+labels assigned by the PLMN. -/
+@[req "REQ-23003-28.3.2.10-001" "REQ-23003-28.3.2.10-002"]
+theorem smsfFqdn_form (ids : Labels) (p : PlmnId) :
+    smsfFqdn ids p = joinDots ids.labels ++ ".smsf.".toList ++ homeNetworkDomain p ∧
+    smsfFqdn ids p = joinDots ids.labels ++ ".smsf.5gc.".toList ++ p.labels ++
+      ".3gppnetwork.org".toList := by
+  have h : smsfFqdn ids p = joinDots ids.labels ++ ".smsf.".toList ++ homeNetworkDomain p := by
+    rw [smsfFqdn, homePlmn.print_prefix _ _ (by simp),
+      joinDots_append ids.labels [lit "smsf"] ids.ne (by simp), homePlmn_print_nil]
+    simp [joinDots, lit]
+  refine ⟨h, ?_⟩
+  rw [h]
+  simp [homeNetworkDomain]
+
+/-- The 5G DDNMF FQDN is `ddnmf.5gc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-28.3.2.11-002"]
+theorem ddnmfFqdn_form (p : PlmnId) :
+    ddnmfFqdn p = "ddnmf.5gc.".toList ++ p.labels ++ ".pub.3gppnetwork.org".toList := by
+  simp [ddnmfFqdn, Fmt.print, ddnmf, joinDots, PlmnId.labels, mncLabel, mccLabel, lit]
+
+/-- The MCC and MNC identify the PLMN of the 5G DDNMF, both fields being 3 digits. -/
+@[req "REQ-23003-28.3.2.11-003"]
+theorem ddnmfFqdn_identifies (p q : PlmnId) (hl : p.mnc.length = q.mnc.length)
+    (h : ddnmfFqdn p = ddnmfFqdn q) :
+    p = q ∧ p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 :=
+  ⟨ddnmfFqdn_injective hl h, mnc_toChars3_length _, mcc_toChars_length _⟩
+
+/-- A 2 digit MNC gets one `0` inserted at the left side in the 5G DDNMF FQDN. -/
+@[req "REQ-23003-28.3.2.11-004"]
+theorem ddnmfFqdn_pads_mnc (mcc : Mcc) (d e : Digit) :
+    ddnmfFqdn ⟨mcc, .two d e⟩ = "ddnmf.5gc.mnc".toList ++ ['0', d.toChar, e.toChar] ++
+      ".mcc".toList ++ mcc.toChars ++ ".pub.3gppnetwork.org".toList := by
+  rw [ddnmfFqdn_form]
+  simp [PlmnId.labels, Mnc.toChars3, Mnc.padded, digitsToChars, show Digit.toChar 0 = '0' from rfl]
 
 end FiveGLean.TS23003.Fqdn5Gc
