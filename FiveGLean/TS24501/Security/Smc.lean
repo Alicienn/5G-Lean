@@ -212,7 +212,7 @@ def abort (s : AmfState) : AmfState × List (TimerCmd Timer) × List (Pdu ⊕ Am
 /-- The AMF handler. -/
 @[req "REQ-24501-5.4.2.4-001" "REQ-24501-5.4.2.4-003" "REQ-24501-5.4.2.4-004"
   "REQ-24501-5.4.2.4-007" "REQ-24501-5.4.2.4-008" "REQ-24501-5.4.2.5-003" "REQ-24501-5.4.2.5-004"
-  "REQ-24501-5.4.2.7-001" "REQ-24501-5.4.2.7-002" "REQ-24501-5.4.2.7-003" "REQ-24501-5.4.2.7-004"
+  "REQ-24501-5.4.2.7-001" "REQ-24501-5.4.2.7-002" "REQ-24501-5.4.2.7-003"
   "REQ-24501-5.4.2.7-006" "REQ-24501-5.4.2.7-007" "REQ-24501-5.4.2.2-001"]
 def amfHandle (cfg : Config) (_ : TCtx Timer) (s : AmfState) :
     TEvent (Pdu ⊕ AmfIn) Timer → AmfState × List (TimerCmd Timer) × List (Pdu ⊕ AmfOut)

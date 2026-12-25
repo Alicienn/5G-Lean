@@ -801,7 +801,7 @@ def appLayer (c : Ctx) (allowed : Bool) : Stage := fun d =>
 
 /-- Positioning assistance (`ue-TxTEG-RequestUL-TDOA-Config`) and aerial
 parameters. -/
-@[req "REQ-38331-5.3.5.3-062" "REQ-38331-5.3.5.3-063" "REQ-38331-5.3.5.3-064"]
+@[req "REQ-38331-5.3.5.3-063" "REQ-38331-5.3.5.3-064"]
 def positioningAndAerial (m : Message) : Stage := fun d =>
   let t := match m.txTeg with
     | some (.setup _) => true

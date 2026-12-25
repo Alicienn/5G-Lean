@@ -44,13 +44,13 @@ structure PendingRequest where
 /-! ## Clause 6.4.2: overload control with status codes -/
 
 /-- Clause 6.4.2.1: the codes a producer under or near overload may use. -/
-@[req "REQ-29500-6.4.2.1-003" "REQ-29500-6.4.2.1-004" "REQ-29500-6.4.2.1-005"]
 def isOverloadStatus (status : Nat) : Bool := status == 503 || status == 429 || status == 307
 
 /-- Clause 6.4.2.1: the codes a producer may answer with to mitigate a potential overload, for
 requests received during (`overloaded`) or close to reaching (`closeToOverload`) an overload
 situation; outside of it none of them is used for this purpose. -/
-@[req "REQ-29500-6.4.2.1-002"]
+@[req "REQ-29500-6.4.2.1-002" "REQ-29500-6.4.2.1-003" "REQ-29500-6.4.2.1-004"
+  "REQ-29500-6.4.2.1-005"]
 def mitigationStatuses (overloaded closeToOverload : Bool) : List Nat :=
   if overloaded || closeToOverload then [503, 429, 307] else []
 
