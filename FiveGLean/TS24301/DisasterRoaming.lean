@@ -145,11 +145,18 @@ def registrationAttempt (timerRunning emergencyNeeded : Bool) : RegistrationAtte
     ⟨if emergencyNeeded then some .emergencyRegistration else none, true⟩
   else ⟨some .notEmergency, false⟩
 
+/-- What the expiry of the return wait range timer leads to. -/
+inductive AtReturnExpiry where
+  | nothing
+  | registerNow
+  | registerAfterEmergencySessionRelease
+  deriving DecidableEq, Repr
+
 /-- Expiry of the return timer: register if still camped, after an emergency PDU session if any. -/
 @[req "REQ-24301-4.12-019", req "REQ-24301-4.12-020"]
-def onReturnExpiry (camped emergency : Bool) : AtExpiry :=
+def onReturnExpiry (camped emergency : Bool) : AtReturnExpiry :=
   if !camped then .nothing
-  else if emergency then .attachAfterEmergencyRelease else .attachNow
+  else if emergency then .registerAfterEmergencySessionRelease else .registerNow
 
 /-- A return timer is not started again before a new selection for disaster roaming. -/
 @[req "REQ-24301-4.12-026"]
@@ -165,9 +172,16 @@ def deactivated (disasterEnded attachedForDisaster hasEmergencyPdn : Bool)
     bearers.filter fun b => !emergencyOf b
   else []
 
-/-- Removal of the PLMN from the forbidden lists leads to detach and PLMN selection. -/
+/-- What the UE does when its registered PLMN is removed from the forbidden lists. -/
+inductive RemovalStep where
+  | initiateDetach
+  | selectPlmn
+  deriving DecidableEq, Repr
+
+/-- Removal of the PLMN from the forbidden lists, for one of the listed reasons, leads to detach
+and PLMN selection. -/
 @[req "REQ-24301-4.12-029"]
-def detachAndSelect (attachedForDisaster removedFromForbidden : Bool) : Bool :=
-  attachedForDisaster && removedFromForbidden
+def detachAndSelect (attachedForDisaster removedForListedReason : Bool) : List RemovalStep :=
+  if attachedForDisaster && removedForListedReason then [.initiateDetach, .selectPlmn] else []
 
 end FiveGLean.TS24301.Disaster
