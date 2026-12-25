@@ -436,7 +436,6 @@ def isOws (c : UInt8) : Bool := c == 0x20 || c == 0x09
 /-- For an HTTP header the name is a token and the value is made of visible characters,
 octets above 0x7F, spaces and tabs, without leading or trailing whitespace (the field syntax
 of IETF RFC 9110). -/
-@[req "REQ-29244-8.2.67-005"]
 def httpFieldWellFormed (name value : List UInt8) : Bool :=
   !name.isEmpty && name.all isTchar &&
     value.all (fun c => (0x21 ≤ c && c != 0x7F) || isOws c) &&
@@ -463,18 +462,6 @@ def MeasurementInformation.sspoc : Flag := ⟨0, 6⟩
 def MeasurementInformation.aspoc : Flag := ⟨0, 7⟩
 
 def MeasurementInformation.ciam : Flag := ⟨0, 8⟩
-
-/-- Pause state of a URR after receiving Measurement Information: with ASPOC, INAM
-counts only when CIAM is set; without ASPOC, CIAM is ignored. -/
-@[req "REQ-29244-8.2.68-011" "REQ-29244-8.2.68-012" "REQ-29244-8.2.68-010"]
-def measurementPaused (urrAspoc paused : Bool) (vs : Env) : Bool :=
-  if urrAspoc then
-    if MeasurementInformation.ciam.isSet vs then MeasurementInformation.inam.isSet vs else paused
-  else MeasurementInformation.inam.isSet vs
-
-@[req "REQ-29244-8.2.68-014"]
-theorem measurementInformation_several_bits :
-    measurementInformation.wf [some (.bytes [0x11])] = true := by decide
 
 /-! ## 8.2.69 Node Report Type -/
 

@@ -2600,12 +2600,15 @@ theorem monitoringTimeReports_usageInfo (features : UrrFeatures) (st : UrrState)
     (buildMonitoringTimeReports features st before after).1.map (fun r => r.usageInfo) =
       [some .beforeMonitoringTime, some .afterMonitoringTime] := rfl
 
-/-- A URR provisioned with Inactive Measurement does not measure traffic. -/
+/-- A URR provisioned with Inactive Measurement, or set to it by an update, does not measure
+traffic. -/
 @[req "REQ-29244-8.2.68-004"]
-theorem inactive_measurement_pauses (rule : UrrRule) (obs : PacketObservation)
+theorem inactive_measurement_pauses (rule : UrrRule) (st : UrrState) (obs : PacketObservation)
     (h : rule.info.inactiveMeasurement = true) :
-    measureUsage (initUrrState rule) obs = initUrrState rule := by
-  simp [measureUsage, initUrrState, h]
+    measureUsage (initUrrState rule) obs = initUrrState rule ∧
+      measureUsage (setInactiveMeasurement st true).2 obs =
+        (setInactiveMeasurement st true).2 :=
+  ⟨by simp [measureUsage, initUrrState, h], by simp [measureUsage, setInactiveMeasurement]⟩
 
 /-- A report carries a duration, a volume or an event measurement exactly when the URR asks
 for that kind of measurement. -/
