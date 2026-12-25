@@ -101,11 +101,9 @@ def SubscriptionOwner.realm : SubscriptionOwner → List Char
 
 /-- The GCI SUPI of a subscription: its realm identifies the owning operator, in
 the form `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` when the owner has a PLMN ID. -/
-@[req "REQ-23003-28.15.2-004"]
 def Gci.supiFor (g : Gci) (owner : SubscriptionOwner) : SupiNai := g.supi owner.realm
 
 /-- The SUCI containing a GCI (SUPI type 3): `type3.rid0.schid0.userid<GCI>@<realm>`. -/
-@[req "REQ-23003-28.15.5-003" "REQ-23003-28.15.5-004"]
 def Gci.suci (g : Gci) (realm : List Char) : SuciNai := suciOfSupiNull 3 (g.supi realm)
 
 theorem Gci.suci_realm (g : Gci) (r : List Char) : (g.suci r).realm = r := rfl
@@ -210,11 +208,9 @@ def Gli.supiOfPlmn (g : Gli) (p : PlmnId) : SupiNai := g.supi (plmnSupiRealm p)
 
 /-- The GLI SUPI of a subscription: its realm identifies the owning operator, in
 the form `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` when the owner has a PLMN ID. -/
-@[req "REQ-23003-28.16.2-004"]
 def Gli.supiFor (g : Gli) (owner : SubscriptionOwner) : SupiNai := g.supi owner.realm
 
 /-- The SUCI containing a GLI (SUPI type 2): `type2.rid0.schid0.userid<GLI>@<realm>`. -/
-@[req "REQ-23003-28.16.5-003" "REQ-23003-28.16.5-004"]
 def Gli.suci (g : Gli) (realm : List Char) : SuciNai := suciOfSupiNull 2 (g.supi realm)
 
 theorem Gli.suci_realm (g : Gli) (r : List Char) : (g.suci r).realm = r := rfl
@@ -246,6 +242,64 @@ structure RgTnapLocation where
   civicAddress : CivicAddress
 
 /-! ## Examples of the specification -/
+
+/-! ## Written-out wireline NAI forms (clauses 28.15 and 28.16) -/
+
+/-- The realm of a GCI SUPI identifies the owner of the subscription; for an owner of a PLMN ID
+the NAI is `<GCI>@5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.15.2-004"]
+theorem Gci.supiFor_realm (g : Gci) (p : PlmnId) (r : List Char) :
+    (g.supiFor (.domain r)).realm = r ∧
+    (g.supiFor (.plmn p)).realm =
+      "5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  refine ⟨rfl, ?_⟩
+  show homeNetworkDomain p = _
+  rw [← NetId.realm_homeNetworkDomain p]
+  simp [NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- The SUCI containing a GCI is `type3.rid0.schid0.userid<username>@<realm>`, the username and
+the realm being those of the SUPI. -/
+@[req "REQ-23003-28.15.5-003" "REQ-23003-28.15.5-004"]
+theorem Gci.suci_toChars (g : Gci) (realm : List Char) :
+    UserRealm.toChars (g.suci realm) =
+      "type3.rid0.schid0.userid".toList ++ (g.supi realm).user.val ++ "@".toList ++
+      (g.supi realm).realm := by
+  have h : UserRealm.toChars (g.suci realm) = SuciUsername.toChars
+      ⟨3, digs 1 4 "0", digs 1 2 "0", .null (g.supi realm).user⟩ ++ '@' :: realm := rfl
+  have h4 : (digs 1 4 "0").toChars = ['0'] := by decide
+  have h2 : (digs 1 2 "0").toChars = ['0'] := by decide
+  have ht : Digit.toChar 3 = '3' := by decide
+  have hr : (g.supi realm).realm = realm := rfl
+  rw [h, hr]
+  simp [SuciUsername.toChars, SchemeOutput.toChars, h4, h2, ht, kType, kRid, kSchid, kUserid]
+
+/-- The realm of a GLI SUPI identifies the owner of the subscription; for an owner of a PLMN ID
+the NAI is `<GLI>@5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.16.2-004"]
+theorem Gli.supiFor_realm (g : Gli) (p : PlmnId) (r : List Char) :
+    (g.supiFor (.domain r)).realm = r ∧
+    (g.supiFor (.plmn p)).realm =
+      "5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  refine ⟨rfl, ?_⟩
+  show homeNetworkDomain p = _
+  rw [← NetId.realm_homeNetworkDomain p]
+  simp [NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- The SUCI containing a GLI is `type2.rid0.schid0.userid<username>@<realm>`, the username and
+the realm being those of the SUPI. -/
+@[req "REQ-23003-28.16.5-003" "REQ-23003-28.16.5-004"]
+theorem Gli.suci_toChars (g : Gli) (realm : List Char) :
+    UserRealm.toChars (g.suci realm) =
+      "type2.rid0.schid0.userid".toList ++ (g.supi realm).user.val ++ "@".toList ++
+      (g.supi realm).realm := by
+  have h : UserRealm.toChars (g.suci realm) = SuciUsername.toChars
+      ⟨2, digs 1 4 "0", digs 1 2 "0", .null (g.supi realm).user⟩ ++ '@' :: realm := rfl
+  have h4 : (digs 1 4 "0").toChars = ['0'] := by decide
+  have h2 : (digs 1 2 "0").toChars = ['0'] := by decide
+  have ht : Digit.toChar 2 = '2' := by decide
+  have hr : (g.supi realm).realm = realm := rfl
+  rw [h, hr]
+  simp [SuciUsername.toChars, SchemeOutput.toChars, h4, h2, ht, kType, kRid, kSchid, kUserid]
 
 section Examples
 

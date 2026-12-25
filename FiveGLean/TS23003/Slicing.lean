@@ -1095,8 +1095,7 @@ theorem ServiceName.ne_dot (s : ServiceName) : ∀ c ∈ s.val, c ≠ '.' := by
 
 /-- NF Service Set Identifier: built from the MCC, MNC, NID (for an SNPN), NF
 instance identifier, service name and Set ID. -/
-@[req "REQ-23003-28.13-001" "REQ-23003-28.13-008" "REQ-23003-28.13-009"
-  "REQ-23003-28.13-010"]
+@[req "REQ-23003-28.13-001" "REQ-23003-28.13-008" "REQ-23003-28.13-009"]
 structure NfServiceSetId where
   plmn : PlmnId
   nid : Option Nid
@@ -1109,8 +1108,7 @@ namespace NfServiceSetId
 
 /-- `set<SetId>.sn<ServiceName>.nfi<NFInstanceID>.5gc.mnc<MNC>.mcc<MCC>` for a
 PLMN, with `nid<NID>.` before the MNC for an SNPN. -/
-@[req "REQ-23003-28.13-002" "REQ-23003-28.13-003" "REQ-23003-28.13-004" "REQ-23003-28.13-005"
-  "REQ-23003-28.13-006" "REQ-23003-28.13-007"]
+@[req "REQ-23003-28.13-003"]
 def toChars (x : NfServiceSetId) : List Char :=
   "set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
     '.' :: ("nfi".toList ++ x.nfInstance.toChars) ++
@@ -1320,5 +1318,70 @@ theorem discoveryFromFormerBinding?_params (cs : List Char) (region : Fin 256) (
     discoveryFromFormerBinding? cs = some [("amf-region-id".toList, hexFixed 2 region.val),
       ("amf-set-id".toList, hexFixed 3 set.val)] := by
   simp [discoveryFromFormerBinding?, h, amfDiscoveryParams]
+
+/-! ## Written-out NF Service Set ID forms (clause 28.13) -/
+
+/-- A NF Service Set ID is `set<Set ID>.sn<Service Name>.nfi<NF Instance ID>.5gc.mnc<MNC>.mcc<MCC>`
+in a PLMN, with `nid<NID>.` before the MNC in an SNPN. -/
+@[req "REQ-23003-28.13-002"]
+theorem NfServiceSetId.toChars_form (x : NfServiceSetId) :
+    (x.nid = none → x.toChars = "set".toList ++ x.setId.val ++ ".sn".toList ++
+      x.serviceName.val ++ ".nfi".toList ++ x.nfInstance.toChars ++ ".5gc.".toList ++
+      x.plmn.labels) ∧
+    (∀ n, x.nid = some n → x.toChars = "set".toList ++ x.setId.val ++ ".sn".toList ++
+      x.serviceName.val ++ ".nfi".toList ++ x.nfInstance.toChars ++ ".5gc.nid".toList ++
+      n.toChars ++ ".".toList ++ x.plmn.labels) := by
+  refine ⟨fun h => ?_, fun n h => ?_⟩ <;> simp [NfServiceSetId.toChars, nidPart, h]
+
+/-- The MCC of a NF Service Set ID is coded on 3 digits. -/
+@[req "REQ-23003-28.13-004"]
+theorem NfServiceSetId.mcc_three_digits (x : NfServiceSetId) :
+    (∃ pre, x.toChars = pre ++ ".mcc".toList ++ x.plmn.mcc.toChars) ∧
+    x.plmn.mcc.toChars.length = 3 := by
+  refine ⟨⟨"set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
+    '.' :: ("nfi".toList ++ x.nfInstance.toChars) ++
+    '.' :: ("5gc.".toList ++ (nidPart x.nid ++ ("mnc".toList ++ x.plmn.mnc.toChars3))), ?_⟩, ?_⟩
+  · simp [NfServiceSetId.toChars, PlmnId.labels]
+  · simp [Mcc.toChars, Mcc.digits, digitsToChars]
+
+/-- The MNC of a NF Service Set ID is coded on 3 digits. -/
+@[req "REQ-23003-28.13-005"]
+theorem NfServiceSetId.mnc_three_digits (x : NfServiceSetId) :
+    (∃ pre, x.toChars = pre ++ "mnc".toList ++ x.plmn.mnc.toChars3 ++ ".mcc".toList ++
+      x.plmn.mcc.toChars) ∧ x.plmn.mnc.toChars3.length = 3 := by
+  refine ⟨⟨"set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
+    '.' :: ("nfi".toList ++ x.nfInstance.toChars) ++
+    '.' :: ("5gc.".toList ++ nidPart x.nid), ?_⟩, ?_⟩
+  · simp [NfServiceSetId.toChars, PlmnId.labels]
+  · simp [Mnc.toChars3, digitsToChars_length, Mnc.length_padded]
+
+/-- A 2 digit MNC gets one `0` digit inserted at the left side in a NF Service Set ID. -/
+@[req "REQ-23003-28.13-006"]
+theorem NfServiceSetId.pads_mnc (x : NfServiceSetId) (d e : Digit) (h : x.plmn.mnc = .two d e) :
+    ∃ pre, x.toChars = pre ++ "mnc".toList ++ ['0', d.toChar, e.toChar] ++ ".mcc".toList ++
+      x.plmn.mcc.toChars := by
+  refine ⟨"set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
+    '.' :: ("nfi".toList ++ x.nfInstance.toChars) ++
+    '.' :: ("5gc.".toList ++ nidPart x.nid), ?_⟩
+  simp [NfServiceSetId.toChars, PlmnId.labels, h, Mnc.toChars3, Mnc.padded, digitsToChars,
+    show Digit.toChar 0 = '0' from rfl]
+
+/-- The NID of a SNPN NF Service Set ID is written as hexadecimal digits: one digit for the
+assignment mode and ten for the NID value (clause 12.7). -/
+@[req "REQ-23003-28.13-007"]
+theorem NfServiceSetId.nid_hex (x : NfServiceSetId) (n : Nid) (h : x.nid = some n) :
+    (∃ pre, x.toChars = pre ++ "nid".toList ++ n.toChars ++ ".".toList ++ x.plmn.labels) ∧
+    n.toChars = hexFixed 1 n.mode.val ++ hexFixed 10 n.value.val := by
+  refine ⟨⟨"set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
+    '.' :: ("nfi".toList ++ x.nfInstance.toChars) ++ '.' :: "5gc.".toList, ?_⟩, rfl⟩
+  simp [NfServiceSetId.toChars, nidPart, h]
+
+/-- The Set ID of a NF Service Set is made of alphabetic characters, digits and/or hyphens, and
+ends with an alphabetic character or a digit. -/
+@[req "REQ-23003-28.13-010"]
+theorem NfServiceSetId.setId_chars (x : NfServiceSetId) :
+    (∀ c ∈ x.setId.val, c.isAlphanum = true ∨ c = '-') ∧
+    ∃ c, x.setId.val.getLast? = some c ∧ c.isAlphanum = true :=
+  SetId.allowed_chars x.setId
 
 end FiveGLean.TS23003.Slicing
