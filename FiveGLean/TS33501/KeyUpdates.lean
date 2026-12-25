@@ -175,13 +175,26 @@ def targetNewNasKeys (kamf : Octets) (a : ChosenAlgs) : NewNasKeys :=
 registration in the same PLMN: K_AMF' with the uplink NAS COUNT of the Registration Request,
 new NAS keys with both NAS COUNTs at zero, and a NAS Security Mode Command that carries
 K_AMF_change_flag. -/
-@[req "REQ-33501-6.7.2-004" "REQ-33501-6.7.2-013"]
+@[req "REQ-33501-6.7.2-004"]
 def amfHorizontalKamfSmc (kamf : Octets) (regCount : UInt32) (l : AlgorithmLists)
     (nullAllowed : Bool) (caps : UeSecurityCapabilities) (ksi : Ksi) (n26 : Bool)
     (eps : ChosenAlgs) : Option (NewNasKeys × NasSmcCommand) :=
   let k := kamfPrime kamf (.idle regCount)
   (amfSmcCommand l nullAllowed caps ksi n26 eps true).map fun c =>
     ({ targetNewNasKeys k c.algs with counts := {} }, { c with kamfChangeFlag := true })
+
+/-- When it derives K_AMF horizontally, the AMF sets the uplink and downlink NAS COUNTs of
+both accesses to zero. -/
+@[req "REQ-33501-6.7.2-013"]
+theorem horizontal_derivation_zeroes_counts (kamf : Octets) (regCount : UInt32)
+    (l : AlgorithmLists) (nullAllowed : Bool) (caps : UeSecurityCapabilities) (ksi : Ksi)
+    (n26 : Bool) (eps : ChosenAlgs) (keys : NewNasKeys) (cmd : NasSmcCommand)
+    (h : amfHorizontalKamfSmc kamf regCount l nullAllowed caps ksi n26 eps = some (keys, cmd)) :
+    keys.counts = { threeGpp := (0, 0), nonThreeGpp := (0, 0) } := by
+  simp only [amfHorizontalKamfSmc, Option.map_eq_some_iff] at h
+  obtain ⟨c, _, hc⟩ := h
+  cases hc
+  rfl
 
 /-- The target AMF sends the NAS Security Mode Command with its MAC under the new
 K_NASint. -/
@@ -377,12 +390,26 @@ theorem rekey_before_wrap (p n : Bool) (m : Option UInt32) :
 initial NAS message and new NAS keys for the algorithms in use with zero COUNTs, and with AS
 security in place a new initial K_gNB with NCC 0. K_gNB takes the uplink NAS COUNT of the NAS
 Security Mode Complete that activates the new K_AMF (clauses 6.8 and 6.9.4.4), which is 0. -/
-@[req "REQ-33501-6.9.4.3-002" "REQ-33501-6.9.4.3-003" "REQ-33501-6.9.4.3-004"]
+@[req "REQ-33501-6.9.4.3-003" "REQ-33501-6.9.4.3-004"]
 def refreshKamf (kamf : Octets) (ulCount : UInt32) (a : ChosenAlgs) (asActive : Bool) :
     NewNasKeys × Option Chain :=
   let k := kamfPrime kamf (.idle ulCount)
   ({ targetNewNasKeys k a with counts := {} },
     if asActive then some { key := kgnb k 0 .threeGpp, ncc := 0 } else none)
+
+/-- In a horizontal refresh the UE derives K_AMF' with the uplink NAS COUNT that it sent in the
+initial NAS message, derives the new NAS keys from K_AMF' and the algorithms in use, and sets
+the uplink and downlink NAS COUNTs of both accesses to zero. -/
+@[req "REQ-33501-6.9.4.3-002"]
+theorem refresh_from_sent_count (kamf : Octets) (sentUlCount : UInt32) (a : ChosenAlgs)
+    (asActive : Bool) :
+    (refreshKamf kamf sentUlCount a asActive).1 =
+      { kNasInt := algKey (kamfPrime kamf (.idle sentUlCount)) .nasInt
+          (UInt8.ofNat a.integrity.val) 128
+        kNasEnc := algKey (kamfPrime kamf (.idle sentUlCount)) .nasEnc
+          (UInt8.ofNat a.ciphering.val) 128
+        counts := { threeGpp := (0, 0), nonThreeGpp := (0, 0) } } := by
+  simp only [refreshKamf, targetNewNasKeys, amfNasKeys]
 
 /-- On a key change on the fly the UE derives a temporary K_gNB from K_AMF and the uplink
 NAS COUNT of the last Security Mode Complete, then K_NG-RAN* from it; the gNB uses the same
