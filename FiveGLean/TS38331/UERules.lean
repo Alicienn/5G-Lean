@@ -234,7 +234,6 @@ theorem smc_failure (s : UE) :
 
 /-- Once AS security is activated, integrity protection applies to what follows:
 an unprotected reconfiguration is handled as an integrity check failure. -/
-@[req "REQ-38331-5.3.4.3-007"]
 theorem unprotected_after_activation (cfg : Config) (ctx : TCtx T) (s : UE)
     (rb : RadioBearerConfig) (sync : Option (Fin 8)) (ok : Bool) (hc : s.rrc = .connected)
     (hp : s.proc = .none) (hs : s.security = true) :

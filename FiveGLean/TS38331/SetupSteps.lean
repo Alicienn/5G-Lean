@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38331.AccessControl
+import FiveGLean.TS38331.KeyUpdate
 import FiveGLean.TS38331.IdleMeas
 import FiveGLean.TS38331.RadioBearer
 import FiveGLean.TS38331.Reception
@@ -104,6 +105,21 @@ def cellChangeInEstablishment (ctx : TCtx T) (s : UE) (remoteOrIntermediate : Bo
 
 #guard endsEstablishment false .cellSelection true false = false
 #guard endsEstablishment true .relayChange false true = true
+
+/-! ## The lower layers on a verified `SecurityModeCommand` (5.3.4.3) -/
+
+inductive SecurityStep where
+  /-- SRB integrity protection with this algorithm and key, on every message
+  received or sent from here on. -/
+  | applyIntegrity (algorithm : Nat) (key : KeyUpdate.AsKey)
+  | submitSecurityModeComplete
+  deriving Repr, DecidableEq
+
+/-- Integrity protection with the indicated algorithm and `KRRCint` is applied
+before `SecurityModeComplete` is submitted, so that message is protected too. -/
+@[req "REQ-38331-5.3.4.3-007"]
+def securityModeSteps (integrityProtAlgorithm : Nat) : List SecurityStep :=
+  [.applyIntegrity integrityProtAlgorithm .rrcInt, .submitSecurityModeComplete]
 
 #guard (setupStopsT390 { t390 := [(2, 4000), (3, 4000)], t302 := true } (fun _ => true)
   false).2 = [.informUpperLayers 2, .rnaUpdate]
