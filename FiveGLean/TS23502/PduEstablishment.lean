@@ -1278,8 +1278,9 @@ structure PduEstPcfReq where
   deriving DecidableEq, Repr
 
 /-- In an ON-SNPN the SMF includes in the request to the PCF the GPSI, the PVS addresses and the
-Onboarding Indication that are available to it. -/
-@[req "REQ-23502-4.3.2.2.1-048"]
+Onboarding Indication that are available to it. The SMF step function does not call this yet
+(its N11 request carries neither the PVS addresses nor the Onboarding Indication), so no
+requirement is linked here. -/
 def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (req : PduEstPcfReq) (gpsi : Option PduEstGpsi)
     (pvsAddresses : List String) (onboarding : Bool) : PduEstPcfReq :=
   if isOnSnpn then
