@@ -2419,3 +2419,28 @@ link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-2.2B-004	FiveGLean.TS23003.Subsc
 link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-2.2B-005	FiveGLean.TS23003.Subscriber.Suci.keyOk	9850f9a4e89f1cf8	305880dc0440025b	39453ce4ad12694b	decide (sch.val = 0 ↔ key.val = 0)
 link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-2.2B-005	FiveGLean.TS23003.Subscriber.Suci.keyId_zero_iff	9850f9a4e89f1cf8	c7f47654d6a5379c	62c4fffd5e86c0ab	s.keyId.val = 0 ↔ s.scheme.val = 0
 link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.1-001	FiveGLean.TS23003.Numbering.MsNumbers	285d9a3c9ff5ba78	45627f294aa64111	e13389ce4c07fefc	atLeastOne : packetOnly = false → msisdns ≠ []
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.2-004	FiveGLean.TS23003.Numbering.NationalPlan.disjoint	377f05f439211f69	155277886985023d	fbec94961f6a772f	(hp : p.allocated m) : ¬ q.allocated m
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.SubscriberRecord.changeImsi	9be0ba04282b70ac	8674d63e7ddffbcf	c0c2b1abd308e623	{ r with imsi := i }
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.SubscriberRecord.changeNumbers	9be0ba04282b70ac	70231c60a3168d3d	dd719dc3df77174b	{ r with numbers := n }
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.changeImsi_numbers	9be0ba04282b70ac	7a5598d5c4b77fa1	1c70f430a6cc56ab	(r.changeImsi i).numbers = r.numbers
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.2-006	FiveGLean.TS23003.Numbering.changeNumbers_imsi	9be0ba04282b70ac	bb416cd72df5d20b	5b1119537b7bcdd3	(r.changeNumbers n).imsi = r.imsi
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.2-008	FiveGLean.TS23003.Numbering.MsNumbers	74963a6e0adf6447	45627f294aa64111	e13389ce4c07fefc	x121 : Option X121
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.3-001	FiveGLean.TS23003.Numbering.PlmnNumbering	3d350bd8447325fc	9ff0987e72e9f12a	a1a4a33513051f86	ndcs : List (List Digit)
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.3-004	FiveGLean.TS23003.Numbering.E164WithSub	954b598f5b7cfb5f	71ca44055080116a	4ae3c00ea64ddca3	subAddress : Option SubAddress
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.3-005	FiveGLean.TS23003.Numbering.Msisdn.forRequiredField	dc439e716125a56e	afed5d8e1d3ba771	7d72806b26d48243	m.getD dummy
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.4-001	FiveGLean.TS23003.Numbering.MsrnAssignment	ea5e8f6d485c8733	c955603b7f2424a0	5f62664fd47dc31b	roamingNumbers : List Msrn
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.4-002	FiveGLean.TS23003.Numbering.Msrn.ValidFor	ad8998c63477e44d	01b43ffa8c6ccfd5	4fb67ddf6faf52cb	r.cc = a.cc ∧ r.ndc ∈ a.ndcs ∧ 1 ≤ r.sn.length
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.4-003	FiveGLean.TS23003.Numbering.Msrn.ValidFor	a7919b44e0675481	01b43ffa8c6ccfd5	4fb67ddf6faf52cb	r.cc = a.cc
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.4-004	FiveGLean.TS23003.Numbering.Msrn.ValidFor	accfb8674416538d	01b43ffa8c6ccfd5	4fb67ddf6faf52cb	r.ndc ∈ a.ndcs
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.4-006	FiveGLean.TS23003.Numbering.Msrn.usePermitted	8e68ecfacf9ddecf	6ebdb16abb58a2e8	289715baf15d5f1b	| .subscriberDialling => false
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.5-001	FiveGLean.TS23003.Numbering.X121.CompliesWithHome	50c165ed099e55a4	6ac7e42c869ca593	586d0ba219538d6f	x.dcc = homeDcc
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.7-001	FiveGLean.TS23003.Numbering.IpDomainPlan.allocate	7245ebccfe460ff9	83ffe9951ebe3422	bef70ac9f1e660ab	d :: (plan q).ipv4
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.7-002	FiveGLean.TS23003.Numbering.Ipv4Allocation	5f6b008f92e349ef	99f52ef8a1585aad	6b5044afd2771e97	lifetime : IpLifetime
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-3.8-001	FiveGLean.TS23003.Numbering.Ipv6Allocation	3a34a4fcc76ecfb2	70ae4847d99d37cb	c5b1b790af7f8430	lifetime : IpLifetime
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.1-001	FiveGLean.TS23003.Location.Lai	3942be869903a66c	1c2ce319275d7dbb	3922a6392e766c50	lac : Lac
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.2-001	FiveGLean.TS23003.Location.Rai	b4b2b75b85104515	35f7599f21043bed	82df1a28a1eae142	rac : Rac
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.1-001	FiveGLean.TS23003.Location.CiUniqueWithinLai	1320bc95346bed49	5758fe50e5c242f9	99badcafa48b0483	(cgi c).lai = (cgi d).lai → (cgi c).ci = (cgi d).ci → c = d
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-001	FiveGLean.TS23003.Location.NccDistinctInAdjacentPlmns	efb0d02e67212c3f	2706c1badc6a51dd	593bcea1ce8146cb	mayShareBcch pq.1 pq.2 → nccOf pq.1 ≠ nccOf pq.2
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-002	FiveGLean.TS23003.Location.SharedCellNccPolicy	7477bba65a843994	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-003	FiveGLean.TS23003.Location.SharedCellNccPolicy	ffe5f287c3d12c1e	2e20c7637bb8fe11	a6f84c7b952cd8ab	∀ p ∈ sharing, nccShared ≠ nccNeighbour p
+link	23003-ce611a55-22af77.a.k.f.c	ok	REQ-23003-4.3.2-004	FiveGLean.TS23003.Location.SharedCellNccPolicy	4d1e6d3a16bc1ae1	2e20c7637bb8fe11	a6f84c7b952cd8ab	p ≠ q → nccNeighbour p ≠ nccNeighbour q
