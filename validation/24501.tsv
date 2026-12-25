@@ -17793,3 +17793,18 @@ link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-134	FiveGLean.TS24501.MM
 link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-136	FiveGLean.TS24501.MM.Svc.Reject.cause31	9d9d04bb052f7ddc	7c212379137d1b91	abd4e6b64fcee3ef	[.upd (.base .enableEutra), .upd (.base (.disableN1 .threeGpp))]
 link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-137	FiveGLean.TS24501.MM.Svc.Reject.cause31	3c67660ef326c901	7c212379137d1b91	abd4e6b64fcee3ef	lift (Upd.Reject.emmU cfg.upd (.tauRejected 31))
 link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-200	FiveGLean.TS24501.MM.Svc.onReject	b1ebd34b0b827402	b41a024d25425033	9ceba89c8140e36f	let u1 := CounterReset.apply .serviceRejected r.ue
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-002	FiveGLean.TS24501.MM.Svc.Reject.handle	0c256efce2eb29be	cfcc27d0852d6982	8b7cbdeefdab3f07	if discards f c then (u, .discarded, [])
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.5-032	FiveGLean.TS24501.MM.Svc.Reject.handle	539a9ab7f489a90b	cfcc27d0852d6982	8b7cbdeefdab3f07	let r := dispatch cfg f s u c
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.6-001	FiveGLean.TS24501.MM.Svc.onReject	4dfa43d0804d7ea8	b41a024d25425033	9ceba89c8140e36f	let r := cfg.hooks.reject u s cause ies
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.6-002	FiveGLean.TS24501.MM.Svc.authRejectOuts	275fa8d6ec53de02	3835686c1f292a88	998ecd192f9be783	UeOut.actionsOfAuthenticationReject ::
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.6-003	FiveGLean.TS24501.MM.Svc.authRejectOuts	34c92b4f34ff172c	3835686c1f292a88	998ecd192f9be783	(if c.samePlmn then
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.6-004	FiveGLean.TS24501.MM.Svc.authRejectOuts	e048361f0af462a4	3835686c1f292a88	998ecd192f9be783	| .informUpper => [UeOut.informUpperLayersFailure]
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.7-002	FiveGLean.TS24501.MM.Svc.onT3517	3f45a4d9f156f066	1cd00283cebef8f5	68f3c381bb31fdf3	let u1 := bumpAttempts u q esf
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.7-038	FiveGLean.TS24501.MM.Svc.send	99994a9d683102d7	5bbb1643d559b7ab	b318aa5e93eccdc7	if q.pagedOnNonThreeGpp then [.inr .stopT3346] else []
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.7-048	FiveGLean.TS24501.MM.Svc.onReject	b1e4f21620d0c134	b41a024d25425033	9ceba89c8140e36f	let u1 := setState cfg (CounterReset.apply .serviceRejected r.ue) (registeredAgain s.before)
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.7-049	FiveGLean.TS24501.MM.Svc.onReject	c3e06cbd6ea3eddb	b41a024d25425033	9ceba89c8140e36f	.inr (.rejected cause) :: .inr .releaseLocally :: (r.outs ++ tail).map .inr)
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.1.6A-001	FiveGLean.TS24501.MM.Svc.onReject	151b29144db163d1	b41a024d25425033	9ceba89c8140e36f	let r := cfg.hooks.reject u s cause ies
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.2.2.1-002	FiveGLean.TS24501.MM.Notif.startPaging	93f3b823107310a1	ef57d43a1f1cef0c	356f4270c06f0517	[.start .t3513 cfg.t3513], [.page r])
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.2.2.1-003	FiveGLean.TS24501.MM.Notif.pageReq	0c6271b01f8cf83e	992ece6cf1898858	3c4a115ebfbf57b7	{ nonThreeGppAssoc := f.nonThreeGppAssoc, priority := f.priority,
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.3.1-003	FiveGLean.TS24501.MM.Notif.Notification.voiceBlocked	da837138f078eb41	44bbf46c0ef5b44d	4d6a2625c2056c2f	f.pending.isVoiceData && f.musimVoiceInd && f.netVoiceInd
+link	24501-a2d4644a-0095d8.a.k.f.c	ok	REQ-24501-5.6.3.1-004	FiveGLean.TS24501.MM.Notif.Notification.voiceBlocked	215449e2f2af8110	44bbf46c0ef5b44d	4d6a2625c2056c2f	f.pending.isVoiceData && f.musimVoiceInd && f.netVoiceInd
