@@ -274,24 +274,44 @@ def targetSecurityAfterToken (prepared : List Prepared) (cellId : Octets) (tok :
   | .reestablishment kgnb _ => some (kgnb, reestablishmentRrcKeys kgnb algs)
   | .rrcSetup => none
 
-/-- With the source algorithms supported, after a token verified by the target (prepared
-cell) or by the source (context fetch), the target uses the K_NG-RAN* of the selected cell
-as K_gNB and derives new RRC keys from it with the source algorithms. -/
+/-- Whether a gNB supports the ciphering and integrity algorithms that the UE used with the
+last source cell: each is in its configured AS list. -/
+def targetSupports (cfg : NodeConfig) (algs : ChosenAlgs) : Bool :=
+  (cfg.lists false).ciphering.contains algs.ciphering &&
+    (cfg.lists false).integrity.contains algs.integrity
+
+/-- What the target gNB does with a token: it checks its support of the source algorithms
+before it takes a key and derives RRC keys. -/
+def targetAfterToken (cfg : NodeConfig) (prepared : List Prepared) (cellId : Octets)
+    (tok : BitVec 16) (ncc : Nat) (fromSource : Option FetchedSecurityContext)
+    (algs : ChosenAlgs) : Option (Octets × Octets × Octets) :=
+  targetSecurityAfterToken prepared cellId tok (targetSupports cfg algs) ncc fromSource algs
+
+/-- After a token verified by the target (prepared cell) or by the source (context fetch), a
+target that supports the source algorithms uses the K_NG-RAN* of the selected cell as K_gNB
+and derives new RRC keys from it with those algorithms, whatever it would have selected
+itself. A target that does not support them takes no key. -/
 @[req "REQ-33501-6.11-016"]
-theorem verified_token_new_rrc_keys (prepared : List Prepared) (cellId : Octets) (n : Nat)
-    (algs : ChosenAlgs) :
-    (∀ p, prepared.find? (·.cellId == cellId) = some p →
-      targetSecurityAfterToken prepared cellId p.token true n none algs =
-        some (p.kngranStar, reestablishmentRrcKeys p.kngranStar algs)) ∧
-      (∀ (tok : BitVec 16) (c : FetchedSecurityContext),
-        prepared.find? (·.cellId == cellId) = none →
-          targetSecurityAfterToken prepared cellId tok true n (some c) algs =
-            some (c.pair.key, reestablishmentRrcKeys c.pair.key algs)) := by
-  constructor
-  · intro p h
-    simp [targetSecurityAfterToken, targetReestablish, h]
-  · intro tok c h
-    simp [targetSecurityAfterToken, targetReestablish, targetAfterRetrieve, h]
+theorem verified_token_new_rrc_keys (cfg : NodeConfig) (prepared : List Prepared)
+    (cellId : Octets) (n : Nat) (algs : ChosenAlgs) :
+    (targetSupports cfg algs = true →
+      (∀ p, prepared.find? (·.cellId == cellId) = some p →
+        targetAfterToken cfg prepared cellId p.token n none algs =
+          some (p.kngranStar, reestablishmentRrcKeys p.kngranStar algs)) ∧
+        (∀ (tok : BitVec 16) (c : FetchedSecurityContext),
+          prepared.find? (·.cellId == cellId) = none →
+            targetAfterToken cfg prepared cellId tok n (some c) algs =
+              some (c.pair.key, reestablishmentRrcKeys c.pair.key algs))) ∧
+      (targetSupports cfg algs = false →
+        ∀ (tok : BitVec 16) (fromSource : Option FetchedSecurityContext),
+          targetAfterToken cfg prepared cellId tok n fromSource algs = none) := by
+  refine ⟨fun hs => ⟨fun p h => ?_, fun tok c h => ?_⟩, fun hs tok fromSource => ?_⟩
+  · simp [targetAfterToken, targetSecurityAfterToken, targetReestablish, h, hs]
+  · simp [targetAfterToken, targetSecurityAfterToken, targetReestablish, targetAfterRetrieve, h,
+      hs]
+  · unfold targetAfterToken targetSecurityAfterToken targetReestablish targetAfterRetrieve
+    rw [hs]
+    cases prepared.find? (·.cellId == cellId) <;> cases fromSource <;> simp
 
 /-- The UE derives the new RRC keys from its new K_gNB and the source algorithms. -/
 @[req "REQ-33501-6.11-022"]
@@ -317,11 +337,13 @@ theorem ue_uses_kngran_star_as_kgnb (kamf : Octets) (current nh : Chain) (ncc : 
     rfl
   exact ⟨key, congrArg (reestablishmentRrcKeys · algs) key⟩
 
-/-- The UE checks the PDCP MAC-I of RRCReestablishment with the newly derived K_RRCint. -/
+/-- The UE checks the PDCP MAC-I of RRCReestablishment with the K_RRCint that it has just
+derived for the selected cell, from the received NCC and the source algorithms. -/
 @[req "REQ-33501-6.11-023"]
-def ueVerifiesReestablishment (nia : Octets → Octets → BitVec 32) (kRrcInt message : Octets)
+def ueVerifiesReestablishment (nia : Octets → Octets → BitVec 32) (kamf : Octets)
+    (current nh : Chain) (ncc : Fin 8) (t : TargetCell) (algs : ChosenAlgs) (message : Octets)
     (macI : BitVec 32) : Bool :=
-  macI == nia kRrcInt message
+  macI == nia (ueReestablishmentRrcKeys kamf current nh ncc t algs).1 message
 
 /-- The messages of the reconfiguration that brings back the other radio bearers. -/
 def reconfigurationPdus (keys : Octets × Octets) (messages : List Octets) : List Srb1Pdu :=

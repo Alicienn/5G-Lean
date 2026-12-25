@@ -512,9 +512,20 @@ theorem nciToChars_length (n : Nci) : (nciToChars n).length = 9 := by simp [nciT
 
 /-- The NCGI is globally unique: `ncgi` gives the NCGI of each NR cell of all
 networks, and two cells with the same NCGI are the same cell. -/
-@[req "REQ-23003-19.6A-001"]
 def GloballyUnique {Cell : Type} (cells : List Cell) (ncgi : Cell → Ncgi) : Prop :=
   ∀ c ∈ cells, ∀ d ∈ cells, ncgi c = ncgi d → c = d
+
+/-- The NCGI is composed of the PLMN Identifier and the NCI, and it is globally
+unique: two NR cells with both in common are the same cell. -/
+@[req "REQ-23003-19.6A-001"]
+theorem globallyUnique_iff {Cell : Type} (cells : List Cell) (ncgi : Cell → Ncgi) :
+    GloballyUnique cells ncgi ↔ ∀ c ∈ cells, ∀ d ∈ cells,
+      (ncgi c).plmn = (ncgi d).plmn → (ncgi c).nci = (ncgi d).nci → c = d := by
+  refine ⟨fun h c hc d hd hp hn => h c hc d hd ?_, fun h c hc d hd e =>
+    h c hc d hd (congrArg Ncgi.plmn e) (congrArg Ncgi.nci e)⟩
+  generalize ncgi c = a at hp hn ⊢
+  generalize ncgi d = b at hp hn ⊢
+  cases a; cases b; simp at hp hn; simp [hp, hn]
 
 end Ncgi
 

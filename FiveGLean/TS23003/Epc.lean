@@ -60,7 +60,6 @@ theorem Eci.cellId_ofMacro (a : Fin (2 ^ 20)) (c : Fin (2 ^ 8)) :
   apply Fin.ext; simp only [Eci.ofMacro, Eci.cellId]; omega
 
 /-- The E-UTRAN Cell Global Identification: PLMN-Id concatenated with the ECI. -/
-@[req "REQ-23003-19.6-001"]
 structure Ecgi where
   plmn : PlmnId
   eci : Eci
@@ -107,8 +106,21 @@ theorem Ecgi.ext_iff' (a b : Ecgi) : a = b ↔ a.plmn = b.plmn ∧ a.eci = b.eci
   cases a; cases b; simp
 
 /-- An allocation of cells is globally unique when no two cells share an ECGI. -/
-@[req "REQ-23003-19.6-001"]
 def EcgiGloballyUnique (cells : List Ecgi) : Prop := cells.Nodup
+
+/-- The ECGI is composed of the PLMN Identifier and the ECI, and it is globally
+unique: no two cells of the allocation have both in common. -/
+@[req "REQ-23003-19.6-001"]
+theorem ecgiGloballyUnique_iff (cells : List Ecgi) :
+    EcgiGloballyUnique cells ↔
+      cells.Pairwise (fun a b => ¬(a.plmn = b.plmn ∧ a.eci = b.eci)) := by
+  have e : ∀ a b : Ecgi, a ≠ b ↔ ¬(a.plmn = b.plmn ∧ a.eci = b.eci) := by
+    intro a b
+    obtain ⟨p, c⟩ := a
+    obtain ⟨q, d⟩ := b
+    simp
+  unfold EcgiGloballyUnique List.Nodup
+  exact ⟨List.Pairwise.imp (fun h => (e _ _).1 h), List.Pairwise.imp (fun h => (e _ _).2 h)⟩
 
 /-- The Global eNodeB-ID: MCC, MNC and eNodeB-ID. Its MCC and MNC are those of the ECGI of the
 cells of the eNodeB. -/
@@ -194,14 +206,28 @@ end LocalAtDomain
 
 /-- The External Identifier `username@realm`: the username part contains a Local Identifier
 and the realm part a Domain Identifier (TS 23.682). -/
-@[req "REQ-23003-19.7.2-004"]
 structure ExternalIdentifier where
   id : LocalAtDomain
 
 /-- The External Group Identifier `groupname@realm`. -/
-@[req "REQ-23003-19.7.3-003"]
 structure ExternalGroupIdentifier where
   id : LocalAtDomain
+
+/-- The realm part of an External Identifier, after the `@`, contains a Domain
+Identifier: a non empty Internet domain name. -/
+@[req "REQ-23003-19.7.2-004"]
+theorem externalIdentifier_realm (x : ExternalIdentifier) :
+    x.id.toChars = x.id.localId ++ '@' :: joinSep '.' x.id.domainLabels ∧
+      x.id.domainLabels ≠ [] ∧ VL x.id.domainLabels :=
+  ⟨rfl, x.id.domainNe, x.id.domainValid⟩
+
+/-- The realm part of an External Group Identifier, after the `@`, contains a
+Domain Identifier: a non empty Internet domain name. -/
+@[req "REQ-23003-19.7.3-003"]
+theorem externalGroupIdentifier_realm (x : ExternalGroupIdentifier) :
+    x.id.toChars = x.id.localId ++ '@' :: joinSep '.' x.id.domainLabels ∧
+      x.id.domainLabels ≠ [] ∧ VL x.id.domainLabels :=
+  ⟨rfl, x.id.domainNe, x.id.domainValid⟩
 
 /-- The External Identifier has the form `username@realm` of clause 2.1 of IETF RFC 4282,
 so its username part, the Local Identifier, is not empty. -/
@@ -240,8 +266,16 @@ example : String.ofList (LocalAtDomain.toChars
 
 /-- The TWAN Operator Name is a realm in the form of an Internet domain name: labels of
 letters, digits and hyphens, beginning and ending with a letter or a digit. -/
-@[req "REQ-23003-19.8-002" "REQ-23003-19.8-003"]
 def TwanOperatorName : Type := {ls : List Label // ls ≠ [] ∧ VL ls}
+
+/-- Each label of a TWAN Operator Name consists of letters, digits and hyphens, and
+begins and ends with a letter or a digit. -/
+@[req "REQ-23003-19.8-002" "REQ-23003-19.8-003"]
+theorem TwanOperatorName.labels (t : TwanOperatorName) : ∀ l ∈ t.val,
+    (∀ c ∈ l, c.isAlphanum = true ∨ c = '-') ∧
+      ∃ a z, l.head? = some a ∧ l.getLast? = some z ∧
+        a.isAlphanum = true ∧ z.isAlphanum = true :=
+  VL.labels t.property.2
 
 instance : DecidableEq TwanOperatorName := inferInstanceAs (DecidableEq (Subtype _))
 
@@ -544,9 +578,29 @@ end ServiceParam
 /-- An `app-protocol` name with suffixes: the base name followed by the `+ue-` suffix, the
 `+nc-` suffix or both, in either order (clause 19.4.3, `x-s5-gtp+nc-<cap>+ue-<type>` or
 `x-s5-gtp+ue-<type>+nc-<cap>`). -/
-@[req "REQ-23003-19.4.3-004" "REQ-23003-19.4.3-002"]
 def appProtocolName (base : List Char) (params : List ServiceParam) : List Char :=
   joinSep '+' (base :: params.map ServiceParam.body)
+
+/-- `+nc-<network capability>` is appended to the `app-protocol` name, with one or
+more capabilities. -/
+@[req "REQ-23003-19.4.3-002"]
+theorem appProtocolName_nc (base : List Char) (nc : ServiceParam) (h : nc.kind = .nc) :
+    appProtocolName base [nc] = base ++ "+nc-".toList ++ joinSep '.' nc.values ∧
+      nc.values ≠ [] := by
+  refine ⟨?_, nc.ne⟩
+  simp [appProtocolName, joinSep, ServiceParam.body, h, ParamKind.pre]
+
+/-- For a Dedicated Core Network both `+nc-<network capability>` and
+`+ue-<ue usage type>` are appended, with one or more UE usage types. -/
+@[req "REQ-23003-19.4.3-004"]
+theorem appProtocolName_nc_ue (base : List Char) (nc ue : ServiceParam)
+    (hn : nc.kind = .nc) (hu : ue.kind = .ue) :
+    appProtocolName base [nc, ue] =
+        base ++ "+nc-".toList ++ joinSep '.' nc.values ++ "+ue-".toList ++
+          joinSep '.' ue.values ∧
+      ue.values ≠ [] := by
+  refine ⟨?_, ue.ne⟩
+  simp [appProtocolName, joinSep, ServiceParam.body, hn, hu, ParamKind.pre]
 
 /-- Reads an `app-protocol` name with suffixes. -/
 def parseAppProtocol (cs : List Char) : Option (List Char × List ServiceParam) :=

@@ -589,18 +589,17 @@ def checkClockDriftRateRatio (info : ClockDriftControlInfo) : CheckResult :=
       req.cumulativeRateRatioReporting info.cumulativeRateRatioThreshold.isSome
   | none => .ok
 
-/-- Absolute difference between two natural numbers. -/
-def absDiff (a b : Nat) : Nat := if a ≤ b then b - a else a - b
-
-/-- Report time offset only when the delta from the previous report exceeds the threshold. -/
+/-- Report time offset only when the delta from the previous report exceeds the threshold.
+The measured time offset is signed (clause 8.2.149). -/
 @[req "REQ-29244-7.4.4.1.2-008"]
-def shouldReportTimeOffset (threshold prevVal currVal : Nat) : Bool :=
-  absDiff prevVal currVal > threshold
+def shouldReportTimeOffset (threshold : Nat) (prevVal currVal : Int) : Bool :=
+  (currVal - prevVal).natAbs > threshold
 
-/-- Report cumulative rateRatio only when the delta from the previous report exceeds the threshold. -/
+/-- Report cumulative rateRatio only when the delta from the previous report exceeds the threshold.
+The measured `(rateRatio - 1) * 2^41` is signed (clause 8.2.150). -/
 @[req "REQ-29244-7.4.4.1.2-010"]
-def shouldReportRateRatio (threshold prevVal currVal : Nat) : Bool :=
-  absDiff prevVal currVal > threshold
+def shouldReportRateRatio (threshold : Nat) (prevVal currVal : Int) : Bool :=
+  (currVal - prevVal).natAbs > threshold
 
 /-- Validate a `ClockDriftControlInfo` grouped IE. -/
 def checkClockDriftControlInfo (info : ClockDriftControlInfo) : CheckResult :=
