@@ -2308,3 +2308,28 @@ link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.6-012	FiveGLean.TS23003.Misc5
 link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-001	FiveGLean.TS23003.Misc5g.Aiot.AiotIdentInfo.encode	90eff28914648ef8	eafb1ed7ca20b8ae	68cedd53633f5e07	| temporary t => true :: false :: t.encode
 link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-002	FiveGLean.TS23003.Misc5g.Aiot.AiotIdentInfo.encode	e49b84922c3518e9	eafb1ed7ca20b8ae	68cedd53633f5e07	| filtering f => false :: false :: f.encode
 link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-003	FiveGLean.TS23003.Misc5g.Aiot.AiotIdentInfo.transmitOver	3192f8415353ab3f	876c0c3af038f5c0	418e747b9a9ba35b	binaryInterfaceBits override x.encode
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-004	FiveGLean.TS23003.Misc5g.identInfo_type_bits	61d9696ef72868b1	def5910ec4b96209	9d8006c8b1f20b83	(AiotIdentInfo.filtering f).encode.take 2 = [false, false] ∧
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-005	FiveGLean.TS23003.Misc5g.identInfo_type_bits	5a73c1d086f2e116	def5910ec4b96209	9d8006c8b1f20b83	(AiotIdentInfo.permanent d).encode.take 2 = [false, true] ∧
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-006	FiveGLean.TS23003.Misc5g.identInfo_type_bits	f3fc986c9b219f08	def5910ec4b96209	9d8006c8b1f20b83	(AiotIdentInfo.temporary t).encode.take 2 = [true, false]
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-007	FiveGLean.TS23003.Misc5g.identInfo_reserved	4e3509383e25ecaf	6673a34d9ac4a0c0	c3312c19562dbd53	AiotIdentInfo.decode? (true :: true :: r) = none
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-008	FiveGLean.TS23003.Misc5g.identInfo_component	b82be2d51a437802	9b72805b0e4e2f27	84079e3e5b84500f	(AiotIdentInfo.filtering f).encode.drop 2 = f.encode ∧
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-009	FiveGLean.TS23003.Misc5g.identInfo_component	6d16f6c5c59422f7	9b72805b0e4e2f27	84079e3e5b84500f	(AiotIdentInfo.permanent d).encode.drop 2 = d.encode ∧
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-31.7-010	FiveGLean.TS23003.Misc5g.identInfo_component	d5a645579b5095f4	9b72805b0e4e2f27	84079e3e5b84500f	(AiotIdentInfo.temporary t).encode.drop 2 = t.encode
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C-001	FiveGLean.TS23003.Annexes.NamingConventionRespected	f4f43cc67ebf2d28	cfac5d524a92de45	15db83e346bae1f3	optionUsed = true → ∀ n ∈ names, ∃ l : LogicalName, l.text = n
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C-002	FiveGLean.TS23003.Annexes.names_isFqdn	9cd4b92691576627	39fefe20eecf3a9e	110d29815b1157ef	(∀ r : RaiName, IsFqdn r.text) ∧ (∀ n : NriName, IsFqdn n.text) ∧
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-002	FiveGLean.TS23003.Annexes.RaiName.text	f05b5bd161bcc1fc	732da94df72cbe33	8dd97fd9e136835b	"rac".toList ++ (hexFixedUpper 4 r.rac.val ++ (".lac".toList ++
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-003	FiveGLean.TS23003.Annexes.acquireFromDns	2b2141f83022871c	142915bad250babb	ad03661f7dfbdf33	dns oldRai.text
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-004	FiveGLean.TS23003.Annexes.HasDnsServer	6fccc3f979b046d4	77f0ee5fb22ce377	b25c21e42189138f	∀ p, servers p ≠ []
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-005	FiveGLean.TS23003.Annexes.oldSgsnAddress	cb4164d3f85e11b4	5e3f5a26a4aa9f94	e4689a102ffc380f	| none => dns rai.text
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-006	FiveGLean.TS23003.Annexes.oldSgsnAddress	9ba716f104b134a1	5e3f5a26a4aa9f94	e4689a102ffc380f	| .dns => dns (NriName.text ⟨n, rai⟩)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-007	FiveGLean.TS23003.Annexes.oldSgsnAddress	d4a2d9feb386bef3	5e3f5a26a4aa9f94	e4689a102ffc380f	| .configured => configured ⟨n, rai⟩
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-008	FiveGLean.TS23003.Annexes.oldSgsnAddress	a6b48868d04689d0	5e3f5a26a4aa9f94	e4689a102ffc380f	| .dns => dns (NriName.text ⟨n, rai⟩)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-010	FiveGLean.TS23003.Annexes.oldSgsnAddress	370d91ef9c29015c	5e3f5a26a4aa9f94	e4689a102ffc380f	direct.or (dns rai.text)
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.1-009	FiveGLean.TS23003.Annexes.NriName.text	235a3ebd1c5fa50f	32bbb3208b86c2f0	8b99efb629a8a673	"nri".toList ++ (hexFixedUpper 4 n.nri.val ++ ('.' :: n.rai.text))
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.2-001	FiveGLean.TS23003.Annexes.resolveGsn	ba8190333f233262	a254ed418f62559a	9ef744a4e0e31093	dns n.text
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.2-002	FiveGLean.TS23003.Annexes.IdName.text	0517dd4fb089d6c0	a9c3cb880b9c511e	1928a38884ca1ba3	kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.3-001	FiveGLean.TS23003.Annexes.resolveNewSgsn	a9bcd70c2c90043e	0dc90f1b0620fab6	70b49d00523af247	dns target.text
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.3-002	FiveGLean.TS23003.Annexes.resolveNewSgsn	6dac287ddce8b92b	0dc90f1b0620fab6	70b49d00523af247	dns target.text
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-C.3-003	FiveGLean.TS23003.Annexes.IdName.text	e16204bdde3e1530	a9c3cb880b9c511e	1928a38884ca1ba3	kind.toList ++ (hexFixedUpper 4 n.id.val ++ ('.' :: printTail gprs n.plmn))
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-001	FiveGLean.TS23003.Annexes.ProposedAtEarliestMeeting	6f9c1aa23a46dbc0	89adcbbe13c6ea4e	bd93d4c5400df5b7	cr.meeting = earliestAvailableMeeting
+link	23003-4a2342a6-bca2d3.a.k.f.c	ok	REQ-23003-E-002	FiveGLean.TS23003.Annexes.ProposesNewName	a8f87099f98a8a18	7e1c269eeabed832	2922d6c5ffc9e1c7	cr.subdomain.text ∉ allocated
