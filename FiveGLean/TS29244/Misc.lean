@@ -183,11 +183,12 @@ structure Modification where
   removeSrr : Bool := false
   deriving DecidableEq, Repr
 
-/-- To end the trace only, the CP function sends the Trace Information again, with the
-configuration as measurement only. -/
+/-- To end the trace only, the CP function sends the Trace Information again, without triggering
+events and interfaces, with the configuration as measurement only. -/
 @[req "REQ-29244-5.15A.3-005"]
 def endTraceRequest (t : TraceInfo) (c : Config) : Modification :=
-  { trace := some (some t), config := some (some { c with job := .ulmOnly }) }
+  { trace := some (some { t with triggeringEvents := [], interfaces := [] })
+    config := some (some { c with job := .ulmOnly }) }
 
 /-- Unsupported measurement types are ignored. -/
 @[req "REQ-29244-5.15A.2-008"]
