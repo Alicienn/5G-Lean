@@ -936,7 +936,6 @@ def redirectEnforcementPoint (_domain : CoreDomain) : EnforcementPoint :=
 
 /-- Check that a UP function supporting traffic subject to redirection advertises
 redirection enforcement support in UP Function Features. -/
-@[req "REQ-29244-5.4.7-003"]
 def upRedirectCapabilityValid (handlesRedirectableTraffic upSupportsRedir : Bool) : Bool :=
   !handlesRedirectableTraffic || upSupportsRedir
 
@@ -1026,14 +1025,19 @@ structure SteeringFeatures where
   afsfc : Bool := false
   deriving DecidableEq, Repr
 
+/-- The Traffic Steering feature flags that the UP function sets in the UP Function Features
+IE, from what it supports. -/
+@[req "REQ-29244-5.4.8-001" "REQ-29244-5.4.8-002"]
+def upSteeringFeatures (supportsTrafficSteering supportsMetadata : Bool) : SteeringFeatures :=
+  { trst := supportsTrafficSteering
+    afsfc := supportsTrafficSteering && supportsMetadata }
+
 /-- Validate that TRST is set whenever Traffic Steering is supported. -/
-@[req "REQ-29244-5.4.8-001"]
 def trstFeatureValid (supportsTrafficSteering : Bool) (f : SteeringFeatures) : Bool :=
   !supportsTrafficSteering || f.trst
 
 /-- Validate that AFSFC is set whenever Traffic Steering with Metadata is supported,
 and that AFSFC implies TRST. -/
-@[req "REQ-29244-5.4.8-002"]
 def afsfcFeatureValid (supportsSteeringWithMetadata : Bool) (f : SteeringFeatures) : Bool :=
   (!supportsSteeringWithMetadata || (f.trst && f.afsfc)) && (!f.afsfc || f.trst)
 
@@ -1258,9 +1262,19 @@ structure PredefinedActivationReq where
   createUpdateQerIds : List RuleId := []
   deriving DecidableEq, Repr
 
+/-- The CP function builds an activation of predefined rules: it leaves out every Create or
+Update FAR, URR or QER IE whose ID is a predefined ID that the PDR activates. -/
+@[req "REQ-29244-5.4.9-013"]
+def buildPredefinedActivationReq (req : PredefinedActivationReq) : PredefinedActivationReq :=
+  let keep (refs dynamic : List RuleId) : List RuleId :=
+    dynamic.filter fun id => !(isPredefinedRuleId id && refs.contains id)
+  { req with
+    createUpdateFarIds := keep req.referencedFarIds req.createUpdateFarIds
+    createUpdateUrrIds := keep req.referencedUrrIds req.createUpdateUrrIds
+    createUpdateQerIds := keep req.referencedQerIds req.createUpdateQerIds }
+
 /-- Validate that no Create/Update FAR/URR/QER IE shares an ID with a predefined
 FAR/URR/QER ID (MSB = 1) included in the activation request. -/
-@[req "REQ-29244-5.4.9-013"]
 def validatePredefinedActivationReq (req : PredefinedActivationReq) : Bool :=
   let noConflict (refs dynamic : List RuleId) : Bool :=
     refs.all (fun id => !isPredefinedRuleId id || !dynamic.contains id)

@@ -657,7 +657,7 @@ def evalPairThresholdQuota (p : ThresholdQuotaPair) (measured : Nat)
       quotaFired := false }
 
 /-- Check whether the volume threshold has been reached (using post-QoS traffic). -/
-@[req "REQ-29244-5.2.2.3.1-024" "REQ-29244-7.5.2.4-008" "REQ-29244-7.5.4.4-010"]
+@[req "REQ-29244-7.5.2.4-008" "REQ-29244-7.5.4.4-010"]
 def volumeThresholdReached (st : UrrState) : Bool :=
   match st.activeVolumeThreshold with
   | some th => st.rule.triggers.volth && st.counts.volumeAfterQos.total >= th
@@ -685,7 +685,7 @@ def eventThresholdReached (st : UrrState) : Bool :=
   | none => false
 
 /-- Evaluate the volume quota action when volume reaches the provisioned quota. -/
-@[req "REQ-29244-7.5.2.4-010" "REQ-29244-7.5.4.4-012"]
+@[req "REQ-29244-7.5.2.4-010" "REQ-29244-7.5.4.4-012" "REQ-29244-5.2.2.3.1-024"]
 def volumeQuotaAction (st : UrrState) : PairEvalResult :=
   evalPairThresholdQuota
     { threshold := st.activeVolumeThreshold
@@ -1811,7 +1811,6 @@ def createCreditPoolUrr (poolUrrId : RuleId) (method : MeasurementMethod)
   (poolRule, updatedMembers)
 
 /-- Calculate aggregate Credit Pool usage `U = sum (C_i * M_i)` from member URR states. -/
-@[req "REQ-29244-5.2.2.3.2-001"]
 def calcCreditPoolUsage (entries : List AggregatedUrrEntry) (members : List UrrState)
     (useDuration : Bool := false) : Nat :=
   entries.foldl
@@ -2676,7 +2675,6 @@ theorem querySingleUrr_reference (features : UrrFeatures) (st : UrrState) (q a b
   · contradiction
 
 /-- Every usage report names the trigger that caused it. -/
-@[req "REQ-29244-5.2.2.3.1-004"]
 theorem report_has_trigger (features : UrrFeatures) (st : UrrState) (trig : UsageReportTrigger) :
     (generateReport features st trig).1.triggers = trig := rfl
 

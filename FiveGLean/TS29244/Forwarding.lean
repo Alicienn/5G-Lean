@@ -1439,7 +1439,7 @@ def provisionQers (s : ForwardingSession) (newQers : List Qer) : ForwardingSessi
 
 /-- Create a session-level BAR and attach its ID to the specified FARs
 (enforcing at most one BAR per session). -/
-@[req "REQ-29244-5.2.4.1-001" "REQ-29244-5.2.4.1-012" "REQ-29244-5.2.4.1-006"]
+@[req "REQ-29244-5.2.4.1-001" "REQ-29244-5.2.4.1-012" "REQ-29244-5.2.4.1-006" "REQ-29244-5.2.1-010"]
 def createAndAttachBar (s : ForwardingSession) (b : Bar) (targetFarIds : List RuleId) :
     Option ForwardingSession :=
   if s.bars.isEmpty || (s.bars.length == 1 && s.bars.any (·.barId == b.barId)) then
@@ -1449,7 +1449,6 @@ def createAndAttachBar (s : ForwardingSession) (b : Bar) (targetFarIds : List Ru
   else none
 
 /-- Resolve the BAR referenced by a FAR within the same PFCP session. -/
-@[req "REQ-29244-5.2.1-010"]
 def resolveBar (s : ForwardingSession) (f : Far) : Option Bar :=
   match f.barId with
   | none => none
@@ -1460,7 +1459,6 @@ def sharedBarForSession (s : ForwardingSession) (barId : RuleId) : Bool :=
   (s.bars.any (·.barId == barId)) && s.fars.all (fun f => f.barId == some barId)
 
 /-- Check that at most one BAR exists in the session. -/
-@[req "REQ-29244-5.2.4.1-012"]
 def atMostOneBarPerSession (s : ForwardingSession) : Bool :=
   s.bars.length ≤ 1
 
@@ -1645,15 +1643,53 @@ def correlateApnAmbr (conns : List PdnConnectionRules) (ue : Nat) (apn : String)
     else c
 
 /-- Verify that all QERs sharing a Correlation ID across sessions have identical contents. -/
-@[req "REQ-29244-5.2.1-014"]
 def correlatedQersConsistent (sessions : List ForwardingSession) (corrId : QerCorrelationId) :
     Bool :=
   match apnAmbrQerGroup sessions corrId with
   | [] => true
   | q0 :: rest => rest.all (fun q => Qer.sameContents q0 q)
 
+/-- The CP function provisions the QER contents of a QER Correlation ID: in every PFCP session,
+each QER that has the ID gets these contents and keeps its own QER ID. -/
+@[req "REQ-29244-5.2.1-014"]
+def provisionCorrelatedQer (sessions : List ForwardingSession) (corrId : QerCorrelationId)
+    (contents : Qer) : List ForwardingSession :=
+  sessions.map fun s =>
+    { s with qers := s.qers.map fun q =>
+        if q.correlationId == some corrId then
+          { contents with
+            qerId := q.qerId, correlationId := some corrId, preconfigured := q.preconfigured }
+        else q }
+
+/-- After the provisioning, the QERs of a Correlation ID have the same contents in all the
+sessions. -/
+theorem provisionCorrelatedQer_consistent (sessions : List ForwardingSession)
+    (corrId : QerCorrelationId) (contents : Qer) :
+    correlatedQersConsistent (provisionCorrelatedQer sessions corrId contents) corrId = true := by
+  have hform : ∀ q ∈ apnAmbrQerGroup (provisionCorrelatedQer sessions corrId contents) corrId,
+      ∃ i p, q =
+        { contents with qerId := i, correlationId := some corrId, preconfigured := p } := by
+    intro q hq
+    simp only [apnAmbrQerGroup, provisionCorrelatedQer, List.mem_flatMap, List.mem_map,
+      List.mem_filter] at hq
+    obtain ⟨s', ⟨s, _, rfl⟩, hmem, hid⟩ := hq
+    obtain ⟨old, _, rfl⟩ := List.mem_map.mp hmem
+    split at hid
+    · next h => exact ⟨old.qerId, old.preconfigured, by simp [h]⟩
+    · next h => exact absurd hid h
+  unfold correlatedQersConsistent
+  split
+  · rfl
+  · next q0 rest heq =>
+    rw [heq] at hform
+    rw [List.all_eq_true]
+    intro q hq
+    obtain ⟨i, p, h0⟩ := hform q0 (List.mem_cons_self ..)
+    obtain ⟨j, r, h1⟩ := hform q (List.mem_cons_of_mem _ hq)
+    subst h0 h1
+    simp [Qer.sameContents]
+
 /-- Every FAR, QER, URR, and MAR referenced by a PDR exists inside the same PFCP session. -/
-@[req "REQ-29244-5.2.1-011"]
 def rulesScopedToSession (s : ForwardingSession) : Bool :=
   s.pdrs.all (fun p =>
     (match p.farId with
@@ -1666,7 +1702,6 @@ def rulesScopedToSession (s : ForwardingSession) : Bool :=
      | some mid => s.mars.any (fun m => m.marId == mid)))
 
 /-- Every PDR in a session has one and only one FAR provisioned for it. -/
-@[req "REQ-29244-5.2.3.1-001"]
 def pdrHasUniqueFar (s : ForwardingSession) : Bool :=
   s.pdrs.all (fun p =>
     match p.farId with
@@ -1682,7 +1717,6 @@ def hasDistinctFarActions (s : ForwardingSession) : Bool :=
   s.fars.any (fun f1 => s.fars.any (fun f2 => f1.farId != f2.farId && f1.applyAction != f2.applyAction))
 
 /-- No two distinct PDRs in a list share identical PDI match fields. -/
-@[req "REQ-29244-5.2.1-018"]
 def noDuplicatePdrMatchFields : List Pdr → Bool
   | [] => true
   | p :: ps =>
@@ -1771,7 +1805,6 @@ def catchAllSessionValid (s : ForwardingSession) : Bool :=
 
 /-- Non-catch-all PDRs across different PFCP sessions must not overlap unless an
 explicit inter-session overlap exception applies. -/
-@[req "REQ-29244-5.2.1-021"]
 def interSessionNonOverlap (s1 s2 : ForwardingSession) : Bool :=
   s1.seid == s2.seid || s1.isCatchAllSession || s2.isCatchAllSession ||
   s1.pdrs.all (fun p1 => s2.pdrs.all (fun p2 =>
@@ -1836,6 +1869,37 @@ def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
   atMostOneBarPerSession s &&
   catchAllSessionValid s &&
   marAssociationValid s
+
+/-- The CP function provisions one PDR with its FAR in a session, beside the sessions
+`others`. It provisions nothing when the PDR would not have exactly one FAR, would repeat the
+match fields of a PDR of the session, or would overlap a PDR of another session outside the
+exceptions of `interSessionNonOverlap`. -/
+@[req "REQ-29244-5.2.3.1-001" "REQ-29244-5.2.1-018" "REQ-29244-5.2.1-021"]
+def provisionPdr (others : List ForwardingSession) (s : ForwardingSession) (p : Pdr) (f : Far) :
+    Option ForwardingSession :=
+  let s' := { s with
+    pdrs := s.pdrs ++ [{ p with farId := some f.farId }]
+    fars := if s.fars.contains f then s.fars else s.fars ++ [f] }
+  if pdrHasUniqueFar s' && noDuplicatePdrMatchFields s'.pdrs &&
+      others.all (interSessionNonOverlap s') then some s'
+  else none
+
+/-- A provisioned session keeps one FAR per PDR, no repeated match fields and no overlap with
+the other sessions. -/
+theorem provisionPdr_sound (others : List ForwardingSession) (s s' : ForwardingSession) (p : Pdr)
+    (f : Far) (h : provisionPdr others s p f = some s') :
+    pdrHasUniqueFar s' = true ∧ noDuplicatePdrMatchFields s'.pdrs = true ∧
+      ∀ o ∈ others, interSessionNonOverlap s' o = true := by
+  unfold provisionPdr at h
+  dsimp only at h
+  split at h <;> split at h
+  all_goals first
+    | contradiction
+    | next hc =>
+      simp only [Option.some.injEq] at h
+      subst h
+      simp only [Bool.and_eq_true, List.all_eq_true] at hc
+      exact ⟨hc.1.1, hc.1.2, hc.2⟩
 
 /-! ## PDR lookup and packet processing pipeline (clause 5.2.1) -/
 

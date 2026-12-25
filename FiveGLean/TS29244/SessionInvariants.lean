@@ -224,6 +224,7 @@ theorem upStep_rulesOk (s : SessionProcState) (i : UpInput) (h : RulesOk s) :
 
 /-- Whatever messages a UP function receives, in any order, every rule that one of its sessions
 references exists in that session. -/
+@[req "REQ-29244-5.2.1-011"]
 theorem up_rules_never_dangle (s : SessionProcState) (inputs : List UpInput)
     (h : s.sessions = []) : RulesOk (inputs.foldl upStep s) := by
   have h0 : RulesOk s := fun p hp => by simp [h] at hp

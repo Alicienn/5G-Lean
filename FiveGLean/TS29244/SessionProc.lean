@@ -748,7 +748,7 @@ def SessionProcState.dropSessions (s : SessionProcState)
 
 /-- The UP function stores the association it accepts under the Node ID of the CP function,
 which identifies it. -/
-@[req "REQ-29244-6.2.6.2.2-001"]
+@[req "REQ-29244-6.2.6.2.2-001" "REQ-29244-5.8.1-002" "REQ-29244-5.8.1-007"]
 def upStoreAssociation (associations : List (NodeId × SessionAssocRecord)) (peerIp : EntityAddr)
     (req : AssocSetupReqMsg) : List (NodeId × SessionAssocRecord) :=
   assocSet associations req.nodeId
@@ -813,6 +813,7 @@ def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
 to retain the sessions `retention` covers. The UP function has deleted the other sessions of an
 association it overwrote, so the CP function deletes them too: all of them unless the PSREI
 flag says some were retained. -/
+@[req "REQ-29244-5.8.1-006"]
 def handleCpAssocSetupResp (s : SessionProcState) (upIp : EntityAddr)
     (resp : AssocSetupRespMsg) (retention : Option SessionRetentionInfo := none) :
     SessionProcState :=
@@ -1571,7 +1572,7 @@ structure SessionEstRespMsg where
 /-- Build a CP-initiated PFCP Session Establishment Request, respecting association
 establishment and Graceful Release Period draining. The CP function keeps the session and the
 rules it asked for until the response tells which of them the UP function has created. -/
-@[req "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"]
+@[req "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002" "REQ-29244-5.8.1-001" "REQ-29244-5.8.2-005"]
 def buildCpSessionEstReq (s : SessionProcState) (upPeer : NodeId)
     (rules : List PfcpRule) (includeRecoveryTs : Bool := false) :
     Option (SessionEstReqMsg × SessionProcState) :=
@@ -1661,7 +1662,7 @@ def cpAcceptsCause (s : SessionProcState) (peer : NodeId) : PfcpSessCause → Bo
 /-- CP function handling of a PFCP Session Establishment Response. It must answer a pending
 request of the session. On success the CP function keeps the UP F-SEID and the rules that
 were created; otherwise it drops the session. -/
-@[req "REQ-29244-6.3.2.2-004"]
+@[req "REQ-29244-6.3.2.2-004" "REQ-29244-5.2.9-004"]
 def handleCpSessionEstResp (s : SessionProcState) (cpSeid : Seid)
     (resp : SessionEstRespMsg) : SessionProcState × Bool :=
   match assocLookup s.pendingOps (cpSeid, resp.header.sequence),
@@ -1822,7 +1823,7 @@ def handleUpSessionModReq (s : SessionProcState) (req : SessionModReqMsg)
 /-- CP function handling of a PFCP Session Modification Response. It must answer the pending
 request of the session. On success the CP function applies the operations that did not fail
 and records the usage reports; otherwise its rules stay as they were. -/
-@[req "REQ-29244-6.3.3.2-008"]
+@[req "REQ-29244-6.3.3.2-008" "REQ-29244-5.2.9-004"]
 def handleCpSessionModResp (s : SessionProcState) (cpSeid : Seid)
     (resp : SessionModRespMsg) : SessionProcState × Bool :=
   match assocLookup s.pendingOps (cpSeid, resp.header.sequence),
@@ -1881,7 +1882,7 @@ def buildCpSessionDelReq (s : SessionProcState) (cpSeid : Seid) :
 /-- UP function handling of a PFCP Session Deletion Request.
 Returns `sessionContextNotFound` and leaves state unchanged if the F-SEID is
 unknown; otherwise deletes the session and rules and returns any pending usage reports. -/
-@[req "REQ-29244-6.3.4.3-002" "REQ-29244-6.3.4.3-003"]
+@[req "REQ-29244-6.3.4.3-002" "REQ-29244-6.3.4.3-003" "REQ-29244-5.6.2-002"]
 def handleUpSessionDelReq (s : SessionProcState) (req : SessionDelReqMsg) :
     SessionProcState × SessionDelRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeSessionDelResp
@@ -2151,6 +2152,27 @@ theorem cp_no_session_without_assoc (s : SessionProcState) (upPeer : NodeId)
     (hnone : assocLookup s.associations upPeer = none) :
     cpCanInitiateSession s upPeer = false := by
   simp [cpCanInitiateSession, hnone]
+
+/-- With an established association, and while the UP function has not announced that it will
+shut down, the CP function may establish a PFCP session on it. -/
+@[req "REQ-29244-5.8.2-004"]
+theorem cp_session_with_assoc (s : SessionProcState) (upPeer : NodeId) (rules : List PfcpRule)
+    (ts : Bool) (hassoc : cpCanInitiateSession s upPeer = true)
+    (hdrain : s.drainingPeers.contains upPeer = false) :
+    (buildCpSessionEstReq s upPeer rules ts).isSome = true := by
+  unfold buildCpSessionEstReq
+  rw [hassoc, hdrain]
+  rfl
+
+/-- The CP initiated Association Setup provisions the UP function with the features of the CP
+function: the UP function stores them for that CP function. -/
+@[req "REQ-29244-5.8.2-002"]
+theorem cpInitiatedAssocSetup_provisions_features (cp up : SessionProcState)
+    (h : cp.supportedVersion = up.supportedVersion) :
+    (assocLookup (cpInitiatedAssocSetup cp up).2.associations cp.nodeId).map (·.peerFeatures) =
+      some cp.features := by
+  simp [cpInitiatedAssocSetup, buildCpAssocSetupReq, handleUpAssocSetupReq, upStoreAssociation,
+    SessionProcState.allocSeq, h, assocLookup_set_self]
 
 /-- A protocol version mismatch in CP-initiated Association Setup triggers a
 Version Not Supported Response echoing the request sequence number. -/
