@@ -104,7 +104,7 @@ theorem UriHost.fqdn_or_ip (h : UriHost) : (∃ n p, h = .fqdn n p) ∨ (∃ a, 
 
 /-- Clauses 6.1.4.2 and 6.1.4.3.1: towards another PLMN the host is an FQDN with the PLMN
 identifier of the target (service, callback or link relation). -/
-@[req "REQ-29500-6.1.4.3.1-001" "REQ-29500-6.1.4.3.1-002" "REQ-29500-6.1.4.3.1-003"]
+@[req "REQ-29500-6.1.4.3.1-001"]
 def Authority.valid (own target : PlmnId) (a : Authority) : Bool :=
   if own = target then true
   else match a.host with

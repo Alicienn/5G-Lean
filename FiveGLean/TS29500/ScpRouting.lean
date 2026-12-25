@@ -94,6 +94,20 @@ def requestAuthority (own target : PlmnId) (a : ServiceAddress) (names : InterPl
   if target = own then intraPlmnAuthority a preferIp port
   else some (interPlmnAuthority names target port role)
 
+/-- Towards an origin server of another PLMN, `:authority` is made of the FQDN, with the PLMN
+identifier of the target, of the target service, of the callback URI or of the link relation,
+and of the port. -/
+@[req "REQ-29500-6.1.4.3.1-002" "REQ-29500-6.1.4.3.1-003"]
+theorem requestAuthority_otherPlmn (own target : PlmnId) (a : ServiceAddress)
+    (names : InterPlmnNames) (preferIp : Bool) (port : Option Nat) (role : UriRole)
+    (h : target ≠ own) :
+    requestAuthority own target a names preferIp port role =
+      some ⟨.fqdn (match role with
+        | .targetService => names.service
+        | .callback => names.callback
+        | .linkRelation => names.linkRelation) (some target), port⟩ := by
+  cases role <;> simp [requestAuthority, h, interPlmnAuthority]
+
 /-- Towards an origin server of the client's own PLMN the uri-host is the FQDN or the IP address
 of the target NF service, the port follows it when there is one, and there is an authority as
 soon as the service has one of the two names. -/

@@ -598,7 +598,6 @@ def forbiddenTokenChars : List Char :=
   ['"', '(', ')', ',', '/', ':', ';', '<', '=', '>', '?', '@', '[', '\\', ']', '{', '}']
 
 /-- Whether a character is one of the 17 delimiters forbidden in `token` and `tchar`. -/
-@[req "REQ-29500-5.2.3.1-001"]
 def isForbiddenTokenChar (c : Char) : Bool :=
   forbiddenTokenChars.contains c
 
@@ -3719,7 +3718,6 @@ theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) (ignores : Bool) 
     effectiveOciExtendRegTimer e false true = none := ⟨rfl, rfl⟩
 
 /-- Every mandatory custom header uses the `"3gpp-Sbi-"` prefix (clause 5.2.3.1). -/
-@[req "REQ-29500-5.2.3.1-024"]
 theorem mandatoryCustomHeaders_prefix_req :
     mandatoryCustomHeaders.all (fun h => strHasPrefix h.toString "3gpp-Sbi-") = true :=
   mandatoryCustomHeaders_prefix
