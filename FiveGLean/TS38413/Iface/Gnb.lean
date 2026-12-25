@@ -281,7 +281,7 @@ Restriction List overwrites the stored one, the other IEs are stored when presen
 @[req "REQ-38413-8.6.2.2-003" "REQ-38413-8.6.2.2-012" "REQ-38413-8.6.2.2-013"
   "REQ-38413-8.6.2.2-014" "REQ-38413-8.6.2.2-015" "REQ-38413-8.6.2.2-017"
   "REQ-38413-8.6.2.2-018" "REQ-38413-8.6.2.2-019" "REQ-38413-8.6.2.2-020"
-  "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024" "REQ-38413-8.6.2.2-025"
+  "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024"
   "REQ-38413-8.6.2.2-026"]
 def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
   let sup (id : Nat) (old : Option Val) : Option Val :=

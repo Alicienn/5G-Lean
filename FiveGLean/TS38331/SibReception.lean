@@ -270,15 +270,11 @@ def bandList (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : List
 
 /-- SIB2 and SIB4: the first value the UE supports, taken from the aerial list by
 an aerial UE that supports one of them. -/
-@[req "REQ-38331-5.2.2.4.3-002" "REQ-38331-5.2.2.4.3-003" "REQ-38331-5.2.2.4.5-002"
-  "REQ-38331-5.2.2.4.5-003"]
 def bandEntry (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Option NsPmax :=
   selectEmission supported (bandList supported aerialUe b)
 
 /-- `additionalPmax` of the selected entry when it is present, `p-Max`
 otherwise. -/
-@[req "REQ-38331-5.2.2.4.3-004" "REQ-38331-5.2.2.4.3-005" "REQ-38331-5.2.2.4.5-004"
-  "REQ-38331-5.2.2.4.5-005"]
 def appliedPmax (entry : Option NsPmax) (pMax : Option Int) : Option Int :=
   (entry.bind (·.additionalPmax)).or pMax
 
@@ -290,8 +286,6 @@ def sib2Normal (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Ul
 /-- The supplementary uplink band of SIB2. Its `p-Max` is that of the
 intra-frequency cell reselection information, shared with the normal uplink;
 without a supported value only `p-Max` applies. -/
-@[req "REQ-38331-5.2.2.4.3-006" "REQ-38331-5.2.2.4.3-007" "REQ-38331-5.2.2.4.3-008"
-  "REQ-38331-5.2.2.4.3-009"]
 def sib2Supplementary (supported : List Nat) (sul : BandEmissions) (pMax : Option Int) :
     UlPower :=
   uplinkPower supported sul.list pMax
@@ -316,8 +310,6 @@ theorem non_aerial_uses_list (supported : List Nat) (b : BandEmissions) :
 /-- The supplementary uplink of an inter-frequency carrier of SIB4, with the
 `p-Max` of the carrier: without a `frequencyBandListSUL`, or without a supported
 value in it, only `p-Max` applies. -/
-@[req "REQ-38331-5.2.2.4.5-006" "REQ-38331-5.2.2.4.5-007" "REQ-38331-5.2.2.4.5-008"
-  "REQ-38331-5.2.2.4.5-009"]
 def sib4Supplementary (supported : List Nat) (sul : Option BandEmissions) (pMax : Option Int) :
     UlPower :=
   match sul with
@@ -345,7 +337,6 @@ def entryConsidered (u : InterFreqUe) (redcapAllowed eredcapAllowed xrAllowed : 
 /-- One considered inter-frequency carrier of SIB4. A downlink only band gives
 no uplink values, and the supplementary uplink values are applied only with an
 emission value supported on the normal uplink. -/
-@[req "REQ-38331-5.2.2.4.5-010"]
 def sib4Carrier (supported : List Nat) (aerialUe considered downlinkOnly : Bool)
     (b : BandEmissions) (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
   if !considered || downlinkOnly then none
@@ -356,7 +347,6 @@ def sib4Carrier (supported : List Nat) (aerialUe considered downlinkOnly : Bool)
 
 /-- On SIB4 or SIB11, an idle or inactive UE with T331 running performs
 5.7.8.1a. -/
-@[req "REQ-38331-5.2.2.4.5-011" "REQ-38331-5.2.2.4.12-002"]
 def idleMeasurementsOnSib (mode : Mode) (t331Running : Bool) : Bool :=
   (mode == .idle || mode == .inactive) && t331Running
 
@@ -421,20 +411,15 @@ def sib7Adopt (s : Sib7) (w : Warning) (now : Nat) : Sib7 :=
   if s.current = some w then s else { current := some w, buffer := [], since := now }
 
 /-- Store a segment and go on receiving SIB7. -/
-@[req "REQ-38331-5.2.2.4.8-010" "REQ-38331-5.2.2.4.8-011" "REQ-38331-5.2.2.4.8-012"]
 def sib7Keep (s : Sib7) (buffer : List Segment) : Sib7 := { s with buffer, receiving := true }
 
 /-- Assemble the message and the coordinates, for upper layers, with the
 `dataCodingScheme` of the segments. -/
-@[req "REQ-38331-5.2.2.4.8-005" "REQ-38331-5.2.2.4.8-006" "REQ-38331-5.2.2.4.8-007"
-  "REQ-38331-5.2.2.4.8-013"]
 def sib7Deliver (w : Warning) (buffer : List Segment) : Delivery :=
   ⟨w, assemblePart (·.message) buffer, assemblePart (·.coordinates) buffer,
     buffer.findSome? (·.dataCodingScheme)⟩
 
 /-- Stop receiving SIB7 and forget the current identifiers. -/
-@[req "REQ-38331-5.2.2.4.8-008" "REQ-38331-5.2.2.4.8-009" "REQ-38331-5.2.2.4.8-016"
-  "REQ-38331-5.2.2.4.8-017"]
 def sib7Stop : Sib7 := {}
 
 /-- Reception of one segment of SIB7. -/
@@ -512,20 +497,15 @@ def Sib8.forget (s : Sib8) (w : Warning) : Sib8 := s.filter (·.1 != w)
 def sib8Whole (seg : Segment) : Bool := seg.number == 0 && seg.last
 
 /-- Add a segment to a running assembly. -/
-@[req "REQ-38331-5.2.2.4.9-004" "REQ-38331-5.2.2.4.9-005"]
 def sib8Store (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 :=
   (w, segments) :: s.forget w
 
 /-- Assemble and deliver a completed message, and delete everything held for
 it. -/
-@[req "REQ-38331-5.2.2.4.9-006" "REQ-38331-5.2.2.4.9-007" "REQ-38331-5.2.2.4.9-008"
-  "REQ-38331-5.2.2.4.9-009"]
 def sib8Finish (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 × Option Delivery :=
   (s.forget w, some (sib7Deliver w segments))
 
 /-- Start assembling a new pair of identifiers. -/
-@[req "REQ-38331-5.2.2.4.9-011" "REQ-38331-5.2.2.4.9-012" "REQ-38331-5.2.2.4.9-013"
-  "REQ-38331-5.2.2.4.9-014"]
 def sib8Start (s : Sib8) (seg : Segment) : Sib8 := sib8Store s seg.warning [seg]
 
 /-- Reception of one segment of SIB8: a SIB8 that carries the whole message is
@@ -742,14 +722,10 @@ inductive SlAction where
   | configureDrx
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.4.13-005" "REQ-38331-5.2.2.4.13-006" "REQ-38331-5.2.2.4.13-007"
-  "REQ-38331-5.2.2.4.13-008"]
 def communicationActions (u : SlUe) : List SlAction :=
   (if u.rxCommunication then [.useRxPool] else [])
     ++ (if u.txCommunication then [.useTxPool, .measureCbr, .useSync] else [])
 
-@[req "REQ-38331-5.2.2.4.13-009" "REQ-38331-5.2.2.4.13-010" "REQ-38331-5.2.2.4.13-011"
-  "REQ-38331-5.2.2.4.13-012"]
 def positioningActions (u : SlUe) : List SlAction :=
   (if u.prsMeasurement then [.useRxPoolForPrs] else [])
     ++ (if u.prsTransmission then
@@ -827,7 +803,6 @@ def sib15Effects (sharing : List Nat) (info : List (Nat × Nat)) : List Effect :
 /-- The gNB identity is the `gNB-ID-Length` leftmost bits of the 36 bit cell
 identity, taken with the network identity from the first NPN entry when an NPN
 capable UE is in an NPN-only cell, and from the first PLMN entry otherwise. -/
-@[req "REQ-38331-5.2.2.4.10-003" "REQ-38331-5.2.2.4.10-004"]
 def globalGnbId (npnCapable npnOnly : Bool) (npn plmn : AccessEntry) (gnbIdLength : Nat) :
     Nat × Nat :=
   let e := if npnCapable && npnOnly then npn else plmn

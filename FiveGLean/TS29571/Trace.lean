@@ -1295,7 +1295,6 @@ def MdtConfiguration.loggingDurationPresent (c : MdtConfiguration) : MdtRat → 
   | .nr => !c.jobType.logged || c.loggingDurationNr.isSome
 
 /-- Additional positioning methods need a first one. -/
-@[req "REQ-29571-5.6.4.2-044"]
 def MdtConfiguration.positioningValid (c : MdtConfiguration) : Bool :=
   c.addPositioningMethodList.isEmpty || c.positioningMethod.isSome
 
@@ -1306,6 +1305,13 @@ theorem MdtConfiguration.positioningMethod_permitted (c : MdtConfiguration)
     (p : PositioningMethodMdt) (_hJob : c.jobType.immediateExt = true) :
     ({ c with positioningMethod := some p }).positioningValid = true := by
   simp [MdtConfiguration.positioningValid]
+
+/-- `addPositioningMethodList` may be present when `positioningMethod` is. -/
+@[req "REQ-29571-5.6.4.2-044"]
+theorem MdtConfiguration.addPositioningMethodList_permitted (c : MdtConfiguration)
+    (methods : List PositioningMethodMdt) (hFirst : c.positioningMethod.isSome = true) :
+    ({ c with addPositioningMethodList := methods }).positioningValid = true := by
+  simp [MdtConfiguration.positioningValid, hFirst]
 
 /-- For LTE, `GNSS` may be selected only together with the M1 measurement. -/
 def MdtConfiguration.gnssValidLte (c : MdtConfiguration) : Bool :=
