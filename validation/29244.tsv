@@ -6232,3 +6232,28 @@ link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.2-012	FiveGLean.TS29244.L2t
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.3-001	FiveGLean.TS29244.L2tp.release	7b8dc9127482b213	7614807fbe70ec37	bc62feeae3afe95b	st.sessions.filter (·.1 != session)
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.31.3-002	FiveGLean.TS29244.L2tp.release	cafac90f4d337d52	7614807fbe70ec37	bc62feeae3afe95b	st.tunnels.filter (fun k => rest.any (·.2 == k))
 link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.5-001	FiveGLean.TS29244.QosMonitoring.destinations	6aa453e5229c8bda	6a238b80fe455814	82dd7bca13c8c84b	| some d => (true, d.duplicate)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.7-005	FiveGLean.TS29244.EdgeComputing.n6Uplink	927b90c22e15e06b	d2a7ab3cc1ace1da	9c99ff0ff149b54b	(⟨t.upfAddress, t.upfPort.getD 0⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.7-007	FiveGLean.TS29244.EdgeComputing.n6Downlink	ce01caa1b62727b7	6f81e8455a9c2e42	a363db04a06fcdc7	(⟨t.easdfAddress, t.easdfPort.getD 0⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.8.2-012	FiveGLean.TS29244.EdgeComputing.Control.valid	5fe5728d7d94a483	6564f1dbb1351281	79b45aee92fb8caf	(c.mode.isSome || c.immediate)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.8.3-012	FiveGLean.TS29244.EdgeComputing.report	ff1c3e6bc8d9c83a	d0263bf46aa955a7	cde41e91fcede06b	⟨endpoint, c.networkInstance, c.mode, result⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.8.3-013	FiveGLean.TS29244.EdgeComputing.report	e7638756ced98834	d0263bf46aa955a7	cde41e91fcede06b	⟨endpoint, c.networkInstance, c.mode, result⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.33.8.3-020	FiveGLean.TS29244.EdgeComputing.failureReport	e7638756ced98834	8041f8a373949639	a1916ea88959bd37	report c endpoint (.inr cause)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.2-004	FiveGLean.TS29244.Mbs.controlFlags	b8b3e3256407f13c	7b1fd4ab436876db	40d3094e8120c10f	jmbssm := multicastN6
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.2-005	FiveGLean.TS29244.Mbs.controlFlags	03be4cde867b5f68	7b1fd4ab436876db	40d3094e8120c10f	pllssm := multicastN3
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.2-006	FiveGLean.TS29244.Mbs.controlFlags	8985d5077f79ccf6	7b1fd4ab436876db	40d3094e8120c10f	multicastN3 && !restoration
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.2-012	FiveGLean.TS29244.Mbs.forwardAction	be2f3faa537b5034	2bea7e8927f25d19	fba946d55acbd84b	{ fssm := multicast, mbsu := unicast }
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.4-006	FiveGLean.TS29244.Mbs.reactivate	eab340f853447319	23167a0dcbc64ccf	ed1d59d3be878793	(forwardAction multicast unicast
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.1A-001	FiveGLean.TS29244.Mbs.controlFlags	fa3960e8ed85b3ca	7b1fd4ab436876db	40d3094e8120c10f	jmbssm := multicastN6, pllssm := multicastN3
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.1A-011	FiveGLean.TS29244.Mbs.deliver	edef3959a5024b32	67499f375588dde1	54c5153bf2d6721b	if a.mbsu then tunnels else []
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.1A-013	FiveGLean.TS29244.Mbs.deliver	d003b5c3056ff33f	67499f375588dde1	54c5153bf2d6721b	if a.mbsu then tunnels else []
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.2.1A-015	FiveGLean.TS29244.Mbs.deliver_fssm_only	ae00e7b201260ae8	9672b3c4fc65aafe	f1308e52c49e2d6f	deliver (forwardAction true false) l t = l.toList
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.3.2-005	FiveGLean.TS29244.Mbs.associate	35c3cb418d202405	f53b98bd0d7a9e79	1a3d31c5f01c7023	sessions := session :: r.sessions
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.3.2-013	FiveGLean.TS29244.Mbs.respond	1776ef4d35e3739c	b2efe6ded6556055	97091ebbc15e20d7	nn19dt := allocatedNow && r.tunnel.isSome
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.34.3.2-018	FiveGLean.TS29244.Mbs.leave	a987cb0a0566fd64	3877322ffaa67e88	eeff8f9cc174c1ef	n19dtr := rest.isEmpty && r.tunnel.isSome
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.37.2-006	FiveGLean.TS29244.Slicing.update	9c2092ef332dbad3	34a4de7413fa1dd0	dc979ae26b790197	| some cs => (id, cs) :: s.filter (·.1 != id)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.37.2-007	FiveGLean.TS29244.Slicing.update	a210d9cefbe6d65c	34a4de7413fa1dd0	dc979ae26b790197	| none => s.filter (·.1 != id)
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.1-002	FiveGLean.TS29244.MediaHandling.enableEcn	ec744f7bf7c0147c	0e97b955bd047dcf	b3316a1d773e238f	if f.eml4s then ⟨(qfi, d) :: s.enabled⟩ else s
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.1-006	FiveGLean.TS29244.MediaHandling.markCount	b95527e3f80dc091	eb93d6863af565cb	ced9b6f6d4e2a3b7	packets * min percent 100 / 100
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.1-009	FiveGLean.TS29244.MediaHandling.stopEcn	dc43cef6e8624769	33c5dfe2c0061d07	26a519825de5a65b	⟨s.enabled.filter (·.1 != qfi)⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.4.2-003	FiveGLean.TS29244.MediaHandling.jitterRequest	62c41f9468ff1c1a	a5f4d4994435ec64	a31220f4dcd43a1b	some ⟨known, true, known.isNone, edb⟩
+link	29244-16c1aef1-a7c784.a.k.f.c	ok	REQ-29244-5.38.5.4-002	FiveGLean.TS29244.MediaHandling.expeditedPdrs	d0f624253279bd01	0ba87cddfb3a244f	17d5401a3901908f	[(true, { rqi := true }), (false, { rqi := rqiBoth })]
