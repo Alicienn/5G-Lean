@@ -67,14 +67,23 @@ open FiveGLean.TS24301.Attach
 #guard ueT3448After (some 3) (some 0) false true == some 3
 #guard ueT3448After (some 3) (some 9) false true == some 9
 #guard ueT3447After true ⟨some 1, some 1⟩ none == ⟨none, none⟩
-#guard ueOnRadioCapIdDeletion [⟨1, true, 7⟩, ⟨1, false, 8⟩] 1 true true true == ⟨[⟨1, false, 8⟩], true⟩
+#guard ueOnRadioCapIdDeletion [⟨1, true, 7⟩, ⟨1, false, 8⟩] 1 true true true == ⟨[⟨1, false, 8⟩], some .afterAttachOnExistingConnection⟩
 #guard ueForbiddenTaiStore [(1, 1)] [(1, 1), (1, 2), (2, 3)] [1] == [(1, 1), (1, 2)]
+#guard ueStoreForbiddenTaiIes ⟨[(1, 1)], []⟩ [(1, 2)] [(1, 3), (2, 4)] [1] == ⟨[(1, 1), (1, 2)], [(1, 3)]⟩
+#guard ueStoredRadioCapId true true (some 1) (some 2) == some 2
+#guard ueStoredRadioCapId false true (some 1) (some 2) == some 1
+#guard unavailabilityStart (some 5) 9 false == 9
 #guard unavailabilityValue (some 5) 9 true == 5
 #guard ueSfWaitTime ⟨none, some 2⟩ (some 9) == ⟨some 9, none⟩
-#guard disasterPlmnSource false (some true) (some true) == .additionalGuti
-#guard disasterPlmnSource false (some false) none == .agreement
+#guard ueOnSfParameters true ⟨none, some 2⟩ (some 9) == ⟨some 9, none⟩
+#guard ueOnSfParameters false ⟨none, some 2⟩ (some 9) == ⟨none, some 2⟩
+#guard disasterPlmnSource true false (.mappedFrom5gGuti true) (some true) false == some .additionalGuti
+#guard disasterPlmnSource true false (.mappedFrom5gGuti false) none true == some .agreement
+#guard disasterPlmnSource true false (.mappedFrom5gGuti false) none false == none
+#guard disasterPlmnSource true false .notMappedFrom5gGuti (some true) true == none
+#guard disasterPlmnSource false true .notIncluded none true == none
 #guard !includesEpsAttachResult true true
-#guard ueMintStore (some 1) (some 2) true == some 2
-#guard ueMintStore (some 1) (some 2) false == some 1
+#guard ueDisasterWaitRanges ⟨some 1, some 3⟩ (some 2) none true == ⟨some 2, some 3⟩
+#guard ueDisasterWaitRanges ⟨some 1, some 3⟩ (some 2) none false == ⟨some 1, some 3⟩
 
 end FiveGLean.TS24301.AttachAccept
