@@ -9662,3 +9662,28 @@ link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-002	FiveGLean.TS38321.O
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-002	FiveGLean.TS38321.OnDemandSsbActivationDeactivationFourOctets.configIndex	5e719f435e2d71a8	2d8026e7a1ae6daf	33b5513e7e95bc4b	x.items[(List.range i).countP x.activated]?
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-003	FiveGLean.TS38321.OnDemandSsbActivationDeactivationOneOctet.activated	9865d677128a2c90	ed51e10dfbb9a875	be5e074b5f53c533	1 ≤ i && i ≤ 7 && bitAt x.c (i - 1)
 link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-6.1.3.88-003	FiveGLean.TS38321.OnDemandSsbActivationDeactivationFourOctets.activated	9865d677128a2c90	77e483c98d76cf5b	d626ec19933b4393	if 1 ≤ i ∧ i ≤ 7 then bitAt x.c7to1 (i - 1)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-025	FiveGLean.TS38321.prio2_msgATransMax_cfra	8904dbf3b32088de	71581c9ed5fbe659	8f390161858387c3	hc : cfg.cfraTwoStep = some (some m)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-026	FiveGLean.TS38321.prio2_msgATransMax_common	6fe6f8f3a65c1df5	eb34017c55c03ec5	3d40359b8215a553	raDedicatedInit trig ltm = false ∨ cfg.cfraTwoStep = none
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-029	FiveGLean.TS38321.prio2_dedicated	83ff482ababe3ca5	4b5eb2bac3931a56	93c17f307ee4ee0f	w.powerRampingStep = q.step.getD cfg.msgAPowerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-030	FiveGLean.TS38321.prio2_dedicated	10995ed3aab70902	4b5eb2bac3931a56	93c17f307ee4ee0f	w.scalingFactorBi = q.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-031	FiveGLean.TS38321.prio2_bothSlicing	bb0c9e124773e1e9	902e02f7c2e91ab8	04e167a28701215b	w.powerRampingStep = sl.step.getD cfg.msgAPowerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-032	FiveGLean.TS38321.prio2_bothSlicing	10995ed3aab70902	902e02f7c2e91ab8	04e167a28701215b	w.scalingFactorBi = sl.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-033	FiveGLean.TS38321.prio2_bothAi	bb0c9e124773e1e9	24df01dea48a006d	756416e3d3622caf	w.powerRampingStep = ai.step.getD cfg.msgAPowerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-034	FiveGLean.TS38321.prio2_bothAi	10995ed3aab70902	24df01dea48a006d	756416e3d3622caf	w.scalingFactorBi = ai.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-035	FiveGLean.TS38321.prio2_slicing	bb0c9e124773e1e9	e5d60c77ebd8231c	493d3b83acc76d6f	w.powerRampingStep = q.step.getD cfg.msgAPowerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-036	FiveGLean.TS38321.prio2_slicing	10995ed3aab70902	e5d60c77ebd8231c	493d3b83acc76d6f	e.accessIdentity = none ∨ ais.any (aiBit e) = false
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-037	FiveGLean.TS38321.prio2_accessIdentity	bb0c9e124773e1e9	ad839ad0db735605	4a6a3edb7ffc97eb	hbit : ais.any (aiBit e) = true
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-038	FiveGLean.TS38321.prio2_accessIdentity	10995ed3aab70902	ad839ad0db735605	4a6a3edb7ffc97eb	(n.bind fun i => e.slicing.lookup i) = none
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-047	FiveGLean.TS38321.prio4_dedicated	0cfde7e7cbd81f7d	2ccd69dbb0260c15	fb182d24112eca9b	initTypeVars_fourStep_dedicatedPrio
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-048	FiveGLean.TS38321.prio4_dedicated	10995ed3aab70902	2ccd69dbb0260c15	fb182d24112eca9b	w.scalingFactorBi = q.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-049	FiveGLean.TS38321.prio4_bothSlicing	bb0c9e124773e1e9	2c0ef64d381a7153	9e81dc908eaee2c7	sl.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-050	FiveGLean.TS38321.prio4_bothSlicing	10995ed3aab70902	2c0ef64d381a7153	9e81dc908eaee2c7	w.scalingFactorBi = sl.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-051	FiveGLean.TS38321.prio4_bothAi	bb0c9e124773e1e9	74d069c5c554e36c	d53253dba4785f33	ai.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-052	FiveGLean.TS38321.prio4_bothAi	10995ed3aab70902	74d069c5c554e36c	d53253dba4785f33	w.scalingFactorBi = ai.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-053	FiveGLean.TS38321.prio4_slicing	bb0c9e124773e1e9	c9176e9ba2a5922e	49ec127453a2edc7	q.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-054	FiveGLean.TS38321.prio4_slicing	10995ed3aab70902	c9176e9ba2a5922e	49ec127453a2edc7	initTypeVars_fourStep_slicingPrio
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-055	FiveGLean.TS38321.prio4_accessIdentity	bb0c9e124773e1e9	08170945c300385a	cd00784f7b40126f	initTypeVars_fourStep_accessIdentityPrio
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.1-056	FiveGLean.TS38321.prio4_accessIdentity	10995ed3aab70902	08170945c300385a	cd00784f7b40126f	w.scalingFactorBi = q.scalingFactorBI.getD 100
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-002	FiveGLean.TS38321.select4_bfr_selects	742e0c5806317866	92ad84e0b938d87e	e2ff517b6a461daf	∃ rs ∈ bfrCandidates b m,
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-003	FiveGLean.TS38321.select4_bfr_qcl	0462e6bef93d8d39	41c4a800286d58be	f7bad1fe95b7c137	preambleOf f.bfrPreambles (.ssb s)
+link	38321-ec1b10cb-79219c.a.k.f.c	ok	REQ-38321-5.1.2-004	FiveGLean.TS38321.select4_bfr_preamble	173c43aafeb77d7a	e903f5313f3cb5d3	859f07d977194ba3	(hl : f.bfrPreambles.lookup rs = some p)
