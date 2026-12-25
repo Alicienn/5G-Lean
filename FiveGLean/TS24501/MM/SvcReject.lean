@@ -18,6 +18,9 @@ causes and writes the ones that differ:
   forbidden TAI IE condition for #12 and #13, the list of equivalent PLMNs is kept for #13, #15
   has neither the update status 5U3 nor the satellite NG-RAN disabling, #31 only needs the
   support of CIoT optimizations);
+* #10 (`cause10`): the EMM state is handled as for a rejected service request;
+* #74 and #75 (`cause74`, `cause75`): the SNPN is stored in the temporarily or permanently
+  forbidden list also when it is selected for localized services (`alsoInList`);
 * #22 (congestion): T3346 and, for control plane CIoT 5GS optimization, T3448 (`cause22`);
 * #28 (restricted service area): 5GMM-REGISTERED.NON-ALLOWED-SERVICE (`cause28`);
 * #62, #79, #80, #81 and #82 do not exist in clause 5.6.1.5: abnormal cases (clause 5.6.1.7
@@ -105,9 +108,9 @@ inductive Action where
   /-- #28, high priority access, the network does not indicate that the UE is not exempt: the UE
   may perform the registration procedure or the service request procedure. -/
   | mayRegisterOrServe
-  /-- Single-registration mode over 3GPP access: handle the EMM parameters as specified in
-  TS 24.301 for the case when the service request procedure is rejected with the EMM cause with
-  the same value. -/
+  /-- Single-registration mode over 3GPP access: handle the EMM parameters (for #10 the EMM state
+  only) as specified in TS 24.301 for the case when the service request procedure is rejected with
+  the EMM cause with the same value. -/
   | emmAsServiceRejected (cause : Nat)
   deriving DecidableEq
 
@@ -254,29 +257,26 @@ def cause28 (cfg : Cfg) (f : RFacts) (st : Option ServiceType) (u : UeMm) : Res 
 def fromUpd (r : Upd.Reject.Res) : Res := (r.1, kindOf r.2.1, lift r.2.2)
 
 /-- Causes #3 (Illegal UE), #6 (Illegal ME) and #7 (5GS services not allowed): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.6.1.5-053"
-  "REQ-24501-5.6.1.5-054" "REQ-24501-5.6.1.5-055" "REQ-24501-5.6.1.5-056"
-  "REQ-24501-5.6.1.5-057" "REQ-24501-5.6.1.5-058" "REQ-24501-5.6.1.5-059"
-  "REQ-24501-5.6.1.5-060"]
 def cause367 (cfg : Cfg) (f : RFacts) (u : UeMm) (illegal : Bool) (emmCause : Nat) : Res :=
   fromUpd (Upd.Reject.cause367 cfg.upd f.upd u illegal emmCause)
 
 /-- Cause #9 (UE identity cannot be derived by the network): as in clause 5.5.1.3.5. -/
-@[req "REQ-24501-5.6.1.5-061" "REQ-24501-5.6.1.5-062" "REQ-24501-5.6.1.5-063"
-  "REQ-24501-5.6.1.5-064" "REQ-24501-5.6.1.5-065" "REQ-24501-5.6.1.5-066"]
 def cause9 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause9 cfg.upd f.upd u)
 
-/-- Cause #10 (Implicitly de-registered): as in clause 5.5.1.3.5. -/
-@[req "REQ-24501-5.6.1.5-067" "REQ-24501-5.6.1.5-068" "REQ-24501-5.6.1.5-069"
-  "REQ-24501-5.6.1.5-070" "REQ-24501-5.6.1.5-071" "REQ-24501-5.6.1.5-072"]
+/-- #10 handles the EMM state only: here as for a rejected service request (the update handles it
+as for a rejected tracking area updating). -/
+def emmStateAsServiceRejected : Action → Action
+  | .upd (.emm (.emmStateOnly c)) => .emmAsServiceRejected c
+  | a => a
+
+/-- Cause #10 (Implicitly de-registered): as in clause 5.5.1.3.5, with the EMM state handled as
+for a rejected service request. -/
 def cause10 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
-  fromUpd (Upd.Reject.cause10 cfg.upd f.upd u)
+  let r := fromUpd (Upd.Reject.cause10 cfg.upd f.upd u)
+  (r.1, r.2.1, r.2.2.map emmStateAsServiceRejected)
 
 /-- Cause #11 (PLMN not allowed): as in clause 5.5.1.2.5, with the Disaster return wait range. -/
-@[req "REQ-24501-5.6.1.5-073" "REQ-24501-5.6.1.5-074" "REQ-24501-5.6.1.5-075"
-  "REQ-24501-5.6.1.5-076" "REQ-24501-5.6.1.5-077"
-  "REQ-24501-5.6.1.5-079"]
 def cause11 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause11 cfg.upd f.upd u)
 
@@ -351,9 +351,6 @@ def cause15 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
     (u1, .handled, lift (Upd.Reject.lift (st ++ atc) ++ tail ++ Upd.Reject.emmU cfg.upd (.tauRejected 15)))
 
 /-- Cause #27 (N1 mode not allowed): as in clause 5.5.1.3.5. -/
-@[req "REQ-24501-5.6.1.5-123" "REQ-24501-5.6.1.5-124" "REQ-24501-5.6.1.5-125"
-  "REQ-24501-5.6.1.5-126" "REQ-24501-5.6.1.5-127" "REQ-24501-5.6.1.5-128"
-  "REQ-24501-5.6.1.5-129"]
 def cause27 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause27 cfg.upd f.upd u)
 
@@ -370,56 +367,47 @@ def cause31 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
       [.upd (.base .enableEutra), .upd (.base (.disableN1 .threeGpp))] ++ lift (Upd.Reject.emmU cfg.upd (.tauRejected 31)))
 
 /-- Cause #36 (IAB-node operation not authorized): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.6.1.5-138" "REQ-24501-5.6.1.5-139" "REQ-24501-5.6.1.5-140"
-  "REQ-24501-5.6.1.5-141" "REQ-24501-5.6.1.5-142" "REQ-24501-5.6.1.5-143"
-  "REQ-24501-5.6.1.5-144" "REQ-24501-5.6.1.5-145" "REQ-24501-5.6.1.5-146"
-  "REQ-24501-5.6.1.5-147" "REQ-24501-5.6.1.5-148"]
 def cause36 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause36 cfg.upd f.upd u)
 
 /-- Cause #72 (Non-3GPP access to 5GCN not allowed): as in clause 5.5.1.3.5. -/
-@[req "REQ-24501-5.6.1.5-149" "REQ-24501-5.6.1.5-150" "REQ-24501-5.6.1.5-151"
-  "REQ-24501-5.6.1.5-152" "REQ-24501-5.6.1.5-153" "REQ-24501-5.6.1.5-154"
-  "REQ-24501-5.6.1.5-155" "REQ-24501-5.6.1.5-156" "REQ-24501-5.6.1.5-157"]
 def cause72 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause72 cfg.upd f.upd u)
 
 /-- Cause #73 (Serving network not authorized): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.6.1.5-158" "REQ-24501-5.6.1.5-159" "REQ-24501-5.6.1.5-160"
-  "REQ-24501-5.6.1.5-161" "REQ-24501-5.6.1.5-162"]
 def cause73 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause73 cfg.upd f.upd u)
 
-/-- Cause #74 (Temporarily not authorized for this SNPN): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.6.1.5-163" "REQ-24501-5.6.1.5-164" "REQ-24501-5.6.1.5-165"
-  "REQ-24501-5.6.1.5-166" "REQ-24501-5.6.1.5-167" "REQ-24501-5.6.1.5-168"
-  "REQ-24501-5.6.1.5-169"]
-def cause74 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
-  fromUpd (Upd.Reject.cause74 cfg.upd f.upd u)
+/-- #74 and #75 store the SNPN in the forbidden list `l` (not the one for localized services) also
+when the SNPN is selected for localized services, unless the UE is registered for onboarding
+services. Clause 5.6.1.5 states it for these causes without the alternative "or the list for
+localized services" that the registration procedures have. -/
+def alsoInList (cfg : Cfg) (f : RFacts) (u : UeMm) (l : Reg.Reject.ForbiddenList) (r : Res) : Res :=
+  if r.2.1 == .handled && f.upd.base.localizedSnpn && !Reg.Reject.onboarding u then
+    (r.1, r.2.1, r.2.2 ++
+      [.upd (.base (.storeForbidden l u.servingNet
+        { accesses := [cfg.upd.base.access], subscriberEntry := true }))])
+  else r
 
-/-- Cause #75 (Permanently not authorized for this SNPN): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.6.1.5-171" "REQ-24501-5.6.1.5-172" "REQ-24501-5.6.1.5-173"
-  "REQ-24501-5.6.1.5-174" "REQ-24501-5.6.1.5-175" "REQ-24501-5.6.1.5-176"
-  "REQ-24501-5.6.1.5-177"]
+/-- Cause #74 (Temporarily not authorized for this SNPN): as in clause 5.5.1.2.5, and the SNPN is
+in "temporarily forbidden SNPNs" also when selected for localized services. -/
+def cause74 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
+  alsoInList cfg f u .snpnTemporary (fromUpd (Upd.Reject.cause74 cfg.upd f.upd u))
+
+/-- Cause #75 (Permanently not authorized for this SNPN): as in clause 5.5.1.2.5, and the SNPN is
+in "permanently forbidden SNPNs" also when selected for localized services. -/
 def cause75 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
-  fromUpd (Upd.Reject.cause75 cfg.upd f.upd u)
+  alsoInList cfg f u .snpnPermanent (fromUpd (Upd.Reject.cause75 cfg.upd f.upd u))
 
 /-- Cause #76 (Not authorized for this CAG or authorized for CAG cells only): as in clause 5.5.1.3.5. -/
-@[req "REQ-24501-5.6.1.5-179" "REQ-24501-5.6.1.5-180" "REQ-24501-5.6.1.5-181"
-  "REQ-24501-5.6.1.5-182" "REQ-24501-5.6.1.5-183" "REQ-24501-5.6.1.5-184" "REQ-24501-5.6.1.5-185"
-  "REQ-24501-5.6.1.5-186" "REQ-24501-5.6.1.5-187" "REQ-24501-5.6.1.5-188" "REQ-24501-5.6.1.5-189"
-  "REQ-24501-5.6.1.5-190" "REQ-24501-5.6.1.5-193" "REQ-24501-5.6.1.5-194"]
 def cause76 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause76 cfg.upd f.upd u)
 
 /-- Cause #77 (Wireline access area not allowed): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.6.1.5-196"]
 def cause77 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause77 cfg.upd f.upd u)
 
 /-- Cause #78 (PLMN not allowed to operate at the present UE location): as in clause 5.5.1.3.5. -/
-@[req "REQ-24501-5.6.1.5-197" "REQ-24501-5.6.1.5-198" "REQ-24501-5.6.1.5-199"
-  "REQ-24501-5.6.1.5-201" "REQ-24501-5.6.1.5-202" "REQ-24501-5.6.1.5-203" "REQ-24501-5.6.1.5-204"]
 def cause78 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause78 cfg.upd f.upd u)
 

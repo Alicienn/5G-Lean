@@ -1,7 +1,7 @@
 import FiveGLean.TS24501.MM.SvcReject
 
 /-!
-# TS 24.501 clause 5.6.1.5: what a SERVICE REJECT with #3 or #6 does
+# TS 24.501 clause 5.6.1.5: what a SERVICE REJECT with #3, #6 or #7 does
 
 The handler of the service request is that of the registration procedure, reached through
 `Upd.Reject`. The sentences of the clause are stated here on the result of
@@ -93,10 +93,19 @@ theorem reject36_no_supi (ho : onboarding u = false) :
   simp only [r, reject367_acc, onAccess_acc_self, ho]
   cases cfg.upd.base.access <;> rfl
 
+/-- #7 (as #3 and #6), not registered for onboarding services: the state is
+5GMM-DEREGISTERED.NO-SUPI. -/
+@[req "REQ-24501-5.6.1.5-053"]
+theorem reject7_no_supi (ho : onboarding u = false) :
+    ((cause367 cfg f u illegal c).1.acc cfg.upd.base.access).state =
+      adapt cfg.upd.base.access (.deregistered .noSupi) := by
+  simp [reject367_acc, onAccess_acc_self, ho]
+
 /-- An integrity checked message, a PLMN, counters maintained: the counter of "SIM/USIM
 considered invalid for GPRS services" and that of the USIM over non-3GPP access are set to
 the maximum value. -/
-@[req "REQ-24501-5.6.1.5-039" "REQ-24501-5.6.1.5-040"]
+@[req "REQ-24501-5.6.1.5-039" "REQ-24501-5.6.1.5-040" "REQ-24501-5.6.1.5-054"
+  "REQ-24501-5.6.1.5-055"]
 theorem reject367_counters_plmn (hi : f.upd.base.integrityChecked = true)
     (hm : cfg.upd.base.maintainsEventCounters = true) (h : u.net = .plmn) :
     let r := (cause367 cfg f u illegal c).1
@@ -110,7 +119,7 @@ theorem reject367_counters_plmn (hi : f.upd.base.integrityChecked = true)
 
 /-- The same for an SNPN (not for onboarding): the two counters of the entry for the current
 SNPN. -/
-@[req "REQ-24501-5.6.1.5-041"]
+@[req "REQ-24501-5.6.1.5-041" "REQ-24501-5.6.1.5-056"]
 theorem reject367_counters_snpn (hi : f.upd.base.integrityChecked = true)
     (hm : cfg.upd.base.maintainsEventCounters = true) (cred : Bool) (h : u.net = .snpn false cred) :
     let r := (cause367 cfg f u illegal c).1
@@ -125,7 +134,7 @@ theorem reject367_counters_snpn (hi : f.upd.base.integrityChecked = true)
 
 /-- Single-registration mode over 3GPP access: the EMM parameters are handled as for a service
 request rejected with the EMM cause of the same value. -/
-@[req "REQ-24501-5.6.1.5-042"]
+@[req "REQ-24501-5.6.1.5-042" "REQ-24501-5.6.1.5-057"]
 theorem reject367_emm (hs : cfg.upd.base.singleRegistration = true)
     (ha : cfg.upd.base.access = .threeGpp) :
     .emmAsServiceRejected c ∈ (cause367 cfg f u illegal c).2.2 := by
@@ -152,7 +161,7 @@ theorem reject36_non_gprs (hs : cfg.upd.base.singleRegistration = true)
 /-- Registered for onboarding services: the SNPN is stored in the "permanently forbidden SNPNs
 for onboarding services" list, the state is PLMN-SEARCH (as far as the access has it) and an SNPN
 selection or an SNPN selection for onboarding services follows. -/
-@[req "REQ-24501-5.6.1.5-045"]
+@[req "REQ-24501-5.6.1.5-045" "REQ-24501-5.6.1.5-058"]
 theorem reject367_onboarding (ho : onboarding u = true) :
     let r := cause367 cfg f u illegal c
     u.servingNet ∈ r.1.forbiddenOnboarding ∧
@@ -180,7 +189,7 @@ theorem reject367_onboarding (ho : onboarding u = true) :
 
 /-- Registered for onboarding services, integrity checked: the SNPN-specific attempt counter is
 set to the maximum value. -/
-@[req "REQ-24501-5.6.1.5-046"]
+@[req "REQ-24501-5.6.1.5-046" "REQ-24501-5.6.1.5-059"]
 theorem reject367_onboarding_counter (ho : onboarding u = true)
     (hi : f.upd.base.integrityChecked = true) :
     .upd (.base (.setCounterMax .snpnSpecific [cfg.upd.base.access])) ∈
@@ -193,7 +202,7 @@ theorem reject367_onboarding_counter (ho : onboarding u = true)
 
 /-- Integrity checked and the registration procedure supported over the other access: the 5GMM
 parameters and state of that access are handled as for the cause. -/
-@[req "REQ-24501-5.6.1.5-047"]
+@[req "REQ-24501-5.6.1.5-047" "REQ-24501-5.6.1.5-060"]
 theorem reject367_other_access (hi : f.upd.base.integrityChecked = true)
     (hs : cfg.upd.base.supportsOtherAccess = true) :
     let d := (cause367 cfg f u illegal c).1.acc (otherOf cfg.upd.base.access)

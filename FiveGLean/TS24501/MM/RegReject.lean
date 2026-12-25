@@ -207,6 +207,7 @@ inductive Wireline where
   | notWireline
   | rgAun3
   | rgCrg
+  /-- The W-AGF acting on behalf of an FN-CRG or of an N5GC device. -/
   | wagfCrg
   | wagfBrg
   deriving DecidableEq, Repr

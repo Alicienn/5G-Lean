@@ -1509,6 +1509,9 @@ import FiveGLean.TS24501.MM.SvcTests
 import FiveGLean.TS24501.MM.SvcAccept
 import FiveGLean.TS24501.MM.SvcReject
 import FiveGLean.TS24501.MM.SvcRejectClauses
+import FiveGLean.TS24501.MM.SvcRejectCagClauses
+import FiveGLean.TS24501.MM.SvcRejectIdClauses
+import FiveGLean.TS24501.MM.SvcRejectNetClauses
 import FiveGLean.TS24501.MM.SvcAmf
 import FiveGLean.TS24501.MM.SvcHooks
 import FiveGLean.TS24501.MM.SvcAcceptProofs
