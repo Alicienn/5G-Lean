@@ -569,7 +569,7 @@ theorem bfrCeActions_oneSet (cells : List BfrTriggerCell) (ulNew fitsFull fitsTr
 /-- Some Serving Cell has two BFD-RS sets and a triggering condition holds: Enhanced BFR MAC
 CE if it fits, else Truncated Enhanced BFR MAC CE if that fits, else the SR for each BFD-RS
 set and for each SCell with a triggered and evaluated BFR. -/
-@[req "REQ-38321-5.17-023" "REQ-38321-5.17-024" "REQ-38321-5.17-025" "REQ-38321-5.17-026"]
+@[req "REQ-38321-5.17-023" "REQ-38321-5.17-024" "REQ-38321-5.17-026"]
 theorem bfrCeActions_twoSets (cells : List BfrTriggerCell) (ulNew fitsFull fitsTruncated : Bool)
     (h1 : cells.any (·.twoSets) = true)
     (h2 : bfrCeTriggered (cells.any (·.twoSets)) cells = true) :
