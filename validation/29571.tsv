@@ -2869,3 +2869,29 @@ link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-032	FiveGLean.TS29571.isVa
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-033	FiveGLean.TS29571.isValidENbId	2449b549bc2ef23b	2312f1b60bc5b206	f58e798663fbdb97	rest.all isHexChar
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-031	FiveGLean.TS29571.encodeENbId?	8bcbfb3110518833	038ff01e80eebcf2	e322cf7c5d9fb107	some ("HomeeNB-" ++ encodeHexFixed 7 val)
 link	29571-4a2342a6-2cb4ee.a.k.f.c	ok	REQ-29571-5.4.2-032	FiveGLean.TS29571.encodeENbId?	5e8e131527cbeef9	038ff01e80eebcf2	e322cf7c5d9fb107	some ("MacroeNB-" ++ encodeHexFixed 5 val)
+batch	29571-4a2342a6-c36703.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.2-033	FiveGLean.TS29571.encodeENbId?	2449b549bc2ef23b	038ff01e80eebcf2	e322cf7c5d9fb107	some ("MacroeNB-" ++ encodeHexFixed 5 val)
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.2-034	FiveGLean.TS29571.encodeENbId?	d5e21d5ecb26d991	038ff01e80eebcf2	e322cf7c5d9fb107	some ("LMacroeNB-" ++ encodeHexFixed 6 val)
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.2-035	FiveGLean.TS29571.isValidGli	cf53c3bf19dc6efd	a01eafaba77a6e44	54bed327eee07fd3	| some n => n ≤ 150
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.2-036	FiveGLean.TS29571.isValidGci	9c90123d0a41c54f	e928bb0ba131b78b	587ef41a0974898f	isValidNaiUsername s
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.2-040	FiveGLean.TS29571.isValidOffloadUniqueId	862814b88e660a9d	2b958b7b3973f769	dcd2971e0e0eb58f	isHexDigitsLen 8 uid
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.3-001	FiveGLean.TS29571.PduSessionType.toString	2b26101f742f41c1	217889b208d3b342	28b677df2d1378ab	| .ipv4v6 => "IPV4V6"
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.3-001	FiveGLean.TS29571.PduSessionType.ofString?	2b26101f742f41c1	60b78d491fb6f2ad	9d578e393a0b90ab	| "IPV4V6" => some .ipv4v6
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.4-001	FiveGLean.TS29571.UpIntegrity.toString	c50df52c81dc372c	e0452e326b08a1e5	42c20ccb5aa0ddb7	| .notNeeded => "NOT_NEEDED"
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.4-001	FiveGLean.TS29571.UpIntegrity.ofString?	c50df52c81dc372c	cd96f0f7376bbee7	7d077e5cba0b0b93	| "NOT_NEEDED" => some .notNeeded
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.4-002	FiveGLean.TS29571.UpIntegrity.allowsProtectionState	70c9b26b58e130b0	974ed41474df8939	39863a957c365087	| .required => enabled
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.4-004	FiveGLean.TS29571.UpIntegrity.allowsProtectionState	e731d8b4d0af0bcd	974ed41474df8939	39863a957c365087	| .notNeeded => !enabled
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.5-001	FiveGLean.TS29571.UpConfidentiality.toString	f09422e2b191abce	e039f4683a775596	508dc8cd7ac8c76f	| .notNeeded => "NOT_NEEDED"
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.5-001	FiveGLean.TS29571.UpConfidentiality.ofString?	f09422e2b191abce	12553f7f4d9e3e7a	f48ff62190bd3083	| "NOT_NEEDED" => some .notNeeded
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.5-002	FiveGLean.TS29571.UpConfidentiality.allowsProtectionState	242d4332a2c821f9	8a9aecaa9d333eed	8eae41fc959650ab	| .required => enabled
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.5-004	FiveGLean.TS29571.UpConfidentiality.allowsProtectionState	125e5e15eb1054c3	8a9aecaa9d333eed	8eae41fc959650ab	| .notNeeded => !enabled
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.7-002	FiveGLean.TS29571.DnaiChangeType.validForNotification	276837974416b3b9	ca53a3ac9f19dd17	68ab5f61745b6283	| .early | .late => true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.7-004	FiveGLean.TS29571.DnaiChangeType.validForNotification	8f14cc939c80650d	ca53a3ac9f19dd17	68ab5f61745b6283	| .earlyLate => false
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.7-003	FiveGLean.TS29571.DnaiChangeType.toString	36a0d563a27a4fd2	1ccc74c6da9f66b1	489f8973cf1c68b7	| .earlyLate => "EARLY_LATE"
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.7-003	FiveGLean.TS29571.DnaiChangeType.ofString?	36a0d563a27a4fd2	554bcc833f39f4b7	2b73d923cd82ec83	| "EARLY_LATE" => some .earlyLate
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.37-001	FiveGLean.TS29571.SubscriptionMuteState.onEvent	60778a8bc6024a2e	475814f52db14a81	5d8251a04a3bf7c3	else if st.muted then ({ st with buffered := st.buffered ++ [ev] }, [])
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.37-002	FiveGLean.TS29571.NotificationFlag.apply	914a49e0136fd127	abb730563373209d	978952610db558ab	| .retrieval => ({ st with muted := true, buffered := [] }, st.buffered)
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.41-001	FiveGLean.TS29571.BufferedNotificationsAction.apply	d82faac62dff7a95	fbf2f02dcf62db12	5cb7a61f7c7428c7	| .sendAll => ([], combined)
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.41-002	FiveGLean.TS29571.BufferedNotificationsAction.apply	f98fc01b2c5f5617	fbf2f02dcf62db12	5cb7a61f7c7428c7	| .discardAll => ([], [])
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.41-003	FiveGLean.TS29571.BufferedNotificationsAction.apply	a3512c11e5b3019b	fbf2f02dcf62db12	5cb7a61f7c7428c7	(combined.drop excess, [])
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.2-001	FiveGLean.TS29571.isValidSliceDifferentiator	2449b549bc2ef23b	8daa87e648f44391	3853f01ca61241a3	isHexDigitsLen 6 s
