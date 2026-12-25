@@ -4242,3 +4242,29 @@ link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-11.1.2-003	FiveGLean.TS33501.ski
 link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-11.1.2-004	FiveGLean.TS33501.skipsEapExchange	d45567575b03d910	3cb9b59a23afd5f6	58fd497af0d50237	required && checks && known.contains (id, dn) && skips
 link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-11.1.2-005	FiveGLean.TS33501.smfTriggersEap	7a3e5f0696d5d621	bb4be9181618f953	2c03c6ece2d77353	if required && !skipped then
 link	33501-734ede52-656dc0.a.k.f.c	ok	REQ-33501-11.1.2-007	FiveGLean.TS33501.ueAnswersIdentity	62dd69a1375a985a	573c4079a435d9ce	217bdc9a84273043	| .request => if answers then some ⟨.response identity⟩ else none
+batch	33501-734ede52-5b1ce2.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.2-008	FiveGLean.TS33501.isNai	8f59940513a160b5	256e26703999d3be	0a912796789e0dc7	(user.isEmpty || TS29571.isValidNaiUsername user) && realmOk realm
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.2-009	FiveGLean.TS33501.ueEstablishmentRequest	441afeb80d21a413	54bf7c6f864504cf	19c5b4f11cfe3187	⟨if sendsIdentity then some ⟨identity⟩ else none⟩
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.2-010	FiveGLean.TS33501.upfForwardsIdentity	6a25f1e6ff0eb23e	a52eeb367677f626	d5cc0f6959ffc707	(.upf, .dnAaa, .response identity)
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.2-013	FiveGLean.TS33501.dnAaaCompletes	47804f88f22bb5f2	cb6109f952c9e863	a8401a74473343d7	if successful then some (.hSmf, .success) else none
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.2-014	FiveGLean.TS33501.smfSavesAuthorization	0d0c6dc752515eca	a1fb4bf142f02f6c	1d6891ea7f913423	if success && saves then (id, dn) :: known else known
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.2-017	FiveGLean.TS33501.acceptAfterAuthorization	87e6f03cce18072c	ba05b1ac5eef4e3a	c3cebade05d08007	if authorized then some ⟨some .success⟩ else none
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.3-006	FiveGLean.TS33501.upfForwardsIdentity	29de75fa664e6aa5	a52eeb367677f626	d5cc0f6959ffc707	(.upf, .dnAaa, .response identity)
+link	33501-734ede52-5b1ce2.a.k.f.c	hollow	REQ-33501-11.1.3-008	FiveGLean.TS33501.smfSendsReauthResult	c16fba54ea36607d	a981d49175a2250b	c6f4ef63cf18fdc7	Neither the success condition nor EAP-Success appears: any result is passed on.
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-11.1.4-001	FiveGLean.TS33501.onDnRevocation	092fe138529b59b5	1b7897317b970540	b423c6472edd07ab	if releases then [.releaseSession] else [])
+link	33501-734ede52-5b1ce2.a.k.f.c	hollow	REQ-33501-12.2-001	FiveGLean.TS33501.nefExternalAfChannel	81307ae375b262f4	5d1a3ded5288a375	434ef5c82915556b	TLS is hidden behind a table that is not shown.
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-12.5-001	FiveGLean.TS33501.capifSecurityMethodFor	f19c3a95feb08d4b	b56d73a23842de0a	b6183098515d26b7	if nefSupportsCapif then (core.selectFor cfg info).selSecurityMethod else none
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.0-001	FiveGLean.TS33501.endpointConforms	f19ea3a4ca89f692	52ef9e8ab94a1598	2e164b20086217c3	versionsConform e.versions && e.mutualAuth && e.https
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.0-003	FiveGLean.TS33501.endpointConforms	98dece006343ed7d	52ef9e8ab94a1598	2e164b20086217c3	e.serverCert && e.clientCert &&
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.0-006	FiveGLean.TS33501.endpointConforms	4350dc8ec7eb58cf	52ef9e8ab94a1598	2e164b20086217c3	e.sendsSni && !e.pskKe && !e.ffdhe2048
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.1.1-001	FiveGLean.TS33501.rewriteReceived	c6323faf18b02ecc	149962b4bcfb0d9f	45b933403ad24ed7	| .nfDiscoveryResponse l => .nfDiscoveryResponse (l.map (telescopicFqdn d seppDomain))
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.1.1-002	FiveGLean.TS33501.rewriteReceived	89d11c6b19c2acbf	149962b4bcfb0d9f	45b933403ad24ed7	| .subscription c => .subscription (telescopicFqdn d seppDomain c)
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.1.1-003	FiveGLean.TS33501.seppCertificateFor	c97f8400f0b49e84	0de0e2905340f7ec	8a67a15228b3044b	if wildcardCovers seppDomain requested then
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.1.1-006	FiveGLean.TS33501.seppForwardTelescopic	349b0ee127bf8d44	43080bdacee98dca	595406aec8791fd3	| .discoveryResponse => "NRF"
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.1.1-008	FiveGLean.TS33501.seppForwardTelescopic	bcc18a194411644d	43080bdacee98dca	595406aec8791fd3	| .subscription => "producer NF"
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.1.1-010	FiveGLean.TS33501.seppForwardTelescopic	088c57fc4966707f	43080bdacee98dca	595406aec8791fd3	| .pduSessionCreate => "H-SMF",
+link	33501-734ede52-5b1ce2.a.k.f.c	hollow	REQ-33501-13.1.2-001	FiveGLean.TS33501.n32cAccepts	a05bc673d6a62bde	dffbfa7b446371b2	d2573ceb72d14a0f	TLS is hidden behind a function that is not shown.
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.2-019	FiveGLean.TS33501.selectRiAnchor	c851100d88da5df3	f2bc071cc247a372	77f3b52d4418db0f	match anchorsFor (·.riIds) anchors certRiIds with
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.1.2-020	FiveGLean.TS33501.selectRiAnchor	46027077e6a7dc42	f2bc071cc247a372	77f3b52d4418db0f	| a :: _ :: _ => if rejectAmbiguous then none else some a
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.2.2.1-003	FiveGLean.TS33501.ModificationPolicy	4afcfef76c80b69b	a225804d33554287	5b852d61d745c1f0	allowedPaths : List String
+link	33501-734ede52-5b1ce2.a.k.f.c	ok	REQ-33501-13.2.2.1-005	FiveGLean.TS33501.EncryptionPolicy	3ba62b3330c62cc6	21cf1536fd271f22	1d4c8205deab0600	encrypt : List DataType
