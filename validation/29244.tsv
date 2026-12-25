@@ -6762,3 +6762,28 @@ link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-004	FiveGLean.TS29244.Funct
 link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-005	FiveGLean.TS29244.Functions.resumeSessionRules	bd05c630738b83a3	7d4adb81421c1d31	c1742dc0b6d33f4b	fars := rules.fars.map (fun f => resumeFar f blockedByOtherReason)
 link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.12-006	FiveGLean.TS29244.Functions.resumeSessionRules	5e37e31e334bfcd1	7d4adb81421c1d31	c1742dc0b6d33f4b	qers := rules.qers.map (fun q => resumeQer q blockedByOtherReason)
 link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.1-019	FiveGLean.TS29244.Ethernet.forwardToSmf	b759f68cd5d7bd2c	7cadce5c3dce4ea9	feeeb1d3a78d798f	redirectedToSmf arpPdr ndPdr p nextHeader icmpType
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.1-021	FiveGLean.TS29244.Ethernet.Filter.tags_matches	8e00bd3f3e37f0c8	c459a2c6c82d3528	e626230abaffbc93	s.all (fun f => p.sTag.any f.matches) = true
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.1-022	FiveGLean.TS29244.Ethernet.Filter.pcp_matches	3789c8d8461d78da	565571051d88728e	e023be0e6b64d007	cTag := some ⟨vid, pcp, dei⟩
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.3-004	FiveGLean.TS29244.Ethernet.upfReply	d0a30e9de8d613a5	dd303cf8ca01d8fb	fcc2b61b7c0d4c37	cache.lookup target else none
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.4-001	FiveGLean.TS29244.Ethernet.Store.bidirectional	f152045160948dd3	5dacb306a2c5d3a2	75b004bb80852407	s'.filterOfPdr id false = some f
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.4-003	FiveGLean.TS29244.Ethernet.Store.bidirectional	348a3deb1f5eeb72	5dacb306a2c5d3a2	75b004bb80852407	s'.filterOfPdr id true = some (f.applied true)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.4-005	FiveGLean.TS29244.Ethernet.Store.modify_reaches	8e8918fdb87e5f22	3ca0d7a62abbc8b8	6ec7497440ca765b	(s.modify id f).filterOfPdr id access = some (f.applied access)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.6-004	FiveGLean.TS29244.Ethernet.relocate	0a6059f3629bc7ec	f508e2f0a51ff636	bf0a106828ad6723	known ++ context.filter (!known.contains ·)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.13.7-001	FiveGLean.TS29244.Ethernet.allowedVlanTags	efd0e4c8f5f4690f	3fab03f22ba17302	bd9e8e18aaa0e447	decide (l.length ≤ 16)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.14-004	FiveGLean.TS29244.ServiceFunctions.delegationField	8567fa64336f20ec	9d3533bf703f23e4	0fef1067dddcdb53	if ip6pl && useLength then .prefixLength (desired.getD 0)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.14-005	FiveGLean.TS29244.ServiceFunctions.delegationField	03ab1a9d5e042155	9d3533bf703f23e4	0fef1067dddcdb53	.prefixLength (desired.getD 0)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.14-006	FiveGLean.TS29244.ServiceFunctions.delegationField	c1fdfbe3164d3f0e	9d3533bf703f23e4	0fef1067dddcdb53	.bits ((desired.map (64 - ·)).getD 0)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.16-004	FiveGLean.TS29244.Forwarding.matchFramedRoute	390c81ed983ab772	e077501dfc8f6ba8	466a44ce9fac8e5b	| .uplink => pkt.hdr.innerUeIp
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.16-005	FiveGLean.TS29244.Forwarding.matchFramedRoute	6694231e7e74165b	e077501dfc8f6ba8	466a44ce9fac8e5b	| .downlink => pkt.hdr.innerDstIp
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.2-004	FiveGLean.TS29244.ServiceFunctions.removeAnchor	dfa4e0168c2fd8b7	c1baaee462fb0e8d	3b799f27c6e95c8f	((ulRules ++ dlRules).filter (·.2 == anchor)).map (·.1)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.3-003	FiveGLean.TS29244.ServiceFunctions.toEps	7244e77ed14cf6e6	2907d332656f5393	fbd12839d71dc623	bearers.filter fun b => b.2.any forwards
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.3-004	FiveGLean.TS29244.ServiceFunctions.toEps	d539fe79b9265e43	2907d332656f5393	fbd12839d71dc623	some deletePduSessionContainer
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.3-005	FiveGLean.TS29244.ServiceFunctions.toEps	10f5a564254296c3	2907d332656f5393	fbd12839d71dc623	outerHeaderCreation := some (sgwTunnel b.1)
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.3-007	FiveGLean.TS29244.ServiceFunctions.toFiveGs	ed516a455b3f185a	ab810fbeb5c57d21	516c5060f3bc068f	(bearers.filter fun b => b.2.any forwards).map fun b =>
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.3-008	FiveGLean.TS29244.ServiceFunctions.toFiveGs	58398b732e7a8e85	ab810fbeb5c57d21	516c5060f3bc068f	qer := (b.2.filter forwards).head?.map
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.17.3-010	FiveGLean.TS29244.ServiceFunctions.toFiveGs	4a734ac8f2ebafb0	ab810fbeb5c57d21	516c5060f3bc068f	far := { farId := farId
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.18.1-002	FiveGLean.TS29244.buildUpAssocUpdateReq	8b65beecefd27903	f0f5e69220511113	bb89b0169813c197	releasePrepStart && mutualEpfar s a
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.18.1-010	FiveGLean.TS29244.handleCpAssocUpdateReq_urss_triggers_release	07dc7389e2ea79c9	0db8f76a3432afed	2985693706077c07	(handleCpAssocUpdateReq s req).2.cause = .requestAccepted
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.18.1-011	FiveGLean.TS29244.urss_update_starts_release	ecf58705e336ceb8	f8e88c9f46fedf0d	5a89ac04627c3e6f	(nextAssocReleaseReq (handleCpAssocUpdateReq s req).1 req.nodeId).isSome = true
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.18.1-012	FiveGLean.TS29244.epfarAllowed	e6682f90023f29ee	c2d74cf5a8d5ee86	845d29803b2da78f	!mpas || lastAssociation
+link	29244-16c1aef1-fcc4cd.a.k.f.c	ok	REQ-29244-5.19-002	FiveGLean.TS29244.ServiceFunctions.activate	7e78f8e09b1f3fa0	cd0f65963f4c21a5	fecafb93588a879b	if !(cpAdpdp && upAdpdp) then active
