@@ -39,9 +39,16 @@ def tokenInput (krrcInt cRnti sourcePci targetCellId : Octets) : TokenInput :=
     cRnti, sourcePci, targetCellId }
 
 /-- The token is the 16 least significant bits of the MAC. -/
-@[req "REQ-33501-6.11-005" "REQ-33501-6.11-010"]
+@[req "REQ-33501-6.11-010"]
 def token (mac : TokenInput → BitVec 32) (i : TokenInput) : BitVec 16 :=
   (mac i).truncate 16
+
+/-- The source gNB computes the token with the NIA-algorithm of its 5G AS security context,
+over the source C-RNTI, the source PCI and the target cell identity. -/
+@[req "REQ-33501-6.11-005"]
+def sourceToken (nia : AlgId → TokenInput → BitVec 32) (sourceAsAlgs : ChosenAlgs)
+    (krrcInt sourceCRnti sourcePci targetCellId : Octets) : BitVec 16 :=
+  token (nia sourceAsAlgs.integrity) (tokenInput krrcInt sourceCRnti sourcePci targetCellId)
 
 /-- A prepared entry: the cell, its K_NG-RAN* and its token. -/
 structure Prepared where
@@ -186,7 +193,6 @@ def targetAfterFetch (ctx : RetrievedAsContext) : ReestablishmentReply :=
 
 /-- UE side: synchronize NH when the NCC differs, derive K_NG-RAN* for the chosen
 cell and use it as K_gNB with the source algorithms. -/
-@[req "REQ-33501-6.11-019" "REQ-33501-6.11-020" "REQ-33501-6.11-021"]
 def ueReestablishmentKey (kamf : Octets) (current nh : Chain) (ncc : Fin 8) (t : TargetCell) :
     Chain := ueHandover kamf current nh ncc t
 
@@ -292,6 +298,24 @@ theorem verified_token_new_rrc_keys (prepared : List Prepared) (cellId : Octets)
 def ueReestablishmentRrcKeys (kamf : Octets) (current nh : Chain) (ncc : Fin 8)
     (t : TargetCell) (algs : ChosenAlgs) : Octets × Octets :=
   reestablishmentRrcKeys (ueReestablishmentKey kamf current nh ncc t).key algs
+
+/-- The UE synchronizes its NH first when the received NCC differs from its current one, derives
+K_NG-RAN* from the physical cell ID and the ARFCN-DL of the selected cell, and uses it as the
+K_gNB from which it derives the new RRC keys. -/
+@[req "REQ-33501-6.11-019" "REQ-33501-6.11-020" "REQ-33501-6.11-021"]
+theorem ue_uses_kngran_star_as_kgnb (kamf : Octets) (current nh : Chain) (ncc : Fin 8)
+    (pci arfcnDl : Octets) (algs : ChosenAlgs) :
+    let kngranStar := kngranStarNr
+      (if ncc = current.ncc then current.key else (ueSync kamf nh ncc).key) pci arfcnDl
+    (ueReestablishmentKey kamf current nh ncc { pci, arfcnDl }).key = kngranStar ∧
+      ueReestablishmentRrcKeys kamf current nh ncc { pci, arfcnDl } algs =
+        reestablishmentRrcKeys kngranStar algs := by
+  have key : (ueReestablishmentKey kamf current nh ncc { pci, arfcnDl }).key =
+      kngranStarNr (if ncc = current.ncc then current.key else (ueSync kamf nh ncc).key)
+        pci arfcnDl := by
+    simp only [ueReestablishmentKey, ueHandover_key_input, kngStar]
+    rfl
+  exact ⟨key, congrArg (reestablishmentRrcKeys · algs) key⟩
 
 /-- The UE checks the PDCP MAC-I of RRCReestablishment with the newly derived K_RRCint. -/
 @[req "REQ-33501-6.11-023"]
