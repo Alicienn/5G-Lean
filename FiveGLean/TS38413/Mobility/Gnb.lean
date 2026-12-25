@@ -324,7 +324,6 @@ def supportInfoOf (cfg : Cfg) (m : NgMsg) : List (Nat × Bool × Bool) :=
 
 /-- The reason why the target rejects a HANDOVER REQUEST before admission control, if any. -/
 @[req "REQ-38413-8.4.2.4-003"
-  "REQ-38413-8.4.2.4-004" "REQ-38413-8.4.2.4-005" "REQ-38413-8.4.2.4-006"
   "REQ-38413-8.4.2.4-008" "REQ-38413-8.4.2.4-009"]
 def rejectReason? (cfg : Cfg) (m : NgMsg) : Option FailReason :=
   match ueSecCaps m with
@@ -360,10 +359,20 @@ def mdtAreaScopePniNpnBased (cd : Codec) (m : NgMsg) : Bool :=
 `Network Slice Area Scope of MDT` when the MDT Activation IE is set to "Logged MDT only"
 (8.4.2.4-010), and `PNI-NPN Area Scope of MDT` when the Area Scope of MDT IE is set to
 "PNI-NPN Based MDT" (8.4.2.4-007). -/
-@[req "REQ-38413-8.4.2.4-007" "REQ-38413-8.4.2.4-010"]
+@[req "REQ-38413-8.4.2.4-010"]
 def mdtIgnoredKeys (cd : Codec) (m : NgMsg) : List String :=
   (if mdtLoggedOnly cd m then ["hoNetworkSliceAreaMdt"] else []) ++
   (if mdtAreaScopePniNpnBased cd m then ["hoPniNpnAreaMdt"] else [])
+
+/-- The IE from which a supporting target derives the area scope of the MDT measurement
+collection in PNI-NPN areas: the `Area Scope of MDT` IE when it is set to "PNI-NPN Based MDT",
+the `PNI-NPN Area Scope of MDT` IE being then ignored, and that IE otherwise. -/
+@[req "REQ-38413-8.4.2.4-007"]
+def pniNpnMdtAreaScope (cfg : Cfg) (m : NgMsg) : List Val :=
+  if !cfg.supports "hoPniNpnAreaMdt" then []
+  else if mdtAreaScopePniNpnBased cfg.codec m then
+    m.at cfg.codec ⟨108, [.ext 4 255, .root 0, .root 1]⟩
+  else m.at cfg.codec ⟨108, [.ext 4 255, .root 0, .ext 4 409]⟩
 
 /-- The keys of the CE-mode-B rules when the message carries the *Enhanced Coverage
 Restriction* IE, whose only value is "restricted": the *CE-mode-B Restricted* IE is then not
