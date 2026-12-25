@@ -17053,3 +17053,19 @@ link	24501-a2d4644a-7ea52d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-473	FiveGLean.TS24501.
 link	24501-a2d4644a-7ea52d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-481	FiveGLean.TS24501.MM.Reg.Accept.disasterPlmn	d7f3975e0dd118cc	1872f789b49ae478	814fc93e1967866b	| some p => p
 link	24501-a2d4644a-7ea52d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-482	FiveGLean.TS24501.MM.Reg.Accept.disasterPlmn	a34f67489f072c99	1872f789b49ae478	814fc93e1967866b	| some p => if sameCountry p then p else byAgreement
 link	24501-a2d4644a-7ea52d.a.k.f.c	ok	REQ-24501-5.5.1.3.4-483	FiveGLean.TS24501.MM.Reg.Accept.disasterPlmn	dd9b91185c2ac17b	1872f789b49ae478	814fc93e1967866b	match mobileIdentityPlmn with
+batch	24501-a2d4644a-4d22c5.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-484	FiveGLean.TS24501.MM.Reg.Accept.disasterPlmn	eebc5170496cc2bd	1872f789b49ae478	814fc93e1967866b	match mobileIdentityPlmn with
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-485	FiveGLean.TS24501.MM.Reg.Accept.disasterPlmn	2d9c3a0bb7ffd904	1872f789b49ae478	814fc93e1967866b	| none => byAgreement
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-486	FiveGLean.TS24501.MM.Reg.Accept.disasterResultValue	37dc71b71f9e1fd2	150150c8683137d5	064a1b555e9eaf4b	if c.disasterRoamingAllowed then some .noAdditionalInformation
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-489	FiveGLean.TS24501.MM.Reg.Accept.forbiddenActions	b87fdedc8a00f39a	9cb152d76cbaf9df	3917338e61505f33	| .plmn => if normal then [.removeFromForbiddenPlmnLists cfg.registeredNet] else []
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-496	FiveGLean.TS24501.MM.Upd.Accept.nidIe	6ea1ccdcb33cc6db	191f36efce22fb12	101878786573405b	if c.base.isSnpn && f.base.caps.esi && servingSnpnChanged then some nid else none
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-501	FiveGLean.TS24501.MM.Reg.Accept.atuIe	90df3e0b9ab541d2	d52639c96d7d0ad6	e7dd497023567987	| .threeGpp, some a =>
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-502	FiveGLean.TS24501.MM.Reg.Accept.atuIe	49ceecdabd8d02c8	d52639c96d7d0ad6	e7dd497023567987	a.restrictedRats.filter (· ≠ cellRat)
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-503	FiveGLean.TS24501.MM.Reg.Accept.miscActions	82b7a64901da42fe	43c7e610da1e7a61	c74349d1b2ba552f	| .threeGpp, some a => [.storeAtuControl cfg.registeredNet a]
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.4-504	FiveGLean.TS24501.MM.Reg.Accept.miscActions	90777e898217f1a3	43c7e610da1e7a61	c74349d1b2ba552f	| _, none => if cfg.caps.accessTechUtilization then [.deleteAtuControl cfg.registeredNet] else []
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.5-002	FiveGLean.TS24501.MM.RejectContent.update_congestion	241f1bf73daaf9d2	6d6c911936bcf337	fc8f42bf1180ba1b	c.cause = 22 ∧ c.t3346 = some v.t3346 :=
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.5-003	FiveGLean.TS24501.MM.RejectContent.update_localized_congestion	4550b174bc572c20	1fc3fb1439546456	3a37f2e4669c2c17	= some (c, none, none) ∧ c.cause = cause ∧ c.t3346 = none := by
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.5-004	FiveGLean.TS24501.MM.RejectContent.update_odb	69279de94f60b16b	0f30ffdd32fa344a	6f15988d39b2218f	c.cause = 22 ∧ c.t3346 = some v.t3346 := by
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.5-006	FiveGLean.TS24501.MM.RejectContent.update_identification	e21a0f69cd689874	b159212a4f816af1	1a474820a9f8afab	useIdentification := true }).bind identityRequested = some .suci :=
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.5-008	FiveGLean.TS24501.MM.Upd.Reject.handle_discards_unprotected	ea7f7c3f3e41088e	eba15f4e3777f393	93fb2cf76e3097ef	handle cfg u c f = (u, .discarded, [.base .discardMessage])
+link	24501-a2d4644a-4d22c5.a.k.f.c	ok	REQ-24501-5.5.1.3.5-009	FiveGLean.TS24501.MM.RejectContent.update_ciot	e65f4773048d4120	0b51b1ac03c53364	4e8bc0abb4510c13	= some (c, none, none) ∧ c.cause = 31 :=
