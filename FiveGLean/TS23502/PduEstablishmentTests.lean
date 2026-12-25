@@ -246,6 +246,8 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard (pduEstUeStoreAndLimit tUe (some 3) 3).2 == false
 #guard (pduEstUeStoreAndLimit tUe (some 3) 2).2 == true
 #guard pduEstAmfNssfRequest [tSlice] tSlice "00101" 1 .homeRouted == none
+#guard pduEstAmfNssfStep true [tSlice] tSlice "00101" 1 .nonRoaming == none
+#guard (pduEstAmfNssfStep false [tSlice] tSlice "00101" 1 .nonRoaming).isSome
 #guard (pduEstNssfSelect [(tSlice, "nrf-1", none)]
   { servingSNssai := tSlice, supiPlmn := "00101", tai := 1, roamMode := .nonRoaming }) ==
   some { nrfId := "nrf-1" }

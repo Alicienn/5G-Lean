@@ -575,13 +575,22 @@ structure PduEstNssfReq where
 /-- The AMF invokes `Nnssf_NSSelection_Get` at the NSSF of the serving PLMN with the S-NSSAI
 that the UE requested from the (Partially) Allowed NSSAI, the PLMN ID of the SUPI, the TAI and
 the indication (non-roaming or local breakout) that this is a PDU Session establishment. -/
-@[req "REQ-23502-4.3.2.2.3.2-002"]
 def pduEstAmfNssfRequest (allowedOrPartiallyAllowed : List PduEstSNssai)
     (requested : PduEstSNssai) (supiPlmn : PduEstPlmnId) (tai : PduEstTai)
     (roamMode : PduEstRoamMode) : Option PduEstNssfReq :=
   if allowedOrPartiallyAllowed.contains requested && roamMode != .homeRouted then
     some { servingSNssai := requested, supiPlmn := supiPlmn, tai := tai, roamMode := roamMode }
   else none
+
+/-- Step 1 of the SMF discovery for non-roaming and local breakout: an AMF that is already aware of
+the appropriate NRF of the Network Slice instance does not ask the NSSF; otherwise it sends the
+`Nnssf_NSSelection_Get` request. -/
+@[req "REQ-23502-4.3.2.2.3.2-002"]
+def pduEstAmfNssfStep (amfAwareOfNrf : Bool) (allowedOrPartiallyAllowed : List PduEstSNssai)
+    (requested : PduEstSNssai) (supiPlmn : PduEstPlmnId) (tai : PduEstTai)
+    (roamMode : PduEstRoamMode) : Option PduEstNssfReq :=
+  if amfAwareOfNrf then none
+  else pduEstAmfNssfRequest allowedOrPartiallyAllowed requested supiPlmn tai roamMode
 
 /-- Response returned by NSSF with selected NRF endpoint and optional NSI ID. -/
 structure PduEstNssfResp where
