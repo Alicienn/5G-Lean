@@ -5074,3 +5074,20 @@ link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.3-001	FiveGLean.TS29500.conn
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.2-005	FiveGLean.TS29500.intraPlmn_fqdn_plmnId_optional	1be34e1d58d9263d	3d969fad7922c828	b325601f03067c87	(Authority.mk (.fqdn name none) port).valid own own = true
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.1-001	FiveGLean.TS29500.Authority.valid	9289b7e303cf3494	1e35620b2c403528	8b49e411cd2ba2b7	| .fqdn _ p => p == some target
 link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.1-005	FiveGLean.TS29500.Authority.interPlmn_has_plmn	b6616abf63722264	1fbbcf5f4b3acc72	5d2fb58afdcf5d33	∃ n, a.host = .fqdn n (some target)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.1-009	FiveGLean.TS29500.seppTarget	1b130581b7daae2f	675d9dec354dfa1e	26ed818147978133	r.telescopicTarget.orElse (fun _ => r.targetHeader)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.3-001	FiveGLean.TS29500.nfToSepp	499d752dcaad8430	1bd437dceffd4c9a	30f67dbc2527e98f	{ requestApiRoot := scp.getD sepp, targetHeader := some target }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.3-002	FiveGLean.TS29500.nfToSepp	8cc0b75467083cce	1bd437dceffd4c9a	30f67dbc2527e98f	{ requestApiRoot := scp.getD sepp, targetHeader := some target }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.3-004	FiveGLean.TS29500.scpToSepp	79f930b8c474c4ee	cc5544536a47d7da	1ccf4f136b59e4af	{ r with requestApiRoot := sepp }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.3-004	FiveGLean.TS29500.scpToSepp_preserves_target	79f930b8c474c4ee	2169e36d72b7fb27	1c93e9629e24bb83	(scpToSepp s (nfToSepp t s (some c))).targetHeader = some t
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.3-005	FiveGLean.TS29500.seppTarget	f18c2860cd94db11	675d9dec354dfa1e	26ed818147978133	r.telescopicTarget.orElse (fun _ => r.targetHeader)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.4-001	FiveGLean.TS29500.seppForward	d5f00f5220f92318	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := remoteSepp, targetHeader := none }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.4-002	FiveGLean.TS29500.seppForward	2c2c3b39880d82bd	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := remoteSepp, targetHeader := none }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.4-003	FiveGLean.TS29500.seppForward	784e7c7fe7601ce6	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := m.target, targetHeader := none, passThrough := true }
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.4-006	FiveGLean.TS29500.seppForward_header	fd80a077690fbaba	65d22925297ecc6e	e199041f603959b7	https := true
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.4.3.4-007	FiveGLean.TS29500.seppForward_header	586473feca2d68c1	65d22925297ecc6e	e199041f603959b7	requestApiRoot := s
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.1.6-001	FiveGLean.TS29500.proxyNextHop	6f17fbe6a74df7aa	7f2493f760a188aa	955548d6f6403a1b	| none => some (refine authority)
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.2.1-007	FiveGLean.TS29500.resolveCallback	2a23bcc60363cab4	06ff0b772dfcc028	d606428de21402cb	| .direct, .fqdn _ _ => .dns
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.2.2-002	FiveGLean.TS29500.mayInvokeVersion	dfcbcb4c6f8ac017	79e0da542025fdcc	e3ad7bcedfdef107	invokedVersion target intermediate consumer == some v
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.2.2-003	FiveGLean.TS29500.relayConsumerInfo	cb3502325cde6665	103900fdde632671	a14d293a60f3a0d3	received ++ (own.map
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.2.2-005	FiveGLean.TS29500.defaultCallback	4ec6e6a501cdcaaf	d1aba1a8462d7399	c4372e1c1d1d831b	if policy then uri else none
+link	29500-2b2d67c1-c0e104.a.k.f.c	ok	REQ-29500-6.2.2-009	FiveGLean.TS29500.adaptCallbackRoot	c9fb8290ac24504c	4de7e84630eab818	b23f431ab951fa0f	if targetInHplmn then info.intraPlmnCallbackRoot.getD root else root
