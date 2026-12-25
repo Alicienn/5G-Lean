@@ -260,7 +260,6 @@ def MatchPdi.isAllWildcard (pdi : MatchPdi) : Bool :=
 
 /-- True when the PDI contains at least one session-identifying IE: a Traffic Endpoint ID, if
 the PDI optimisation feature is supported, or a UE IP address, Local F-TEID or Framed-Route. -/
-@[req "REQ-29244-5.2.1-017"]
 def MatchPdi.identifiesSession (pdiOpt : Bool) (pdi : MatchPdi) : Bool :=
   (pdiOpt && pdi.trafficEndpointId.isSome) ||
   pdi.innerUeIp.isSome ||
@@ -1856,7 +1855,6 @@ theorem mbs_sessions_may_overlap (s1 s2 : ForwardingSession) (p1 p2 : Pdr) (mbs 
 
 /-- A Multi-Access Rule is associated only with a downlink PDR of a Multi-Access PDU session,
 and a PDR carries at most one. -/
-@[req "REQ-29244-5.2.1-048"]
 def marAssociationValid (s : ForwardingSession) : Bool :=
   s.pdrs.all (fun p => p.marId.isNone || (s.isMaPdu && p.dir == .downlink))
 
@@ -1871,24 +1869,30 @@ def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
   marAssociationValid s
 
 /-- The CP function provisions one PDR with its FAR in a session, beside the sessions
-`others`. It provisions nothing when the PDR would not have exactly one FAR, would repeat the
+`others`. It provisions nothing when the PDR does not allow to identify the session (catch-all
+PDRs apart), when a MAR would be associated outside a downlink PDR of a Multi-Access PDU
+session, or when the PDR would not have exactly one FAR, would repeat the
 match fields of a PDR of the session, or would overlap a PDR of another session outside the
 exceptions of `interSessionNonOverlap`. -/
 @[req "REQ-29244-5.2.3.1-001" "REQ-29244-5.2.1-018" "REQ-29244-5.2.1-021"]
-def provisionPdr (others : List ForwardingSession) (s : ForwardingSession) (p : Pdr) (f : Far) :
-    Option ForwardingSession :=
+def provisionPdr (pdiOpt : Bool) (others : List ForwardingSession) (s : ForwardingSession)
+    (p : Pdr) (f : Far) : Option ForwardingSession :=
   let s' := { s with
     pdrs := s.pdrs ++ [{ p with farId := some f.farId }]
     fars := if s.fars.contains f then s.fars else s.fars ++ [f] }
-  if pdrHasUniqueFar s' && noDuplicatePdrMatchFields s'.pdrs &&
+  if (p.isCatchAll || p.pdi.identifiesSession pdiOpt) && marAssociationValid s' &&
+      pdrHasUniqueFar s' && noDuplicatePdrMatchFields s'.pdrs &&
       others.all (interSessionNonOverlap s') then some s'
   else none
 
-/-- A provisioned session keeps one FAR per PDR, no repeated match fields and no overlap with
+/-- A provisioned PDR identifies its session, MARs stay on downlink PDRs of Multi-Access
+sessions, and the session keeps one FAR per PDR, no repeated match fields and no overlap with
 the other sessions. -/
-theorem provisionPdr_sound (others : List ForwardingSession) (s s' : ForwardingSession) (p : Pdr)
-    (f : Far) (h : provisionPdr others s p f = some s') :
-    pdrHasUniqueFar s' = true ∧ noDuplicatePdrMatchFields s'.pdrs = true ∧
+theorem provisionPdr_sound (pdiOpt : Bool) (others : List ForwardingSession)
+    (s s' : ForwardingSession) (p : Pdr) (f : Far)
+    (h : provisionPdr pdiOpt others s p f = some s') :
+    (p.isCatchAll || p.pdi.identifiesSession pdiOpt) = true ∧ marAssociationValid s' = true ∧
+      pdrHasUniqueFar s' = true ∧ noDuplicatePdrMatchFields s'.pdrs = true ∧
       ∀ o ∈ others, interSessionNonOverlap s' o = true := by
   unfold provisionPdr at h
   dsimp only at h
@@ -1899,7 +1903,31 @@ theorem provisionPdr_sound (others : List ForwardingSession) (s s' : ForwardingS
       simp only [Option.some.injEq] at h
       subst h
       simp only [Bool.and_eq_true, List.all_eq_true] at hc
-      exact ⟨hc.1.1, hc.1.2, hc.2⟩
+      exact ⟨hc.1.1.1.1, hc.1.1.1.2, hc.1.1.2, hc.1.2, hc.2⟩
+
+/-- Every PDR the CP function provisions, a catch-all one apart, carries in its PDI a Traffic
+Endpoint ID (with PDI optimisation), a UE IP address, a Local F-TEID or a Framed-Route that
+identifies the PFCP session. -/
+@[req "REQ-29244-5.2.1-017"]
+theorem provisionPdr_identifies_session (pdiOpt : Bool) (others : List ForwardingSession)
+    (s s' : ForwardingSession) (p : Pdr) (f : Far)
+    (h : provisionPdr pdiOpt others s p f = some s') (hp : p.isCatchAll = false) :
+    p.pdi.identifiesSession pdiOpt = true := by
+  have := (provisionPdr_sound pdiOpt others s s' p f h).1
+  simpa [hp] using this
+
+/-- In a session the CP function has provisioned a PDR in, a PDR with a MAR is a downlink PDR
+of a Multi-Access PDU session. -/
+@[req "REQ-29244-5.2.1-048"]
+theorem provisionPdr_mar_downlink_ma (pdiOpt : Bool) (others : List ForwardingSession)
+    (s s' : ForwardingSession) (p q : Pdr) (f : Far)
+    (h : provisionPdr pdiOpt others s p f = some s') (hq : q ∈ s'.pdrs)
+    (hm : q.marId.isSome = true) : s'.isMaPdu = true ∧ q.dir = .downlink := by
+  have hv := (provisionPdr_sound pdiOpt others s s' p f h).2.1
+  have := List.all_eq_true.mp hv q hq
+  cases hmar : q.marId with
+  | none => simp [hmar] at hm
+  | some _ => simpa [hmar] using this
 
 /-! ## PDR lookup and packet processing pipeline (clause 5.2.1) -/
 
