@@ -310,8 +310,9 @@ theorem flows_partition (s : Session) :
 /-- With only one AN Tunnel Info for a session, the SMF may release the QoS flows that need
 redundant transmission, by a PDU Session Modification after the handover. -/
 @[req "REQ-23502-4.9.1.2.2-011" "REQ-23502-4.9.1.3.2-018"]
-def redundantFlowsToRelease (redundantFlows : List Nat) (anTunnels : List Nat) : List Nat :=
-  if anTunnels.length == 1 then redundantFlows else []
+def redundantFlowsToRelease (redundantFlows : List Nat) (anTunnels : List Nat)
+    (smfReleases : Bool) : List Nat :=
+  if anTunnels.length == 1 && smfReleases then redundantFlows else []
 
 /-- The AMF rejects the path switch when none of the requested sessions was switched. With
 no session at all (an MBSR-UE, TS 23.501 clause 5.35A.3.4) there is nothing to fail. -/
@@ -421,8 +422,9 @@ def fetchCapability (idInAck : Option Nat) (known : List Nat) : Option Nat :=
 /-- After the handover the UE may start a Mobility Registration Update when a registration
 trigger applies; only steps 1, 2, 3, 17 and 21 of clause 4.2.2.2.2 are then performed. -/
 @[req "REQ-23502-4.9.1.2.2-025"]
-def registrationStepsAfterHandover (triggers : List Nat) : Option (List Nat) :=
-  if triggers.isEmpty then none else some [1, 2, 3, 17, 21]
+def registrationStepsAfterHandover (triggers : List Nat) (ueInitiates : Bool) :
+    Option (List Nat) :=
+  if triggers.isEmpty || !ueInitiates then none else some [1, 2, 3, 17, 21]
 
 /-- The user plane path through one I-UPF. -/
 structure IUpfPath where
@@ -435,8 +437,10 @@ structure IUpfPath where
 /-- With redundant transmission the SMF may select two I-UPFs and set up two N3 and two N9
 tunnels between the target NG-RAN and the anchor. -/
 @[req "REQ-23502-4.9.1.2.3-001"]
-def iUpfPaths (redundant : Bool) (targetRan first second anchor : Nat) : List IUpfPath :=
-  (if redundant then [first, second] else [first]).map fun u => ⟨(targetRan, u), (u, anchor)⟩
+def iUpfPaths (redundant selectsTwo : Bool) (targetRan first second anchor : Nat) :
+    List IUpfPath :=
+  (if redundant && selectsTwo then [first, second] else [first]).map fun u =>
+    ⟨(targetRan, u), (u, anchor)⟩
 
 /-- Without IP connectivity between the UPFs and the target, the N2 based
 handover is used instead of Xn. -/
