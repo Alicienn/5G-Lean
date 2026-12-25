@@ -546,13 +546,11 @@ def fqCsid : IeDef :=
     valid := fun vs => decide (numAt vs 0 / 16 ≤ 2) }
 
 /-- More than one CSID is only sent in a PFCP Session Deletion Request. -/
-@[req "REQ-29244-8.2.43-001"]
 def fqCsidCountAllowed (inDeletionRequest : Bool) (count : Nat) : Bool :=
   inDeletionRequest || decide (count ≤ 1)
 
 /-- A Modification Request with no CSID, an all-zero node identity and a node type removes
 the FQ-CSID of that node type. -/
-@[req "REQ-29244-8.2.43-002"]
 def fqCsidIsRemoval (inModificationRequest : Bool) (octet5 : Nat) (address : List UInt8)
     (nodeType : Option Nat) : Bool :=
   inModificationRequest && octet5 == 0 && address.all (· == 0) && nodeType.isSome
