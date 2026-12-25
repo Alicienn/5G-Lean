@@ -79,20 +79,24 @@ def confirmedExpiryOk (now : Nat) (suggested confirmed : Option Nat) : Bool :=
   (suggested.isNone || confirmed.isSome)
 
 /-- The expiry time the producer confirms: a future timestamp set by its policy (a lifetime of
-`lifetime` seconds), not later than the suggested one when that one is still in the future. -/
+`lifetime` seconds, at least one), not later than the suggested one when that one is still in the
+future. -/
 @[req "REQ-29501-4.6.2.2.2-007" "REQ-29501-4.6.2.2.2-008" "REQ-29501-4.6.2.2.2-009"]
 def confirmExpiry (now lifetime : Nat) (suggested : Option Nat) : Option Nat :=
+  let ends := now + max lifetime 1
   match suggested with
-  | some s => if now < s then some (min s (now + lifetime)) else some (now + lifetime)
-  | none => some (now + lifetime)
+  | some s => if now < s then some (min s ends) else some ends
+  | none => some ends
 
-/-- With a positive policy lifetime the confirmed expiry time satisfies the expiry rules, whenever
-the suggested time (if any) is in the future. -/
-theorem confirmExpiry_ok (now lifetime : Nat) (suggested : Option Nat) (hl : 0 < lifetime)
+/-- The confirmed expiry time satisfies the expiry rules whenever the suggested time (if any) is
+in the future. -/
+theorem confirmExpiry_ok (now lifetime : Nat) (suggested : Option Nat)
     (hs : ∀ s, suggested = some s → now < s) :
     confirmedExpiryOk now suggested (confirmExpiry now lifetime suggested) = true := by
   cases suggested with
-  | none => simp [confirmExpiry, confirmedExpiryOk, hl]
+  | none =>
+    simp [confirmExpiry, confirmedExpiryOk]
+    omega
   | some s =>
     have h := hs s rfl
     simp [confirmExpiry, confirmedExpiryOk, h]
@@ -124,10 +128,36 @@ def subscriptionActive (now : Nat) (expiry : Option Nat) : Bool :=
 
 /-- An event produces a notification when it passes the filter of the subscription (no criteria: all
 events) and the expiry time has not been reached. -/
-@[req "REQ-29501-4.6.2.2.2-002"]
 def emitsNotification (now : Nat) (filter : List String) (expiry : Option Nat) (event : String) :
     Bool :=
   subscriptionActive now expiry && (filter.isEmpty || filter.contains event)
+
+/-- The expiry time a request may carry is a hint: the producer may confirm an earlier one, and no
+event is notified from the suggested time on. -/
+@[req "REQ-29501-4.6.2.2.2-002"]
+theorem no_notification_after_suggestion (r : SubscribeRequest) (now later lifetime s : Nat)
+    (hr : r.suggestedExpiry = some s) (h : now < s) (hl : s ≤ later) (event : String) :
+    emitsNotification later r.filter (confirmExpiry now lifetime r.suggestedExpiry) event =
+      false := by
+  have e : ¬ later < min s (now + max lifetime 1) := by omega
+  simp [hr, confirmExpiry, h, emitsNotification, subscriptionActive, e]
+
+/-- Whatever the request suggests, the confirmed expiry time lies in the future and the
+subscription is invalid from that time on. -/
+@[req "REQ-29501-4.6.2.2.2-007"]
+theorem confirmed_expiry_ends_subscription (now lifetime : Nat) (suggested : Option Nat) :
+    ∃ c, confirmExpiry now lifetime suggested = some c ∧ now < c ∧
+      ∀ later, c ≤ later → subscriptionActive later (some c) = false := by
+  have ends : ∀ c later : Nat, c ≤ later → subscriptionActive later (some c) = false := by
+    intro c later h
+    have e : ¬ later < c := by omega
+    simp [subscriptionActive, e]
+  cases suggested with
+  | none => exact ⟨now + max lifetime 1, rfl, by omega, ends _⟩
+  | some s =>
+    by_cases h : now < s
+    · exact ⟨min s (now + max lifetime 1), by simp [confirmExpiry, h], by omega, ends _⟩
+    · exact ⟨now + max lifetime 1, by simp [confirmExpiry, h], by omega, ends _⟩
 
 /-- Once the subscription has expired, a consumer that still wants notifications creates a new one. -/
 @[req "REQ-29501-4.6.2.2.2-010" "REQ-29501-4.6.2.2.3.1-009" "REQ-29501-4.6.2.2.3.2-009"]

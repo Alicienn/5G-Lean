@@ -41,6 +41,7 @@ open FiveGLean.TS29501
 #guard !emitsNotification 1 ["f"] none "e" && !emitsNotification 2 [] (some 2) "e"
 #guard expiriesSpread 1 [1, 2, 3] && !expiriesSpread 1 [1, 2, 2] && expiriesSpread 2 [1, 2, 2]
 #guard confirmExpiry 100 50 (some 500) == some 150 && confirmExpiry 100 900 (some 500) == some 500
+#guard confirmExpiry 100 0 none == some 101
 #guard confirmExpiry 100 50 none == some 150 && confirmExpiry 100 50 (some 10) == some 150
 #guard subscriptionCreatedReply "https://a.b/s/1" "r" ==
   { status := 201, location := some "https://a.b/s/1", body := some "r" }
