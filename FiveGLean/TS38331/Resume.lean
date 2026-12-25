@@ -435,15 +435,14 @@ def releaseForeignApp (c : Reception.Ctx) : Stage := fun d =>
 
 /-- `appLayerMeasConfig`: report the stored idle measurements when allowed,
 otherwise release the idle and inactive configurations; then configure. -/
-@[req "REQ-38331-5.3.13.4-036" "REQ-38331-5.3.13.4-037" "REQ-38331-5.3.13.4-038"
-  "REQ-38331-5.3.13.4-039"]
+@[req "REQ-38331-5.3.13.4-037" "REQ-38331-5.3.13.4-038" "REQ-38331-5.3.13.4-039"]
 def configureApp (c : Reception.Ctx) (m : Reception.Message) : Stage :=
   when_ m.appLayerMeasConfig (Reception.appLayer c)
 
 /-- The application layer measurement configuration procedure runs; without
 `idleInactiveReportAllowed` the idle and inactive configurations are released
 first. -/
-@[req "REQ-38331-5.3.13.4-040" "REQ-38331-5.3.13.4-041"]
+@[req "REQ-38331-5.3.13.4-040"]
 theorem app_configured (c : Reception.Ctx) (m : Reception.Message) (d : Config) (allowed : Bool)
     (h : m.appLayerMeasConfig = some allowed) :
     .appLayer (.perform "5.3.5.13d") ∈ (configureApp c m d).2 ∧
