@@ -2334,21 +2334,16 @@ structure Property where
   value : Option String := none
   deriving DecidableEq, Repr
 
-/-- Validity predicate for `Property`: non-empty name, and if `value` is present
-it must be syntactically valid JSON text. -/
-@[req "REQ-29571-5.2.4.20-001"]
+/-- Validity predicate for `Property`: non-empty name. `value` is a string, so any
+value is accepted (see AMB-2957106). -/
 def Property.valid (p : Property) : Bool :=
-  !p.name.isEmpty &&
-  match p.value with
-  | none => true
-  | some v => isValidJsonText v
+  !p.name.isEmpty
 
 /-- A `Property` with a non-empty name and omitted `value` is valid. -/
 theorem Property.valid_none_value (name : String) (req : Option Bool) (rx : Option String)
     (hName : !name.isEmpty = true) :
     Property.valid { name, required := req, regex := rx, value := none } = true := by
   unfold Property.valid
-  simp only [Bool.and_true]
   exact hName
 
 /-- Clause 5.2.4.19 (Table 5.2.4.19-1): `HalTemplate`. -/

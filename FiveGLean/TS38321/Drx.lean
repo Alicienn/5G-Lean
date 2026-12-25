@@ -60,14 +60,12 @@ def modFloorEq (x : Int) (num den : Nat) (target : Nat) : Bool :=
 /-- Start of a Short DRX cycle with `drx-NonIntegerShortCycle = num/den`:
 `floor([(DRX_SFN_COUNTER x 10240) + (SFN x 10) + subframe - drx-StartOffset]
 modulo drx-NonIntegerShortCycle) = 0`. -/
-@[req "REQ-38321-5.7-013"]
 def shortStartNonInt (num den startOffset counter sfn sub : Nat) : Bool :=
   modFloorEq ((counter * 10240 + subframeCount sfn sub : Nat) - (startOffset : Int)) num den 0
 
 /-- Start of a Long DRX cycle with `drx-NonIntegerLongCycle = num/den`:
 `floor([(DRX_SFN_COUNTER x 10240) + (SFN x 10) + subframe] modulo
 drx-NonIntegerLongCycle) = drx-StartOffset`. -/
-@[req "REQ-38321-5.7-013"]
 def longStartNonInt (num den startOffset counter sfn sub : Nat) : Bool :=
   modFloorEq ((counter * 10240 + subframeCount sfn sub : Nat) : Int) num den startOffset
 

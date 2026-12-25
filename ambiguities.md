@@ -2740,9 +2740,9 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **TS / clause**: TS 38.321, clauses 5.4.1, 5.4.3, 5.4.4, 5.4.6, 5.7, 5.8
 - **Version**: 19.5.0
 - **Kind**: modelling
-- **Issue**: the text tests "this MAC entity" and "the MAC entity this Serving Cell belongs to" separately; lists the C-RNTI MAC CE and the UL CCCH SDU as one priority item; leaves the symbol offsets of the additional PUSCH allocations to TS 38.214; and compares overlapping transmissions without saying which ones are considered.
-- **Interpretation chosen**: both MAC-entity flags are inputs of the cell context; the C-RNTI MAC CE and UL CCCH SDU share one item placed with the MAC CEs in the PDU layout; the additional PUSCH offsets are an input; the overlapping transmissions are the list given to the evaluation (same BWP for grants), with `none` the lowest priority.
-- **Alternatives**: model TS 38.214 clause 6.1.2.3 and the physical layer.
+- **Issue**: the text tests "this MAC entity" and "the MAC entity this Serving Cell belongs to" separately; lists the C-RNTI MAC CE and the UL CCCH SDU as one priority item; refers to TS 38.214 for the additional PUSCH allocations; and compares overlapping transmissions without saying which ones are considered.
+- **Interpretation chosen**: both MAC-entity flags are inputs of the cell context; the C-RNTI MAC CE and UL CCCH SDU share one item placed with the MAC CEs in the PDU layout; the additional PUSCH allocations are computed from `cg-nrofSlots`, `cg-nrofPUSCH-InSlot` and the length of the first allocation as clause 6.1.2.3 of TS 38.214 describes them; the overlapping transmissions are the list given to the evaluation (same BWP for grants), with `none` the lowest priority.
+- **Alternatives**: model the physical layer.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.evalGrantOverlap`, `FiveGLean.TS38321.phrMultiQueries`, `FiveGLean.TS38321.cgGrantSymbols`, `FiveGLean.TS38321.UlItem`
 - **Status**: open
@@ -9806,3 +9806,16 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS29571.SdRange`, `FiveGLean.TS29571.ReplaceHttpUrl`, `FiveGLean.TS29505.SequenceNumber`.
 - **Status**: open
 - **Decided by**: OpenAPI comparison thread, 2026-12-24.
+
+### AMB-2957106: TS 29.571 "valid JSON string" for the value of a HAL-FORMS property
+
+- **TS / clause**: TS 29.571, clause 5.2.4.20 (Table 5.2.4.20-1, attribute `value`)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-29571-5.2.4.20-001 says "When present, it shall be a valid JSON string." on an attribute of type `string`. It can mean a value of the JSON type string, or a string whose content is itself a JSON document.
+- **Interpretation chosen**: the first one: the value is a JSON string, which the Lean type `String` already guarantees. The second reading would reject ordinary default values such as `abc`, while accepting `42` as text.
+- **Alternatives**: parse the content as RFC 8259 JSON text (used before this entry).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.Property.valid`
+- **Status**: open
+- **Decided by**: author, 2026-12-25
