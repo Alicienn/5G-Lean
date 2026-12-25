@@ -508,7 +508,7 @@ def activationEnDc (c : Ctx) (m : Message) : List Step :=
   | _, _ => []
 
 /-- The SCG without `scg-State` for an `nr-SCG` received on SRB1 (NR-DC). -/
-@[req "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-138" "REQ-38331-5.3.5.3-139"]
+@[req "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-139"]
 def activationNrDc (c : Ctx) (m : Message) : List Step :=
   if c.path = .nrScg ∧ c.scgState = false then
     .activateScg ::
@@ -520,7 +520,7 @@ def activationNrDc (c : Ctx) (m : Message) : List Step :=
   else []
 
 /-- A reconfiguration with sync of the SCG over SRB3. -/
-@[req "REQ-38331-5.3.5.3-143" "REQ-38331-5.3.5.3-144" "REQ-38331-5.3.5.3-145"]
+@[req "REQ-38331-5.3.5.3-143" "REQ-38331-5.3.5.3-145"]
 def scgOverSrb3 (c : Ctx) (m : Message) : List Step :=
   if c.path = .srb3Transfer true ∧ c.scgState = false then
     if scgSync m then
@@ -590,8 +590,7 @@ theorem en_dc_srb3 (c : Ctx) (m : Message) :
 it submits on SRB1 within `ULInformationTransferMRDC`; with `scg-State` the SCG
 is deactivated, the source PSCell configuration of the success report goes
 after a sync, and the procedure ends. -/
-@[req "REQ-38331-5.3.5.3-135" "REQ-38331-5.3.5.3-140" "REQ-38331-5.3.5.3-141"
-  "REQ-38331-5.3.5.3-142"]
+@[req "REQ-38331-5.3.5.3-135" "REQ-38331-5.3.5.3-141" "REQ-38331-5.3.5.3-142"]
 theorem nr_scg_execution (c : Ctx) (m : Message) (p : c.path = .nrScg) :
     ((c.appliedCond.isSome = true ∧ c.condInNrScg = true) ∨
         (c.appliedLtm.isSome = true ∧ c.ltmInNrScg = true) →
@@ -610,8 +609,7 @@ theorem nr_scg_execution (c : Ctx) (m : Message) (p : c.path = .nrScg) :
     rw [List.getLast?_append]
     cases scgSync m <;> rfl
 
-@[req "REQ-38331-5.3.5.3-146" "REQ-38331-5.3.5.3-147" "REQ-38331-5.3.5.3-148"
-  "REQ-38331-5.3.5.3-149"]
+@[req "REQ-38331-5.3.5.3-147" "REQ-38331-5.3.5.3-148"]
 theorem srb3_transfer_deactivation (c : Ctx) (m : Message) :
     (c.path = .srb3Transfer true → c.scgState = true → submission c m = deactivation (scgSync m)) ∧
     (c.path = .srb3Transfer false → m.mrdc = none → c.scgState = true →
@@ -620,7 +618,7 @@ theorem srb3_transfer_deactivation (c : Ctx) (m : Message) :
   · simp [submission, p, s]
   · simp [submission, p, k, s, when_]
 
-@[req "REQ-38331-5.3.5.3-150" "REQ-38331-5.3.5.3-151" "REQ-38331-5.3.5.3-153"]
+@[req "REQ-38331-5.3.5.3-150" "REQ-38331-5.3.5.3-153"]
 theorem srb3_submissions (c : Ctx) (m : Message) :
     (c.path = .srb3Transfer false → .submit .srb1 ∈ submission c m) ∧
     (c.path = .srb3 → .submit .srb3 ∈ submission c m ∧
@@ -635,8 +633,7 @@ theorem srb3_reports_pscell (c : Ctx) (m : Message) (d : Config) (r : Stored)
     .successPsCellInfo ∈ content c m d := by
   simp [content, p, announce, h, n, opt]
 
-@[req "REQ-38331-5.3.5.3-154" "REQ-38331-5.3.5.3-155" "REQ-38331-5.3.5.3-156"
-  "REQ-38331-5.3.5.3-157"]
+@[req "REQ-38331-5.3.5.3-156" "REQ-38331-5.3.5.3-157"]
 theorem srb1_submission (c : Ctx) (m : Message) (p : c.path = .srb1) :
     .submit .srb1 ∈ submission c m ∧
     (c.nrDc = true → m.mrdc = none → c.scgState = true → .deactivateScg ∈ submission c m) ∧
