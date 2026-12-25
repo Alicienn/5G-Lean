@@ -5050,3 +5050,29 @@ link	33501-734ede52-0eaa8f.a.k.f.c	hollow	REQ-33501-13.2.4.1-012	FiveGLean.TS335
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-014	FiveGLean.TS33501.no_clear_copy	188468c4b86925d2	118fd83ecf83134c	c1ba4715b738196b	v ∉ (reformat (closeSensitive attrs)).ciphered := by
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.1-015	FiveGLean.TS33501.encRefsInPlace	2c74b41fadcd1686	deb338a70c4b13cd	6b70c0ff155da223	| .inr i => sent.contains (x.1, .inr i)
 link	33501-734ede52-0eaa8f.a.k.f.c	ok	REQ-33501-13.2.4.3.1.1-001	FiveGLean.TS33501.reformat_one_entry_per_attribute	6c4d95cb19a2836d	58de4907028b5691	7b073adea7033a47	(reformat attrs).clear.map (·.1) = attrs.map (·.path) := by
+batch	33501-734ede52-df3266.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.3.1.1-002	FiveGLean.TS33501.reformatStep	72197a4c89058ac5	b73ea9a593cf0c2a	fe045387775b990f	the two blocks are positions of an anonymous constructor
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.3.1.2-001	FiveGLean.TS33501.requestMetadata	3810c4957d1671d2	c1df921f22c044c6	a1ac0e050899c983	the fields of the metadata are hidden behind an anonymous constructor
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.3.1.2-005	FiveGLean.TS33501.requestMetadata	a95b1c22f336a735	c1df921f22c044c6	a1ac0e050899c983	the fields of the metadata are hidden behind an anonymous constructor
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.3.1.2-006	FiveGLean.TS33501.requestMetadata	59ccdc7e5b1c12c2	c1df921f22c044c6	a1ac0e050899c983	the fields of the metadata are hidden behind an anonymous constructor
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.3.1.2-007	FiveGLean.TS33501.requestMetadata	0e85048b73d3465f	c1df921f22c044c6	a1ac0e050899c983	the fields of the metadata are hidden behind an anonymous constructor
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.3.1.2-002	FiveGLean.TS33501.newMessageId_unique	d7c0f8936b9436bc	f350b9f6658d08f7	9dbe24b75679fdaf	i ∉ s.used ∧ i ∈ s'.used
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.3.1.2-003	FiveGLean.TS33501.seppSend_message_id	4e7e3d1ca3a4b611	b261a2342c7fac10	cfb7739e8cdea14b	w.jwe.aad.metadata.messageId ∉ ids.used ∧ w.jwe.aad.metadata.messageId ∈ ids'.used
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.3.1.2-004	FiveGLean.TS33501.response_keeps_message_id	a463cd08b6104ffa	c320ae6c85010d3d	5e81d13c4ed2c26f	(responseMetadata m p).messageId = m.messageId
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.3.1.2-009	FiveGLean.TS33501.requestMetadata_context	e94605ed290d1b72	4a5eedaea9a91a83	17fc417619fbe38f	(requestMetadata i p).contextId = p.contextId
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.3.2-001	FiveGLean.TS33501.ciphered_from_every_part	d848d161d3137774	5f93d1ce1c5482bc	ea1270922687ff5b	(m.pseudoHeaders.filter (·.sensitive)).map (·.value) ++
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.3.2-002	FiveGLean.TS33501.ciphered_are_the_sensitive	db1dcb084f651940	b43544e77e13e5dd	349deba0526e8d37	(reformat attrs).ciphered = (attrs.filter (·.sensitive)).map (·.value)
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.4.0-001	FiveGLean.TS33501.jweSeal	a4c654c1f29dd30a	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.4.0-002	FiveGLean.TS33501.jweSeal	cfaa0ea1f29717e2	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.4.0-004	FiveGLean.TS33501.jweSeal	403319e53b713a39	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.4.0-005	FiveGLean.TS33501.jweSeal	eb9f40dd35e88d6d	346f1800a42342af	4427edd6627128ab	dir is a position of an anonymous constructor and alg is not named
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.4.1-002	FiveGLean.TS33501.n32MasterKey	5f7e1bfc5c295e02	96ded5a265e595c5	bb60e118b8a6ca9b	exporter "EXPORTER_3GPP_N32_MASTER" [] 64
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.4.1-003	FiveGLean.TS33501.n32MasterKey	2e95961cc5da08d3	96ded5a265e595c5	bb60e118b8a6ca9b	the context and the length are unnamed positional literals
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.4.1-005	FiveGLean.TS33501.labels_by_client	34163676a1c003b7	073d8bf9f9db7508	0ed5e20faa9f5607	the initiating SEPP as client is an unnamed true
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.4.1-006	FiveGLean.TS33501.labels_by_client	c384f4b304517622	073d8bf9f9db7508	0ed5e20faa9f5607	the responding SEPP as client is an unnamed false
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.4.1-007	FiveGLean.TS33501.gcmNonce	51c1ed897465287b	70af823faaad2ed4	046c1c5a060c6c33	salt ++ natBE 4 seq.toNat
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.4.1-008	FiveGLean.TS33501.useSeq	5974f5f75f82a901	e526a2a2db088528	cf171cab36100b23	the start at zero is hidden behind counterOf
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.4.1-009	FiveGLean.TS33501.useSeq	0491f61d5ae6c72d	e526a2a2db088528	cf171cab36100b23	(s, (salt, if s = 0xFFFFFFFF then none else some (s + 1)) :: c)
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.5.1-001	FiveGLean.TS33501.modification	8b5093c1858a553e	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
+link	33501-734ede52-df3266.a.k.f.c	ok	REQ-33501-13.2.4.5.1-004	FiveGLean.TS33501.modification	72689224d0ac6d0c	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
+link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.2.4.5.1-003	FiveGLean.TS33501.modification_without_patch	501ae58f963f1c92	489f204b1eb13748	823b807e23aa600f	no patch required is an unnamed empty list
