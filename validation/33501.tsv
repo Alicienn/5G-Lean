@@ -4823,3 +4823,28 @@ link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-141	FiveGLean.TS33501.resp
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-142	FiveGLean.TS33501.response_to_ausf	3a2d168248239d7a	81e783de76ff7743	6d61fb21ad529aaf	⟨.rg, .amf, .n1, .challengeResponse⟩
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-143	FiveGLean.TS33501.response_to_ausf	46b1a446e5443f4c	81e783de76ff7743	6d61fb21ad529aaf	⟨.amf, c.selectAusf c.suci, .sba, .challengeResponse⟩
 link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-147	FiveGLean.TS33501.msk_path	e7b05c5aa017fb9a	99ff12686e7d7034	686d079c2213010f	∀ s ∈ aun3Trace c, ∀ k, s.msg ≠ .kamfTransfer k
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-148	FiveGLean.TS33501.msk_path	a382d215178ea30e	99ff12686e7d7034	686d079c2213010f	⟨.amf, .rg, .n1, .success true c.msk⟩ ∈ aun3Trace c
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-154	FiveGLean.TS33501.hierarchy_path	8b2756176d77e5ce	5fa5b0fc7b37dab6	026de5d5dddebe5b	⟨.seaf, .amf, .internal, .kamfTransfer (kamf c.kseaf c.supi c.abba)⟩ ∈ aun3Trace c
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-155	FiveGLean.TS33501.hierarchy_device_gets_kwagf	445393f325b1b76b	837961c3a4bca3fc	d69cdd7c5b34f9d3	kgnb (kamf c.kseaf c.supi c.abba) 0 .nonThreeGpp
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-7.2.1-156	FiveGLean.TS33501.hierarchy_device_gets_kwagf	21071b49abaa407b	837961c3a4bca3fc	d69cdd7c5b34f9d3	⟨.amf, .rg, .n1, .success false (kgnb (kamf c.kseaf c.supi c.abba) 0 .nonThreeGpp)⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.1-001	FiveGLean.TS33501.DualContexts.use	e653fc7b8e405fc5	edc8dd5504845a30	05c449a8ada1e553	| .eps => c.eps
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.1-002	FiveGLean.TS33501.DualContexts.use	19bc4d1af1a666c6	edc8dd5504845a30	05c449a8ada1e553	| .eps => c.eps
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.1-003	FiveGLean.TS33501.DualContexts.use	43388260c7cf8a56	edc8dd5504845a30	05c449a8ada1e553	| .fiveGs => c.fiveGs
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-002	FiveGLean.TS33501.UeContexts.backIn5gs	098bb777b690a355	2a384e75fc580a62	d4798f4a01a55893	| some n => some ⟨n, false⟩
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-003	FiveGLean.TS33501.UeContexts.backIn5gs	0eedaf27e2f137aa	2a384e75fc580a62	d4798f4a01a55893	| none => u.current.filter (!·.mapped),
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-004	FiveGLean.TS33501.ueEpsRegistration	2cabbe7ac416d1a1	ccc3387a9f98a7e8	c59862305558c75b	{ capability, mappedGuti, enclosed := epsProtect epsUplink tau
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-005	FiveGLean.TS33501.ueEpsRegistration	69fc3d9b443d3359	ccc3387a9f98a7e8	c59862305558c75b	the ngKSI is hidden behind a tuple projection
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-006	FiveGLean.TS33501.ueEpsRegistration	19562753448085d5	ccc3387a9f98a7e8	c59862305558c75b	mac := current.map fun c => c.2.2 (encode request)
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-007	FiveGLean.TS33501.ueEpsRegistration	c69342abf4680875	ccc3387a9f98a7e8	c59862305558c75b	({ request with mac := current.map fun c => c.2.2 (encode request) }, epsUplink + 1)
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-008	FiveGLean.TS33501.amfContextRequest	a3e78a33771db34e	e634157fc7019039	f93a6d153c1a6237	mme := mmeOfGuti reg.mappedGuti
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-009	FiveGLean.TS33501.amfContextRequest	0056be62a12824d3	e634157fc7019039	f93a6d153c1a6237	enclosed := reg.enclosed
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-010	FiveGLean.TS33501.mme_sends_context_iff_verified	f95634495e854319	73d9bb8f2917c711	cab76e44f8d0f28f	mmeOnContextRequest verify stored request = some stored ↔
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-010	FiveGLean.TS33501.amfOnEpsRegistration	f95634495e854319	accad77929c8ad0d	fbba359a85400553	the MME verification is a Bool given to the function and the sending of the context is not shown
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-011	FiveGLean.TS33501.amfOnEpsRegistration	44d852860f72c39c	accad77929c8ad0d	fbba359a85400553	the result of the integrity verification is given to the function, nothing verifies
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-013	FiveGLean.TS33501.amfOnEpsRegistration	a98785abdbeb8b70	accad77929c8ad0d	fbba359a85400553	if nativeCheck = some true then .useNative
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-014	FiveGLean.TS33501.amfOnEpsRegistration	5ad42d6f8cb7b006	accad77929c8ad0d	fbba359a85400553	else if preferMapped then .mapped else .authenticate
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-016	FiveGLean.TS33501.amfMappedSmc	2b931fb853695263	ea3e71f30920896d	ce92e23d4e07c307	the ngKSI is hidden behind mapTo5gs and an anonymous constructor
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-017	FiveGLean.TS33501.smcNeeded	bc7bfcc64ab42484	80badf53099c7a18	df471cc48dbbf033	the predicate on two Bools is called by no behaviour
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.2-022	FiveGLean.TS33501.accept_after_smc	c5c7b81d6ed21eea	de5138e88d4d5ab6	7a3bf3edfa2d7f2f	acceptContext (some activated) native = activated
+link	33501-734ede52-2cba5c.a.k.f.c	hollow	REQ-33501-8.2-023	FiveGLean.TS33501.accept_without_smc	e841360c28844a3c	9cac96d397404731	d7ccc611ed00e3d7	that no NAS SMC took place is the unnamed literal none
+link	33501-734ede52-2cba5c.a.k.f.c	ok	REQ-33501-8.3.2-005	FiveGLean.TS33501.forwarded_key	2516d0354dde0923	f7e88a5243944515	31a555b74465008f	Crypto.KdfEps.keNB (amfForwardEps kamf k c a).kasme 0xFFFFFFFF
