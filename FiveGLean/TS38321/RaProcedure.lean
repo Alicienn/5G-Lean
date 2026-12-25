@@ -940,7 +940,6 @@ def onRarCbStoreAndWindow (first : Bool) : List (TimerCmd RaTimer) × List RaOut
 /-- A Random Access Response reception is successful when the response contains a MAC subPDU
 with a Random Access Preamble identifier corresponding to the transmitted `PREAMBLE_INDEX`
 (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-015"]
 def rarReceptionSuccessful (r : RarInfo) : Bool := r.rapidMatches
 
 /-- Reception of a RAR on the RA-RNTI (clause 5.1.4): a RAR with a matching RAPID is
@@ -1451,7 +1450,6 @@ theorem onLbtFailure2Step_fallback_outputs (cfg : RaConfig) (s : RaState) (m : N
 
 /-- The procedure state is then that of the fall back: variables specific to the Random Access
 type initialized again and resources selected again. -/
-@[req "REQ-38321-5.1.3-038"]
 theorem onLbtFailure2Step_fallback_state (cfg : RaConfig) (s : RaState) (m : Nat)
     (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
     (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
