@@ -1475,3 +1475,28 @@ link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-10.5.3-003	FiveGLean.TS23003.Apn
 link	23003-4a2342a6-3f3ad2.a.k.f.c	hollow	REQ-23003-11-001	FiveGLean.TS23003.Apn.lsa_unrestricted	9b92036b1ab353d8	5493087024d18fc1	fd2aea603b653b53	True of any types: it builds a membership relation for the chosen set and refers to no grouping of cells that the model defines.
 link	23003-4a2342a6-3f3ad2.a.k.f.c	hollow	REQ-23003-11-002	FiveGLean.TS23003.Apn.lsa_unrestricted	873be9f9a140b186	5493087024d18fc1	fd2aea603b653b53	True of any types: no rule of the model that could restrict the grouping appears, so the theorem holds whatever the model says.
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-11-003	FiveGLean.TS23003.Apn.LsaKnown	2abafd3f9a12141a	466fc3fd6e52b07b	c7458aa40341cd83	l ∈ networkLsas ∧ l ∈ simLsas
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-11-004	FiveGLean.TS23003.Apn.LsaId.mk'	bd15907c2bfc7bcb	d4d0c6792289bc63	9b3a7d458f3181ef	⟨⟨code.val * 2 + (match k with | .plmnSignificant => 0 | .universal => 1),
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-12.5-001	FiveGLean.TS23003.Misc5g.CellServiceAreas	48d15531fd7c6234	61c5f349ef24bae0	f8738dc8086ec253	| two (bc : Sa) (csPs : Sa)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-12.7.1-001	FiveGLean.TS23003.Nid	bde8d24eb0735056	6be264540f40e083	44731ecd6cc7f1f3	value : Fin (2 ^ 40)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-12.7.1-002	FiveGLean.TS23003.NidRecommended	fbfbfd3fbef205e0	c606e516a81d4f1c	d631dd4d0fd2b26b	usesCredentialsHolderViaAaa = true → n.assignmentMode ≠ .selfAssigned
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-12.7.3-001	FiveGLean.TS23003.Gin	bd66ae2318ba02cd	fe287d06c0fb93d8	3f7ed841ccce8c47	abbrev Gin := SnpnId
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-12.7.3-002	FiveGLean.TS23003.Nid.assignmentMode	562cada091d3bcae	0b5f143e780a8239	f68ff806f368a28f	NidAssignmentMode.ofCode n.mode
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-001	FiveGLean.TS23003.Ims.HomeDomainValid	234609d0cd5be4c1	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true ∧ (text ls).length ≤ 255
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-002	FiveGLean.TS23003.Ims.HomeDomainValid	cdd4a909d905966d	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-003	FiveGLean.TS23003.Ims.HomeDomainValid	7b84641640bfda83	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-004	FiveGLean.TS23003.Ims.homeDomainFor	cd13fee3f771d0fd	68bc65c58499c610	46b6148ea427f00f	isimDomain.getD (homeDomain p)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-005	FiveGLean.TS23003.Ims.homeDomainOfDigits?	78f1bc2ebb0dce1e	684f6cdac630c045	cc13123599113b53	(Imsi.ofDigits? isTwo ds).map (fun i => homeDomain i.plmn)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-006	FiveGLean.TS23003.Ims.mncMccDomain	48c5af4529b001f7	9646dfb20fbf62a1	f2576944dd71b08f	[mncLabel p, mccLabel p] ++ tail3gpp
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-007	FiveGLean.TS23003.Ims.addImsLabel	357a30d73a788be7	35d5a68cf8b27ab2	66c5e00e5e2a840f	imsLabel :: ls
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.2-008	FiveGLean.TS23003.Ims.snpnHomeDomain	b55f267a265a6a29	2ba82cf50c7b26bb	f60ac0ea89229a23	imsLabel :: nidLabel nid :: mncMccDomain p
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.3-001	FiveGLean.TS23003.Ims.Nai.Valid	b1c78bcc1e02997f	9d3f797270971dcc	daa7f1302e38ac2f	n.username ≠ [] ∧ '@' ∉ n.username
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.3-003	FiveGLean.TS23003.Ims.privateId	74723223c321eabe	6d0f7930d6143d24	c9c2d7987e2723a3	provisioned.getD (privateIdOfImsi i)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.3-004	FiveGLean.TS23003.Ims.privateIdOfImsiSnpn	eb6b7dfc71ed8281	d86505d6635a5b0b	1f66a7a3ba17a8c3	⟨i.toChars, text (snpnHomeDomain nid i.plmn)⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-001	FiveGLean.TS23003.Ims.PublicUserId	2fefdff853af6452	28eadb1df7638e21	06d4c41da8fa4714	| sipPhone (t : TelNumber) (host : List Char)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-002	FiveGLean.TS23003.Ims.PublicUserId.toChars	91de827055589418	cdd253acf18f2a92	c3e3ccc710800833	sipScheme ++ t.subscriber ++ '@' :: (host ++ ';' :: userPhoneParam)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-003	FiveGLean.TS23003.Ims.LocalNumber.Valid	07845aefa5121cfc	675fbea9a9901e6b	d39f98d344ff3973	n.context ≠ []
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-004	FiveGLean.TS23003.Ims.IiNniAllowed	f7ec8fd31106778c	30201ced519cdd76	54636b45e84db9b7	| .tel (.local _) => roaming = true ∨ otherNumbersAgreed = true
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-005	FiveGLean.TS23003.Ims.IsCanonical	c44cec3f24a515ae	50d15481437f9baa	e53cd633aecc9c8f	| .sip u => ';' ∉ u.host ∧ '@' ∉ u.user
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-006	FiveGLean.TS23003.Ims.SipUri.toChars	4151a4102e115c91	afa01ba581fc5bce	74e5fe6cd166d2cb	sipScheme ++ u.user ++ '@' :: u.host
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-007	FiveGLean.TS23003.Ims.SipUri.Equiv	80f4d7f3aee12c57	23bf794290f141fa	f9c9c667fa1c18c3	pctNormalize a.user = pctNormalize b.user ∧ Apn.lower a.host = Apn.lower b.host
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-008	FiveGLean.TS23003.Ims.canonicalTelChars	d9a7790a54b279df	36db8e6182262727	665123ba8856230f	telUriChars (.global d)
