@@ -1314,7 +1314,6 @@ theorem onCrPdcch_ccch_too_wide (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
 
 /-- LBT failure indication for a 4-step RA preamble transmission: re-select resources with
 `lbt-FailureRecoveryConfig`, else count the failure (clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-013"]
 def onLbtFailure4Step (cfg : RaConfig) (s1 : RaState) : RaStep :=
   if cfg.lbtFailureRecovery then startSelection cfg s1
   else onFailure cfg s1 false false
@@ -1452,7 +1451,7 @@ theorem onLbtFailure2Step_fallback_outputs (cfg : RaConfig) (s : RaState) (m : N
 
 /-- The procedure state is then that of the fall back: variables specific to the Random Access
 type initialized again and resources selected again. -/
-@[req "REQ-38321-5.1.3-034" "REQ-38321-5.1.3-038"]
+@[req "REQ-38321-5.1.3-038"]
 theorem onLbtFailure2Step_fallback_state (cfg : RaConfig) (s : RaState) (m : Nat)
     (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
     (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
@@ -1625,7 +1624,6 @@ theorem raHandle_lbtFailure_fourStep_recovery (cfg : RaConfig) (ctx : TCtx RaTim
 /-- LBT failure indication for a 4-step preamble transmission without
 `lbt-FailureRecoveryConfig`: `PREAMBLE_TRANSMISSION_COUNTER` is incremented and, when the
 procedure is not completed, the resource selection is performed (`onFailure`, clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-016"]
 theorem raHandle_lbtFailure_fourStep (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState)
     (hp : s.phase = .preambleTx) (ht : s.v.raType = .fourStep)
     (hr : cfg.lbtFailureRecovery = false) :
@@ -1655,7 +1653,6 @@ theorem raHandle_lbtFailure_twoStep_recovery (cfg : RaConfig) (ctx : TCtx RaTime
 `lbt-FailureRecoveryConfig`: `PREAMBLE_TRANSMISSION_COUNTER` is incremented and, when the
 procedure is not completed, the 2-step resource selection is performed (`onFailure`,
 clause 5.1.3a). -/
-@[req "REQ-38321-5.1.3-030" "REQ-38321-5.1.3-039"]
 theorem raHandle_lbtFailure_twoStep (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState)
     (hp : s.phase = .preambleTx) (ht : s.v.raType = .twoStep)
     (hr : cfg.lbtFailureRecovery = false) :
