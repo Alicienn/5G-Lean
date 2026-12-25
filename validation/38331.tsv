@@ -13608,3 +13608,14 @@ link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-085	FiveGLean.TS38331.Ua
 link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-086	FiveGLean.TS38331.UaiPrefs.maxCc	98169516039f736e	e0d246c136c38940	6401bda99f43f087	preferenceIe initiated sCells
 link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-089	FiveGLean.TS38331.UaiPrefs.no_cc_preference_empty	c2f9dda6df9b6f04	7c9c4ef3372a0098	c3e3fa67a60df9cb	theorem no_cc_preference_empty : maxCc true none = some none := rfl
 link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-090	FiveGLean.TS38331.UaiPrefs.mimoFr1	5a9f94039d6025ac	f0284965c9bc61ee	00890e1fc2bf1ad7	preferenceIe initiated { fr1 }
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-091	FiveGLean.TS38331.UaiPrefs.mimoFr1	656eff78647f0bfa	f0284965c9bc61ee	00890e1fc2bf1ad7	preferenceIe initiated { fr1 }
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-094	FiveGLean.TS38331.UaiPrefs.mimo	d717662c85b5b5ec	a1366d7f67bfe5b2	8c2cee1915a42e4b	(mimoFr1 initiated fr1).map fun m => { m with fr2 }
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-097	FiveGLean.TS38331.UaiPrefs.no_mimo_preference_empty	bbc3edcc88bbaee8	1a130cf721a1d019	c46ab06502c85a47	theorem no_mimo_preference_empty : mimo true none none = some {} := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-098	FiveGLean.TS38331.UaiPrefs.mimoFr22	d17c61303f79aaf5	95395b8a7bccac6d	a65e539e4f21cf5b	preferenceIe initiated fr22
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-099	FiveGLean.TS38331.UaiPrefs.mimoFr22	246c903be5ff78a2	95395b8a7bccac6d	a65e539e4f21cf5b	preferenceIe initiated fr22
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-102	FiveGLean.TS38331.UaiPrefs.no_fr22_mimo_empty	cdf1435504414173	457e8e8db87b76cf	9b64feef21d08a8f	theorem no_fr22_mimo_empty : mimoFr22 true none = some none := rfl
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-103	FiveGLean.TS38331.UaiPrefs.minOffset	cfcc44a624558c0c	cfc0bcae73453aff	0141d6823ba8ca83	preferenceIe initiated (preferences.filter (!·.scs.extended))
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-104	FiveGLean.TS38331.UaiPrefs.minOffset	8df707625ee92c65	cfc0bcae73453aff	0141d6823ba8ca83	preferenceIe initiated (preferences.filter (!·.scs.extended))
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-105	FiveGLean.TS38331.UaiPrefs.minOffset	9a8e333dd9238f10	cfc0bcae73453aff	0141d6823ba8ca83	preferenceIe initiated (preferences.filter (!·.scs.extended))
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-106	FiveGLean.TS38331.UaiPrefs.minOffset	0adc3ed883195ab0	cfc0bcae73453aff	0141d6823ba8ca83	preferenceIe initiated (preferences.filter (!·.scs.extended))
+link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-107	FiveGLean.TS38331.UaiPrefs.base_offsets_kept	8e479c65eab31939	a1f02cbe3ced7a0c	b0705517b5bccaab	theorem base_offsets_kept (ps : List OffsetPref) (p : OffsetPref) (h : p ∈ ps)
