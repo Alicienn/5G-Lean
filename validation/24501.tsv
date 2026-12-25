@@ -16143,3 +16143,4 @@ link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-015	FiveGLean.TS245
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-016	FiveGLean.TS24501.MM.Eap.ueHandle	62cd6dd6059a7a84	33856180f6daa347	6ab7cb8040368c33	(dropExchange cfg s.1 s.2, [], [.inr (.complete .failure)])
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-002	FiveGLean.TS24501.MM.Eap.amfHandle	5517af9f676cb679	4aef305317dfdee3	0b330c1437b02937	if ksiAllowed s k then
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-011	FiveGLean.TS24501.MM.Eap.onReject	ede7b40319ab3fd2	1560fdc5b7bd50ee	8f80ba9e612b3feb	if cfg.t3247Running then [] else [.inr (.startT3247 acfg.t3247)]
+link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-013	FiveGLean.TS24501.MM.Eap.onReject	09b5b613c47abf50	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
