@@ -441,13 +441,13 @@ structure RelocateUeContext where
   content : RelocateContent
   deriving DecidableEq, Repr
 
-/-- When the initial AMF reselects a target AMF from the S-NSSAI, it relocates the UE context to
-it. -/
+/-- The initial AMF may reselect a target AMF from the S-NSSAI (`reselects` is its choice); when it
+does and the target AMF is another one, it relocates the UE context to it. -/
 @[req "REQ-23502-4.11.1.2.2.2-009"]
-def relocateToReselected (snssai : Nat) (serves : Nat → Bool) (initial other : Nat)
-    (content : RelocateContent) : Option RelocateUeContext :=
+def relocateToReselected (reselects : Bool) (snssai : Nat) (serves : Nat → Bool)
+    (initial other : Nat) (content : RelocateContent) : Option RelocateUeContext :=
   let t := reselectTarget snssai serves initial other
-  if t == initial then none else some ⟨t, content⟩
+  if reselects && t != initial then some ⟨t, content⟩ else none
 
 /-- The target AMF gives NG-RAN a PLMN list with at least the serving PLMN, and
 the last used EPS PLMN when preferred. -/

@@ -136,12 +136,16 @@ def mayObtainContext (source : ContextSource) (sameAmfSet udsfDeployed : Bool) :
   | .sharedImplementation => sameAmfSet
 
 /-- The AMF may invoke `Namf_Communication_UEContextTransfer` on the old AMF that the
-additional 5G-GUTI identifies: (old AMF, operation, GUTI). -/
+additional 5G-GUTI identifies, in the step performed only if that AMF is another AMF than this one
+and is in the same PLMN: (old AMF, operation, GUTI). -/
 @[req "REQ-23502-4.11.1.3.3-007"]
-def transferFromOldAmf (chooses : Bool) (additionalGuti : Option Nat) (amfOf : Nat → Nat) :
-    Option (Nat × String × Nat) :=
+def transferFromOldAmf (chooses : Bool) (thisAmf : Nat) (samePlmn : Nat → Bool)
+    (additionalGuti : Option Nat) (amfOf : Nat → Nat) : Option (Nat × String × Nat) :=
   if chooses then
-    additionalGuti.map fun g => (amfOf g, "Namf_Communication_UEContextTransfer", g)
+    additionalGuti.bind fun g =>
+      if amfOf g != thisAmf && samePlmn (amfOf g) then
+        some (amfOf g, "Namf_Communication_UEContextTransfer", g)
+      else none
   else none
 
 /-- Security handling after context retrieval. -/
