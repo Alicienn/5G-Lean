@@ -10641,3 +10641,29 @@ link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.7-005	FiveGLean.TS38331
 link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.8-002	FiveGLean.TS38331.SlMeas.setQuantity	2c5f5482d96c2895	b6b2303a6eac7013	9f8f8253bd9de2ab	filterCoefficient := coefficient
 link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.8-003	FiveGLean.TS38331.SlMeas.setQuantity	21717ac1296d8412	b6b2303a6eac7013	9f8f8253bd9de2ab	resetEntries v fun _ => true
 link	38331-3c61655a-4135f7.a.k.f.c	ok	REQ-38331-5.8.10.2.8-004	FiveGLean.TS38331.SlMeas.setQuantity	455a0bf2544569cf	b6b2303a6eac7013	9f8f8253bd9de2ab	resetEntries v fun _ => true
+batch	38331-3c61655a-2846b2.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.4.2-002	FiveGLean.TS38331.SlMeas.s1Enter	f942c5fe3dbc3ede	931d6138ec060fc6	4576a84b2f3352c7	decide (ms - hys > thresh)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.4.2-003	FiveGLean.TS38331.SlMeas.s1Leave	738c55dae57ee164	8e2d5507ed519b0e	7e5a0c5f30b7885b	decide (ms + hys < thresh)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.4.3-002	FiveGLean.TS38331.SlMeas.s2Enter	0221b3a6167a3b02	b09599820574250f	c633f5161f9ba78f	decide (ms + hys < thresh)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.4.3-003	FiveGLean.TS38331.SlMeas.s2Leave	4e5b821edc526598	8a2ab996884ca796	17a5e01e3957652f	decide (ms - hys > thresh)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.5.1-002	FiveGLean.TS38331.SlMeas.report	82172d6461fa17ec	e4bfc12a2c6a135e	29e751f21de91093	{ measId, resultDmrs := some value }
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.5.1-003	FiveGLean.TS38331.SlMeas.report	6e9e4ca2a0f5f37d	e4bfc12a2c6a135e	29e751f21de91093	| .dmrs => { measId, resultDmrs := some value }
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.5.1-004	FiveGLean.TS38331.SlMeas.report	6cbaa73e2608a79f	e4bfc12a2c6a135e	29e751f21de91093	| .slPrs => { measId, resultSlPrs := some value }
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.5.1-005	FiveGLean.TS38331.SlMeas.afterReport	8cce3bbd698c7da1	247abd875285f492	27882acb8055911b	numberSent := e.numberSent + 1
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.5.1-006	FiveGLean.TS38331.SlMeas.afterReport	cc407d31e5619fb1	247abd875285f492	27882acb8055911b	timerRunning := false }
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.10.5.1-008	FiveGLean.TS38331.SlMeas.afterReport	a272a867ef534859	247abd875285f492	27882acb8055911b	else if isPeriodic then ⟨none, false⟩
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.13.2-005	FiveGLean.TS38331.SlRelaySel.discoveryRxPool	ec439d539a1006f0	cf906f4ec0a67214	f9748dd29229c88f	if c.served then discoveryRxPoolServed c
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.13.2-006	FiveGLean.TS38331.SlRelaySel.discoveryRxPool	96e76d16b8f73cb9	cf906f4ec0a67214	f9748dd29229c88f	some (if c.preconfiguredDiscovery then .preconfiguredDiscovery else .preconfigured)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.13.2-007	FiveGLean.TS38331.SlRelaySel.discoveryRxPool	00cf46d7e5379ada	cf906f4ec0a67214	f9748dd29229c88f	some (if c.preconfiguredDiscovery then .preconfiguredDiscovery else .preconfigured)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.15.3-003	FiveGLean.TS38331.SlRelaySel.suitable	9877f47dfeee0d38	a4555d30570a7fb1	c8c98ffdab6ea583	decide (c.2 > thresh + hyst)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.16.3-002	FiveGLean.TS38331.SlRelaySel.isNeighbour	43d6ba0c85153dd2	ebe9f8c784852fb2	f419af2e4e598483	slRsrp.any fun r => slThresh.all fun t => decide (r > t)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.17.4-002	FiveGLean.TS38331.SlRelaySel.u2uSuitable	3e59fc47bebae91a	88fcac447e5aa101	406363aff879c9cb	candidates.filter fun c => decide (c.2 > thresh)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.17.4-003	FiveGLean.TS38331.SlRelaySel.u2uSuitable	f00542bcbe60d0fe	88fcac447e5aa101	406363aff879c9cb	candidates.filter fun c => decide (c.2 > thresh)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.17.4-004	FiveGLean.TS38331.SlRelaySel.u2uSelect	7905beb737c0d6dd	ebdb6db881176f6b	ac361cb203e70f83	(u2uSuitable thresh candidates).head?.map (·.1)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.8.17.4-005	FiveGLean.TS38331.SlRelaySel.u2uSelect	be99e5c5e7dd4583	ebdb6db881176f6b	ac361cb203e70f83	(u2uSuitable thresh candidates).head?.map (·.1)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.1.1-001	FiveGLean.TS38331.Mbs.mayAcquire	3a7be52639f4bbca	acf0e6fa9e1aae7d	f28ffee78f85608f	interested && !(d.unicast || d.sdt || d.multicast)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.1.3-001	FiveGLean.TS38331.Mbs.contentAt	7f012c4401229b86	51b32fb647e94567	7ee8779b54635e1b	versions (frame / period)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.2-001	FiveGLean.TS38331.Mbs.acquiresBroadcast	1b2e150e6e6171c1	924c2cdac41b5fbb	4975a068f4399fcb	| .becameInterested => true
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.2-002	FiveGLean.TS38331.Mbs.acquiresBroadcast	55bdd65ebda416a9	924c2cdac41b5fbb	4975a068f4399fcb	| .enteredSib20Cell | .sCellSib20 => u.interestedBroadcast
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.2-003	FiveGLean.TS38331.Mbs.acquiresBroadcast	69a2ba2c337e58c9	924c2cdac41b5fbb	4975a068f4399fcb	(n.otherChange && u.receivingBroadcast)
+link	38331-3c61655a-2846b2.a.k.f.c	ok	REQ-38331-5.9.2.3-001	FiveGLean.TS38331.Mbs.acquisitionStart	5c81c410d465b6c8	e0404401b6a5c345	1556f6bffa26435b	if u.mbsCapable && (u.interestedBroadcast || u.receivingBroadcast) then
