@@ -648,11 +648,23 @@ established, acted on only when the integrity check succeeds. -/
 def amfRejectNo5gc (nasSecurity : Bool) (cause : Nat) : Option Nat :=
   if nasSecurity then some cause else none
 
+/-- A Registration Reject with such a cause is sent only when NAS security has been
+established between the AMF and the UE. -/
 @[req "REQ-33501-6.16.4-003"]
-theorem no_reject_without_security (c : Nat) : amfRejectNo5gc false c = none := rfl
+theorem reject_sent_only_with_nas_security (nasSecurityEstablished : Bool) (cause sent : Nat)
+    (h : amfRejectNo5gc (nasSecurity := nasSecurityEstablished) cause = some sent) :
+    nasSecurityEstablished = true := by
+  cases nasSecurityEstablished <;> simp [amfRejectNo5gc] at h ⊢
 
+/-- The UE acts on the Registration Reject only when it carries a message authentication code
+and that code verifies with the integrity algorithm and K_NASint; the result is the message
+the UE acts on, `none` when it is ignored. -/
 @[req "REQ-33501-6.16.4-004"]
-def ueActsOnNo5gc (protectedMsg verified : Bool) : Bool := protectedMsg && verified
+def ueActOnNo5gcReject (integrity : Octets → Octets → Octets) (knasInt message : Octets)
+    (receivedMac : Option Octets) : Option Octets :=
+  match receivedMac with
+  | some mac => if integrity knasInt message == mac then some message else none
+  | none => none
 
 /-! ## L1/L2 triggered mobility (clause 6.17) -/
 
@@ -696,12 +708,19 @@ structure LtmReconfiguration where
 
 def ltmReconfiguration (acks : List LtmConfiguration) : LtmReconfiguration := ⟨acks⟩
 
+/-- The RRCReconfiguration to the UE holds, for each accepted candidate cell, a configuration
+with the selected AS security algorithms and the UP security activation status of that cell. -/
 @[req "REQ-33501-6.17.1-003"]
-theorem reconfiguration_has_algorithms (a : Nat → Bool) (s : Nat → Nat × Nat)
-    (u : Nat → Bool × Bool) (cells : List Nat) (c : Nat) (hc : c ∈ cells) (ha : a c = true) :
-    ⟨c, s c, u c⟩ ∈ (ltmReconfiguration (ltmAck a s u cells)).candidates := by
+theorem reconfiguration_includes_selected_security (accept : Nat → Bool)
+    (selectedAlgorithms : Nat → Nat × Nat) (upActivationStatus : Nat → Bool × Bool)
+    (cells : List Nat) (cell : Nat) (hc : cell ∈ cells) (ha : accept cell = true) :
+    ∃ configuration ∈ (ltmReconfiguration
+        (ltmAck accept selectedAlgorithms upActivationStatus cells)).candidates,
+      configuration.cell = cell ∧ configuration.algorithms = selectedAlgorithms cell ∧
+        configuration.upActivation = upActivationStatus cell := by
+  refine ⟨⟨cell, selectedAlgorithms cell, upActivationStatus cell⟩, ?_, rfl, rfl, rfl⟩
   simp only [ltmReconfiguration, ltmAck, List.mem_map, List.mem_filter]
-  exact ⟨c, ⟨hc, ha⟩, rfl⟩
+  exact ⟨cell, ⟨hc, ha⟩, rfl⟩
 
 /-- A new K_gNB or an unused {NCC, NH} pair at the serving gNB means the
 candidates' keys are derived again, as K_NG-RAN* of annex A.11, and sent in LTM
