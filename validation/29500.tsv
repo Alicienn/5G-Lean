@@ -3924,3 +3924,28 @@ link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-003	FiveGLean.TS29500.
 link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-004	FiveGLean.TS29500.interPlmnAuthority_host	7a7341dac825337f	3d1b3e19a253d359	ea9cffe6870d0f5b	| .callback => names.callback
 link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-005	FiveGLean.TS29500.Authority.interPlmn_has_plmn	b6616abf63722264	1fbbcf5f4b3acc72	5d2fb58afdcf5d33	∃ n, a.host = .fqdn n (some target)
 link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-008	FiveGLean.TS29500.seppForwards_nf_header	8d3bb54e4ec40d7b	cdc4f20517ae8ce0	317e3591c804f173	seppTarget (nfToSepp target sepp scp) = some target
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-009	FiveGLean.TS29500.seppTarget	1b130581b7daae2f	675d9dec354dfa1e	26ed818147978133	r.telescopicTarget.orElse (fun _ => r.targetHeader)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-010	FiveGLean.TS29500.seppSkipsTelescopic	29d1fbbe808c0acf	c472d91f348d7f1a	fbef0f5d1ce9de17	| .response hadHeader => hadHeader
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-011	FiveGLean.TS29500.seppSkipsTelescopic	88d37ec86760a399	c472d91f348d7f1a	fbef0f5d1ce9de17	| .response hadHeader => hadHeader
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.1-012	FiveGLean.TS29500.seppRewriteHost_by_policy	d60ad19c92759be1	98e4331583b6f56d	3ed0b67177e3651b	if fqdn ∈ policy then h else FiveGLean.TS23003.Fqdn5Gc.telescopic l s
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-001	FiveGLean.TS29500.seppRewriteHost_foreign	2d404f8de3a80bf6	e0cc3c495d10387a	f6411a2cd3619a47	seppRewriteHost p false ⟨r, q⟩ l s h = FiveGLean.TS23003.Fqdn5Gc.telescopic l s
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-002	FiveGLean.TS29500.mustTelescope	d0f8f28a26983b02	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-003	FiveGLean.TS29500.mustTelescope	e8748d72c79d869c	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-004	FiveGLean.TS29500.mustTelescope	abf5a78e90a8abd1	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-005	FiveGLean.TS29500.mustTelescope	aa618de3a7ae2abf	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-006	FiveGLean.TS29500.mustTelescope_all_roles	95f51af69409a880	638ca7fb15aa62a7	0f0a519350bc0c47	mustTelescope p false ⟨r, q⟩ = true
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.2-007	FiveGLean.TS29500.mustTelescope_all_roles	97d4bf19cb18b475	638ca7fb15aa62a7	0f0a519350bc0c47	mustTelescope p false ⟨r, q⟩ = true
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.3-001	FiveGLean.TS29500.nfToSepp	499d752dcaad8430	1bd437dceffd4c9a	30f67dbc2527e98f	{ requestApiRoot := scp.getD sepp, targetHeader := some target }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.3-002	FiveGLean.TS29500.nfToSepp	8cc0b75467083cce	1bd437dceffd4c9a	30f67dbc2527e98f	{ requestApiRoot := scp.getD sepp, targetHeader := some target }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.3-004	FiveGLean.TS29500.scpToSepp	79f930b8c474c4ee	cc5544536a47d7da	1ccf4f136b59e4af	{ r with requestApiRoot := sepp }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.3-004	FiveGLean.TS29500.scpToSepp_preserves_target	79f930b8c474c4ee	2169e36d72b7fb27	1c93e9629e24bb83	(scpToSepp s (nfToSepp t s (some c))).targetHeader = some t
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.3-005	FiveGLean.TS29500.seppTarget	f18c2860cd94db11	675d9dec354dfa1e	26ed818147978133	r.telescopicTarget.orElse (fun _ => r.targetHeader)
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-001	FiveGLean.TS29500.seppForward	d5f00f5220f92318	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := remoteSepp, targetHeader := none }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-002	FiveGLean.TS29500.seppForward	2c2c3b39880d82bd	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := remoteSepp, targetHeader := none }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-003	FiveGLean.TS29500.seppForward	784e7c7fe7601ce6	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := m.target, targetHeader := none, passThrough := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-004	FiveGLean.TS29500.seppForward	4dda6469ddd725e6	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := m.target, targetHeader := none, passThrough := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-005	FiveGLean.TS29500.seppForward_passThrough	9600b408ec1dbfc4	2ebe6314dd0460aa	d3cfdb4c56cf2e9b	(seppForward (.tls l r) s m).requestApiRoot = m.target
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-006	FiveGLean.TS29500.seppForward_header	fd80a077690fbaba	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-007	FiveGLean.TS29500.seppForward_header	586473feca2d68c1	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-008	FiveGLean.TS29500.seppForward_header	fe9665805ac58963	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
+link	29500-4a2342a6-e7774e.a.k.f.c	ok	REQ-29500-6.1.4.3.4-009	FiveGLean.TS29500.seppForward_header	6c9e8c4bc99e1e64	65d22925297ecc6e	e199041f603959b7	{ requestApiRoot := s, targetHeader := some m.target, https := true }
