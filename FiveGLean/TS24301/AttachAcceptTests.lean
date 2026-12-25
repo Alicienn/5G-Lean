@@ -60,6 +60,9 @@ open FiveGLean.TS24301.Attach
 #guard allowedCsgAfterAccept [] 7 1 true true (some 4) [] true == [⟨7, 1, some 4⟩]
 #guard allowedCsgAfterAccept [] 7 1 true true (some 4) [4] true == [⟨7, 1, none⟩]
 #guard (ueOnAttachAccept true true).completeSent
+#guard ueAttachCompleteEsm true true true false = some .esmDummyMessage
+#guard ueAttachCompleteEsm false true false true = some .activateDefaultBearerContextAccept
+#guard !ueForwardsToEsm false true
 #guard countersReset true false true == ⟨false, false, true⟩
 #guard ueT3448After (some 3) (some 0) false true == some 3
 #guard ueT3448After (some 3) (some 9) false true == some 9

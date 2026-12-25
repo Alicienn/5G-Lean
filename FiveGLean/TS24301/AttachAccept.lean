@@ -77,7 +77,7 @@ def mayActivateDedicatedBearers (wbS1 nbS1 : Bool) : Bool := wbS1 && !nbS1
 
 /-- With EMM-REGISTERED without PDN connection on both sides and an ESM DUMMY MESSAGE in the
 request, the accept carries an ESM DUMMY MESSAGE. -/
-@[req "REQ-24301-5.5.1.2.4-012" "REQ-24301-5.5.1.2.4-118"]
+@[req "REQ-24301-5.5.1.2.4-012"]
 def dummyMessageReturned (ue mme dummyReceived : Bool) : Bool := ue && mme && dummyReceived
 
 /-- In NB-S1 mode the EMC BS bit is zero. -/
@@ -516,15 +516,16 @@ def ueRedirection (redirPolicyBit : Option RedirPolicy) : RedirUpdate :=
   ⟨p, p⟩
 
 /-- The policy is reset to "not allowed" on a PLMN change, switch on or USIM removal. -/
-@[req "REQ-24301-5.5.1.2.4-110" "REQ-24301-5.5.1.2.4-111" "REQ-24301-5.5.1.2.4-112"]
 def redirectionResetEvent (plmnChanged switchedOn uiccRemoved : Bool) : Bool :=
   plmnChanged || switchedOn || uiccRemoved
 
 /-- On any of these events the UE sets the policy to "not allowed" and indicates it to the lower
-layers. -/
-@[req "REQ-24301-5.5.1.2.4-109"]
-def ueRedirectionOnEvent (plmnChanged switchedOn uiccRemoved : Bool) : Option RedirUpdate :=
-  if redirectionResetEvent plmnChanged switchedOn uiccRemoved then some ⟨.notAllowed, .notAllowed⟩
+layers. The events are an EPS attach or tracking area updating initiated in a PLMN other than the
+one of the last successful one, switching on, and removal of the UICC containing the USIM. -/
+@[req "REQ-24301-5.5.1.2.4-109" "REQ-24301-5.5.1.2.4-110" "REQ-24301-5.5.1.2.4-111" "REQ-24301-5.5.1.2.4-112"]
+def ueRedirectionOnEvent (procedureInPlmnOtherThanLastSuccessful switchedOn uiccRemoved : Bool) :
+    Option RedirUpdate :=
+  if redirectionResetEvent procedureInPlmnOtherThanLastSuccessful switchedOn uiccRemoved then some ⟨.notAllowed, .notAllowed⟩
   else none
 
 /-- An entry of the Allowed CSG list. `namesInLists` below stands for the HNB names present in
@@ -555,10 +556,32 @@ structure UeAfterAttachAccept where
   forwardedToEsm : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.1.2.4-115" "REQ-24301-5.5.1.2.4-116" "REQ-24301-5.5.1.2.4-117"]
+@[req "REQ-24301-5.5.1.2.4-117"]
 def ueOnAttachAccept (requestedPdn defaultBearerActivated : Bool) : UeAfterAttachAccept :=
   { attachCounter := 0, registered := true, updated := true,
     completeSent := requestedPdn && defaultBearerActivated, forwardedToEsm := requestedPdn }
+
+/-- A UE that requested PDN connectivity forwards to the ESM sublayer the default bearer request
+combined with the ATTACH ACCEPT. -/
+@[req "REQ-24301-5.5.1.2.4-115"]
+def ueForwardsToEsm (acceptCombinedWithDefaultBearerRequest requestedPdn : Bool) : Bool :=
+  acceptCombinedWithDefaultBearerRequest && requestedPdn
+
+/-- ESM message carried by the ATTACH COMPLETE. -/
+inductive CompleteEsmMessage where
+  | activateDefaultBearerContextAccept
+  | esmDummyMessage
+  deriving DecidableEq, Repr
+
+/-- The ESM message the UE sends with ATTACH COMPLETE: an ESM DUMMY MESSAGE when both ends support
+EMM-REGISTERED without PDN connection and the accept carried one, the default bearer context accept
+once the ESM sublayer indicates the activation; `none` while there is nothing to send. -/
+@[req "REQ-24301-5.5.1.2.4-116" "REQ-24301-5.5.1.2.4-118"]
+def ueAttachCompleteEsm (ueSupportsNoPdn mmeSupportsNoPdn acceptCarriesEsmDummy
+    defaultBearerActivationIndicated : Bool) : Option CompleteEsmMessage :=
+  if ueSupportsNoPdn && mmeSupportsNoPdn && acceptCarriesEsmDummy then some .esmDummyMessage
+  else if defaultBearerActivationIndicated then some .activateDefaultBearerContextAccept
+  else none
 
 /-- Which counters the UE resets on ATTACH ACCEPT. -/
 structure CounterResets where
