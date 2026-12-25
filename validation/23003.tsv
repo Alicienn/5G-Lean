@@ -1828,3 +1828,28 @@ link	23003-4a2342a6-280813.a.k.f.c	hollow	REQ-23003-19.7.2-003	FiveGLean.TS23003
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.2-004	FiveGLean.TS23003.Epc.ExternalIdentifier	2c4a7032ed4b77c7	6768b07f5c2ee0cc	41efd103dcb7b532	id : LocalAtDomain
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.2-005	FiveGLean.TS23003.Epc.DomainRegistered	8e5fd092a0935a37	f1a354814a1c020c	3ab7522306744c6f	registered x.domainLabels
 link	23003-4a2342a6-280813.a.k.f.c	hollow	REQ-23003-19.7.3-001	FiveGLean.TS23003.Epc.ExternalGroupIdentifier	1f23dddfe87c53df	8019f9b034649e4a	a4df567b08c34414	the wrapped pair only excludes '@' from the groupname; an empty or ill formed groupname passes, nothing requires the RFC 4282 form
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.3-003	FiveGLean.TS23003.Epc.ExternalGroupIdentifier	902bc9a7918d9350	8019f9b034649e4a	a4df567b08c34414	id : LocalAtDomain
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.3-004	FiveGLean.TS23003.Epc.DomainRegistered	8e5fd092a0935a37	f1a354814a1c020c	3ab7522306744c6f	registered x.domainLabels
+link	23003-4a2342a6-280813.a.k.f.c	hollow	REQ-23003-19.8-001	FiveGLean.TS23003.Epc.TwanOperatorName	4474ce78a7ff1540	5b35555775739cf4	4e05f61911ac230f	no bound on the total length, while RFC 1035 limits a domain name to 255 octets
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.8-002	FiveGLean.TS23003.Epc.TwanOperatorName	cdd4a909d905966d	5b35555775739cf4	4e05f61911ac230f	{ls : List Label // ls ≠ [] ∧ VL ls}
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.8-003	FiveGLean.TS23003.Epc.TwanOperatorName	7b84641640bfda83	5b35555775739cf4	4e05f61911ac230f	{ls : List Label // ls ≠ [] ∧ VL ls}
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.9-001	FiveGLean.TS23003.Epc.ImsiGroupId	c7441c4dde66d1d5	c29d80066757aceb	c85a570f22890a73	service : Fin (2 ^ 32)
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.9-002	FiveGLean.TS23003.Epc.ImsiGroupId	fc7f63fa05b6a2c3	c29d80066757aceb	c85a570f22890a73	localGroup : { l : List (Fin 256) // l.length ≤ 10 }
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.9-003	FiveGLean.TS23003.Epc.ImsiGroupId.LocalGroupIdsDistinct	4bd6919652d1d099	c6fdc21d96ea56fc	ae8f9ecd25e12937	a.plmn.mnc.toChars3 = b.plmn.mnc.toChars3 → a.localGroup ≠ b.localGroup
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.10-001	FiveGLean.TS23003.Epc.PredefinedNotReused	8a5e74e229757243	dab2fed0f9d8dfaa	a357c66273da8307	∀ p ∈ ueDedicated, p ∉ cnPredefined
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.10-002	FiveGLean.TS23003.Epc.uePraAssignment_overlap_allowed	6eacb5b0a5d487b6	65010f65cc8c7060	a94bb75810c4f28f	f u₁ p ≠ f u₂ p
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.10-003	FiveGLean.TS23003.Epc.PraId.toOctets	673c8168b8d4833d	a4c31d534a8abce5	5f955f545175d137	⟨p.val / 65536
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.10-004	FiveGLean.TS23003.Epc.PraId.kind	18872981d2dc7ea2	3b8516b56823d737	e03be019c39a4fcb	if p.val < 2 ^ 23 then .ueDedicated else .cnPredefined
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.11-001	FiveGLean.TS23003.Epc.DcnIdValid	b7251b4bb93908d3	3cd2566e377d4f31	080d5da7f2a11113	n ≤ 65535
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.6A-001	FiveGLean.TS23003.Slicing.Ncgi.GloballyUnique	a040cda5527b5787	79ada1aa52fd52df	fbb90ff96c58986b	∀ c ∈ cells, ∀ d ∈ cells, ncgi c = ncgi d → c = d
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.6A-002	FiveGLean.TS23003.Slicing.Ncgi.nciToChars	b844c8feebd84e21	a33cac91cb0cdf2f	96d4bb4dc3c6e51b	hexFixed 9 n.val
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.2-001	FiveGLean.TS23003.Misc20to27.Ics.UeReusesClause13	f3bdf36f39c1f3cf	f2aeeb402759842a	6a5beee4d79f7243	∀ x ∈ ueIds, x ∈ clause13Ids
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.1-001	FiveGLean.TS23003.Misc20to27.Ics.MscIdsDifferFromClause13	f4292f4df2305f30	c13ee787cd319f62	248b617fcee52bef	mscPrivate ≠ clause13Private ∧ mscTemporaryPublic ≠ clause13TempPublic
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-001	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_isFqdn	234609d0cd5be4c1	2ff87c05588a9200	32711b23c7f2915b	IsFqdn (homeDomain p)
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-002	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_isFqdn	cdd4a909d905966d	2ff87c05588a9200	32711b23c7f2915b	IsFqdn (homeDomain p)
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-003	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_isFqdn	7b84641640bfda83	2ff87c05588a9200	32711b23c7f2915b	IsFqdn (homeDomain p)
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-004	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	e101985444a28393	d29ba54616191cc6	41d89496f90aa9d3	deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-005	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	78f1bc2ebb0dce1e	d29ba54616191cc6	41d89496f90aa9d3	deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-006	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	48c5af4529b001f7	d29ba54616191cc6	41d89496f90aa9d3	i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.2-007	FiveGLean.TS23003.Misc20to27.Ics.homeDomain_steps	23e4120ee4957513	d29ba54616191cc6	41d89496f90aa9d3	some ("ics.mnc".toList
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-20.3.3-001	FiveGLean.TS23003.Misc20to27.Ics.privateId	5d591a20456122b2	b88af3cf3b1dbb84	80c5bcd8f85e476f	imsiChars i ++ '@' :: homeDomain i.plmn
