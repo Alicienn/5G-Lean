@@ -624,6 +624,17 @@ theorem upperLayers_naps (cfg : UeConfig) (m : RegistrationAccept) (n : NetworkF
   refine ⟨upperLayerFeatures cfg n, by simp [featureActions, hm], ?_⟩
   simp [upperLayerFeatures, hc]
 
+/-! ### The service gap timer T3447 -/
+
+/-- A UE that indicated support for service gap control stores a received T3447 value;
+the action replaces the previous one, and the stored value is used the next time T3447
+is started. -/
+@[req "REQ-24501-5.5.1.2.4-331" "REQ-24501-5.5.1.3.4-468"]
+theorem t3447_stored (cfg : UeConfig) (m : RegistrationAccept) (v : Gt)
+    (hc : cfg.caps.serviceGap = true) (h : m.t3447 = some v) :
+    .storeT3447 v ∈ miscActions cfg m := by
+  simp [miscActions, hc, h]
+
 /-! ### Local release after steering of roaming -/
 
 /-- The UE's actions contain the local release when the steering of roaming rules
