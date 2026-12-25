@@ -1803,3 +1803,28 @@ link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.3-001	FiveGLean.TS2300
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.3-002	FiveGLean.TS23003.Epc.epdgTaiFqdn	ac6a235966d01275	5f2110d1c30eab5c	f358744b46bc9feb	plmnCodec epdgTaiPre epdgTaiParsePre
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.3-001	FiveGLean.TS23003.Epc.epdgLaiFqdn	73d23201cc754bf9	06cb73309474ca9c	f3320cdffdf5061b	plmnCodec epdgLaiPre epdgLaiParsePre
 link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.3-002	FiveGLean.TS23003.Epc.epdgLaiFqdn	ac6a235966d01275	06cb73309474ca9c	f3320cdffdf5061b	plmnCodec epdgLaiPre epdgLaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.3-003	FiveGLean.TS23003.Epc.epdgTai5gFqdn	e2d4e54e4f97d9cb	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.3-004	FiveGLean.TS23003.Epc.epdgTai5gFqdn	29e8579df6b6f716	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.4-001	FiveGLean.TS23003.Epc.visitedCountryFqdn	9d1fef5e96c56cc9	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.4-002	FiveGLean.TS23003.Epc.visitedCountryFqdn	3135e8ebc69a4767	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.5-001	FiveGLean.TS23003.Epc.NaptrReplacementsOk	ea2b7288fc6da15f	5c18bdb0d1ef0a3a	000d9ede1165de23	∀ r ∈ replacements, ∃ p ∈ plmns, r = epdgOiFqdn.labels ⟨p, sos⟩
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.5-002	FiveGLean.TS23003.Epc.NaptrReplacementsOk	ad2ab27efd5c1711	5c18bdb0d1ef0a3a	000d9ede1165de23	∀ r ∈ replacements, ∃ p ∈ plmns, r = epdgOiFqdn.labels ⟨p, sos⟩
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.6-001	FiveGLean.TS23003.Epc.countryEmergencyFqdn	21d3b788d722ba5e	1d4428dda95d7bfc	810e11d967e2b75b	labels := enLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.6-002	FiveGLean.TS23003.Epc.countryEmergencyFqdn	6f550db50c5b8f65	1d4428dda95d7bfc	810e11d967e2b75b	labels := enLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.7-002	FiveGLean.TS23003.Epc.emergencyNumberFqdn	1145acb1d3237167	dc3a4cc0e606bd4a	39ed408f71bf63d7	labels := EmergencyNumberReplacement.labels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.7-003	FiveGLean.TS23003.Epc.emergencyNumberFqdn	ab74fe20dc27af23	dc3a4cc0e606bd4a	39ed408f71bf63d7	roundtrip := EmergencyNumberReplacement.parseL_labels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.7-004	FiveGLean.TS23003.Epc.emergencyNumberFqdn	ba2d3e2bcfdc63fa	dc3a4cc0e606bd4a	39ed408f71bf63d7	labels := EmergencyNumberReplacement.labels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9A.7-005	FiveGLean.TS23003.Epc.emergencyNumberFqdn	8c115a660caeac64	dc3a4cc0e606bd4a	39ed408f71bf63d7	labels := EmergencyNumberReplacement.labels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.3-001	FiveGLean.TS23003.Epc.ServiceParam.body	f8982dc563a07af6	9ebee430e8e3f176	d561a39007dc5793	p.kind.pre ++ joinSep '.' p.values
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.3-003	FiveGLean.TS23003.Epc.ServiceParam.body	de308a3f57251103	9ebee430e8e3f176	d561a39007dc5793	p.kind.pre ++ joinSep '.' p.values
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.3-002	FiveGLean.TS23003.Epc.appProtocolName	d0abf6e994ffe63c	0f4c7e539dc01db5	3d9aa3fe5449616b	joinSep '+' (base :: params.map ServiceParam.body)
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.3-004	FiveGLean.TS23003.Epc.appProtocolName	88845cb48ac6c586	0f4c7e539dc01db5	3d9aa3fe5449616b	joinSep '+' (base :: params.map ServiceParam.body)
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.6-001	FiveGLean.TS23003.Epc.Ecgi	a7c1e91ff88326ac	748822af25256766	6d7eed654194f3a1	plmn : PlmnId
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.6-001	FiveGLean.TS23003.Epc.EcgiGloballyUnique	a7c1e91ff88326ac	9585637a4859d314	c9a7d4024c095b83	cells.Nodup
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.6-002	FiveGLean.TS23003.Epc.Eci.toChars	86b0ccba1b92311b	73714c60d4aef19b	3730b125423d60c7	hexFixed 7 e.val
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.2-001	FiveGLean.TS23003.Epc.ExternalIdSubscription	1ec1dd2f76503ac6	42d9ba3ce23c0ac8	8f5072ab34d20e7b	externalIds : List ExternalIdentifier
+link	23003-4a2342a6-280813.a.k.f.c	hollow	REQ-23003-19.7.2-002	FiveGLean.TS23003.Epc.ExternalIdentifier	f6fa26e36c5d1592	6768b07f5c2ee0cc	41efd103dcb7b532	the wrapped pair only excludes '@' from the username; an empty username or one with spaces passes, nothing requires the RFC 4282 form
+link	23003-4a2342a6-280813.a.k.f.c	hollow	REQ-23003-19.7.2-003	FiveGLean.TS23003.Epc.ExternalIdentifier	3246f7f8b690a0cd	6768b07f5c2ee0cc	41efd103dcb7b532	the local identifier may be empty, so nothing requires the username part to contain one
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.2-004	FiveGLean.TS23003.Epc.ExternalIdentifier	2c4a7032ed4b77c7	6768b07f5c2ee0cc	41efd103dcb7b532	id : LocalAtDomain
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.7.2-005	FiveGLean.TS23003.Epc.DomainRegistered	8e5fd092a0935a37	f1a354814a1c020c	3ab7522306744c6f	registered x.domainLabels
+link	23003-4a2342a6-280813.a.k.f.c	hollow	REQ-23003-19.7.3-001	FiveGLean.TS23003.Epc.ExternalGroupIdentifier	1f23dddfe87c53df	8019f9b034649e4a	a4df567b08c34414	the wrapped pair only excludes '@' from the groupname; an empty or ill formed groupname passes, nothing requires the RFC 4282 form
