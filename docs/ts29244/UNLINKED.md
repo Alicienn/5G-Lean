@@ -15,10 +15,11 @@ write next; a data type alone does not cover them.
 
 ### Error handling (clause 7.6)
 
-- 7.6.8: the association receivers refuse a request that carries an optional IE with an invalid
-  value (for example an empty SMF Set ID sent by a CP function that does not advertise MPAS, or an
-  invalid Alternative SMF IP Address). The clause says to treat such an IE as absent.
-- 7.6.9: the association receivers discard an unexpected IE but keep no error log.
+- 7.6.8 and 7.6.9: the receivers treat an invalid optional IE as absent and discard an unexpected
+  IE, but keep no error log.
+- 7.6.8: `ErrorHandling.receive` answers a Heartbeat Request that carries an invalid mandatory
+  value, and `validateN6DelayMeasReport` checks a port range that a 16 bit field cannot leave.
+- 7.6.1-008: nothing notifies the upper layer of an invalid IE in a rejecting response.
 
 ### Rules and forwarding (clauses 5.2 to 5.5)
 
