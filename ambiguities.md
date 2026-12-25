@@ -9819,3 +9819,16 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS29571.Property.valid`
 - **Status**: open
 - **Decided by**: author, 2026-12-25
+
+### AMB-2924404: TS 29.244 Clock Drift Control Information with both time domain IEs
+
+- **TS / clause**: TS 29.244, clauses 7.4.4.1.2 and 7.6.9
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: "This IE may be included if the Configured Time Domain IE is not included." and "This IE may be included if the Time Domain Number IE is not included." (REQ-29244-7.4.4.1.2-005 and -006). Clause 7.6.9 only covers an IE that is not defined for the message, and nothing says what a receiver does when a sender includes both.
+- **Interpretation chosen**: each of the two IEs is then unexpected, because its condition does not hold, so both are discarded and the request is processed. By the NOTE of Table 7.4.4.1.2-1 such a request targets all the external time domains.
+- **Alternatives**: keep only the Time Domain Number IEs, or only the Configured Time Domain IE; reject the request (used before this entry, against clause 7.6.9).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.AssocMsg.discardTimeDomainIes`
+- **Status**: open
+- **Decided by**: author, 2026-12-25

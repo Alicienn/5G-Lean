@@ -13,6 +13,13 @@ specification (tools/README.md) and look for the ID.
 These removed sentences describe real behaviour of a CP or UP function. They are the ones to
 write next; a data type alone does not cover them.
 
+### Error handling (clause 7.6)
+
+- 7.6.8: the association receivers refuse a request that carries an optional IE with an invalid
+  value (for example an empty SMF Set ID sent by a CP function that does not advertise MPAS, or an
+  invalid Alternative SMF IP Address). The clause says to treat such an IE as absent.
+- 7.6.9: the association receivers discard an unexpected IE but keep no error log.
+
 ### Rules and forwarding (clauses 5.2 to 5.5)
 
 - 5.2.1, 5.2.1A: PDI combinations, PDI optimization with Traffic Endpoints, SDF filters taken from
