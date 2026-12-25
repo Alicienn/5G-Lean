@@ -175,13 +175,31 @@ def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeatur
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
 are never paged. -/
-@[req "REQ-23502-4.2.3.3-012"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
   if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
     ⟨if c.asyncComm then .asyncInvoked
      else .ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
+
+/-- The answer to the transfer request for a UE the AMF cannot page, and the received
+message the AMF keeps in the UE context. -/
+structure UnreachableAnswer where
+  /-- The answer to the NF that sent the request. -/
+  response : N1N2Response
+  /-- The message stored for asynchronous type communication. -/
+  storedRequest : Option N1N2Request
+  deriving DecidableEq, Repr
+
+/-- For a CM-IDLE UE that is not reachable for paging, the AMF answers "not reachable", or
+performs asynchronous type communication: it stores the received message and answers that
+asynchronous type communication is invoked. -/
+@[req "REQ-23502-4.2.3.3-012"]
+def amfAnswerUnreachable (c : AmfUeContext) (r : N1N2Request) : Option UnreachableAnswer :=
+  if idleOn c r.pduAccess && (!c.reachable || c.mico) then
+    some (if c.asyncComm then ⟨.asyncInvoked, some r⟩
+      else ⟨.ueNotReachable (!c.smfSubscribedReachability), none⟩)
+  else none
 
 /-- In the rejection for an unreachable UE the AMF may include the indication that the SMF need not
 trigger the transfer request again, if the SMF has not subscribed to the UE reachability event. -/
@@ -273,7 +291,6 @@ theorem page_answers_attempting (c : AmfUeContext) (r : N1N2Request) (x : Access
 
 /-- An unreachable CM-IDLE UE (or a MICO UE) is answered with "not reachable", or with the
 asynchronous communication indication. -/
-@[req "REQ-23502-4.2.3.3-012"]
 theorem unreachable_answer (c : AmfUeContext) (hb : c.pagingBlocked = false)
     (hu : c.reachable = false ∨ c.mico = true) :
     (amfPageOrReject c).response =

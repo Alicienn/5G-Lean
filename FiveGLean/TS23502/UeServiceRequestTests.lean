@@ -47,7 +47,7 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
   (some 2) == some ⟨false, true, some 2⟩
 #guard ueDeleteRestrictionRequest { tUe with cm := .idle, multiUsim := true } .threeGpp true true ==
   some ⟨false, true, none⟩
-#guard n2SingleRequest 1 [1, 2] == none
+#guard n2SingleRequest true 1 [1, 2] == none
 #guard smfSmResponse none (some 1) == some ⟨none, some 1⟩
 #guard smfSmResponse none none == none
 #guard smfRanFeature .congestionMonitoring false true true == .congestionMonitoring
@@ -56,7 +56,7 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
 #guard smfRanFeature .ecnL4sInRan false true true == .none
 #guard informMoException true true .moExceptionData [4] == [(4, true)]
 #guard informMoException true false .moExceptionData [4] == []
-#guard forwardN2 [(1, 7), (2, 8)] [2, 1, 3] == [(8, 2), (7, 1)]
+#guard forwardN2 [(1, 7), (2, 8)] [(2, 20), (1, 10), (3, 30)] == [⟨8, 2, 20⟩, ⟨7, 1, 10⟩]
 #guard timeZoneIe (some 1) (some 1) == none
 example : acceptCmUe .connectedInactive = .connected := by decide
 

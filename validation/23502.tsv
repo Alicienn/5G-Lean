@@ -6445,3 +6445,29 @@ link	23502-03cb0485-bc99ab.a.k.f.c	hollow	REQ-23502-4.2.3.2-042	FiveGLean.TS2350
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-052	FiveGLean.TS23502.QosFlowN2	d63b759e97cc5398	2a62075d75c9f525	f289ac2fc01972fc	redundantTx : Bool := false
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.QosFlowN2.requests	ee41aa1327949f59	86facd8b57caf0ac	892cbf709dc4f40f	def QosFlowN2.requests (f : QosFlowN2) : List RanQosFeature
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.qosFlow_at_most_one	ee41aa1327949f59	c3e7d1545b4e444e	d68725caf4cc2f23	f.requests.length ≤ 1
+batch	23502-03cb0485-315ced.a.k.f.c	aud-03cb0485	2026-12-25
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-059	FiveGLean.TS23502.forbiddenToReport	e695f9b0978cb6e5	c03afef71fe1c835	40e2ac7afe7ebd0f	if 0 < f.length ∧ f.length < m.an.tais.length then f else []
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-060	FiveGLean.TS23502.amfMayAccept	f8876163f3a95642	71d816dd9bb07855	e69af2d9ae89bfd3	outstandingResponses == 0
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-061	FiveGLean.TS23502.n2Valid	98e8d3dc5461439a	58988cfb47057a24	c5126d3b5a3fdc37	!upActivation || !r.n2Sm.isEmpty
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-062	FiveGLean.TS23502.n2Messages	5e31f3b43889f4bc	dba1fd03653ce2de	0ea0066318468c8f	| .separate, i :: r => [i] :: r.map fun x => [x]
+link	23502-03cb0485-315ced.a.k.f.c	wrong	REQ-23502-4.2.3.2-063	FiveGLean.TS23502.n2SingleRequest	bb06966ca6561f85	2770afd36dc4ada6	3e5102287cedb583	the permission is forced: once nothing is outstanding the single request always comes out, with no choice of the AMF as input
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-064	FiveGLean.TS23502.buildN2Request	7e00ca4cf5117178	6e56bb8e58fb4437	4e11b0687fb31c37	recommended := i.recommended
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-066	FiveGLean.TS23502.buildN2Request	369295b3092b5f4d	6e56bb8e58fb4437	4e11b0687fb31c37	radioCap := if !i.ranRacs || !i.hasRadioCapId then i.radioCap else none
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.2-075	FiveGLean.TS23502.forwardN2	7444b545394b688b	f21ca9e98bd38610	221fd30b571e962f	the N2 SM information is not transported: only PDU Session identities are forwarded to the SMF
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-076	FiveGLean.TS23502.timeZoneIe	7a3791bb9f13281e	296e12b49c188559	e71c1ac34da943b7	if last = cur then none else cur
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.2-077	FiveGLean.TS23502.smfReleases	a121d4cbc8ab4519	d433c3dd7fcbb9b3	722424beaffe5e1b	r.upSecRejected.filter fun i => decide (i ∈ required)
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.2-080	FiveGLean.TS23502.rulesToRemove	859b8347058f2692	a2ad7d150abf0a25	62ff4fa7e9cd0b97	no instruction to the UPF appears: a bare list of session and flow numbers
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.2-080	FiveGLean.TS23502.rejected_flow_removed	859b8347058f2692	c9c8e5abab3d4d19	f715c59c27b51807	restates the list function: no instruction to the UPF appears
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-002	FiveGLean.TS23502.amfHandleN1N2	6abf36c30a521e0d	91e8a6c1313fa6ba	7643264c4df40c5b	(if idleOn c .threeGpp then amfPageOrReject c
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-003	FiveGLean.TS23502.amfHandleN1N2	df60b82d0d70ba15	91e8a6c1313fa6ba	7643264c4df40c5b	⟨.attemptingToReach, .nasNotify .nonThreeGpp, true⟩
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-005	FiveGLean.TS23502.upfDlDisposition	3e896073a425ff71	91e99a0d6a3d0c48	00e2f176f682165b	if s.anTunnel.isNone then some s.handling else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-006	FiveGLean.TS23502.upfDownlink	5b5873a9515e4297	58b6fdc74c5d9de2	2652b086fab1684b	if s.anTunnel.isSome || s.suppressNotification || s.notifiedFlows.contains flow then (s, none)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-007	FiveGLean.TS23502.upfDownlink	37e863fad2c67b4b	58b6fdc74c5d9de2	2652b086fab1684b	some ⟨flow, if ppd && pdu.isIp then some dscp else none⟩
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-008	FiveGLean.TS23502.upfDownlink	512076d3888a1b40	58b6fdc74c5d9de2	2652b086fab1684b	if ppd && pdu.isIp then some dscp else none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-006	FiveGLean.TS23502.upf_first_packet_notifies	5b5873a9515e4297	9695a452ca022f49	41f60d20a97a4783	(upfDownlink s flow dscp pdu ppd).2 ≠ none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-007	FiveGLean.TS23502.upf_other_flow_notifies	37e863fad2c67b4b	dabcea0815cdb6d5	c46124a067311307	((upfDownlink (upfDownlink s flow dscp pdu ppd).1 flow' dscp' pdu ppd).2) ≠ none
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-009	FiveGLean.TS23502.N1N2Transfer.wf	1560fcdc2a8027e6	1925dfe3fd466fbc	576ecbcbab2ff1cb	!(t.hasN1SmContainer && t.hasN2SmInfo) || t.related
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.3-012	FiveGLean.TS23502.amfPageOrReject	f0b955b8f9b92005	bb959145195fbde8	997036bed21d158f	in the asynchronous branch the AMF also stores the UE context from the received message, and nothing is stored
+link	23502-03cb0485-315ced.a.k.f.c	hollow	REQ-23502-4.2.3.3-012	FiveGLean.TS23502.unreachable_answer	f0b955b8f9b92005	d1bb946fcfb212c6	b98c86eb6953c24b	the theorem gives the answer only: the storing of the received message for asynchronous communication is absent
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-016	FiveGLean.TS23502.smfGuardStep	a269c08f3372e983	004cc528cd9bea8d	ac8af8d720e714c7	| .ready, .tempRejected => (.guardRunning, some .startGuardTimer)
+link	23502-03cb0485-315ced.a.k.f.c	ok	REQ-23502-4.2.3.3-016	FiveGLean.TS23502.temp_reject_starts_guard	a269c08f3372e983	8dca3ea22b94ddef	281a7fa053349197	smfGuardStep .ready .tempRejected = (.guardRunning, some .startGuardTimer)
