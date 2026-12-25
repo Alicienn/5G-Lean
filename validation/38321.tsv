@@ -8763,3 +8763,28 @@ link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-019	FiveGLean.TS38321.phrG
 link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-020	FiveGLean.TS38321.phrGen_fields_multipanel	b89aabba3f1f969d	6d58f47370674352	df9e35ad9b04ec33	PhrQuery.mpeK2 ∈ l)
 link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-021	FiveGLean.TS38321.phrGen_fields_tci	1c7afd41e8bd2d70	fedabce234a17477	a707b4013c5bc19b	(if x.ctx.firstTciApplied then PhrQuery.pcmaxTci1 else .pcmaxTci2) ∈ l)
 link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-022	FiveGLean.TS38321.phrGen_fields_tci	9280055e680b403f	fedabce234a17477	a707b4013c5bc19b	(if x.ctx.firstTciApplied then PhrQuery.mpeTci1 else .mpeTci2) ∈ l)
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-023	FiveGLean.TS38321.phrGen_fields_tci	13c005c99ca8925d	fedabce234a17477	a707b4013c5bc19b	(if x.ctx.firstTciApplied then PhrQuery.pcmaxTci1 else .pcmaxTci2) ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-024	FiveGLean.TS38321.phrGen_fields_tci	16a06fc34f66e2a4	fedabce234a17477	a707b4013c5bc19b	(if x.ctx.firstTciApplied then PhrQuery.mpeTci1 else .mpeTci2) ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-030	FiveGLean.TS38321.phrGen_otherCell	14fff2c906053374	12837c7c71ea77b9	2954e98d9cd3e3ef	PhrQuery.type2Other ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-031	FiveGLean.TS38321.phrGen_otherCell	4530edc4f58e0dce	12837c7c71ea77b9	2954e98d9cd3e3ef	PhrQuery.pcmaxOther ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-032	FiveGLean.TS38321.phr_generates_multiple_enhanced	e72165e2f7265929	7ab6791653c29a02	47100c3e531cbdc7	= [.generate .enhancedMultiple]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-033	FiveGLean.TS38321.phr_generates_multiple_enhanced	9f0e0c87179a6caf	7ab6791653c29a02	47100c3e531cbdc7	= [.generate .enhancedMultipleStx2p]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-034	FiveGLean.TS38321.phr_generates_multiple_enhanced	5d44a402910a9c73	7ab6791653c29a02	47100c3e531cbdc7	= [.generate .enhancedMultipleMtrp]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-035	FiveGLean.TS38321.phr_generates_multiple	d20dae7452b2df5c	5a90663499f7d44b	eae79f188bb9ae73	if c.assumedPusch then .multipleAssumedPusch else .multiple
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-036	FiveGLean.TS38321.phr_generates_multiple	d65476763bf9a358	5a90663499f7d44b	eae79f188bb9ae73	else .multiple)]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-037	FiveGLean.TS38321.phrGen_single_headroom	6f1b980cb30529ea	85a6590ca71bb6c6	e636a3f0b0e89797	if c.twoPhrMode && (p.multipanel || p.mtrp) then PhrQuery.type1Two else .type1
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-038	FiveGLean.TS38321.phrGen_single_headroom	2ba818d08ab2cfd1	85a6590ca71bb6c6	e636a3f0b0e89797	then PhrQuery.type1Two else .type1) ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-039	FiveGLean.TS38321.phrGen_single_headroom	0415dacefbc999ab	85a6590ca71bb6c6	e636a3f0b0e89797	p.dynTransformPrecoder = true
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-040	FiveGLean.TS38321.phrGen_single_multipanel	e568885371e61146	10409b493772a38c	ed2fc4dbb9e99fcb	PhrQuery.pcmaxK2 ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-041	FiveGLean.TS38321.phrGen_single_multipanel	b89aabba3f1f969d	10409b493772a38c	ed2fc4dbb9e99fcb	PhrQuery.mpeK2 ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-042	FiveGLean.TS38321.phrGen_single_standard	3fbf2552cff0b86a	e8eb84706d51375a	01d932e3b481ada3	PhrQuery.pcmax ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-043	FiveGLean.TS38321.phrGen_single_standard	835abf780a2dfcae	e8eb84706d51375a	01d932e3b481ada3	PhrQuery.mpe ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-044	FiveGLean.TS38321.phrGen_single_standard	14c63c1619d61ef7	e8eb84706d51375a	01d932e3b481ada3	PhrQuery.mpeI ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-045	FiveGLean.TS38321.phrGen_single_standard	f883d59e97392374	e8eb84706d51375a	01d932e3b481ada3	PhrQuery.resourceI ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-046	FiveGLean.TS38321.phrGen_single_dpc	27160086c21535b4	db64d48f58d37052	817c4f48dc7a0393	PhrQuery.dpc ∈ l
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-047	FiveGLean.TS38321.phr_generates_single_enhanced	39b6ae8c74978748	7edaed102c0cfa6d	947d9bbd7ce1b1cb	= [.generate .enhancedSingle]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-048	FiveGLean.TS38321.phr_generates_single_enhanced	e0d335e17ec0582d	7edaed102c0cfa6d	947d9bbd7ce1b1cb	= [.generate .enhancedSingleStx2p]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-049	FiveGLean.TS38321.phr_generates_single_enhanced	8b692a9f0ad167de	7edaed102c0cfa6d	947d9bbd7ce1b1cb	= [.generate .enhancedSingleMtrp]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-050	FiveGLean.TS38321.phr_generates_single	4627635d60d8a278	7b62d0e905de1381	4ce5ee211cedddd3	if c.assumedPusch then .singleAssumedPusch else .single
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-051	FiveGLean.TS38321.phr_generates_single	6cd88dcf572b52be	7b62d0e905de1381	4ce5ee211cedddd3	then .singleAssumedPusch else .single)]
+link	38321-ec1b10cb-c60854.a.k.f.c	ok	REQ-38321-5.4.6-052	FiveGLean.TS38321.phr_report_timers	8339d61eb999898c	62093ed80ac0497d	8930f20917e741f3	TimerCmd.start PhrTimer.mpeProhibit c.mpeProhibitTicks
