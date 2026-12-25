@@ -8791,3 +8791,28 @@ link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.39.4-008	FiveGLean.TS29244.Qos
 link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.41.2-013	FiveGLean.TS29244.Misc.enforced	e31bd4b7e563d923	89a0c0075b113cce	4c77f0b5cdf1bbd7	(resolve preconfigured c).filter fun r =>
 link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.41.2-019	FiveGLean.TS29244.Misc.updateControl	c869ab14f80cdb8c	a03c3f6f20acb1d2	22a263ff727e9197	| some current => modifyControl r id (some (completeControl current change))
 link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.41.3-004	FiveGLean.TS29244.Misc.provisionReporting_unique	a759dc83d214bccc	80566e8f0ca3e930	c78eb5bf0999ef2f	((provisionReporting r x).reporting.map (·.endpoint)).Nodup
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.41.3-010	FiveGLean.TS29244.Misc.reportingInfo	ff8e00042fadc0ce	8538791d34ecf118	5ac5525f56822bef	| .delayTolerant t => some t }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.41.3-013	FiveGLean.TS29244.Misc.releaseHeaderHandling	ee699d1045dce50d	090492e87ab0fb43	d249283e0ceb568f	([], if localConfiguration then
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.42-004	FiveGLean.TS29244.handlePfdResponseAtCp_partial	379b9db4c912b77c	8e6f8fb6b1b13dc4	fdddc24d2798774b	s'.failed = s.failed ++ resp.failedAppIds ∧
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.43-002	FiveGLean.TS29244.Misc.onPathChange	8f9a49e07ab61ec7	f7e08649d73f8cd0	16433d289c32dfd7	if pathChanged then some (.queryImmediate urr) else none
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.43-003	FiveGLean.TS29244.Misc.counted	b34198e4fc84f436	f7659c284b2a035e	11d979802b8f67c3	if u.active && inFiveGs && access3gpp then bytes else 0
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.43-004	FiveGLean.TS29244.Misc.onLeaving	32b2a3f09962591e	16099cf3f5ae8582	9046b79d3068bc87	| .suspend => .suspend urr
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.10A-001	FiveGLean.TS29244.Misc.pathReports	6b810974d027cfd1	31ec257af4cc2ed8	6e967bc423f733f3	((sessions.filter (·.peers.contains r.peer)).map (·.cp)).eraseDups.map (·, r)
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-002	FiveGLean.TS29244.Misc.instruct	57d6e0cdf783d7f8	cadcefc45890d2e0	4889e153057d0e6b	| .measurement => { s with measurement := on }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-005	FiveGLean.TS29244.Misc.instruct	089218a007edbce8	cadcefc45890d2e0	4889e153057d0e6b	| .trace => { s with trace := on }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-006	FiveGLean.TS29244.Misc.instruct	b7c9bb1e111eec70	cadcefc45890d2e0	4889e153057d0e6b	| .both => ⟨on, on⟩)
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-003	FiveGLean.TS29244.Misc.advertisedFeatures	3370d4f7f41b52ef	ce633762fa30860b	f929ab15286e316f	{ f with qfqm := f.qfqm || f.ulm }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-011	FiveGLean.TS29244.Misc.measurementSrr	e8c3e79db6bce59d	69ed416e59f8e409	8a153ff67469c637	{ qfis := qfis, delays := requested
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-012	FiveGLean.TS29244.Misc.measurementSrr	458b9de6e30ac815	69ed416e59f8e409	8a153ff67469c637	delays := requested
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-013	FiveGLean.TS29244.Misc.measurementSrr	5fb0777b696afd68	69ed416e59f8e409	8a153ff67469c637	periodic := true
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-014	FiveGLean.TS29244.Misc.measurementSrr	0eba4d7ba62cefdd	69ed416e59f8e409	8a153ff67469c637	period := min chosen timePeriod
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-015	FiveGLean.TS29244.Misc.measurements	d771a1f1dd5ecf98	cee65331e425572b	d3e6002b73299123	| some _, some r => if r.ueLevel then r.qfis.flatMap fun q => r.delays.map (q, ·) else []
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-018	FiveGLean.TS29244.Misc.stopRequest	30fbff88047e67e9	2997f76e85e1a359	720934f99825d70f	| .measurement => { trace := some none, removeSrr := true }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.1-019	FiveGLean.TS29244.Misc.stopRequest	3cb84e5f47dd99a2	2997f76e85e1a359	720934f99825d70f	| .both => { config := some none, removeSrr := true }
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.15A.3-003	FiveGLean.TS29244.Misc.configFor	aaad357a086b6800	f4980cb497224cc2	af61fcb112fba7c3	| .both => some ⟨.traceAndUlm, types, period⟩
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.26A.1-003	FiveGLean.TS29244.Misc.tlContainers	2bef927cdf585e1d	549cd4b90b23c146	56a7cefe34fce923	if !cnTl then []
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.26A.1-005	FiveGLean.TS29244.Misc.tlContainers	ca1b3101ceaba143	549cd4b90b23c146	56a7cefe34fce923	| .establishment => get.toList.map .get
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-5.26A.1-006	FiveGLean.TS29244.Misc.tlContainers	36176b120ae9dd41	549cd4b90b23c146	56a7cefe34fce923	| .modification | .deletion => streams.map fun s => .set s.1 s.2
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.2.2-001	FiveGLean.TS29244.sendHeartbeatRequest	dc31c1b25a27348c	f62d34215cf2181a	144b00b9714e9c0f	(target, { header := hdr, recoveryTimestamp := s.recoveryTimestamp }, s')
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.3.3.1-002	FiveGLean.TS29244.provideLci	58e1a8cbfb727197	c9546b339852ff67	79c20032992a14b7	({ msg with lci := some { lci with extParams := supportedExt support lci.extParams } },
+link	29244-1b252c14-37d9c3.a.k.f.c	ok	REQ-29244-6.2.3.3.1-004	FiveGLean.TS29244.recvLci	51a120fb0a693c9e	eb984c9a1fbe0359	3f0b06622c194a1b	| none => assocSet table peer incoming
