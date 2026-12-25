@@ -2,14 +2,14 @@
 
 Normative sentences that are not formalized as machine behaviour, with the reason.
 Every other requirement of clause 8.3 is linked with `@[req]` to a declaration, except
-8.3.1.2-036 (the node may ask the core network for MT communication handling: not modelled) and
-8.3.1.2-046 (the requested location reporting of clause 8.12 is not started from the Initial
+8.3.1.2-036 and 8.3.4.2-020 (the node may ask the core network for MT communication handling: not
+modelled) and 8.3.1.2-046 (the requested location reporting of clause 8.12 is not started from the Initial
 Context Setup).
 
 | Requirement | Reason |
 | --- | --- |
 | REQ-38413-8.3.1.2-010 | Behaviour of the SMF (removal of the Additional Transport Layer Information); the SMF is outside the NG-RAN node and AMF models. |
-| REQ-38413-8.3.6.2-007 | Waived only under the reading `RangingReading.asWritten` (default): the sentence refers to the HANDOVER REQUEST message, which does not belong to the CONNECTION ESTABLISHMENT INDICATION procedure; it is handled by the handover group and the Ranging and Sidelink Positioning service is outside the model. Under `RangingReading.ceiIe` it is formalized (`connEstRulesFor`), see AMB-6403 and the section "Both readings" below. |
+| REQ-38413-8.3.6.2-007 | Waived only under the reading `RangingReading.asWritten` (default): the sentence refers to the HANDOVER REQUEST message, which does not belong to the CONNECTION ESTABLISHMENT INDICATION procedure; it is handled by the handover group and the Ranging and Sidelink Positioning service is outside the model, so no declaration is linked. Under `RangingReading.ceiIe` it is formalized (`connEstRulesFor`), see AMB-6403 and the section "Both readings" below. |
 | REQ-38413-8.3.12.2-005 | Behaviour of the SMF (QoS Flow Failed to Resume List); the SMF is outside the model. The AMF only forwards the list built by the SMF. |
 
 ## Review triage

@@ -268,11 +268,19 @@ def onboardingIndicationRequired (r : OnboardingRequest) : Bool :=
 def onboardingSuciPresent (r : OnboardingRequest) : Bool :=
   r.kind == .initialOnboarding && r.hasDefaultCredentialSuci
 
-/-- An SNPN Onboarding Registration includes a SUCI generated from a SUPI derived from
-Default UE Credentials. -/
+/-- The Registration Request of an SNPN Onboarding Registration: it always carries a
+SUCI. -/
+structure OnboardingRegistrationRequest (Suci : Type) where
+  /-- The SUCI of the UE. -/
+  suci : Suci
+
+/-- For SNPN Onboarding Registration the UE includes a SUCI generated from a SUPI derived
+from its Default UE Credentials. -/
 @[req "REQ-23502-4.2.2.2.4-005"]
-def onboardingRequestValid (r : OnboardingRequest) : Bool :=
-  r.kind != .initialOnboarding || r.hasDefaultCredentialSuci
+def ueOnboardingRegistrationRequest {Credentials Supi Suci : Type}
+    (deriveSupi : Credentials → Supi) (generateSuci : Supi → Suci)
+    (defaultCredentials : Credentials) : OnboardingRegistrationRequest Suci :=
+  ⟨generateSuci (deriveSupi defaultCredentials)⟩
 
 /-- Access procedures supported for onboarding registration. -/
 def onboardingAccessSupported (access : Access) : Bool :=
@@ -289,20 +297,26 @@ structure OnboardingAmfContext where
 def acceptOnboarding : OnboardingAmfContext :=
   { registeredForOnboarding := true, locallyRestrictedToOnboarding := true }
 
-/-- Once the registration succeeded, the new AMF may start a deregistration timer of the
-implementation-specific value `timer` if the UE context says the UE is registered for
-onboarding. -/
+/-- The deregistration timer the AMF starts for an onboarding registered UE. -/
+structure OnboardingDeregTimerStart where
+  /-- The implementation specific value of the timer. -/
+  value : Nat
+  deriving DecidableEq, Repr
+
+/-- Once the registration succeeded, the new AMF may start an implementation specific
+deregistration timer, to decide when to deregister the UE, if the UE context says the UE is
+registered for onboarding. -/
 @[req "REQ-23502-4.2.2.2.4-007"]
 def timerAfterContextTransfer (completed registeredForOnboarding starts : Bool) (timer : Nat) :
-    Option Nat :=
-  if completed && registeredForOnboarding && starts then some timer else none
+    Option OnboardingDeregTimerStart :=
+  if completed && registeredForOnboarding && starts then some ⟨timer⟩ else none
 
 /-- On a Registration Request of type "SNPN Onboarding" the AMF may, based on ON-SNPN
 policies, start the deregistration timer configured for UE Onboarding. -/
 @[req "REQ-23502-4.2.2.2.4-008"]
 def onboardingDeregistrationTimer (r : OnboardingRequest) (policyStarts : Bool)
-    (configured : Nat) : Option Nat :=
-  if r.kind == .initialOnboarding && policyStarts then some configured else none
+    (configured : Nat) : Option OnboardingDeregTimerStart :=
+  if r.kind == .initialOnboarding && policyStarts then some ⟨configured⟩ else none
 
 /-- PVS locations delivered through the authentication path. -/
 structure PvsLocations where

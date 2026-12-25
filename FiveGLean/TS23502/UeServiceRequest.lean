@@ -799,20 +799,6 @@ theorem forwardN2_sound (assoc : List (PduSessionId × Nat)) (infos : List PduSe
 def timeZoneIe (last cur : Option Int) : Option Int :=
   if last = cur then none else cur
 
-/-- Action on the old NAS signalling connection. -/
-inductive OldConnAction where
-  | keep
-  | releaseOld
-  deriving DecidableEq, Repr
-
-/-- The AMF triggers the AN release towards the old NG-RAN whenever it kept an old NAS
-signalling connection, also when the new and the old NG-RAN node are the same. -/
-@[req "REQ-23502-4.2.3.2-042"]
-def oldConnAction (oldRan : Option Nat) : OldConnAction :=
-  match oldRan with
-  | some _ => .releaseOld
-  | none => .keep
-
 /-- Extra feature the SMF requests from the NG-RAN for a QoS flow (at most one). -/
 inductive RanQosFeature where
   /-- No extra feature. -/

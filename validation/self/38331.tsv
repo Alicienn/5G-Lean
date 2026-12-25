@@ -1,5 +1,7 @@
 self	38331-0f01697a-e37051	REQ-38331-6.3.2-427	FiveGLean.TS38331.FieldPhy.repetitionValid
 self	38331-0f01697a-e37051	REQ-38331-6.3.2-428	FiveGLean.TS38331.FieldPhy.repetitionValid
+self	38331-3c61655a-0a978e.a.k.f.c	REQ-38331-5.8.9.1.10-058	FiveGLean.TS38331.SlBearer.drbDuplicationCarriers
+self	38331-3c61655a-0a978e.a.k.f.c	REQ-38331-5.8.9.1.2-006	FiveGLean.TS38331.SlRrc.rlcBearerFields
 self	38331-58e98be3-11ee7d.f.c	REQ-38331-11.2.3-005	FiveGLean.TS38331.InterNode.interNodeContent
 self	38331-94c3f87c-1ba79d.a.k.f.c	REQ-38331-11.2.2-003	FiveGLean.TS38331.InterNode.informedSelection
 self	38331-94c3f87c-1ba79d.a.k.f.c	REQ-38331-11.2.2-006	FiveGLean.TS38331.InterNode.emptyMeasResultPerMoList

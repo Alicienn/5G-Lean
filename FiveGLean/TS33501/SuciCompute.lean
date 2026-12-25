@@ -275,13 +275,24 @@ structure UsimSuciData where
 /-- The ME takes the SUPI, its type, the routing indicator, the home network public key with
 its identifier and the priority list of schemes from what the USIM holds, chooses the scheme
 and conceals the scheme input with that key. -/
-@[req "REQ-33501-6.12.2-025" "REQ-33501-5.2.5-003" "REQ-33501-5.2.5-004" "REQ-33501-5.2.5-005"]
+@[req "REQ-33501-6.12.2-025" "REQ-33501-5.2.5-003" "REQ-33501-5.2.5-005"]
 def meComputeSuci (d : UsimSuciData) (supported : List SchemeId)
     (unauthEmergencyNoGuti configuredNull : Bool) (ephPriv : Octets) : Option SuciFields := do
   let s ← (UePolicy.mk unauthEmergencyNoGuti configuredNull d.info supported).scheme
   let (i, k) := d.info.homeNetworkPublicKey.getD (0, [])
   computeSuci d.supiType d.homeNetwork d.info.routingIndicator s i k ephPriv
     d.part.schemeInput
+
+/-- The identifier of a non-null protection scheme that the ME uses is one of those stored in the
+USIM. -/
+@[req "REQ-33501-5.2.5-004"]
+theorem me_scheme_identifier_from_usim (d : UsimSuciData) (supported : List SchemeId)
+    (scheme : SchemeId) (hn : scheme ≠ 0) (h : meScheme supported d.info = some scheme) :
+    scheme ∈ d.info.priority := by
+  unfold meScheme at h
+  split at h
+  · exact absurd (Option.some.inj h).symm hn
+  · exact List.mem_of_find?_eq_some h
 
 /-- The scheme output is the protection scheme applied to the scheme input, under a non-null
 scheme with the public key provisioned by the home network. -/

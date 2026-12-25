@@ -1335,3 +1335,6 @@ withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.15.1-039	FiveGLean.TS38321.u
 withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.16-001	FiveGLean.TS38321.sulSwitchGrantIgnored	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
 withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.17-001	FiveGLean.TS38321.bfrHandleIfConfigured	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
 withdrawn	38321-a8da6e26-6d17be.a.k.f.c	REQ-38321-5.22.1.1-014	FiveGLean.TS38321.slIucCoexOk	2026-12-24	repass: 'for each Sidelink process' has no counterpart
+withdrawn	38321-3a6bbde1-5eb482.a.k.f.c	REQ-38321-5.1.1-025	FiveGLean.TS38321.initTypeVars_twoStep_msgATransMax	2026-12-25	same defect found in neighbouring links: a condition of the sentence is a free Boolean, not computed
+withdrawn	38321-3a6bbde1-5eb482.a.k.f.c	REQ-38321-5.1.1-026	FiveGLean.TS38321.initTypeVars_twoStep_msgATransMax	2026-12-25	same defect found in neighbouring links: a condition of the sentence is a free Boolean, not computed
+withdrawn	38321-3a6bbde1-5eb482.a.k.f.c	REQ-38321-5.1.1-029	FiveGLean.TS38321.initTypeVars_twoStep_dedicatedPrio	2026-12-25	same defect found in neighbouring links: a condition of the sentence is a free Boolean, not computed

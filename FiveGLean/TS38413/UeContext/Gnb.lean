@@ -379,7 +379,7 @@ def rrcStateStep (s : GnbState) (st : RrcState) (uli : Val) : GRes :=
 
 /-- Receive a CONNECTION ESTABLISHMENT INDICATION. -/
 @[req "REQ-38413-8.3.6.2-003" "REQ-38413-8.3.6.2-009" "REQ-38413-8.3.6.2-012"
-  "REQ-38413-8.3.6.2-017" "REQ-38413-8.3.6.3-001" "REQ-38413-8.3.6.3-002"]
+  "REQ-38413-8.3.6.3-001" "REQ-38413-8.3.6.3-002"]
 def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   match m.amfUeId, m.ranUeId with
   | some a, some r =>

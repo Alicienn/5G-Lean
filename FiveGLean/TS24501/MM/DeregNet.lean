@@ -566,7 +566,7 @@ identities and the equivalent PLMNs, reset the counter, PLMN-SEARCH (3GPP) or
 LIMITED-SERVICE (non-3GPP), store the PLMN in the forbidden PLMN list, T3245 if
 configured, selection; a MINT UE stores the Disaster return wait range. -/
 @[req "REQ-24501-5.5.2.3.2-076" "REQ-24501-5.5.2.3.2-077" "REQ-24501-5.5.2.3.2-078"
-  "REQ-24501-5.5.2.3.2-079" "REQ-24501-5.5.2.3.2-081" "REQ-24501-5.5.2.3.2-082"
+  "REQ-24501-5.5.2.3.2-079" "REQ-24501-5.5.2.3.2-081"
   "REQ-24501-5.5.2.3.2-083"]
 def cause11 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if f.cellSnpn && snpnMode u then none

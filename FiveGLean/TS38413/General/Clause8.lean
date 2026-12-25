@@ -35,7 +35,6 @@ def smfAdditionalTnlKept {α : Type} (proposed : List α) (responseTransfer : Va
 
 /-- 8.3.6.2: the NG-RAN node takes the *Ranging and Sidelink Positioning Service Information* of a
 HANDOVER REQUEST into account, if supported: the value handed to that service. -/
-@[req "REQ-38413-8.3.6.2-007"]
 def rangingServiceInfo (supports : Bool) (m : NgMsg) : Option Val :=
   if supports && decide (m.ep = .handoverResourceAllocation ∧ m.kind = .initiating) then
     msgGet lHandoverRequest m "SLPositioningRangingServiceInfo"

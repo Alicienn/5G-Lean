@@ -637,6 +637,17 @@ def indirectInitiation (sidelinkPath : Bool) : List IndirectAction :=
   (if sidelinkPath then [.resetRelaySidelinkMac, .stopT421] else [])
     ++ [.suspendIndirectPath, .sendReport]
 
+/-- A radio link failure of the sidelink to the relay starts the procedure for a
+multi-path L2 U2N Remote UE whose paths are not suspended. -/
+@[req "REQ-38331-5.8.9.3-010"]
+def indirectOnSidelinkFailure (r : SlLink.Role) : List IndirectAction :=
+  if .indirectPathFailure ∈ SlLink.recoverAfterFailure r then indirectInitiation true else []
+
+/-- So does the release of that connection. -/
+@[req "REQ-38331-5.8.9.5-009"]
+def indirectOnSidelinkRelease (r : SlLink.Role) : List IndirectAction :=
+  if .indirectPathFailure ∈ SlLink.multiPathAfterRelease r then indirectInitiation true else []
+
 /-- Values of `failureTypeIndirectPath`. -/
 inductive IndirectFailureType where
   | t421Expiry

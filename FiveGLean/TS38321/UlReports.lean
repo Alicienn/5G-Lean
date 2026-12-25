@@ -15,8 +15,7 @@ satellite networks) and the delay status report (how close the buffered data
 is to being discarded).
 
 Theorems: `report_generate_or_sr` (a pending pre-emptive BSR either generates
-its CE or triggers an SR), `tar_sr_requires_enabled`, `dsrTrigger_once`,
-`dsr_no_ce_when_all_included`.
+its CE or triggers an SR), `tar_sr_requires_enabled`, `dsrTrigger_once`.
 -/
 
 namespace FiveGLean.TS38321

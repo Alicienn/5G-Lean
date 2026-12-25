@@ -65,7 +65,6 @@ structure TxCtx where
   connected : Bool
   deriving Repr
 
-@[req "REQ-38331-5.8.9.1.2-011" "REQ-38331-5.8.9.1.2-012" "REQ-38331-5.8.9.1.2-013"]
 def measSource (c : TxCtx) : MeasSource :=
   if c.frequencyServed then (if c.connected then .storedForDestination else .sib12)
   else .preconfigured
@@ -84,6 +83,10 @@ inductive Field where
   | csiLatencyBound
   | resetConfig
   deriving Repr, DecidableEq
+
+/-- `sl-MeasConfig` of the message. -/
+@[req "REQ-38331-5.8.9.1.2-011" "REQ-38331-5.8.9.1.2-012" "REQ-38331-5.8.9.1.2-013"]
+def measConfigField (c : TxCtx) : Field := .measConfig (measSource c)
 
 /-- A configured sidelink DRB to establish or modify. -/
 structure DrbChange where
@@ -146,12 +149,19 @@ def drbFields (used : List Nat) (drbs : List DrbChange) : List Field :=
   (assignIdentities used (drbs.map fun d => (d.index, d.isNew && !d.endToEnd))).map
     fun p => .drbAddMod p.1 p.2
 
+/-- A configured additional sidelink RLC bearer to establish or modify. -/
+structure RlcBearerChange where
+  index : Nat
+  toEstablish : Bool
+  deriving Repr
+
 /-- Additional RLC bearers: releases, then additions and modifications, each
-new one with a new logical channel identity. -/
+one to establish with a new logical channel identity. -/
 @[req "REQ-38331-5.8.9.1.2-006" "REQ-38331-5.8.9.1.2-007"]
-def rlcBearerFields (used release : List Nat) (addMod : List (Nat × Bool)) : List Field :=
+def rlcBearerFields (used release : List Nat) (addMod : List RlcBearerChange) : List Field :=
   release.map .rlcBearerRelease ++
-    (assignIdentities used addMod).map fun p => .rlcBearerAddMod p.1 p.2
+    (assignIdentities used (addMod.map fun b => (b.index, b.toEstablish))).map
+      fun p => .rlcBearerAddMod p.1 p.2
 
 @[req "REQ-38331-5.8.9.1.2-009" "REQ-38331-5.8.9.1.2-010"]
 def carrierFields (release add : List Nat) : List Field :=
@@ -326,11 +336,23 @@ theorem sfnDfn_offset_follows (c : LinkSettings) (r : ReceivedSettings) (a : Boo
       (applySettings c { r with sfnDfnOffset := some .release } a).sfnDfnOffset = none :=
   ⟨rfl, rfl⟩
 
-/-- A received local identity pair configures the SRAP entity. -/
-@[req "REQ-38331-5.8.9.1.3-023"]
+/-- A received local identity pair is stored. -/
 theorem local_ids_configured (c : LinkSettings) (r : ReceivedSettings) (p : Nat) (a : Bool)
     (h : r.localIdPair = some p) : (applySettings c r a).localIdPair = some p := by
   simp [applySettings, h]
+
+/-- The SRAP entity (TS 38.351) of the end-to-end PC5 connection with a peer
+L2 U2U Remote UE. -/
+structure SrapEntity where
+  localIdPair : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- A received `sl-LocalID-PairList` configures the SRAP entity. -/
+@[req "REQ-38331-5.8.9.1.3-023"]
+def configureSrap (e : SrapEntity) (received : ReceivedSettings) : SrapEntity :=
+  { localIdPair := received.localIdPair <|> e.localIdPair }
+
+#guard configureSrap {} { localIdPair := some 3 } = ⟨some 3⟩
 
 /-- A DRX configuration is in use only if received and accepted. -/
 @[req "REQ-38331-5.8.9.1.3-021"]

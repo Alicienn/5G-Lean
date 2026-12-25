@@ -82,18 +82,18 @@ def udmSliceUsagePolicy (subscribed : List RegSnssai)
   candidates.filter fun p =>
     subscribed.contains p.snssai && usageControlled p.snssai && dedicatedToSingleAf p.snssai
 
-/-- The (V-)PCF and H-PCF of the UE: newly selected when the AMF decides to perform
-discovery and selection, the H-PCF only in roaming; otherwise the old ones. -/
-@[req "REQ-23502-4.2.2.2.2-088"]
-def amfSelectPcfs (discover roaming : Bool) (oldPcf : Nat) (oldHPcf : Option Nat)
-    (selectedPcf : Nat) (selectedHPcf : Option Nat) : Nat × Option Nat :=
-  if discover then (selectedPcf, if roaming then selectedHPcf else none) else (oldPcf, oldHPcf)
+/-- What the PCF sends to the AMF when it updates the Mobility Restrictions. -/
+structure PcfRestrictionsToAmf where
+  /-- The updated Mobility Restrictions. -/
+  mobilityRestrictions : Nat
+  deriving DecidableEq, Repr
 
-/-- The updated Mobility Restrictions the PCF provides to the AMF, after the AMF asked for
-an adjustment or the PCF changed them itself. -/
+/-- The PCF provides the updated Mobility Restrictions to the AMF, after the AMF notified
+them for adjustment or the PCF changed them itself. -/
 @[req "REQ-23502-4.2.2.2.2-089"]
-def pcfRestrictionUpdate (amfNotified pcfChanged : Bool) (updated : Nat) : Option Nat :=
-  if amfNotified || pcfChanged then some updated else none
+def pcfRestrictionUpdate (amfNotified pcfChanged : Bool) (updated : Nat) :
+    Option PcfRestrictionsToAmf :=
+  if amfNotified || pcfChanged then some ⟨updated⟩ else none
 
 /-- Slice Usage Policies the PCF may provide, for subscribed S-NSSAIs subject to usage
 control. -/
@@ -180,16 +180,6 @@ def amfMicoConnectionHold (micoAccepted mtPending : Bool) (extendedTime : Nat) :
     { extendedConnectedTimeToRan := some extendedTime
       n2ConnectionMaintainedAtLeast := some extendedTime }
   else {}
-
-/-- MBSR indication without MBSR operation in the subscription: the AMF either accepts and
-gives the authorization information (first component) or, where the PLMN does not allow
-registration, rejects (second component). -/
-@[req "REQ-23502-4.2.2.2.2-146"]
-def amfMbsrOutcome (mbsrIndication subscriptionAllows plmnAllowsRegistration : Bool) :
-    Option Bool × Bool :=
-  if mbsrIndication && !subscriptionAllows then
-    if plmnAllowsRegistration then (some false, false) else (none, true)
-  else (if mbsrIndication then some true else none, false)
 
 /-- The RRC Inactive Assistance Information as the AMF sends it to NG-RAN. -/
 structure AmfRrcInactiveAssistance where

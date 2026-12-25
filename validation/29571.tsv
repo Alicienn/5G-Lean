@@ -3071,3 +3071,188 @@ link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.6-001	FiveGLean.TS29571.Qo
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.12-001	FiveGLean.TS29571.AdditionalQosFlowInfo.ofString?	382f6072b4297cca	9370421943639e06	f4e764f585db0bef	some .moreLikely
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.13-001	FiveGLean.TS29571.PartitioningCriteria.ofString?	332b317e2364c290	f10205da7fc71c3a	dba7004982bf6207	some .subPlmn
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.5.3.15-001	FiveGLean.TS29571.PduSetHandlingInfo.ofString?	f012572044ee6baf	a5e5037f7923f751	bbd2bd4ce226071b	some .allPdusNotNeeded
+batch	29571-4a2342a6-bf2440.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.1-001	FiveGLean.TS29571.Arp.mayPreempt	dffa94623db1f1c7	0480b897e36be8fd	c8fa71c5ec104533	req.preemptCap == .mayPreempt
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.1-002	FiveGLean.TS29571.Arp.mayPreempt	7d16042f0b25c674	0480b897e36be8fd	c8fa71c5ec104533	victim.preemptVuln == .preemptable
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.3-001	FiveGLean.TS29571.Dynamic5Qi.presenceValid	f227a876e136b949	240eba2cd7c5f79d	ec507774f855a2cb	d.averWindow.isNone || d.resourceType != .nonGbr
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.3-002	FiveGLean.TS29571.Dynamic5Qi.presenceValid	b1083215c62a64ef	240eba2cd7c5f79d	ec507774f855a2cb	d.resourceType != .criticalGbr || d.maxDataBurstVol.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.12-001	FiveGLean.TS29571.PduSetQosPara.modification	9108e44f936cb005	c00fc4a9c394d167	01a8b152ef60c52f	if new.pduSetErrRate = old.pduSetErrRate then none else some new.pduSetErrRate
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.13-002	FiveGLean.TS29571.ProtocolDescription.headerExtOk	296ba079367a8267	8ed7acaab6e28ea6	ee986da75dc93083	usableExtension && p.transportProto != some .moqt
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.14-001	FiveGLean.TS29571.RtpHeaderExtInfo.typeRequiredOk	e8ac7028bfdede43	ac636045154d710c	9b2bc31971607f87	!usableExtension || i.rtpHeaderExtType.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.14-003	FiveGLean.TS29571.RtpHeaderExtInfo.idValid	919c398d74bff790	80cb229925b6ac9b	79dcc2d00ae4e20f	i.rtpHeaderExtType.isNone || i.rtpHeaderExtId.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.5.4.15-001	FiveGLean.TS29571.RtpPayloadInfo.valid	0fe2f32d1dc0c367	157b6e46a42145f6	61951ff9d8a43923	i.rtpPayloadFormat.isNone || !i.rtpPayloadTypeList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.1-002	FiveGLean.TS29571.TraceDepth.ofString?	6b94bb5115c84695	3f213ce8ae8e0a16	28316830d17ab1c7	some .maximumWoVendorExtension
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.3-001	FiveGLean.TS29571.JobType.ofString?	157b065e955d7c82	da3c3bba2397b532	156c29db105a628f	some .traceImmediateMdtAndFiveGcUeLevelMeasurements
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.4-001	FiveGLean.TS29571.ReportTypeMdt.ofString?	bdf870e9955bd677	dd3854a1debea041	c2cd1ff8c26a8313	some .eventTrigged
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.5-001	FiveGLean.TS29571.MeasurementLteForMdt.ofString?	c73e75b062f3b538	551dd6d70435ff58	60f8bdb475346c6f	"M4_DL" => some .m4Dl
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.6-001	FiveGLean.TS29571.MeasurementNrForMdt.ofString?	ce20fa30637625e7	8347c6e870613bd0	c95e1325f9c7c423	"M7_UL" => some .m7Ul
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.7-001	FiveGLean.TS29571.SensorMeasurement.ofString?	aee715af9a0b7f65	17fd5fd24cff5245	d5df57aa016a7787	some .barometricPressure
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.8-001	FiveGLean.TS29571.ReportingTrigger.ofString?	13950b9ede386fae	e62e4c4f72c1e501	415d0a48da66570f	some .allRrmEventTriggers
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.9-001	FiveGLean.TS29571.ReportIntervalMdt.ofString?	339d36144260ca37	19877986dde4149c	219e2d28096f40af	some .n3600000
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.10-001	FiveGLean.TS29571.ReportAmountMdt.ofString?	985f0eec0ed7be38	859958e385037698	e5f8f6811d8c59a3	some .infinity
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.11-001	FiveGLean.TS29571.EventForMdt.ofString?	a22b526085f83b75	dd960824c69770f7	dcd76d984b86ce43	some .outOfCoverage
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.12-001	FiveGLean.TS29571.LoggingIntervalMdt.ofString?	747b16ec3d7ccbc7	50f2b77e9fdbdcb7	2c07fe4cb4cf9f33	some .n6144
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.13-001	FiveGLean.TS29571.LoggingDurationMdt.ofString?	16ae86a972b50e2e	48f85a34e88ffff7	7edf6d4e3f294caf	some .n7200
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.14-001	FiveGLean.TS29571.PositioningMethodMdt.ofString?	bc277b97de2449f2	de3e8df6a4876a09	a27a83ea1f90e797	some .eCellId
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.15-001	FiveGLean.TS29571.CollectionPeriodRmmLteMdt.ofString?	ffa07014bf60c773	eed420d4e84d2bbb	15a3ac27a697df53	some .n60000
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.16-001	FiveGLean.TS29571.MeasurementPeriodLteMdt.ofString?	b77348f957de79d4	1d25135f85d6be2a	d18d062a26f62c07	some .n10240
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.17-001	FiveGLean.TS29571.ReportIntervalNrMdt.ofString?	0baac5212687f308	1a26ef5e71813bd0	935f2440ac8ad24b	some .n40960
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.18-001	FiveGLean.TS29571.LoggingIntervalNrMdt.ofString?	9b6a8d0a88085a05	509d66992567786c	573de1a9b68f1a47	some .n61440
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.19-001	FiveGLean.TS29571.CollectionPeriodRmmNrMdt.ofString?	28ec94042d88037f	c35de550897683d8	7bdf01fa4ac6b7a3	some .n60000
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.20-001	FiveGLean.TS29571.LoggingDurationNrMdt.ofString?	e7eedb7311324031	92bcef30e77fa2c5	f1fd31363c7dd84b	some .n7200
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.21-002	FiveGLean.TS29571.QoeServiceType.ofString?	2de1b85b431ad622	afe60dcacb5b5206	ac90b958de1c791b	some .mtsi
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.22-001	FiveGLean.TS29571.AvailableRanVisibleQoeMetric.ofString?	2ac4663669925910	ed7becd1e0e451fa	839927dd6c93464b	some .playoutDelayForMediaStartup
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.24-001	FiveGLean.TS29571.BluetoothRssi.ofString?	d69d081ec13eac31	870f33d88544c711	bb217820b09bfe0f	some .isTrue
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.25-001	FiveGLean.TS29571.WlanRssi.ofString?	2fb68823f9ded273	6893a3270f815454	94196dfef050e393	some .isTrue
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.3.26-001	FiveGLean.TS29571.WlanRtt.ofString?	d7ccd405cc48f7ed	60975aa84eb5e650	3c2f4c1785fdce0f	some .isTrue
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-001	FiveGLean.TS29571.isValidTraceRef	12f01dadb08dea64	8ea170336ffab7a0	1c3689c4526c8db7	plmn.all isAsciiDigit && isHexString 6 tid
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-002	FiveGLean.TS29571.isValidTraceId	6fc919c8f1a5c214	8a8c8047276f21d0	e4dafb1ef6acdc73	isHexString 6 s.toList
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-003	FiveGLean.TS29571.isValidTraceId	99892f651bcef660	8a8c8047276f21d0	e4dafb1ef6acdc73	isHexString 6 s.toList
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-004	FiveGLean.TS29571.hexStringValue	b8ca654c9fdb24ea	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-007	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-011	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-018	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	16 * n + (hexVal? c).getD 0
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-005	FiveGLean.TS29571.isValidNeTypeList	d1786faceca3e1d4	3e80114e1013010a	7dac0c23ccc47d6f	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-006	FiveGLean.TS29571.isValidNeTypeList	2449b549bc2ef23b	3e80114e1013010a	7dac0c23ccc47d6f	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-009	FiveGLean.TS29571.isValidTraceEventList	d1786faceca3e1d4	c881487e74770b91	fe5f7bf9fe92725b	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-010	FiveGLean.TS29571.isValidTraceEventList	2449b549bc2ef23b	c881487e74770b91	fe5f7bf9fe92725b	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-013	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	c774a220ce1e3ab4	250aec591bb7f007	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-014	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	c774a220ce1e3ab4	250aec591bb7f007	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-015	FiveGLean.TS29571.TraceData.sink	bf6f6899a6cb9f1f	42db63ce6307fa2d	762e481d9ad30ed7	some u => .consumer u
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-016	FiveGLean.TS29571.isValidInterfaceList	d1786faceca3e1d4	58cbc46fad2fffa4	7305546a21703243	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-017	FiveGLean.TS29571.isValidInterfaceList	2449b549bc2ef23b	58cbc46fad2fffa4	7305546a21703243	isHexOctets s
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-020	FiveGLean.TS29571.TraceData.tracedInterfaces	9fcf6cc9acfc014e	72fd71bc5f604ca1	09c128f4d1df1907	if t.interfaceList.isNone then applicable else listed
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-021	FiveGLean.TS29571.TraceData.jobTypeValid	e389bd7cd6318a34	2e32912ea80a94b2	61240f0a749f470f	!available || t.jobType.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.1-022	FiveGLean.TS29571.TraceData.jobTypeValid	69b9b5d2720dba70	2e32912ea80a94b2	61240f0a749f470f	t.jobType.all (· == .traceOnly)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-001	FiveGLean.TS29571.MdtConfiguration.jobTypeValid	f5846b4d944599e9	cf4318f3e99dea0d	f77d3b278f19a037	.immediateMdtOnly, .loggedMdtOnly, .immediateMdtAndTrace, .loggedMbsfnMdt
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-002	FiveGLean.TS29571.MdtConfiguration.jobTypeValid	ec1f91655e209034	cf4318f3e99dea0d	f77d3b278f19a037	.immediateMdtAndFiveGcUeLevelMeasurements, .traceImmediateMdtAndFiveGcUeLevelMeasurements
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-003	FiveGLean.TS29571.MdtConfiguration.reportTypePresent	ab1a3149cfaaee50	b411292cd965ad93	823c825480ffd00f	c.jobType != .loggedMdtOnly || c.reportType.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-006	FiveGLean.TS29571.MdtConfiguration.measurementListsPresent	15c8f8e3ef7eea56	806bc9d7fed44388	f1233e65f824a5eb	!c.jobType.immediate || !c.measurementLteList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-008	FiveGLean.TS29571.MdtConfiguration.measurementListsPresent	5dbf11961c78655b	806bc9d7fed44388	f1233e65f824a5eb	!c.jobType.immediateExt || !c.measurementNrList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-012	FiveGLean.TS29571.MdtConfiguration.triggersPresent	edebc24f2dd9e7ba	6c0879c994f7a2be	46e72aef9372b8ab	!c.ueSideExt rat || !c.reportingTriggerList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-014	FiveGLean.TS29571.MdtConfiguration.triggersExclusive	07358fcd8e47a473	0ebb3c962c431b2e	a61ba9b13df45da3	ReportingTrigger.periodical, .eventA2, .eventA2Periodic
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-015	FiveGLean.TS29571.MdtConfiguration.reportIntervalPresent	f6bd3f8ca072426d	ed9f59ba16d86cde	22034c65e660c913	!c.periodic .lte || c.reportInterval.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-017	FiveGLean.TS29571.MdtConfiguration.reportIntervalPresent	0e46d5f06443e6a3	ed9f59ba16d86cde	22034c65e660c913	!c.periodic .nr || c.reportIntervalNr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-019	FiveGLean.TS29571.MdtConfiguration.reportAmountPresent	f616ddedd0f31b1f	8b2b725e8daa138b	fed75b3d709aa48f	c.reportingTriggerList.contains .periodical) || c.reportAmount.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-024	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	e0e9df4e5e15cd99	a64f68950e2336ca	8a879260e4b5c5f3	c.eventThresholdRsrp.all (fun n => 0 ≤ n && n ≤ 97)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-026	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	7cba6bcc1a6afe0d	a64f68950e2336ca	8a879260e4b5c5f3	c.eventThresholdRsrpNr.all (fun n => 0 ≤ n && n ≤ 127)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-028	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	547508168972f0a6	a64f68950e2336ca	8a879260e4b5c5f3	c.eventThresholdRsrq.all (fun n => 0 ≤ n && n ≤ 34)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-030	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	1e1f1af1ce582967	a64f68950e2336ca	8a879260e4b5c5f3	c.eventThresholdRsrqNr.all (fun n => 0 ≤ n && n ≤ 127)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-031	FiveGLean.TS29571.MdtConfiguration.eventListPresent	be328c87db68c833	58e7e7700bbb1918	e65ddb2fd8ecc52f	!(c.jobType.logged && c.reportType == some .eventTrigged) || !c.eventList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-033	FiveGLean.TS29571.MdtConfiguration.loggingIntervalPresent	71897b8ca42765cd	9175c08a675689f0	6419e04db99077d3	!c.jobType.logged || c.loggingInterval.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-035	FiveGLean.TS29571.MdtConfiguration.loggingIntervalPresent	4c954ed05f7a3679	9175c08a675689f0	6419e04db99077d3	!c.jobType.logged || c.loggingIntervalNr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-037	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	c0012c900069b1f4	7deea03c263dd889	cc031f9a8d9a2caf	!c.jobType.logged || c.loggingDuration.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-039	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	c0012c900069b1f4	7deea03c263dd889	cc031f9a8d9a2caf	!c.jobType.logged || c.loggingDurationNr.isSome
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-043	FiveGLean.TS29571.MdtConfiguration.valid	16c7c3d635b2dae0	a4b172151f829bf5	d25f6c7c9cb62207	(rat != .lte || c.gnssValidLte)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-046	FiveGLean.TS29571.MdtConfiguration.valid	89f3727e26f3465c	a4b172151f829bf5	d25f6c7c9cb62207	(rat != .lte || c.gnssValidLte)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-047	FiveGLean.TS29571.MdtConfiguration.collectionPeriodLtePresent	7ddde32360922a99	bcc7973eff680aad	dae31c49a636d05b	c.measurementLteList.contains .m2 || c.measurementLteList.contains .m3
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-050	FiveGLean.TS29571.MdtConfiguration.collectionPeriodNrPresent	486ce5b1a675a50c	a888519347d789d1	bc481cbec76aabef	c.measurementNrList.any (· ∈ [.m4Dl, .m4Ul, .m5Dl, .m5Ul])
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-053	FiveGLean.TS29571.MdtConfiguration.measurementPeriodPresent	6edb7d6851a14169	0add1ce32aab7b9e	af27dd69d7c10107	c.measurementLteList.any (· ∈ [.m4Dl, .m4Ul, .m5Dl, .m5Ul])
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-057	FiveGLean.TS29571.MdtConfiguration.listsValid	5dc70bf594bb89ed	0899c69994db9405	dd2828ff43c2108f	c.mbsfnAreaList.isEmpty || c.jobType == .loggedMbsfnMdt
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-062	FiveGLean.TS29571.MdtConfiguration.sinrValid	a8bb5fe608981396	b243344aff7e2c4b	816119501def0f53	c.eventThresholdSinrNr.all (fun n => 0 ≤ n && n ≤ 127)
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.2-067	FiveGLean.TS29571.MdtConfiguration.scopeValid	a083042efbaa8c3e	c5bb2b6d5609bea9	7cb70f321b018907	c.sliceAreaScope.all SliceScopePerPlmn.valid
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.3-001	FiveGLean.TS29571.AreaScope.containsEutraOrCag	8a2cb9cfb8fdc30d	8bb1f3052b5684a7	20e446fa9edd7c17	a.eutraCellIdList.contains cell
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.3-004	FiveGLean.TS29571.AreaScope.containsEutraOrCag	9ad471bcf54f3cb5	8bb1f3052b5684a7	20e446fa9edd7c17	cag.any a.cagList.contains
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.3-002	FiveGLean.TS29571.AreaScope.containsNr	5d2f6ec2d51db2bf	2878ab34ac473661	23b6127600ef1bef	a.nrCellIdList.contains cell
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.3-003	FiveGLean.TS29571.AreaScope.containsNr	660e2f9c793e0886	2878ab34ac473661	23b6127600ef1bef	a.tacList.contains tac
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.4-001	FiveGLean.TS29571.TacInfo.valid	9666febaa22dd72f	4e0c727b69176604	6cfae9707c5a82ab	!i.tacList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.6-003	FiveGLean.TS29571.InterFreqTargetInfo.logs	f96c2382fe86e5bc	22840a84e185c1bb	f6837f57a5785243	i.cellIdList.isEmpty || i.cellIdList.contains pci
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.8-001	FiveGLean.TS29571.QmcAreaScope.contains	eaf9e07f0e8145af	4386bd5550f5c61d	7650ab090271a98f	a.nrCellIdList.contains cell
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.8-002	FiveGLean.TS29571.QmcAreaScope.contains	893f7bc9a84c35a2	4386bd5550f5c61d	7650ab090271a98f	a.tacList.contains tai.tac
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.8-003	FiveGLean.TS29571.QmcAreaScope.contains	502b37a35cdeb297	4386bd5550f5c61d	7650ab090271a98f	a.taiList.contains tai
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.8-004	FiveGLean.TS29571.QmcAreaScope.contains	6385a9e5415b8a3d	4386bd5550f5c61d	7650ab090271a98f	a.plmnList.contains tai.plmnId
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.10-001	FiveGLean.TS29571.CagInfo.valid	ba34b277467ba5e6	208032296d45d2cb	ec55e408f2f03223	i.cagList.all isValidCagId
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.11-001	FiveGLean.TS29571.NidInfo.valid	f8224c303464d0ed	b6ad7bc8a3fa8d5f	075e950f755aa707	!i.nidList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.12-001	FiveGLean.TS29571.UeLevelMeasurementsConfiguration.valid	8e948ad32be3db4b	ee957ee178f6a7a0	b0812bd31374a28f	.fiveGcUeLevelMeasurementsOnly, .traceAndFiveGcUeLevelMeasurementsOnly
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.12-002	FiveGLean.TS29571.UeLevelMeasurementsConfiguration.valid	ec1f91655e209034	ee957ee178f6a7a0	b0812bd31374a28f	.traceImmediateMdtAndFiveGcUeLevelMeasurements
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.13-001	FiveGLean.TS29571.CellIdNidInfo.valid	f89cc2f0002e9e89	0f5f348a62a43855	03874fa8a4ae3a23	!i.cellIdNidList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.15-001	FiveGLean.TS29571.TacNidInfo.valid	ec62abd709fc20c0	43459e8e5b3a9ef7	4606e7c6fbbd1107	!i.tacNidList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.17-001	FiveGLean.TS29571.BluetoothMeasurement.valid	64b770af31c63d0f	efa0cccaed83d0da	d64e298144c9550f	!available || !m.measurementNameList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.17-002	FiveGLean.TS29571.BluetoothMeasurement.valid	603c54c706a3c941	efa0cccaed83d0da	d64e298144c9550f	m.measurementNameList.all MeasurementName.validBluetooth
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.18-001	FiveGLean.TS29571.WlanMeasurement.valid	64b770af31c63d0f	9085ada05c19b333	a019d129ed42c26f	!available || !m.measurementNameList.isEmpty
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.18-002	FiveGLean.TS29571.WlanMeasurement.valid	4f63459286947111	9085ada05c19b333	a019d129ed42c26f	m.measurementNameList.all MeasurementName.validWlan
+link	29571-4a2342a6-bf2440.a.k.f.c	ok	REQ-29571-5.6.4.19-001	FiveGLean.TS29571.BluetoothMeasurement.valid	c19460b8b5f4b6fc	efa0cccaed83d0da	d64e298144c9550f	m.measurementNameList.all MeasurementName.validBluetooth
+batch	29571-4a2342a6-164532.a.k.f.c	aud-4a2342a6	2026-12-25
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.6.4.19-003	FiveGLean.TS29571.WlanMeasurement.valid	0e5d543629fa52ed	9085ada05c19b333	a019d129ed42c26f	m.measurementNameList.all MeasurementName.validWlan
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.6.4.20-002	FiveGLean.TS29571.SliceScopePerPlmn.valid	ba33efde8a6da9b3	551536b00e305a0a	c2ad9521d0a75ad7	!s.sliceScope.isEmpty && s.sliceScope.length ≤ 1024
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.7.3.1-001	FiveGLean.TS29571.RoamingOdb.ofString?	bd363448ec06c2ad	b30465a4c980ff68	7740faa2ad9fb30f	some .outsideHomePlmnCountry
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.7.3.2-001	FiveGLean.TS29571.OdbPacketServices.ofString?	90a583c3897b1c2c	eb02a02d54692394	5146756f653388ab	some .roamerAccessVplmnAp
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.2-001	FiveGLean.TS29571.isValidMbsFsaId	636538da12cdb54f	354347a4486b3e85	870fcc1bc7127f07	isHexString 6 s.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.2-002	FiveGLean.TS29571.isValidMbsFsaId	2449b549bc2ef23b	354347a4486b3e85	870fcc1bc7127f07	isHexString 6 s.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.2-003	FiveGLean.TS29571.mbsFsaIdValue	891bcf5074195e47	d29f38be17744cf3	9849ffa7932983ab	hexStringValue s
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.3.1-001	FiveGLean.TS29571.MbsServiceType.ofString?	e65fca1637e858bc	63064c035076e372	fc171a4ff77d70b7	some .broadcast
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.3.2-001	FiveGLean.TS29571.MbsSessionActivityStatus.ofString?	652965824d10f361	59ef3cf3f079336f	2e69f609b74e1d33	some .inactive
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.3.5-001	FiveGLean.TS29571.NrRedCapUeInfo.ofString?	1b7ea23a2c22364e	dcd997589e61df7f	43981c371ebb2a1b	some .bothNrRedcapUeAndNonRedcapUe
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.2-001	FiveGLean.TS29571.Tmgi.valid	2449b549bc2ef23b	f236934c2a806c5e	95c9aa61da5ce847	isHexString 6 t.mbsServiceId.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.2-002	FiveGLean.TS29571.Tmgi.serviceIdValue	2f4133bd449f5e22	7fe04362afbf92d1	bd7ea4918c15774b	hexStringValue t.mbsServiceId
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-004	FiveGLean.TS29571.MbsSession.tmgiResponseValid	3d3d7d7d1b3dc480	047013d94e9c3e7c	094bfc48be7e896f	rsp.tmgi.isSome && rsp.expirationTime.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-006	FiveGLean.TS29571.MbsSession.tmgiResponseValid	17e47f6eabc3c56f	047013d94e9c3e7c	094bfc48be7e896f	rsp.tmgi.isSome && rsp.expirationTime.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-008	FiveGLean.TS29571.MbsSession.locationFlagValid	95fc6f7db8eb1cba	88245c398ca685c2	f3729d8a54a5a28f	!isLocationDependent || s.locationDependent == some true
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-009	FiveGLean.TS29571.MbsSession.locationFlagValid	037ad51a308ddd16	88245c398ca685c2	f3729d8a54a5a28f	!isLocationDependent || s.locationDependent == some true
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-011	FiveGLean.TS29571.MbsSession.areaSessionResponseValid	13213e88fe73136f	b28da7810d177ddc	3874d680d1538397	!(req.locationDependent.getD false) || rsp.areaSessionId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-013	FiveGLean.TS29571.MbsSession.ingressResponseValid	45604b19ffa7685d	fa480f9415933076	80007418f42ae56b	req.ingressTunAddrReq.getD false
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-014	FiveGLean.TS29571.MbsSession.ingressResponseValid	6f6823391fc50845	fa480f9415933076	80007418f42ae56b	!(req.ingressTunAddrReq.getD false) || !rsp.ingressTunAddr.isEmpty
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-016	FiveGLean.TS29571.MbsSession.ssmValid	a90619bbe5164112	20ce9ba52e64af96	73c9603b314ab30f	!multicastTransport || (s.mbsSessionId.any (·.ssm.isSome)) || s.ssm.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-017	FiveGLean.TS29571.MbsSession.areaAllowed	7e3cf85cb9ff4f8e	e6e863a163b8be5e	28bfceab2e8671c7	s.mbsServiceArea.isNone && s.extMbsServiceArea.isNone
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-018	FiveGLean.TS29571.MbsSession.areaAllowed	7e3cf85cb9ff4f8e	e6e863a163b8be5e	28bfceab2e8671c7	s.locationDependent.getD false || localSession
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-019	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	73ba53962907ef64	cd0863d218d36047	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-020	FiveGLean.TS29571.MbsSession.externalAreaValid	0e7e7086fb5c3038	73ba53962907ef64	cd0863d218d36047	s.extMbsServiceArea.all ExternalMbsServiceArea.valid
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-021	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	c0dcb7bf64f5fd22	90db28d56be88f5b	if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-023	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	c0dcb7bf64f5fd22	90db28d56be88f5b	if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-024	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	73ba53962907ef64	cd0863d218d36047	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.6-030	FiveGLean.TS29571.MbsSession.mayJoin	1c1787304146421b	1eb97cb62ef07fff	eb8f6e454a7f0533	s.anyUeInd.getD false || authorised
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-001	FiveGLean.TS29571.MbsSessionSubscription.idsValid	a5add5a418e7f26a	ad1fd80fed882e30	c6638d5e88d377eb	s.mbsSessionId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-002	FiveGLean.TS29571.MbsSessionSubscription.idsValid	586fb7faef5225b9	ad1fd80fed882e30	c6638d5e88d377eb	!locationDependent || s.areaSessionId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-003	FiveGLean.TS29571.MbsSessionSubscription.notifies	59e6e8979a47f94f	1d984aba3c6969ea	4cfda10150af2b93	s.expiryTime.all (before now)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-004	FiveGLean.TS29571.MbsSessionSubscription.notifies	2d6572853fb59d9b	1d984aba3c6969ea	4cfda10150af2b93	s.expiryTime.all (before now)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-005	FiveGLean.TS29571.MbsSessionSubscription.requestValid	64b770af31c63d0f	74ec9f831a1bb540	cbcb4fde1568ad8f	!consumerKnown || s.nfcInstanceId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.7-006	FiveGLean.TS29571.MbsSessionSubscription.responseValid	7d9611bffc92dfc6	ae22298c5d1508f0	d6b497ff433be783	!createdWithSession || s.mbsSessionSubscUri.any isValidUri
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.8-001	FiveGLean.TS29571.MbsSessionEventReportList.valid	a64964944d08a230	cef2f81b314d3b0b	3fdfbfa615ed1b13	subscriptionCorrId.isNone || l.notifyCorrelationId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.10-002	FiveGLean.TS29571.MbsSessionEventReport.timeStampRecommended	638afd19ff0c0b49	258e987891667de5	375a5f3fddee055b	!timeAvailable || r.timeStamp.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.10-003	FiveGLean.TS29571.MbsSessionEventReport.valid	fbc0f32305f7e670	d81e0f3ea2f2af0c	cead26a886733a8f	r.eventType != .ingressTunnelAddChange || r.ingressTunAddrInfo.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.10-004	FiveGLean.TS29571.MbsSessionEventReport.valid	081b33e69c593ebc	d81e0f3ea2f2af0c	cead26a886733a8f	r.eventType != .broadcastDeliveryStatus || r.broadcastDelStatus.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.12-001	FiveGLean.TS29571.MbsSecurityContext.valid	30a13104685727be	d9eeaa5e9ea9d9a6	3c7e0211d4f22c73	e.1.toList.length ≤ 32
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-001	FiveGLean.TS29571.MbsKeyInfo.idsValid	bbf8981b83dd4aae	35d50bebf78afdfc	c6d76a24b500484b	isBase64OfLength 3 k.keyDomainId
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-002	FiveGLean.TS29571.MbsKeyInfo.idsValid	43123653d2d21866	35d50bebf78afdfc	c6d76a24b500484b	isBase64OfLength 4 k.mskID
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-003	FiveGLean.TS29571.MbsKeyInfo.mskValid	2e5a88475e1ee842	529eaeb03906db7a	30613db2d00283ab	k.msk.isSome != updateRequest
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-004	FiveGLean.TS29571.MbsKeyInfo.mskValid	204a26250e67a180	529eaeb03906db7a	30613db2d00283ab	k.msk.all (isBase64OfLength 16)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-005	FiveGLean.TS29571.MbsKeyInfo.mtkValid	e231e0ef60b0a803	08b44b7d4be2c276	f2fb30b23f94a607	k.mtkID.all (isBase64OfLength 2)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.13-006	FiveGLean.TS29571.MbsKeyInfo.mtkValid	8c8325c8e3e0f96b	08b44b7d4be2c276	f2fb30b23f94a607	k.mtk.all (isBase64OfLength 16)
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.9.4.19-001	FiveGLean.TS29571.MbsQoSReq.valid	c33048f5276997d6	b18956d2f00db0ec	e824a0241d92c45b	r.averWindow.isNone || resourceType != .nonGbr
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.1-001	FiveGLean.TS29571.MediaResourceType.ofString?	06fa37381f179c5d	dbb78d4959979df1	e112efc0a21b22b7	some .video
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.2-001	FiveGLean.TS29571.MediaProxy.ofString?	cf2dd4cf92095c6a	1a43e82a9cd32ded	8ea3b946dafeded7	some .dcApplicationProxy
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.3-001	FiveGLean.TS29571.SecuritySetup.ofString?	0a2d61d69953557e	e761dddadab14f0b	1b17757f6073db2f	some .actpass
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.4-001	FiveGLean.TS29571.BdcUsedBy.ofString?	2e27cfce31352f68	97590b730b021499	36d8c0184d35b65b	some .receiver
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.5-001	FiveGLean.TS29571.AdcEndpointType.ofString?	12fc8a24aa468c0c	deac855ef8366b9e	92f301f51bcbd61b	some .server
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.6-001	FiveGLean.TS29571.ImsEvent.ofString?	7d32493830443ce4	9c04b4188a24f7c5	86a30c01b7fad21b	some .adcIwkEstablishment
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.3.10-001	FiveGLean.TS29571.RenderingMode.ofString?	9f7d45cd2e0602d7	c406fd1edce1a1cc	e6d303f11c214823	some .netCentricDcas
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.7-001	FiveGLean.TS29571.MdcEndpoint.valid	fecdd9c04df7b182	610937015f9eb8f2	59f6609efc1049d3	!sctpOverDtls || e.sctpPort.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.7-002	FiveGLean.TS29571.MdcEndpoint.fingerprintPresent	efad0f6f616c0c4f	00e047d6e25b551b	a99fa370781e818f	!dtls || e.fingerprint.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.7-003	FiveGLean.TS29571.MdcEndpoint.fingerprintsPresent	efad0f6f616c0c4f	beab2ed51998c1f5	bf255f9faad6df97	!dtls || !e.fingerprints.isEmpty
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-001	FiveGLean.TS29571.ImsReportingOptions.mode	c3c9b9943122abe5	bb27b8dd6ddc6232	6663c77b5abdfa43	o.reportMode.getD .onEventDetection
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-002	FiveGLean.TS29571.ImsReportingOptions.oneTimeValid	6341307c12325b29	f55a9010f2c62a42	a78d82180e97ad33	o.reportMode.isNone && immediateReport
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-003	FiveGLean.TS29571.ImsReportingOptions.oneTimeValid	4a0de422f49ae9e9	f55a9010f2c62a42	a78d82180e97ad33	o.reportMode.isNone && immediateReport
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-004	FiveGLean.TS29571.ImsReportingOptions.membersExhausted	c7dbc68a141e7078	acfda7249bc4d251	5f6605c87128c123	sentPerMember.map o.memberExhausted
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-005	FiveGLean.TS29571.ImsReportingOptions.periodicValid	6a91df4bf02ba53b	27013129ced4a37a	b1e693122d5277f3	o.reportPeriod.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-006	FiveGLean.TS29571.ImsReportingOptions.responseExpiryValid	e7f76cd6ac7b5037	e9d51213fa30a332	8e9d367951fbcc4b	!policyNeedsExpiry || o.expiry.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.8-008	FiveGLean.TS29571.ImsReportingOptions.responseExpiryValid	802e4354f3d302ae	e9d51213fa30a332	8e9d367951fbcc4b	!(o.maxNumOfReports == some 1 && reportIncluded) || o.expiry == some now
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.14-001	FiveGLean.TS29571.AdcReport.valid	00c6513d001f0629	b966fd153892873c	45ffb88ba29871c7	r.adcStatus != .adcIwkEstablished || r.callingId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.18-001	FiveGLean.TS29571.structuredComponents	11d00cf56ccc43d0	5862f38dc4781205	83d7ea8b8f34e36f	(splitOnChar ',' c).map String.ofList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.19-001	FiveGLean.TS29571.structuredComponents	11d00cf56ccc43d0	5862f38dc4781205	83d7ea8b8f34e36f	(splitOnChar ',' c).map String.ofList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.20-001	FiveGLean.TS29571.CommunicationsProperties.mayUseLanguage	c71fb090d1c4761b	acbc4f6e436c228b	e7ab908045f19e2f	p.langs.contains tag
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.11.4.24-001	FiveGLean.TS29571.AudioVideoMedia.matchesMLine	a27013b7c82d292b	d0cef718762abe21	368c2f6a7e18d5eb	fmts.contains a.fmt
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.12.2-001	FiveGLean.TS29571.isValidAiotAreaCode	2449b549bc2ef23b	40d607269c4949ee	cf340221895a0deb	isHexString 6 s.toList
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-5.12.2-002	FiveGLean.TS29571.aiotAreaCodeValue	8f4b39cddb3e05eb	f4eb3b52924ea91f	0a59218ef21b009b	hexStringValue s
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-001	FiveGLean.TS29571.isValidIpv6Addr	e6cd0bd2e8b3960c	589dc9e7a5060185	64663fa67bcebd6b	cs.isEmpty || cs.contains '.' then false
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-002	FiveGLean.TS29571.isValidIpv6Addr	e6cd0bd2e8b3960c	589dc9e7a5060185	64663fa67bcebd6b	cs.isEmpty || cs.contains '.' then false
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-003	FiveGLean.TS29571.isValidIpv6Prefix	5f93158f4a74badf	3dc156dd7c0f4601	afb17e658096d7ef	parseCanonicalNatInRange? 0 128 lenCs
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-111	FiveGLean.TS29571.NotificationFlag.apply	cc83159a803fe82a	abb730563373209d	978952610db558ab	st.buffered
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-112	FiveGLean.TS29571.SubscribedDefaultQos.valid	56825a20b0b18fa2	64882e20a204f9cc	1974b40a8a074753	q.priorityLevel.all isValidFiveQiPriorityLevel
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-120	FiveGLean.TS29571.UserLocation.valid	6c814836e0566c6a	9eaa8ce118bc9708	d4586a3aa67f2dc7	l.utraLocation.isSome || l.geraLocation.isSome || l.plmnLocation.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-121	FiveGLean.TS29571.UserLocation.valid	e861bc56f9a27b7a	9eaa8ce118bc9708	d4586a3aa67f2dc7	l.eutraLocation.isSome || l.nrLocation.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-133	FiveGLean.TS29571.RouteToLocation.valid	094f9d747cf76db9	885a07287e25f58b	a72c47d6b6eefa47	r.routeInfo.isSome || r.routeProfId.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-134	FiveGLean.TS29571.RouteInformation.valid	1dc6ffa34b551645	5cf30be699a7c1a4	809fd5e2a14c456f	r.ipv4Addr.isSome || r.ipv6Addr.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-173	FiveGLean.TS29571.WirelineArea.valid	8cec57a300ff203b	5ca0ce329edd367a	57fa6055f97dddf3	a.areaCodeC.isSome.toNat + (!a.combGciAndHfcNIds.isEmpty).toNat == 1
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-174	FiveGLean.TS29571.WirelineServiceAreaRestriction.valid	78118a23e0ade537	86b1677f80988631	96eae810396ae16b	r.restrictionType.isSome == r.areas.isSome
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-183	FiveGLean.TS29571.UtraLocation.valid	a54764abb039af75	b410c4f1bad871d4	28e1925effe0495b	l.cgi.isSome.toNat + l.sai.isSome.toNat + l.lai.isSome.toNat == 1
+link	29571-4a2342a6-164532.a.k.f.c	ok	REQ-29571-A.2-184	FiveGLean.TS29571.GeraLocation.valid	a54764abb039af75	02c504aa96a670ca	6cf82280b55d2d1b	l.toUtraLocation.valid

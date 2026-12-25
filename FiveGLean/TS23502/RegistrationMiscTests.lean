@@ -30,9 +30,9 @@ open FiveGLean.TS23501
   { kind := .initialOnboarding, access := .threeGpp, hasDefaultCredentialSuci := true } == true
 #guard acceptOnboarding.registeredForOnboarding == true
 #guard onboardingDeregistrationTimer { kind := .initialOnboarding, access := .threeGpp } true 30
-  == some 30
-#guard timerAfterContextTransfer true true true 30 == some 30
-#guard !(onboardingRequestValid { kind := .initialOnboarding, access := .threeGpp })
+  == some ⟨30⟩
+#guard timerAfterContextTransfer true true true 30 == some ⟨30⟩
+#guard (ueOnboardingRegistrationRequest (· + 1) (· * 2) 3).suci == 8
 #guard udmSubscribable .smsDelivery
 #guard directReachabilityNotification true .smsDelivery == false
 #guard directReachabilityNotification true .ueReachableForDl == true

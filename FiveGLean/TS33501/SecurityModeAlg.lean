@@ -283,7 +283,6 @@ theorem reject_without_context_unprotected (new : SecCtx) :
 /-- When NAS ciphering starts at each side: at the UE once it verified the
 command, at the AMF (downlink) only after it received the Complete message. The
 values come from the activation model of `NasActivation.lean`. -/
-@[req "REQ-33501-6.7.2-019"]
 def nasCipheringOn (commandVerified completeReceived : Bool) : Bool × Bool :=
   ((if commandVerified then ueStep {} .commandOk else ueStep {} .commandBad).cipherTx,
     (amfRun (if completeReceived then [.sendCommand, .completeOk] else [.sendCommand])).cipherTx)

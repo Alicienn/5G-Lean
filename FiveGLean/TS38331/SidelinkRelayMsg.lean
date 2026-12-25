@@ -151,11 +151,12 @@ def aggregated (requests : List (Nat × List Nat)) : List Nat :=
 
 /-- A child that left contributes nothing. -/
 @[req "REQ-38331-5.8.9.8.2-013"]
-def withoutChild (requests : List (Nat × List Nat)) (child : Nat) : List (Nat × List Nat) :=
-  requests.filter (·.1 != child)
+def pagingInfoWithoutChild (pagingInfoRemoteUeList : List (Nat × List Nat)) (child : Nat) :
+    List (Nat × List Nat) :=
+  pagingInfoRemoteUeList.filter (·.1 != child)
 
 theorem gone_child (requests : List (Nat × List Nat)) (child : Nat) :
-    ∀ r ∈ withoutChild requests child, r.1 ≠ child := by
+    ∀ r ∈ pagingInfoWithoutChild requests child, r.1 ≠ child := by
   intro r hr
   simpa using (List.mem_filter.mp hr).2
 
@@ -245,9 +246,17 @@ or release the request. -/
 def handleSibRequest (stored setup : Bool) : List SibAction :=
   if setup then (if stored then [.transfer] else [.acquire, .transfer]) else [.releaseRequest]
 
-@[req "REQ-38331-5.8.9.8.3-010" "REQ-38331-5.8.9.8.3-013"]
+@[req "REQ-38331-5.8.9.8.3-010"]
 theorem sib_request_released (stored : Bool) :
     handleSibRequest stored false = [.releaseRequest] := rfl
+
+/-- `sl-RequestedPosSIB-List` is handled as the list of SIBs is. -/
+def handlePosSibRequest (posSibsStored setup : Bool) : List SibAction :=
+  handleSibRequest posSibsStored setup
+
+@[req "REQ-38331-5.8.9.8.3-013"]
+theorem pos_sib_request_released (stored : Bool) :
+    handlePosSibRequest stored false = [.releaseRequest] := rfl
 
 /-- A multi-path request makes a relay that is not connected connect. -/
 inductive Connect where
@@ -412,6 +421,7 @@ structure RemoteCtx where
   directSuspended : Bool := false
   t301Running : Bool := false
   pc5Released : Bool := false
+  l3Remote : Bool := false
 
 inductive Reaction where
   | suspendIndirectPath
@@ -429,11 +439,12 @@ inductive Reaction where
 def onNotification (c : RemoteCtx) (i : Indication) : List Reaction :=
   if c.u2uRemote then
     (if i = .pc5Rlf then [.indicatePc5Rlf, .endToEndFailure] else [])
-  else if c.state = .connected then
+  else if c.state = .connected && !c.l3Remote then
     if c.multiPath && !c.directSuspended then
       (if i = .handover then [.suspendIndirectPath] else [.indirectPathFailure])
     else if !c.t301Running then [.reestablishment] else []
   else if c.pc5Released then [.triggerUnicastRelease]
+  else if c.l3Remote then []
   else match i with
     | .handover | .cellReselection => [.cellReselection]
     | .relayReselection => [.parentRelayReselection]
@@ -441,16 +452,16 @@ def onNotification (c : RemoteCtx) (i : Indication) : List Reaction :=
     | .pc5Rlf => [.parentPc5Rlf]
     | _ => []
 
-/-- Out of connected mode a notification counts as the matching mobility
-event. -/
+/-- Out of connected mode a notification counts as the matching mobility event
+for a L2 U2N Remote UE or a child UE. -/
 @[req "REQ-38331-5.8.9.10.4-006" "REQ-38331-5.8.9.10.4-007" "REQ-38331-5.8.9.10.4-008"]
 theorem idle_considers_events (c : RemoteCtx) (h : c.state ≠ .connected)
-    (u : c.u2uRemote = false) (r : c.pc5Released = false) :
+    (u : c.u2uRemote = false) (r : c.pc5Released = false) (l : c.l3Remote = false) :
     onNotification c .handover = [.cellReselection] ∧
     onNotification c .relayReselection = [.parentRelayReselection] ∧
     onNotification c .cellSelection = [.parentCellSelection] ∧
     onNotification c .pc5Rlf = [.parentPc5Rlf] := by
-  simp [onNotification, h, u, r]
+  simp [onNotification, h, u, r, l]
 
 theorem idle_never_reestablishes (c : RemoteCtx) (i : Indication) (h : c.state ≠ .connected) :
     .reestablishment ∉ onNotification c i ∧ .indirectPathFailure ∉ onNotification c i := by
@@ -460,9 +471,9 @@ theorem idle_never_reestablishes (c : RemoteCtx) (i : Indication) (h : c.state �
 /-- A handover of the relay only suspends the indirect path of a multi-path
 UE whose direct path works. -/
 theorem handover_keeps_direct (c : RemoteCtx) (h : c.state = .connected) (hu : c.u2uRemote = false)
-    (hm : c.multiPath = true) (hd : c.directSuspended = false) :
+    (hm : c.multiPath = true) (hd : c.directSuspended = false) (l : c.l3Remote = false) :
     onNotification c .handover = [.suspendIndirectPath] := by
-  simp [onNotification, h, hu, hm, hd]
+  simp [onNotification, h, hu, hm, hd, l]
 
 /-! ## Sidelink UE information between two ends (5.8.9.11) -/
 

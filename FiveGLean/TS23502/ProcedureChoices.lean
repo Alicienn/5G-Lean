@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS23502.Registration
 import FiveGLean.TS23502.DeregConfig
 import FiveGLean.TS23502.UeServiceRequest
+import FiveGLean.TS23501.Operations.Selection
 
 /-!
 # TS 23.502 clauses 4.2.2 and 4.2.3: rules stated with their choice and conditions
@@ -44,6 +45,80 @@ def amfForbiddenTaisForAccept (received : List TrackingArea)
   let forbidden := received.filter fun t => bySubscription t || byOperator t
   if forbidden.length < received.length then forbidden else []
 
+/-- The UE may include the Paging Subgrouping Support Indication, the LP-WUS Subgrouping
+Support Indication and the Support of LP-WUS Disabling Indication, in any combination. -/
+@[req "REQ-23502-4.2.2.2.2-026"]
+def ueIncludesPagingSupport (paging lpWus lpWusDisabling : Bool) (req : RegRequest) :
+    RegRequest :=
+  { req with
+    pagingCaps :=
+      { req.pagingCaps with
+        peipsSubgrouping := paging
+        lpWusSubgrouping := lpWus
+        lpWusDisabling := lpWusDisabling } }
+
+/-- The PCFs the AMF selects. -/
+structure AmfSelectedPcfs where
+  /-- The (V-)PCF. -/
+  vPcf : Nat
+  /-- The H-PCF, only in the roaming scenario. -/
+  hPcf : Option Nat
+  deriving DecidableEq, Repr
+
+/-- An AMF that decides to perform PCF discovery and selection selects a (V-)PCF as in
+TS 23.501 clause 6.3.7.1 and, when roaming, may select an H-PCF among those the V-NRF
+obtained from the H-NRF (`fromHNrf`). -/
+@[req "REQ-23502-4.2.2.2.2-088"]
+def amfDiscoverAndSelectPcfs (decides : Bool) (assistance : List ((Nat × Nat) × Nat))
+    (configured : Nat × Nat → Bool) (discovered : List Nat) (roaming : Bool)
+    (fromHNrf : List Nat) (selectHPcf : List Nat → Option Nat) : Option AmfSelectedPcfs :=
+  if decides then
+    (TS23501.Operations.amSelectPcf assistance configured discovered).map fun v =>
+      ⟨v, if roaming then selectHPcf fromHNrf else none⟩
+  else none
+
+/-- The Partially Allowed NSSAI as the AMF sends it: in the Registration Accept and in the N2
+message that carries the Registration Accept. -/
+structure PartialNssaiDelivery where
+  /-- In the Registration Accept, each S-NSSAI with its TAI list. -/
+  inRegistrationAccept : List RegPartialSnssai
+  /-- In the N2 message, without the TAI lists. -/
+  inN2Message : List RegSnssai
+  deriving DecidableEq, Repr
+
+/-- The AMF may include the Partially Allowed NSSAI, for a UE that indicated support for
+partial slice support in a Registration Area. -/
+@[req "REQ-23502-4.2.2.2.2-094"]
+def amfMayIncludePartiallyAllowedNssai (includes : Bool) (req : RegRequest)
+    (partly : List RegPartialSnssai) : PartialNssaiDelivery :=
+  let sent := amfPartialAllowedNssai req (if includes then partly else [])
+  ⟨sent.1, sent.2⟩
+
+/-- The AMF may include LADN Information per DNN and S-NSSAI, only for a UE that indicated
+support of LADN per DNN and S-NSSAI; the other LADN Information does not depend on this
+choice. -/
+@[req "REQ-23502-4.2.2.2.2-113"]
+def amfMayIncludePerSliceLadn (perSlice : Bool) (cfg : RegAmfConfig) (req : RegRequest)
+    (area : Option RegistrationArea) : List RegLadnInfo :=
+  if perSlice then amfSelectLadnInfo cfg req area
+  else (amfSelectLadnInfo cfg req area).filter fun l => l.snssai.isNone
+
+/-- MBSR indication without MBSR operation in the subscription: where the PLMN allows the
+MBSR to be registered (`allowMbsrFallback`) the AMF accepts and provides the MBSR
+authorization information, otherwise it rejects. -/
+@[req "REQ-23502-4.2.2.2.2-146"]
+theorem amfMbsrWithoutSubscription (cfg : RegAmfConfig) (s : RegAmfState)
+    (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
+    (hi : n2.mbsrIndication = true) (hs : sub.mbsrOperationAllowed = false) :
+    (cfg.allowMbsrFallback = true →
+      amfCheckMbsrReject cfg n2 sub = false ∧
+        (amfBuildAccept cfg s n2 req sub).2.mbsrAuthorized = some false) ∧
+    (cfg.allowMbsrFallback = false → amfCheckMbsrReject cfg n2 sub = true) := by
+  refine ⟨fun h => ⟨?_, ?_⟩, fun h => ?_⟩
+  · simp [amfCheckMbsrReject, h]
+  · simp [amfBuildAccept, hi, hs]
+  · simp [amfCheckMbsrReject, hi, hs, h]
+
 /-! ## Deregistration (clauses 4.2.2.3.1 and 4.2.2.3.3) -/
 
 /-- The network may initiate a deregistration when the registered PLMN of the UE is not
@@ -63,7 +138,39 @@ def amfMayExplicitlyDeregister (cm : DualCmState) (explicit : Bool)
     some (.networkDeregRequest deregType target rejected cause waitRange)
   else none
 
+/-- The Deregistration Request to a connected UE that was registered for Disaster Roaming,
+once the disaster condition no longer applies, carries the cause "PLMN not allowed" and the
+disaster return wait range. -/
+@[req "REQ-23502-4.2.2.3.3-007"]
+theorem networkDereg_disaster_request (s : AmfState) (waitRange : Nat)
+    (deregType : NetworkDeregType) (target : AccessTarget) (fromUdm : Bool)
+    (he : hasEmergencySession s.sessions = false)
+    (hc : hasConnectedTarget s.cm target = true) :
+    ProtocolMsg.networkDeregRequest deregType target [] (some .plmnNotAllowed)
+        (some waitRange) ∈
+      (amfHandleNetworkDeregTrigger s (.disasterConditionEnded waitRange) deregType target
+        fromUdm).2 := by
+  simp [amfHandleNetworkDeregTrigger, he, hc, networkDeregCauseForTrigger]
+
 /-! ## Service Request (clause 4.2.3.2) -/
+
+/-- A Service Request to establish another NAS signalling connection, received while the old
+one is still maintained. -/
+structure SecondNasConnection where
+  /-- The Service Request. -/
+  request : SrMsg
+  /-- The NG-RAN node of the new connection. -/
+  newNgRan : Nat
+  /-- The NG-RAN node of the old connection, which may be the same node. -/
+  oldNgRan : Nat
+  deriving DecidableEq, Repr
+
+/-- The AMF may receive a Service Request via a new NG-RAN while it still maintains an old
+NAS signalling connection for the UE via an old NG-RAN. -/
+@[req "REQ-23502-4.2.3.2-042"]
+def amfSecondNasConnection (maintainedOldRan : Option Nat) (newRan : Nat) (m : SrMsg) :
+    Option SecondNasConnection :=
+  maintainedOldRan.map fun old => ⟨m, newRan, old⟩
 
 /-- Before steering the UE from 5GC the AMF should take into account the Preferred and
 Supported Network Behaviour and the availability of EPC to the UE. How they weigh is the

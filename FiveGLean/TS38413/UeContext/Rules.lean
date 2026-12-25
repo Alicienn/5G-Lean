@@ -264,8 +264,7 @@ QMC Deactivation are handled with the rules `modExtra` and explicit code. -/
   "REQ-38413-8.3.4.2-062" "REQ-38413-8.3.4.2-063" "REQ-38413-8.3.4.2-064"
   "REQ-38413-8.3.4.2-066" "REQ-38413-8.3.4.2-067" "REQ-38413-8.3.4.2-068"
   "REQ-38413-8.3.4.2-069" "REQ-38413-8.3.4.2-070" "REQ-38413-8.3.4.2-071"
-  "REQ-38413-8.3.4.2-072"
-  "REQ-38413-8.3.4.2-020"]
+  "REQ-38413-8.3.4.2-072"]
 def modRules : List Rule :=
   [ authRule (T idIABAuthorized),
     authRule (T idMobileIABAuthorized),
