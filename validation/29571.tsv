@@ -2996,3 +2996,28 @@ link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.51-001	FiveGLean.TS29571.P
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.51-003	FiveGLean.TS29571.Part2.Pc5FlowBitRates.validInContext	64b770af31c63d0f	f64fa31b19ffa9ba	e297ee3d3908d94b	!ctx.maxFbrAvailable || r.maxFbr.isSome
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.62-001	FiveGLean.TS29571.Part2.TnapId.validInContext	d7e54235762273c2	2c3a33c8183d6552	f364c0ba45a1f0d7	!ctx.trustedWlanAccess || t.ssId.isSome
 link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.62-003	FiveGLean.TS29571.Part2.TnapId.validInContext	8ac1fd2c02b17046	2c3a33c8183d6552	f364c0ba45a1f0d7	!(ctx.trustedWlanAccess && ctx.bssidAvailable) || t.bssId.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.62-005	FiveGLean.TS29571.Part2.TnapId.validInContext	8ac1fd2c02b17046	2c3a33c8183d6552	f364c0ba45a1f0d7	ctx.trustedWlanAccess && ctx.civicAddressAvailable
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.62-006	FiveGLean.TS29571.Part2.TnapId.validInContext	1b834f520261cca7	2c3a33c8183d6552	f364c0ba45a1f0d7	ctx.ueBehind5gRgTrustedWlan
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.64-002	FiveGLean.TS29571.Part2.TwapId.validInContext	64b770af31c63d0f	a70faf9df3f29cc0	ab97e9280856058f	!ctx.bssidAvailable || t.bssId.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.64-004	FiveGLean.TS29571.Part2.TwapId.validInContext	64b770af31c63d0f	a70faf9df3f29cc0	ab97e9280856058f	!ctx.civicAddressAvailable || t.civicAddress.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.66-002	FiveGLean.TS29571.Part2.SnssaiExtension.valid	2451f359ee28b47c	a889187b0edc0e8e	1db2205b535f73a3	fun b => b == true
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.67-001	FiveGLean.TS29571.Part2.SdRange.valid	a571ddd59699209f	07f93a558af4a83d	1ebfc0f9c16c328f	isValidSd r.start
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.67-002	FiveGLean.TS29571.Part2.SdRange.valid	a571ddd59699209f	07f93a558af4a83d	1ebfc0f9c16c328f	isValidSd r.endSd
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-001	FiveGLean.TS29571.Part2.ProseServiceAuth.directDiscoveryPresent	64b770af31c63d0f	f00512af697d62e5	81d70b716018daaf	a.proseDirectDiscoveryAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-003	FiveGLean.TS29571.Part2.ProseServiceAuth.directCommunicationPresent	64b770af31c63d0f	c536d6f1f96823ac	1eb66cbc18b6618f	a.proseDirectCommunicationAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-005	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RelayPresent	64b770af31c63d0f	9325dfc066ce7e49	ae08c62768304fd3	a.proseL2RelayAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-007	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RelayPresent	64b770af31c63d0f	6f5ab7beffe01f7a	63b4add4c05392c7	a.proseL3RelayAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-009	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RemotePresent	64b770af31c63d0f	0d5f9c79c314e332	bd198531c23313b7	a.proseL2RemoteAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-011	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RemotePresent	64b770af31c63d0f	8196a391883c2534	7f7a771d6992878f	a.proseL3RemoteAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-013	FiveGLean.TS29571.Part2.ProseServiceAuth.multipathComL2RemotePresent	64b770af31c63d0f	da854ccce91f84c9	c6c94efb786f7ecb	a.proseMultipathComL2RemoteAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-015	FiveGLean.TS29571.Part2.ProseServiceAuth.l2UeRelayPresent	64b770af31c63d0f	c29f72e4185739e4	2c86827ab227dc4b	a.proseL2UeRelayAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-017	FiveGLean.TS29571.Part2.ProseServiceAuth.l3UeRelayPresent	64b770af31c63d0f	50e8abd2dc76725c	aa4c8f046881c033	a.proseL3UeRelayAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-019	FiveGLean.TS29571.Part2.ProseServiceAuth.l2EndPresent	64b770af31c63d0f	182dd53e2e0dea53	b8aebd559f94a90f	a.proseL2EndAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-021	FiveGLean.TS29571.Part2.ProseServiceAuth.l3EndPresent	64b770af31c63d0f	e7ed88a4ba71e80a	a6ca89ee33d78693	a.proseL3EndAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-023	FiveGLean.TS29571.Part2.ProseServiceAuth.l3IntermediateRelayPresent	64b770af31c63d0f	3d7e188728278379	ae7630ba646a87d3	a.proseL3IntermediateRelayAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-025	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RemoteMultihopPresent	64b770af31c63d0f	ec16508c1d3d8867	9db49d5f9a99a4b7	a.proseL3RemoteMultihopAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-027	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RelayMultihopPresent	64b770af31c63d0f	48a828dec91c419d	d4f30699a51fa26f	a.proseL3RelayMultihopAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-029	FiveGLean.TS29571.Part2.ProseServiceAuth.l3UeRelayMultihopPresent	64b770af31c63d0f	acb123b182302e8f	a9ba8e87d634ca1b	a.proseL3UeRelayMultihopAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-031	FiveGLean.TS29571.Part2.ProseServiceAuth.l3EndMultihopPresent	64b770af31c63d0f	d147cb5a701d6e61	08b1c53b7a0ea05b	a.proseL3EndMultihopAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-033	FiveGLean.TS29571.Part2.ProseServiceAuth.l2IntermediateRelayPresent	64b770af31c63d0f	d61f1fed048ca8bd	d627125e1a511793	a.proseL2IntermediateRelayAuth.isSome
+link	29571-4a2342a6-f2b701.a.k.f.c	ok	REQ-29571-5.4.4.68-035	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RemoteMultihopPresent	64b770af31c63d0f	94fe33d9e8538047	f327da2e6d80ec8f	a.proseL2RemoteMultihopAuth.isSome
