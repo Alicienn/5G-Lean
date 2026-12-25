@@ -273,10 +273,12 @@ structure GroupIdAllocation (c : CallRefComposition) where
   vgcsUnique : vgcs.Nodup
   vbsUnique : vbs.Nodup
 
-/-- The two sets may be identical. -/
+/-- Clause 7.1: any two sets of Group IDs, each without duplicates, form an
+allocation: the sets may be intersecting or even identical. -/
 @[req "REQ-23003-7.1-001"]
-theorem GroupIdAllocation.identical_allowed {c : CallRefComposition} (l : List (GroupId c))
-    (h : l.Nodup) : ∃ a : GroupIdAllocation c, a.vgcs = a.vbs := ⟨⟨l, l, h, h⟩, rfl⟩
+theorem GroupIdAllocation.any_sets_allowed {c : CallRefComposition}
+    (vgcs vbs : List (GroupId c)) (h : vgcs.Nodup) (h' : vbs.Nodup) :
+    ∃ a : GroupIdAllocation c, a.vgcs = vgcs ∧ a.vbs = vbs := ⟨⟨vgcs, vbs, h, h'⟩, rfl, rfl⟩
 
 /-- Roaming configuration (clause 7.1): certain Group IDs are supra-PLMN
 Group IDs, coordinated between the network operators, known in the networks
@@ -290,18 +292,9 @@ structure RoamingGroupConfig (c : CallRefComposition) where
 /-- VGCS or VBS is provided for roaming: there is a set of supra-PLMN Group
 IDs, coordinated (identical in all the participating networks), and known in
 the networks and in the SIM. -/
-@[req "REQ-23003-7.1-002" "REQ-23003-7.1-003"]
+@[req "REQ-23003-7.1-003"]
 def RoamingGroupConfig.Provided {c : CallRefComposition} (r : RoamingGroupConfig c) : Prop :=
   r.supra ≠ [] ∧ (∀ n ∈ r.networks, ∀ g ∈ r.supra, g ∈ n) ∧ (∀ g ∈ r.supra, g ∈ r.sim)
-
-/-- Clause 7.2: no restriction on which cells may be grouped into a group call
-area: whatever set of cells is chosen, there is an assignment of cells to
-Group Call Area IDs whose area is exactly that set. -/
-@[req "REQ-23003-7.2-001"]
-theorem groupCallArea_unrestricted {Cell : Type} {c : CallRefComposition}
-    (S : Cell → Prop) [DecidablePred S] (a : GroupCallAreaId c) :
-    ∃ areaOf : Cell → Option (GroupCallAreaId c), ∀ x, areaOf x = some a ↔ S x :=
-  ⟨fun x => if S x then some a else none, fun x => by by_cases h : S x <;> simp [h]⟩
 
 /-! ## Clause 8: SCCP subsystem numbers -/
 
