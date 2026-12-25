@@ -142,8 +142,8 @@ theorem eqRegister_other (e : EqPlmns) (r : Bytes) (d : Option (List Bytes)) :
     eqOf (eqRegister e .threeGpp r d) .nonThreeGpp = eqOf e .nonThreeGpp := rfl
 
 /-- A non-supporting UE stores no list of equivalent SNPNs. -/
-theorem eqSnpnStore_unsupported (e : EqSnpns) (h : e.supported = false) (a : Access) (k : Bytes) (l : List Bytes) :
-    eqSnpnStore e a k l = e := by
+theorem eqSnpnStore_unsupported (e : EqSnpns) (h : e.supported = false) (a : Access) (d : Bool) (k : Bytes)
+    (l : List Bytes) : eqSnpnStore e a d k l = e := by
   simp [eqSnpnStore, h]
 
 /-- USIM removal deletes every list of equivalent SNPNs. -/
