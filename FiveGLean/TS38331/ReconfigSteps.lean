@@ -524,4 +524,16 @@ MCG failure at `mcgAt`, reported when the SCG was suspended by that failure. -/
 def scgToMcgElapsed (s : McgRlf.Situation) (scgAt mcgAt : Nat) : Option Nat :=
   (McgRlf.report s).elapsedScgFailure.map fun _ => mcgAt - scgAt
 
+/-- What the initiation of the MCG failure information procedure suspends on the
+MCG: all SRBs except SRB0, all DRBs and multicast MRBs, and the BH RLC channels
+if any. -/
+@[req "REQ-38331-5.7.3.5-037"]
+def mcgSuspends (bearers : List ReleaseContent.Bearer) (bhRlcChannels : List Nat) :
+    List ReleaseContent.Bearer × List Nat :=
+  (bearers.filter fun b =>
+    match b.kind with
+    | .srb | .drb | .multicastMrb _ => true
+    | .srb0 | .broadcastMrb => false,
+   bhRlcChannels)
+
 end FiveGLean.TS38331.ReconfigSteps
