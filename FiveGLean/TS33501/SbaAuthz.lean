@@ -44,7 +44,6 @@ def peerAuth (pair : SbaPair) (transportProtection coLocated : Bool) : PeerAuth 
 
 /-- A service layer message is taken on an interface only after the two ends authenticated
 each other: by the transport layer when it is the method, implicitly otherwise. -/
-@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.7-001"]
 def serviceMessageAccepted (method : PeerAuth) (transportAuthenticated : Bool) : Bool :=
   match method with
   | .transportLayer => transportAuthenticated
@@ -54,6 +53,16 @@ def serviceMessageAccepted (method : PeerAuth) (transportAuthenticated : Bool) :
 #guard !serviceMessageAccepted (directAuth true) false
 #guard serviceMessageAccepted (directAuth false) false
 
+/-- A service layer message is exchanged only once the two ends have mutually authenticated: with
+transport layer protection by that layer, before the message; without it the authentication is
+implicit. -/
+@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.7-001"]
+theorem service_messages_only_after_mutual_authentication
+    (transportProtection transportAuthenticated : Bool) :
+    serviceMessageAccepted (directAuth transportProtection) transportAuthenticated = true ↔
+      (transportProtection = true → transportAuthenticated = true) := by
+  cases transportProtection <;> cases transportAuthenticated <;> decide
+
 /-- What may authenticate an SCP and a network function: the method of the transport
 protection, and, when they are co-located, the co-location. -/
 def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Bool :=
@@ -61,11 +70,20 @@ def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Boo
 
 /-- Co-location allows implicit authentication and does not exclude that of the transport
 layer. -/
-@[req "REQ-33501-13.3.6-004"]
 theorem co_location_allows_implicit :
     scpNfAllows true true .implicit = true ∧ scpNfAllows true true .transportLayer = true ∧
       scpNfAllows true false .implicit = false := by
   decide
+
+/-- A co-located SCP and network function may rely on the co-location as implicit authentication,
+and may still use the authentication of the transport layer. -/
+@[req "REQ-33501-13.3.6-004"]
+theorem co_located_scp_and_nf_may_authenticate_implicitly (transportProtection : Bool) :
+    scpNfAllows (transportProtection := transportProtection) (coLocated := true)
+        (method := .implicit) = true ∧
+      scpNfAllows (transportProtection := true) (coLocated := true)
+        (method := .transportLayer) = true := by
+  cases transportProtection <;> decide
 
 /-- The two requirements between an SCP and a network function, mutual authentication and
 protection of the communication, are met by the transport layer or by co-location. -/
