@@ -1592,8 +1592,12 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
   let (keptSessions, releasedIds) :=
     releaseSessionsNotInStatus cfg.access s.sessions req.pduSessionStatus
   let (newPagingRestr, pagingRestrAcc) := amfUpdatePagingRestriction cfg s req
+  -- MICO mode accepted while the AMF knows of pending mobile terminated data or signalling
+  let micoPending :=
+    req.micoIndication && cfg.micoAllowed && (cfg.mtDataPending || cfg.signallingPending)
   let (relNow, relBeforeUnavail) :=
-    amfEvaluateSignallingRelease effectiveFollowOn cfg.signallingPending req.unavailability
+    amfEvaluateSignallingRelease effectiveFollowOn (cfg.signallingPending || micoPending)
+      req.unavailability
       (cfg.access == .threeGpp && req.releaseRequest)
       (!(amfSessionsToActivate cfg s req).isEmpty) cfg.initiatedInCmConnected
   let newArea :=
@@ -1642,7 +1646,8 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     equivalentSnpns := equivSnpns
     registeredNid := regNid
     enhancedCoverageRestricted := sub.enhancedCoverageRestricted
-    extendedConnectedTime := extConn
+    extendedConnectedTime :=
+      extConn <|> if micoPending then cfg.extendedConnectedTime else none
     serviceGapTime := sub.serviceGapTime
     wusAssistanceInfo := wusInfo
     peipsAssistanceInfo := peipsInfo

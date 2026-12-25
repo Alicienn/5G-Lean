@@ -256,6 +256,29 @@ def amfMicoConnectionHold (micoAccepted mtPending : Bool) (extendedTime : Nat) :
       n2ConnectionMaintainedAtLeast := some extendedTime }
   else {}
 
+/-- With MICO mode accepted in the Registration Accept and mobile terminated data or signalling
+pending, the AMF does not release the connection at the end of the registration and provides the
+Extended Connected Time to the RAN. The release before an announced unavailability and the one
+the UE asks for are outside this case. -/
+@[req "REQ-23502-4.2.2.2.2-130"]
+theorem amfBuildAccept_mico_hold (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
+    (req : RegRequest) (sub : RegSubscriptionData) (time : Nat)
+    (hm : req.micoIndication = true) (ha : cfg.micoAllowed = true)
+    (hp : cfg.mtDataPending = true ∨ cfg.signallingPending = true)
+    (ht : cfg.extendedConnectedTime = some time)
+    (hu : req.unavailability = none) (hr : req.releaseRequest = false) :
+    (amfBuildAccept cfg s n2 req sub).2.micoIndication = some true ∧
+      (amfBuildAccept cfg s n2 req sub).1.signallingReleased = false ∧
+      (amfBuildAccept cfg s n2 req sub).2.extendedConnectedTime = some time := by
+  have hpend : (cfg.mtDataPending || cfg.signallingPending) = true := by simpa using hp
+  refine ⟨?_, ?_, ?_⟩
+  · simp [amfBuildAccept, amfNegotiateMico, hm, ha]
+  · simp [amfBuildAccept, amfEvaluateSignallingRelease, hm, ha, hpend, hu, hr]
+  · cases hd : cfg.mtDataPending
+    · have hs : cfg.signallingPending = true := by simpa [hd] using hp
+      simp [amfBuildAccept, amfDetermineExtendedConnectedTime, hm, ha, ht, hu, hd, hs]
+    · simp [amfBuildAccept, amfDetermineExtendedConnectedTime, hm, ha, ht, hd]
+
 /-- The RRC Inactive Assistance Information as the AMF sends it to NG-RAN. -/
 structure AmfRrcInactiveAssistance where
   info : TS23501.RrcInactiveAssistance
