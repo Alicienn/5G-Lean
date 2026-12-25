@@ -4973,3 +4973,20 @@ link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-001	FiveGLean.TS29500.i
 link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-002	FiveGLean.TS29500.viaValue	d3aab9b590b5e8b5	372a132ad8de53c2	1bef43bb3839af87	receivedProtocol ++ " SCP-" ++ f
 link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-003	FiveGLean.TS29500.viaValue	4e86bf039822f2ad	372a132ad8de53c2	1bef43bb3839af87	| .sepp f => receivedProtocol ++ " SEPP-" ++ f
 link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-6.10.8.3-004	FiveGLean.TS29500.viaValue	b334ed24839fe81c	372a132ad8de53c2	1bef43bb3839af87	| .scp f => receivedProtocol ++ " SCP-" ++ f
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.checkHeaderCaps	7d470e1819bfc614	826b808cd9b582e8	e231878e894167d7	mandatoryCacheDirectives.filter (fun d => !caps.supportedCacheDirectives.contains d)
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.parseCacheDirective_roundtrip	7d470e1819bfc614	ffc9245efb5a696b	51ff32f6c3c7c9af	∀ d ∈ mandatoryCacheDirectives, parseCacheDirective d.toString = some d
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.2.2-031	FiveGLean.TS29500.checkResponseWwwAuth	b007f7302ff6abe7	acaac1fff0520d8c	35175bd79b274b23	if resp.status == 401 && !resp.hasHeader "www-authenticate" then
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal	1b36b3b5e8ec3a7d	068af3595e0757c0	92988a62a71decd3	else if 'a' ≤ c && c ≤ 'f' then some (c.toNat - 'a'.toNat + 10)
+link	29500-2b2d67c1-c0e103.a.k.f.c	hollow	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	1b36b3b5e8ec3a7d	48c6d9779190dd0a	2d6342a5e838d4c7	only says whether hexVal gives a value; the equivalence of the two cases is stated by hexVal and hexVal_case_insensitive
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal_case_insensitive	1b36b3b5e8ec3a7d	9f9145c065d6eb46	5ce35d08e6152393	hexVal p.1 = hexVal p.2
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	1b36b3b5e8ec3a7d	dd97b77216d48c7e	b801c0c2f7961bcb	match hexVal h1, hexVal h2, pctDecodeChars rest with
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	2af0c0a01bfb93ae	dd97b77216d48c7e	b801c0c2f7961bcb	| '%' :: _ => none
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncodeChar	2af0c0a01bfb93ae	c18b4116fd550681	8af8f71551c37573	else ['%', hexDigitUpper (c.toNat / 16), hexDigitUpper (c.toNat % 16)]
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctEncodeChar	f11e0ad4eb3459ec	c18b4116fd550681	8af8f71551c37573	if isUnescapedTchar c then [c]
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncodeChars	2af0c0a01bfb93ae	035cf2fadb9205b5	463949a95bb62e47	cs.flatMap pctEncodeChar
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctEncodeChars	f11e0ad4eb3459ec	035cf2fadb9205b5	463949a95bb62e47	cs.flatMap pctEncodeChar
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode	2af0c0a01bfb93ae	25fe494e450eb056	801a77c7c68cbecb	String.ofList (pctEncodeChars (utf8Chars s))
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecode	2af0c0a01bfb93ae	79e310fc2327f1fd	9a3ad3db98bca44b	(pctDecodeChars s.toList).bind fun cs =>
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.isValidPctEncoded	2af0c0a01bfb93ae	0c46ef48afd809b3	65742fe0ed2325eb	(pctDecode s).isSome
+link	29500-2b2d67c1-c0e103.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode_percent	2af0c0a01bfb93ae	3fc511aba6198314	569b92c0db77761b	pctEncode "%" = "%25"
+link	29500-2b2d67c1-c0e103.a.k.f.c	hollow	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isUnescapedTchar	f11e0ad4eb3459ec	923fbb540b6afff7	0ddfe3a371833b5b	only a classifier of characters; that they are not percent-encoded is stated by pctEncodeChar
