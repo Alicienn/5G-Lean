@@ -3697,3 +3697,28 @@ link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-003	FiveGLean.TS29500.Re
 link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-004	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group1	b47d990c10cd1246	d70296d444f84f72	9969761a94eb1037	isForbiddenTokenChar c && !isTchar c
 link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-005	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group1	3ed401af71e4aa9b	d70296d444f84f72	9969761a94eb1037	isForbiddenTokenChar c && !isTchar c
 link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-006	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group2	ac235f0e31b3ec63	50060b6566b8a356	17d4db1e4039698f	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-007	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group2	93cc35e82d74b562	50060b6566b8a356	17d4db1e4039698f	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-008	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group2	ccdb6890828a3b6c	50060b6566b8a356	17d4db1e4039698f	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-009	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group2	2ff1d737b8e050b9	50060b6566b8a356	17d4db1e4039698f	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-010	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group3	31ba7d30ebf407be	bfe8591e4439983f	640ae5accae28fd3	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-011	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group3	c6e9a86dc54a4c8c	bfe8591e4439983f	640ae5accae28fd3	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-012	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group3	aad973bee9e27402	bfe8591e4439983f	640ae5accae28fd3	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-013	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group3	9bfee767c79f11be	bfe8591e4439983f	640ae5accae28fd3	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-014	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group4	7d9c274a942e884e	349095ce698d7eb2	bf3303ffb3068c47	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-015	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group4	0b7f22b22dc9dd9f	349095ce698d7eb2	bf3303ffb3068c47	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-016	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group4	b968ea094c0351d6	349095ce698d7eb2	bf3303ffb3068c47	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-017	FiveGLean.TS29500.ReqHeaders.forbiddenTokenChars_group4	ed920ac1c2148748	349095ce698d7eb2	bf3303ffb3068c47	isForbiddenTokenChar c && !isTchar c
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-018	FiveGLean.TS29500.ReqHeaders.pctEncode	86ab7366717e6bf6	25fe494e450eb056	801a77c7c68cbecb	pctEncodeChars (utf8Chars s)
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode	2af0c0a01bfb93ae	25fe494e450eb056	801a77c7c68cbecb	pctEncodeChars (utf8Chars s)
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal	1b36b3b5e8ec3a7d	068af3595e0757c0	92988a62a71decd3	some (c.toNat - 'a'.toNat + 10)
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	1b36b3b5e8ec3a7d	48c6d9779190dd0a	2d6342a5e838d4c7	(hexVal c).isSome
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal_case_insensitive	1b36b3b5e8ec3a7d	9f9145c065d6eb46	5ce35d08e6152393	hexVal p.1 = hexVal p.2
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	1b36b3b5e8ec3a7d	dd97b77216d48c7e	b801c0c2f7961bcb	match hexVal h1, hexVal h2, pctDecodeChars rest with
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	2af0c0a01bfb93ae	dd97b77216d48c7e	b801c0c2f7961bcb	| '%' :: _ => none
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.pctDecode	1b36b3b5e8ec3a7d	79e310fc2327f1fd	9a3ad3db98bca44b	pctDecodeChars s.toList
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecode	2af0c0a01bfb93ae	79e310fc2327f1fd	9a3ad3db98bca44b	pctDecodeChars s.toList
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncodeChar	2af0c0a01bfb93ae	c18b4116fd550681	8af8f71551c37573	if isUnescapedTchar c then [c]
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncodeChars	2af0c0a01bfb93ae	035cf2fadb9205b5	463949a95bb62e47	cs.flatMap pctEncodeChar
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.isValidPctEncoded	2af0c0a01bfb93ae	0c46ef48afd809b3	65742fe0ed2325eb	(pctDecode s).isSome
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode_percent	2af0c0a01bfb93ae	3fc511aba6198314	569b92c0db77761b	pctEncode "%" = "%25"
+link	29500-4a2342a6-ecc730.a.k.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isUnescapedTchar	f11e0ad4eb3459ec	923fbb540b6afff7	0ddfe3a371833b5b	isTchar c && c != '%'
