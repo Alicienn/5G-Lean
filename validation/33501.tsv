@@ -3647,3 +3647,7 @@ link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-015	FiveGLean.TS33501.
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-020	FiveGLean.TS33501.ueReceivesRrcResume	11718bbbd1bfcac5	8a39042006b7b64e	30724157067877f3	let (message, macI) := decrypt keys.kRrcEnc protectedPdu
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.8.2.1.3-021	FiveGLean.TS33501.ueReceivesRrcResume	9bcdb9689cbd2954	8a39042006b7b64e	30724157067877f3	if pdcpMac keys.kRrcInt message = macI then
 link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.14.2.3-017	FiveGLean.TS33501.ausf_resumes_on_new_kausf	447e0ef321ce4177	c7be1c57b4bd3870	65ea865f1b22e16b	ausfSorUse (ausfOnNewKausf k).sor = some (1, ⟨some 2⟩)
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.17.1-001	FiveGLean.TS33501.ltmPrepare	4b79abddd4e324ad	41a807ff3f0e094b	08895c242ffe46ab	cells.map fun c => ⟨(derive c, ncc), caps, algs, policy⟩
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.17.1-002	FiveGLean.TS33501.ltmAck	9190115c1eeeff8e	c3d104e6bfc26f5c	1493344ac43d5e17	(cells.filter accept).map fun c => ⟨c, select c, up c⟩
+link	33501-734ede52-687c54.a.k.f.c	ok	REQ-33501-6.17.1-004	FiveGLean.TS33501.ltm_update_when_key_changes	8711f7b41bc4ec4c	5769dcfb5d2a6029	38ab88dceaf72553	ltmUpdate n u base p a ncc cells ≠ none ↔ n = true ∨ u = true
+link	33501-734ede52-687c54.a.k.f.c	hollow	REQ-33501-6.17.1-005	FiveGLean.TS33501.ltm_update_keys	4e6a4e27fe1effa8	103b0a6ad0907372	eaa3613c7340deb7	only the case of a new key without an unused pair is stated, nothing about an update triggered by an unused pair
