@@ -311,7 +311,6 @@ def onAttachAccept (s : UeState) (ebi : Nat) : UeRes :=
 
 /-- ATTACH REJECT: a permanent cause ends the attach; other causes are handled as abnormal case
 d, with the counter at 5 for the protocol error causes. -/
-@[req "REQ-24301-5.5.1.2.6-018"]
 def onAttachReject (s : UeState) (cause : Nat) : UeRes :=
   if s.emm = .attaching then
     if permanentCause cause then

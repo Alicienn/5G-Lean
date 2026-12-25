@@ -111,10 +111,14 @@ def mayStopTimersForOtherApn (needsOtherApn : Bool) : Bool := needsOtherApn
 /-- An emergency handover attach stops T3411 and T3402. -/
 def stopsTimersForEmergencyHandover (requestTypeHandover : Bool) : Bool := requestTypeHandover
 
-/-- EMM causes #95, #96, #97, #99 and #111 set the counter to 5 (not for emergency). -/
+/-- EMM causes #95, #96, #97, #99 and #111 set the counter to 5, unless the attach is for
+emergency bearer services or initiates a PDN connection for them with an attach type other than
+"EPS emergency attach". -/
 @[req "REQ-24301-5.5.1.2.6-018"]
-def counterTo5ForCause (cause : Nat) (emergencyAttach : Bool) : Bool :=
-  !emergencyAttach && [95, 96, 97, 99, 111].contains cause
+def counterTo5ForCause (cause : Nat)
+    (attachForEmergencyBearerServices initiatesEmergencyPdnWithOtherAttachType : Bool) : Bool :=
+  !attachForEmergencyBearerServices && !initiatesEmergencyPdnWithOtherAttachType &&
+    [95, 96, 97, 99, 111].contains cause
 
 /-- The re-initiated attach, with the GUTI it uses. -/
 structure Reinitiation where

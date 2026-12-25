@@ -142,8 +142,9 @@ open AttachAbnormal
 #guard mayCounterTo5ForCause19 19 false 30
 #guard !mayCounterTo5ForCause19 19 false 54
 #guard !mayCounterTo5ForCause19 22 false 30
-#guard counterTo5ForCause 95 false
-#guard !counterTo5ForCause 95 true
+#guard counterTo5ForCause 95 false false
+#guard !counterTo5ForCause 95 true false
+#guard !counterTo5ForCause 95 false true
 #guard detachDuringAttach true none == .detachProgressedReleaseLocallyThenReattach
 #guard detachDuringAttach false (some 2) == .detachIgnored
 #guard detachDuringAttach false none == .detachProgressedAttachAborted
