@@ -105,16 +105,18 @@ def storedSubscriptionData (uses : Bool) (retrieved : List (Nat × Nat)) (ue : N
 inductive SessionEvent
   | establishment
   | release
+  /-- Any other event that makes an update necessary. -/
+  | other
   deriving DecidableEq, Repr
 
-/-- When necessary, as on session establishment or release, the TSCTSF updates the
-capabilities of the DS-TT/UE. -/
+/-- When necessary, the TSCTSF updates the capabilities of the DS-TT/UE. Session
+establishment and release are examples of such events. -/
 @[req "REQ-23502-4.15.9.2-008"]
 def updateUeCapabilities (necessary : Bool) (e : SessionEvent) (ue capability : Nat)
     (caps : List (Nat × Nat)) : List (Nat × Nat) :=
   if !necessary then caps
   else match e with
-    | .establishment => (ue, capability) :: caps.filter (·.1 != ue)
+    | .establishment | .other => (ue, capability) :: caps.filter (·.1 != ue)
     | .release => caps.filter (·.1 != ue)
 
 /-- Operations of the time synchronization service. -/
@@ -304,15 +306,18 @@ structure ConfigUpdateNotify where
   criteriaMet : Option Bool
   deriving DecidableEq, Repr
 
-/-- The TSCTSF may notify the new state, with the presence change when a spatial
-condition was asked and the criteria result when criteria were given. -/
+/-- The TSCTSF stores the new state of the configuration named by the PTP instance
+reference, and may then notify it, with the presence change when a spatial condition was
+asked and the criteria result when criteria were given. -/
 @[req "REQ-23502-4.15.9.3.2-014"]
 def configUpdateNotify (notifies spatialAsked criteriaAsked : Bool)
-    (instanceRef state : Nat) (presenceChanged met : Bool) : Option ConfigUpdateNotify :=
-  if notifies then
-    some ⟨instanceRef, state, if spatialAsked then some presenceChanged else none,
-      if criteriaAsked then some met else none⟩
-  else none
+    (states : List (Nat × Nat)) (instanceRef state : Nat) (presenceChanged met : Bool) :
+    List (Nat × Nat) × Option ConfigUpdateNotify :=
+  ((instanceRef, state) :: states.filter (·.1 != instanceRef),
+    if notifies then
+      some ⟨instanceRef, state, if spatialAsked then some presenceChanged else none,
+        if criteriaAsked then some met else none⟩
+    else none)
 
 /-- On a criteria result the AF may update or delete the configuration. -/
 @[req "REQ-23502-4.15.9.3.2-015"]
