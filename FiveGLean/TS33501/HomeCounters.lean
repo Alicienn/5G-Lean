@@ -136,8 +136,15 @@ theorem ausf_increments_sor_counter (c c' : AusfCounter) (used : Nat)
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨rfl, ite_eq_left below⟩
 
-@[req "REQ-33501-6.15.2.2-007"]
 def ausfUpuUse (c : AusfCounter) : Option (Nat × AusfCounter) := c.use
+
+/-- Each computation of a UPU-MAC-I_AUSF below the last value moves the counter of the AUSF
+up by one. -/
+@[req "REQ-33501-6.15.2.2-007"]
+theorem ausf_increments_upu_counter (c c' : AusfCounter) (used : Nat)
+    (h : ausfUpuUse c = some (used, c')) (below : used < 0xFFFF) :
+    c.next = some used ∧ c'.next = some (used + 1) :=
+  ausf_increments_sor_counter c c' used h below
 
 /-- The counter values used are never 0 and always increase. -/
 theorem AusfCounter.use_increases (c c' c'' : AusfCounter) (a b : Nat) (h0 : c.next ≠ some 0)
@@ -158,7 +165,6 @@ theorem AusfCounter.use_increases (c c' c'' : AusfCounter) (a b : Nat) (h0 : c.n
     · simp [hv] at h'
 
 /-- At the last value the service is suspended. -/
-@[req "REQ-33501-6.15.2.2-016"]
 theorem AusfCounter.suspends_at_end : (AusfCounter.use ⟨some 0xFFFF⟩).map (·.2.next) = some none := by
   decide
 
@@ -294,9 +300,16 @@ theorem ue_stores_greater_verified_counter (u u' : UeCounter) (counter : Nat) (m
     exact ⟨c.1, c.2.2, rfl⟩
   · cases h
 
-@[req "REQ-33501-6.15.2.2-009" "REQ-33501-6.15.2.2-010" "REQ-33501-6.15.2.2-003"]
 def ueUpuAccept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeCounter :=
   u.accept counter macOk
+
+/-- The UE takes a received CounterUPU only if it is greater than the stored one and the
+UPU-MAC-I_AUSF verified, and then stores it. -/
+@[req "REQ-33501-6.15.2.2-003" "REQ-33501-6.15.2.2-009" "REQ-33501-6.15.2.2-010"]
+theorem ue_stores_greater_verified_upu_counter (u u' : UeCounter) (counter : Nat)
+    (macOk : Bool) (h : ueUpuAccept u counter macOk = some u') :
+    u.stored < counter ∧ macOk = true ∧ u'.stored = counter :=
+  ue_stores_greater_verified_counter u u' counter macOk h
 
 /-- A protected message is accepted at most once. -/
 theorem UeCounter.no_replay (u u' : UeCounter) (c : Nat) (m m' : Bool)
@@ -395,12 +408,13 @@ theorem ausf_resumes_on_new_kausf (old : KausfCounters) (k : Octets)
   · simp [ausfSorUse, AusfCounter.use, hs]
   · simp [ausfUpuUse, AusfCounter.use, hu]
 
-@[req "REQ-33501-6.15.2.2-004" "REQ-33501-6.15.2.2-005"]
 def counterStorage (basic extended : Bool) : Storage := keyStorage (basic && extended)
 
-/-- CounterSoR is stored in the USIM when the USIM supports both 5G parameters storage and 5G
-parameters extended storage, and otherwise in the non-volatile memory of the ME. -/
-@[req "REQ-33501-6.14.2.3-004" "REQ-33501-6.14.2.3-005"]
+/-- CounterSoR, and likewise CounterUPU, is stored in the USIM when the USIM supports both 5G
+parameters storage and 5G parameters extended storage, and otherwise in the non-volatile memory
+of the ME. -/
+@[req "REQ-33501-6.14.2.3-004" "REQ-33501-6.14.2.3-005" "REQ-33501-6.15.2.2-004"
+  "REQ-33501-6.15.2.2-005"]
 theorem counter_stored_in_usim_or_me (parametersStorage extendedStorage : Bool) :
     counterStorage parametersStorage extendedStorage =
       if parametersStorage && extendedStorage then Storage.usim else Storage.nonVolatileMe :=
@@ -448,10 +462,10 @@ theorem ausfProtect_counter (f : Nat → Octets → Octets) (c c' : AusfCounter)
     obtain ⟨rfl, _⟩ := h
     exact ⟨rfl, rfl⟩
 
-/-- The AUSF suspends SoR protection when the counter is about to wrap around: after the MAC
-computed with the last value 0xFFFF it protects nothing more. -/
-@[req "REQ-33501-6.14.2.3-016"]
-theorem ausf_suspends_sor_protection_at_wrap (macOf : Nat → Octets → Octets)
+/-- The AUSF suspends SoR and UE Parameters Update protection when the counter is about to wrap
+around: after the MAC computed with the last value 0xFFFF it protects nothing more. -/
+@[req "REQ-33501-6.14.2.3-016" "REQ-33501-6.15.2.2-016"]
+theorem ausf_suspends_protection_at_wrap (macOf : Nat → Octets → Octets)
     (c c' : AusfCounter) (payload nextPayload : Octets) (ackRequested : Bool) (m : HomeMessage)
     (lastValue : c.next = some 0xFFFF)
     (h : ausfProtect macOf c payload ackRequested = some (m, c')) :
@@ -471,9 +485,26 @@ def ueOnSor (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeM
   | some u' => (u', if m.ackRequested then some (ackOf u'.stored m.payload) else none)
   | none => (u, none)
 
-@[req "REQ-33501-6.15.2.1-014" "REQ-33501-6.15.2.2-011"]
 def ueOnUpu (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     UeCounter × Option Octets := ueOnSor macOf ackOf u m
+
+/-- The UE computes the UPU-MAC-I_AUSF over the received counter and data as the AUSF does and
+compares it with the received one; the UPU-MAC-I_UE of a requested acknowledgement is derived
+with the CounterUPU received from the UDM. -/
+@[req "REQ-33501-6.15.2.1-014" "REQ-33501-6.15.2.2-011"]
+theorem ue_verifies_upu_and_acks_with_received_counter (macOf ackOf : Nat → Octets → Octets)
+    (u : UeCounter) (m : HomeMessage) :
+    ueOnUpu macOf ackOf u m =
+      if u.stored < m.counter ∧ m.counter ≤ 0xFFFF ∧
+          (macOf m.counter m.payload == m.mac) = true then
+        ({ stored := m.counter },
+          if m.ackRequested then some (ackOf m.counter m.payload) else none)
+      else (u, none) := by
+  unfold ueOnUpu ueOnSor UeCounter.accept
+  by_cases h : u.stored < m.counter ∧ m.counter ≤ 0xFFFF ∧
+      (macOf m.counter m.payload == m.mac) = true
+  · simp only [ite_eq_left h]
+  · simp only [ite_eq_right h]
 
 /-- Checking a message never lowers the counter that the UE stores. -/
 theorem ue_counter_not_lowered (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
@@ -686,10 +717,17 @@ def meApplyUpu (verified supportsHeaderProtection : Bool) (clearHeader : Octets)
         else clearHeader) }
   else { toUsim := none, meStores := none, header := none }
 
+/-- A UE that supports UPU header protection uses the protected header information of verified
+UPU Data as the UPU header. -/
 @[req "REQ-33501-6.15.2.1-017"]
-theorem protected_header_used (clear h : Octets) (d : UpuData) (hd : d.header = some h) :
-    (meApplyUpu true true clear d).header = some h := by
-  simp [meApplyUpu, hd]
+theorem protected_upu_header_used (verified supportsHeaderProtection : Bool)
+    (ok : verified = true) (supports : supportsHeaderProtection = true)
+    (clearHeader protectedHeader : Octets) (d : UpuData)
+    (contains : d.header = some protectedHeader) :
+    (meApplyUpu verified supportsHeaderProtection clearHeader d).header =
+      some protectedHeader := by
+  subst ok supports
+  simp [meApplyUpu, contains]
 
 /-- What a UDM that supports UPU header protection does with the UPU header. -/
 structure UpuHeaderDecision where
@@ -956,11 +994,24 @@ theorem verified_update_is_acknowledged (supportsHeaderProtection : Bool) (kausf
   simp [ueUpuUplink, ueOnUpu, ueOnSor, accepted, asked]
 
 /-- The UPU procedure uses the same two delivery forms. -/
-@[req "REQ-33501-6.15.2.1-009"]
 def udmDeliverUpu (amfSupportsContainer ackRequested : Bool) (upuData : Option Octets)
     (protect : Bool → Option Octets → ProtectionResponse) (encode : SorDelivery → Octets) :
     SorDelivery × Option Octets :=
   udmDeliverSor amfSupportsContainer ackRequested upuData protect encode
+
+/-- The UDM delivers a UPU transparent container if the AMF supports it, else the UE
+Parameters Update Data, UPU-MAC-I_AUSF and CounterUPU as individual elements. -/
+@[req "REQ-33501-6.15.2.1-009"]
+theorem udm_delivers_upu_container_or_elements (amfSupportsContainer ackRequested : Bool)
+    (upuData : Option Octets) (protect : Bool → Option Octets → ProtectionResponse)
+    (encode : SorDelivery → Octets) :
+    (udmDeliverUpu amfSupportsContainer ackRequested upuData protect encode).1 =
+      if amfSupportsContainer then
+        .container (encode (.individual ackRequested upuData
+          (protect ackRequested upuData).mac (protect ackRequested upuData).counter))
+      else .individual ackRequested upuData (protect ackRequested upuData).mac
+        (protect ackRequested upuData).counter :=
+  rfl
 
 /-- The UDM includes the UPU Data in the Nausf_UPUProtection invocation and gets the
 UPU-MAC-I_AUSF and CounterUPU, which it delivers. -/
