@@ -822,7 +822,7 @@ def setChars (u : GutiUsername) : List Char := hexFixed 3 u.set.val
 
 /-- `tmsi<5G-TMSI>.pt<AMF Pointer>.set<AMF Set Id>.region<AMF Region Id>`, with
 the AMF Pointer and AMF Region ID padded to 2 hexadecimal digits. -/
-@[req "REQ-23003-28.7.8-002" "REQ-23003-28.7.8-004"]
+@[req "REQ-23003-28.7.8-002"]
 def toChars (u : GutiUsername) : List Char :=
   kTmsi ++ u.tmsiChars ++ kPt ++ u.pointerChars ++ kSet ++ u.setChars ++ kRegion ++ u.regionChars
 
@@ -1228,11 +1228,9 @@ def kNai5gcNn : List Char := "nai.5gc-nn.".toList
 abbrev N5cwNai := NetNai kNai5gcNn DeviceId
 
 /-- The NAI derived from the identity of the selected PLMN. -/
-@[req "REQ-23003-28.7.7.0-001"]
 def N5cwNai.ofPlmn (d : DeviceId) (p : PlmnId) : N5cwNai := ⟨d, ⟨Plmn3.ofPlmnId p, none⟩⟩
 
 /-- The NAI derived from the identity of the selected SNPN. -/
-@[req "REQ-23003-28.7.7.0-002"]
 def N5cwNai.ofSnpn (d : DeviceId) (s : SnpnId) : N5cwNai :=
   ⟨d, ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩⟩
 
@@ -1257,17 +1255,14 @@ def N5cwNai.chars (home : NetId) (visited : Option NetId) (d : DeviceId) : List 
   | some v => DecoratedNai.toChars (⟨home, d, v⟩ : N5cwDecoratedNai)
 
 /-- PLMN roaming: home and visited networks are PLMNs. -/
-@[req "REQ-23003-28.7.7.1-001"]
 def N5cwDecoratedNai.ofPlmnRoaming (d : DeviceId) (home visited : PlmnId) : N5cwDecoratedNai :=
   ⟨⟨Plmn3.ofPlmnId home, none⟩, d, ⟨Plmn3.ofPlmnId visited, none⟩⟩
 
 /-- Credentials holder based on an SNPN, visited network an SNPN. -/
-@[req "REQ-23003-28.7.7.2-001" "REQ-23003-28.7.7.2-002"]
 def N5cwDecoratedNai.ofSnpnRoaming (d : DeviceId) (home visited : SnpnId) : N5cwDecoratedNai :=
   ⟨⟨Plmn3.ofPlmnId home.plmn, some home.nid⟩, d, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
 
 /-- Credentials holder based on a PLMN, visited network an SNPN. -/
-@[req "REQ-23003-28.7.7.2-003" "REQ-23003-28.7.7.2-004"]
 def N5cwDecoratedNai.ofPlmnHolderInSnpn (d : DeviceId) (home : PlmnId) (visited : SnpnId) :
     N5cwDecoratedNai :=
   ⟨⟨Plmn3.ofPlmnId home, none⟩, d, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
@@ -1305,20 +1300,17 @@ def DecoratedSuciNai.ofSuci (pre : List Char) (s : ImsiSuciNai) (visited : NetId
   ⟨s.net, s.user, visited⟩
 
 /-- PLMN scenario: home and visited networks are PLMNs. -/
-@[req "REQ-23003-28.7.9.1-005"]
 def DecoratedSuciNai.ofPlmnRoaming (pre : List Char) (u : SuciUsername) (home visited : PlmnId) :
     DecoratedSuciNai pre :=
   ⟨⟨Plmn3.ofPlmnId home, none⟩, u, ⟨Plmn3.ofPlmnId visited, none⟩⟩
 
 /-- SNPN scenario with a subscribed SNPN as credentials holder. -/
-@[req "REQ-23003-28.7.9.1-006"]
 def DecoratedSuciNai.ofSubscribedSnpn (pre : List Char) (u : SuciUsername)
     (home visited : SnpnId) : DecoratedSuciNai pre :=
   ⟨⟨Plmn3.ofPlmnId home.plmn, some home.nid⟩, u,
     ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
 
 /-- SNPN scenario with an HPLMN as credentials holder. -/
-@[req "REQ-23003-28.7.9.1-007"]
 def DecoratedSuciNai.ofHplmnHolder (pre : List Char) (u : SuciUsername) (home : PlmnId)
     (visited : SnpnId) : DecoratedSuciNai pre :=
   ⟨⟨Plmn3.ofPlmnId home, none⟩, u, ⟨Plmn3.ofPlmnId visited.plmn, some visited.nid⟩⟩
@@ -1387,13 +1379,11 @@ HPLMN credentials holder, non-subscribed SNPN visited), with the label
 abbrev NswoRoamingSnpnNai := DecoratedNai k5gNswo SuciUsername
 
 /-- 5G NSWO roaming, the credentials holder is a subscribed SNPN. -/
-@[req "REQ-23003-28.7.9.2-001"]
 def NswoRoamingSnpnNai.ofSubscribedSnpn (u : SuciUsername) (home visited : SnpnId) :
     NswoRoamingSnpnNai :=
   DecoratedSuciNai.ofSubscribedSnpn k5gNswo u home visited
 
 /-- 5G NSWO roaming, the credentials holder is an HPLMN. -/
-@[req "REQ-23003-28.7.9.2-002"]
 def NswoRoamingSnpnNai.ofHplmnHolder (u : SuciUsername) (home : PlmnId) (visited : SnpnId) :
     NswoRoamingSnpnNai :=
   DecoratedSuciNai.ofHplmnHolder k5gNswo u home visited
@@ -1463,7 +1453,6 @@ def kProseCp : List Char := "prose-cp.5gc.".toList
 abbrev UpPrukNai := NetNai kProseUp Username
 
 /-- The UP-PRUK ID in NAI format of PLMN `p`. -/
-@[req "REQ-23003-28.7.10-002"]
 def UpPrukNai.ofPlmn (u : Username) (p : PlmnId) : UpPrukNai :=
   ⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
 
@@ -1529,7 +1518,6 @@ end CpPrukUser
 abbrev CpPrukNai := NetNai kProseCp CpPrukUser
 
 /-- The CP-PRUK ID in NAI format of PLMN `p`. -/
-@[req "REQ-23003-28.7.11-001" "REQ-23003-28.7.11-002"]
 def CpPrukNai.ofPlmn (u : CpPrukUser) (p : PlmnId) : CpPrukNai :=
   ⟨u, ⟨Plmn3.ofPlmnId p, none⟩⟩
 
@@ -1826,5 +1814,153 @@ theorem TngfNai.toChars_snpn (u : Username) (h : u.val ≠ []) (t : TngfId) (s :
       ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList := by
   simp [TngfNai.toChars, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, kNai5gc,
     kTngfid]
+
+/-! ## Written-out NAI forms (clauses 28.7.7 to 28.7.11) -/
+
+/-- The NAI of an N5CW device for a selected PLMN is
+`<5G_device_unique_identity>@nai.5gc-nn.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.7.0-001"]
+theorem N5cwNai.ofPlmn_toChars (d : DeviceId) (p : PlmnId) :
+    NetNai.toChars (N5cwNai.ofPlmn d p) = UserCodec.print d ++ "@nai.5gc-nn.".toList ++
+      p.labels ++ ".3gppnetwork.org".toList := by
+  simp [N5cwNai.ofPlmn, NetNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gcNn]
+
+/-- The NAI of an N5CW device for a selected SNPN is
+`<5G_device_unique_identity>@nai.5gc-nn.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.7.0-002"]
+theorem N5cwNai.ofSnpn_toChars (d : DeviceId) (s : SnpnId) :
+    NetNai.toChars (N5cwNai.ofSnpn d s) = UserCodec.print d ++ "@nai.5gc-nn.nid".toList ++
+      s.nid.toChars ++ ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList := by
+  simp [N5cwNai.ofSnpn, NetNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gcNn]
+
+/-- The decorated NAI of an N5CW device in PLMN roaming is
+`nai.5gc-nn.<home>.3gppnetwork.org!<identity>@nai.5gc-nn.<visited>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.7.1-001"]
+theorem N5cwDecoratedNai.ofPlmnRoaming_toChars (d : DeviceId) (home visited : PlmnId) :
+    DecoratedNai.toChars (N5cwDecoratedNai.ofPlmnRoaming d home visited) =
+      "nai.5gc-nn.".toList ++ home.labels ++ ".3gppnetwork.org!".toList ++ UserCodec.print d ++
+      "@nai.5gc-nn.".toList ++ visited.labels ++ ".3gppnetwork.org".toList := by
+  simp [N5cwDecoratedNai.ofPlmnRoaming, DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gcNn]
+
+/-- SNPN based credentials holder: the decorated NAI is
+`nai.5gc-nn.nid<NID_Home>.<home>.3gppnetwork.org!<identity>@nai.5gc-nn.nid<NID_visited>.<visited>.3gppnetwork.org`,
+the NIDs being hexadecimal digits and the home NID, MNC and MCC identifying the holder. -/
+@[req "REQ-23003-28.7.7.2-001" "REQ-23003-28.7.7.2-002"]
+theorem N5cwDecoratedNai.ofSnpnRoaming_toChars (d : DeviceId) (home visited : SnpnId) :
+    DecoratedNai.toChars (N5cwDecoratedNai.ofSnpnRoaming d home visited) =
+      "nai.5gc-nn.nid".toList ++ home.nid.toChars ++ ".".toList ++ home.plmn.labels ++
+      ".3gppnetwork.org!".toList ++ UserCodec.print d ++ "@nai.5gc-nn.nid".toList ++
+      visited.nid.toChars ++ ".".toList ++ visited.plmn.labels ++ ".3gppnetwork.org".toList ∧
+    home.nid.toChars = hexFixed 1 home.nid.mode.val ++ hexFixed 10 home.nid.value.val ∧
+    visited.nid.toChars = hexFixed 1 visited.nid.mode.val ++ hexFixed 10 visited.nid.value.val := by
+  refine ⟨?_, rfl, rfl⟩
+  simp [N5cwDecoratedNai.ofSnpnRoaming, DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gcNn]
+
+/-- PLMN based credentials holder visiting an SNPN: the decorated NAI is
+`nai.5gc-nn.<home>.3gppnetwork.org!<identity>@nai.5gc-nn.nid<NID_visited>.<visited>.3gppnetwork.org`,
+the visited NID being hexadecimal digits. -/
+@[req "REQ-23003-28.7.7.2-003" "REQ-23003-28.7.7.2-004"]
+theorem N5cwDecoratedNai.ofPlmnHolderInSnpn_toChars (d : DeviceId) (home : PlmnId)
+    (visited : SnpnId) :
+    DecoratedNai.toChars (N5cwDecoratedNai.ofPlmnHolderInSnpn d home visited) =
+      "nai.5gc-nn.".toList ++ home.labels ++ ".3gppnetwork.org!".toList ++ UserCodec.print d ++
+      "@nai.5gc-nn.nid".toList ++ visited.nid.toChars ++ ".".toList ++ visited.plmn.labels ++
+      ".3gppnetwork.org".toList ∧
+    visited.nid.toChars = hexFixed 1 visited.nid.mode.val ++ hexFixed 10 visited.nid.value.val := by
+  refine ⟨?_, rfl⟩
+  simp [N5cwDecoratedNai.ofPlmnHolderInSnpn, DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix, kNai5gcNn]
+
+/-- The AMF Pointer and the AMF Region Id are on 2 digits, `0` digits being inserted at the
+left side. -/
+@[req "REQ-23003-28.7.8-004"]
+theorem GutiUsername.pointer_region_padded (u : GutiUsername) :
+    u.pointerChars.length = 2 ∧ u.regionChars.length = 2 ∧
+    (u.pointer.val < 16 → u.pointerChars = '0' :: hexFixed 1 u.pointer.val) ∧
+    (u.region.val < 16 → u.regionChars = '0' :: hexFixed 1 u.region.val) := ⟨hexFixed_length _ _, hexFixed_length _ _, hexFixed_succ_of_lt 1 _, hexFixed_succ_of_lt 1 _⟩
+
+/-- The decorated NAI of a SUCI in PLMN roaming is
+`<labels>.<home>.3gppnetwork.org!<username of SUCI>@<labels>.<visited>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.9.1-005"]
+theorem DecoratedSuciNai.ofPlmnRoaming_toChars (pre : List Char) (u : SuciUsername)
+    (home visited : PlmnId) :
+    DecoratedNai.toChars (DecoratedSuciNai.ofPlmnRoaming pre u home visited) =
+      pre ++ home.labels ++ ".3gppnetwork.org!".toList ++ UserCodec.print u ++ '@' ::
+      (pre ++ visited.labels ++ ".3gppnetwork.org".toList) := by
+  simp [DecoratedSuciNai.ofPlmnRoaming, DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- With a subscribed SNPN as credentials holder the decorated NAI is
+`<labels>.nid<NID>.<home>.3gppnetwork.org!<username>@<labels>.nid<NID>.<visited>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.9.1-006"]
+theorem DecoratedSuciNai.ofSubscribedSnpn_toChars (pre : List Char) (u : SuciUsername)
+    (home visited : SnpnId) :
+    DecoratedNai.toChars (DecoratedSuciNai.ofSubscribedSnpn pre u home visited) =
+      pre ++ "nid".toList ++ home.nid.toChars ++ ".".toList ++ home.plmn.labels ++
+      ".3gppnetwork.org!".toList ++ UserCodec.print u ++ '@' :: (pre ++ "nid".toList ++
+      visited.nid.toChars ++ ".".toList ++ visited.plmn.labels ++ ".3gppnetwork.org".toList) := by
+  simp [DecoratedSuciNai.ofSubscribedSnpn, DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- With an HPLMN as credentials holder the decorated NAI is
+`<labels>.<home>.3gppnetwork.org!<username>@<labels>.nid<NID>.<visited>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.9.1-007"]
+theorem DecoratedSuciNai.ofHplmnHolder_toChars (pre : List Char) (u : SuciUsername) (home : PlmnId)
+    (visited : SnpnId) :
+    DecoratedNai.toChars (DecoratedSuciNai.ofHplmnHolder pre u home visited) =
+      pre ++ home.labels ++ ".3gppnetwork.org!".toList ++ UserCodec.print u ++ '@' ::
+      (pre ++ "nid".toList ++ visited.nid.toChars ++ ".".toList ++ visited.plmn.labels ++
+      ".3gppnetwork.org".toList) := by
+  simp [DecoratedSuciNai.ofHplmnHolder, DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- 5G NSWO roaming of a subscribed SNPN:
+`5g-nswo.nid<NID>.<home>.3gppnetwork.org!<username>@5g-nswo.nid<NID>.<visited>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.9.2-001"]
+theorem NswoRoamingSnpnNai.ofSubscribedSnpn_toChars (u : SuciUsername) (home visited : SnpnId) :
+    DecoratedNai.toChars (NswoRoamingSnpnNai.ofSubscribedSnpn u home visited) =
+      "5g-nswo.nid".toList ++ home.nid.toChars ++ ".".toList ++ home.plmn.labels ++
+      ".3gppnetwork.org!".toList ++ UserCodec.print u ++ "@5g-nswo.nid".toList ++
+      visited.nid.toChars ++ ".".toList ++ visited.plmn.labels ++ ".3gppnetwork.org".toList := by
+  simp [NswoRoamingSnpnNai.ofSubscribedSnpn, DecoratedSuciNai.ofSubscribedSnpn, k5gNswo,
+    DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- 5G NSWO roaming with an HPLMN as credentials holder:
+`5g-nswo.<home>.3gppnetwork.org!<username>@5g-nswo.nid<NID>.<visited>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.9.2-002"]
+theorem NswoRoamingSnpnNai.ofHplmnHolder_toChars (u : SuciUsername) (home : PlmnId)
+    (visited : SnpnId) :
+    DecoratedNai.toChars (NswoRoamingSnpnNai.ofHplmnHolder u home visited) =
+      "5g-nswo.".toList ++ home.labels ++ ".3gppnetwork.org!".toList ++ UserCodec.print u ++
+      "@5g-nswo.nid".toList ++ visited.nid.toChars ++ ".".toList ++ visited.plmn.labels ++
+      ".3gppnetwork.org".toList := by
+  simp [NswoRoamingSnpnNai.ofHplmnHolder, DecoratedSuciNai.ofHplmnHolder, k5gNswo,
+    DecoratedNai.toChars, NetId.realm, NetId.core,
+    Plmn3.labels_ofPlmnId, realmSuffix]
+
+/-- The realm part of a UP-PRUK ID is `prose-up.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.10-002"]
+theorem UpPrukNai.ofPlmn_realm (u : Username) (p : PlmnId) :
+    (UpPrukNai.ofPlmn u p).net.realm kProseUp =
+      "prose-up.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  simp [UpPrukNai.ofPlmn, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, kProseUp]
+
+/-- A CP-PRUK ID in NAI format has the form `username@realm`. -/
+@[req "REQ-23003-28.7.11-001"]
+theorem CpPrukNai.ofPlmn_toChars (u : CpPrukUser) (p : PlmnId) :
+    NetNai.toChars (CpPrukNai.ofPlmn u p) =
+      u.toChars ++ '@' :: (CpPrukNai.ofPlmn u p).net.realm kProseCp := rfl
+
+/-- The realm part of a CP-PRUK ID is `prose-cp.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-28.7.11-002"]
+theorem CpPrukNai.ofPlmn_realm (u : CpPrukUser) (p : PlmnId) :
+    (CpPrukNai.ofPlmn u p).net.realm kProseCp =
+      "prose-cp.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
+  simp [CpPrukNai.ofPlmn, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, kProseCp]
 
 end FiveGLean.TS23003.Nai
