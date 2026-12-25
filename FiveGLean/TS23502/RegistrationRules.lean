@@ -38,6 +38,56 @@ def analyticsHandover (old : RegOldAmfState) (received : RegContextTransferRespo
   (if taken then received.analyticsSubIds else [],
     oldAmfUpdateAnalytics old taken unneededIds)
 
+/-- A new AMF that creates new analytics subscriptions instead of taking over the old ones
+informs the old AMF of those no longer needed, by Subscription Correlation ID (first
+component); the old AMF may then unsubscribe them (second component). -/
+@[req "REQ-23502-4.2.2.2.2-060"]
+def analyticsRecreated (old : RegOldAmfState) (createsNew : Bool) (notNeeded : List Nat)
+    (unsubscribes : Bool) : List Nat × RegOldAmfState :=
+  if createsNew then
+    (notNeeded, if unsubscribes then oldAmfUpdateAnalytics old false notNeeded else old)
+  else ([], old)
+
+/-- On the deregistration notification the old AMF may remove the UE context of the access:
+at once when the timer of step 5 is not running, otherwise when that timer expires. -/
+@[req "REQ-23502-4.2.2.2.2-083" "REQ-23502-4.2.2.2.2-084"]
+def oldAmfMayRemoveContext (s : RegOldAmfState) (timerExpired removes : Bool) : RegOldAmfState :=
+  if removes && (!s.guardTimerRunning || timerExpired) then
+    { s with ueContextPresent := false }
+  else s
+
+/-! ## Choices of the AMF for the Registration Accept -/
+
+/-- When MICO mode is allowed for the UE, the AMF may include an Active Time value and the
+Strictly Periodic Registration Timer Indication: each is its own choice. -/
+@[req "REQ-23502-4.2.2.2.2-116"]
+def amfMicoExtras (micoAllowed : Bool) (activeTime : Option Nat) (strictlyPeriodic : Bool) :
+    Option Nat × Bool :=
+  if micoAllowed then (activeTime, strictlyPeriodic) else (none, false)
+
+/-- The CAG information the AMF may put in the Mobility Restrictions of the Registration
+Accept, for a CAG supporting UE whose CAG information it needs to update. -/
+@[req "REQ-23502-4.2.2.2.2-138"]
+def amfMobilityRestrictionsCag (req : RegRequest) (needsUpdate includes : Bool)
+    (cagInfo : Nat) : Option Nat :=
+  if req.ueMmCap.cagSupported && needsUpdate && includes then some cagInfo else none
+
+/-- The AMF may base the Periodic Registration Update timer on the unavailability period
+that the UE indicated. -/
+@[req "REQ-23502-4.2.2.2.2-142"]
+def amfPeriodicTimerChoice (req : RegRequest) (baseTimer : Option Nat)
+    (basesOnUnavailability : Bool) : Option Nat :=
+  if basesOnUnavailability then amfDeterminePeriodicRegTimer req baseTimer else baseTimer
+
+/-! ## AUSF -/
+
+/-- For a Disaster Roaming Registration the AMF may put the indication of Disaster Roaming
+service in its request to the AUSF. -/
+@[req "REQ-23502-4.2.2.2.2-053"]
+def amfAusfRequestDisaster (base : RegAusfRequest) (req : RegRequest) (provide : Bool) :
+    RegAusfRequest :=
+  { base with disasterRoamingInd := req.regType.isDisaster && provide }
+
 /-! ## UDM and PCF -/
 
 /-- The AMF subscribes to the changes of the data once the UDM has answered the retrieval;

@@ -254,4 +254,38 @@ the AMF does not register with the UDM. -/
     { access := .threeGpp, pendingNssai := [testSliceB] } ==
   [{ plmn := 1, configuredNssai := [testSliceA] }]
 
+-- The old AMF unsubscribes the subscriptions reported as not needed only if it chooses to.
+#guard (analyticsRecreated { amfId := 1, access := .threeGpp, analyticsSubIds := [1, 2] }
+  true [2] true).2.analyticsSubIds == [1]
+#guard (analyticsRecreated { amfId := 1, access := .threeGpp, analyticsSubIds := [1, 2] }
+  true [2] false).2.analyticsSubIds == [1, 2]
+-- The indication in the request to the AUSF is a choice, for Disaster Roaming only.
+#guard (amfAusfRequestDisaster { suci := some 1, supi := none }
+  { regType := .disasterInitial, ueId := .suci 1 } true).disasterRoamingInd
+#guard !(amfAusfRequestDisaster { suci := some 1, supi := none }
+  { regType := .disasterInitial, ueId := .suci 1 } false).disasterRoamingInd
+#guard !(amfAusfRequestDisaster { suci := some 1, supi := none }
+  { regType := .initial, ueId := .suci 1 } true).disasterRoamingInd
+
+-- The old AMF removes the context only if it chooses to, and not while the timer runs.
+#guard !(oldAmfMayRemoveContext { amfId := 1, access := .threeGpp } false true).ueContextPresent
+#guard (oldAmfMayRemoveContext { amfId := 1, access := .threeGpp } false false).ueContextPresent
+#guard (oldAmfMayRemoveContext
+  { amfId := 1, access := .threeGpp, guardTimerRunning := true } false true).ueContextPresent
+#guard !(oldAmfMayRemoveContext
+  { amfId := 1, access := .threeGpp, guardTimerRunning := true } true true).ueContextPresent
+
+-- With MICO mode allowed, the AMF may still leave both values out.
+#guard amfMicoExtras true none false == (none, false)
+#guard amfMicoExtras false (some 5) true == (none, false)
+private def testCagReq : RegRequest :=
+  { regType := .initial, ueId := .suci 1, ueMmCap := { cagSupported := true } }
+#guard amfMobilityRestrictionsCag testCagReq true true 7 == some 7
+#guard amfMobilityRestrictionsCag testCagReq true false 7 == none
+#guard amfMobilityRestrictionsCag testCagReq false true 7 == none
+private def testUnavailableReq : RegRequest :=
+  { regType := .initial, ueId := .suci 1, unavailability := some { duration := some 100 } }
+#guard amfPeriodicTimerChoice testUnavailableReq (some 10) true == some 100
+#guard amfPeriodicTimerChoice testUnavailableReq (some 10) false == some 10
+
 end FiveGLean.TS23502

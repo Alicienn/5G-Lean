@@ -879,14 +879,13 @@ def oldAmfContextTransfer (s : RegOldAmfState) (integrityOk : Bool)
     })
 
 /-- Old AMF step 10: handle unneeded analytics subscriptions reported by new AMF. -/
-@[req "REQ-23502-4.2.2.2.2-060"]
 def oldAmfUpdateAnalytics (s : RegOldAmfState) (takeOver : Bool)
     (unneededIds : List Nat) : RegOldAmfState :=
   if takeOver then { s with analyticsSubIds := [] }
   else { s with analyticsSubIds := s.analyticsSubIds.filter fun id => !unneededIds.contains id }
 
 /-- Old AMF step 14d: react to `Nudm_UECM_DeregistrationNotification`. -/
-@[req "REQ-23502-4.2.2.2.2-083" "REQ-23502-4.2.2.2.2-084" "REQ-23502-4.2.2.2.2-086"]
+@[req "REQ-23502-4.2.2.2.2-086"]
 def oldAmfDeregNotification (s : RegOldAmfState) (isInitialReg : Bool)
     (timerExpired : Bool) : RegOldAmfState :=
   let removeCtx := !s.guardTimerRunning || timerExpired
@@ -1126,8 +1125,7 @@ def amfEmergencyAuthBypass (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Determine whether authentication is required and whether unauthenticated
 emergency continuation applies. -/
-@[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"
-  "REQ-23502-4.2.2.2.2-053"]
+@[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"]
 def amfAuthDecision (cfg : RegAmfConfig) (req : RegRequest) (onlyEmergencySession : Bool) :
     Bool × Bool :=
   if amfEmergencyAuthBypass cfg req onlyEmergencySession then (false, false)
@@ -1443,7 +1441,7 @@ def amfSelectLadnInfo (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Negotiate MICO indication, Active Time, and Strictly Periodic Registration Timer
 indication. -/
-@[req "REQ-23502-4.2.2.2.2-115" "REQ-23502-4.2.2.2.2-116"]
+@[req "REQ-23502-4.2.2.2.2-115"]
 def amfNegotiateMico (cfg : RegAmfConfig) (req : RegRequest) :
     Option Bool × Option Nat × Bool :=
   let micoResp := if req.micoIndication then some cfg.micoAllowed else none
@@ -1516,7 +1514,6 @@ def amfRadioCapIdAssignment (cfg : RegAmfConfig) (req : RegRequest)
   else none
 
 /-- Include CAG information when the UE supports CAG. -/
-@[req "REQ-23502-4.2.2.2.2-138"]
 def amfSelectCagInfo (req : RegRequest) (sub : RegSubscriptionData) : Option Nat :=
   if req.ueMmCap.cagSupported then sub.cagInfo else none
 
@@ -1547,7 +1544,6 @@ def amfSatelliteUnavailability (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Determine Periodic Registration Update timer based on Unavailability Period Duration
 when indicated by the UE. -/
-@[req "REQ-23502-4.2.2.2.2-142"]
 def amfDeterminePeriodicRegTimer (req : RegRequest) (baseTimer : Option Nat) :
     Option Nat :=
   match req.unavailability, baseTimer with
