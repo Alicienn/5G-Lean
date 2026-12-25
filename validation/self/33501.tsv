@@ -23,6 +23,9 @@ self	33501-18c29732-835c86.f.c	REQ-33501-7.2.1-072	FiveGLean.TS33501.n5cw_always
 self	33501-18c29732-835c86.f.c	REQ-33501-Z.2-003	FiveGLean.TS33501.udmAun3Get
 self	33501-18c29732-835c86.f.c	REQ-33501-Z.2-005	FiveGLean.TS33501.udmAun3Get
 self	33501-18c29732-8bc6b1.c	REQ-33501-6.6.1-016	FiveGLean.TS33501.targetOnPolicyAck
+self	33501-80c3e853-64b82a.a.k.f.c	REQ-33501-6.15.2.1-011	FiveGLean.TS33501.amfOnSdmNotification
+self	33501-80c3e853-64b82a.a.k.f.c	REQ-33501-6.15.2.1-012	FiveGLean.TS33501.amfOnSdmNotification
+self	33501-80c3e853-64b82a.a.k.f.c	REQ-33501-6.16.1.2-004	FiveGLean.TS33501.cpRelocationIndication
 self	33501-91ff6a19-241c22.c	REQ-33501-13.4.1.1.2-026	FiveGLean.TS33501.token_only_if_authorized
 self	33501-91ff6a19-f07990	REQ-33501-13.4.1.1.2-012	FiveGLean.TS33501.token_only_if_authorized
 self	33501-91ff6a19-f07990	REQ-33501-13.4.1.1.2-013	FiveGLean.TS33501.token_claims

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS23003.Guti
 import FiveGLean.TS33501.HomeCounters
 
 /-!
@@ -88,16 +89,24 @@ def ueReceiveDlNasTransport (integrity decipher : Octets → Octets → Octets)
     some (decipher knasEnc dlNasTransport.ciphered)
   else none
 
-/-- The AMF verifies the integrity of the whole Control Plane Service Request and only then
-deciphers its ciphered container. -/
-@[req "REQ-33501-6.16.1.1-002"]
-def amfReceiveCpServiceRequest (verifyMessage : Octets → Bool)
-    (containerOf decipher : Octets → Octets) (message : Octets) : Option Octets :=
-  if verifyMessage message then some (decipher (containerOf message)) else none
+/-- A Control Plane Service Request as received: the whole message, with its ciphered
+container, and the message authentication code. -/
+structure ProtectedCpServiceRequest where
+  message : Octets
+  mac : Octets
+  deriving DecidableEq, Repr
 
-/-- The LENGTH input of the ciphering algorithm is that of the container. -/
-@[req "REQ-33501-6.16.1.1-003"]
-def containerCipherLength (container : Octets) : Nat := container.length
+/-- The AMF verifies the message authentication code over the whole Control Plane Service
+Request with the K_NASint of the connection. Only when it matches, it deciphers the ciphered
+container with its K_NASenc, with a LENGTH, in bits, that is that of the container contents. -/
+@[req "REQ-33501-6.16.1.1-002" "REQ-33501-6.16.1.1-003"]
+def amfReceiveCpServiceRequest (integrity : Octets → Octets → Octets)
+    (decipher : Octets → Nat → Octets → Octets) (containerOf : Octets → Octets)
+    (knasInt knasEnc : Octets) (received : ProtectedCpServiceRequest) : Option Octets :=
+  if integrity knasInt received.message == received.mac then
+    let container := containerOf received.message
+    some (decipher knasEnc (8 * container.length) container)
+  else none
 
 /-- The re-establishment request of a Control Plane optimisation UE. -/
 structure CpReestablishRequest where
@@ -112,11 +121,27 @@ UL_NAS_MAC, and UL_NAS_MAC. -/
 def cpReestablishRequest (truncated count : Nat) (ulNasMac : Octets) : CpReestablishRequest :=
   ⟨truncated, count % 32, ulNasMac⟩
 
-/-- The ng-eNB recreates the 5G-S-TMSI and relays the request to the AMF. -/
-@[req "REQ-33501-6.16.1.2-003" "REQ-33501-6.16.1.2-004"]
-def cpRelocationIndication (recreate : Nat → Nat) (r : CpReestablishRequest) (cellId : Nat) :
-    Nat × Nat × Octets × Nat :=
-  (recreate r.truncatedSTmsi, r.countLsb, r.ulNasMac, cellId)
+/-- What the ng-eNB is configured with to recreate a 5G-S-TMSI: the sizes of the truncated
+parts, and how to recreate the AMF Set ID, the AMF Pointer and the 5G-TMSI from them
+(TS 23.003 clause 2.12). -/
+structure STmsiRecreation where
+  sizes : FiveGLean.TS23003.Guti.TruncConfig
+  setId : Nat → FiveGLean.TS23003.Guti.AmfSetId
+  pointer : Nat → FiveGLean.TS23003.Guti.AmfPointer
+  tmsi : Nat → FiveGLean.TS23003.Guti.FiveGTmsi
+
+/-- The 5G-S-TMSI that the ng-eNB recreates: it splits the Truncated 5G-S-TMSI into its three
+parts and applies to each the configured recreation. -/
+@[req "REQ-33501-6.16.1.2-003"]
+def recreateSTmsi (c : STmsiRecreation) (truncated : Nat) : FiveGLean.TS23003.Guti.FiveGSTmsi :=
+  let parts := c.sizes.untruncate truncated
+  { setId := c.setId parts.1, pointer := c.pointer parts.2.1, tmsi := c.tmsi parts.2.2 }
+
+/-- The ng-eNB relays the request to the AMF with the recreated 5G-S-TMSI. -/
+@[req "REQ-33501-6.16.1.2-004"]
+def cpRelocationIndication (c : STmsiRecreation) (r : CpReestablishRequest) (cellId : Nat) :
+    FiveGLean.TS23003.Guti.FiveGSTmsi × Nat × Octets × Nat :=
+  (recreateSTmsi c r.truncatedSTmsi, r.countLsb, r.ulNasMac, cellId)
 
 /-- The 32-bit NAS-MAC splits into UL_NAS_MAC (first 16 bits) and XDL_NAS_MAC (last 16 bits)
 (clause 6.16.1.2). -/
@@ -242,7 +267,7 @@ def suspend (c : CiotAsContext) (iRnti : Nat) : CiotAsContext × CiotSuspendRele
       kgnb := if sent = c.ncc then c.kgnb else none,
       iRnti := some iRnti }, ⟨true, true, true, iRnti, sent⟩)
 
-@[req "REQ-33501-6.16.2.2-005" "REQ-33501-6.16.2.2-013"]
+@[req "REQ-33501-6.16.2.2-013"]
 theorem release_protected_with_irnti (c : CiotAsContext) (i : Nat) :
     (suspend c i).2.rrcSuspend = true ∧ (suspend c i).2.ciphered = true ∧
       (suspend c i).2.integrityProtected = true ∧ (suspend c i).2.iRnti = i ∧
@@ -268,7 +293,6 @@ theorem suspend_keeps_only_rrcInt (c : CiotAsContext) (i : Nat) :
 def freshIRnti (previous : Option Nat) (candidate : Nat) : Nat :=
   if previous = some candidate then candidate + 1 else candidate
 
-@[req "REQ-33501-6.16.2.2-007"]
 theorem freshIRnti_differs (p c : Nat) : freshIRnti (some p) c ≠ p := by
   unfold freshIRnti
   split <;> rename_i h
@@ -277,14 +301,33 @@ theorem freshIRnti_differs (p c : Nat) : freshIRnti (some p) c ≠ p := by
   · simp at h
     omega
 
-/-- The release of a suspension carries an I-RNTI that differs from the previous one of the UE
-and the NCC of the unused pair, or the current one. -/
-@[req "REQ-33501-6.16.2.2-006"]
-theorem release_carries_fresh_irnti_and_ncc (c : CiotAsContext) (previous candidate : Nat) :
-    (suspend c (freshIRnti (some previous) candidate)).2.iRnti ≠ previous ∧
-      (suspend c (freshIRnti (some previous) candidate)).2.ncc =
-        (c.nh.map (·.2)).getD c.ncc :=
-  ⟨freshIRnti_differs previous candidate, release_ncc c _⟩
+/-- The ng-eNB suspends a UE. The RRC Release has releaseCause rrc-suspend, an I-RNTI fresh
+with respect to the previous one of the UE, and the NCC, and PDCP protects it with the K_RRCint
+and K_RRCenc of the current AS security context before the keys are deleted. -/
+@[req "REQ-33501-6.16.2.2-005" "REQ-33501-6.16.2.2-006"]
+def ngEnbSuspend (cipher macI : Octets → Octets → Octets)
+    (encode : CiotSuspendRelease → Octets) (c : CiotAsContext) (candidate : Nat) :
+    Option (CiotAsContext × Octets × Octets) := do
+  let enc ← c.krrcEnc
+  let int ← c.krrcInt
+  let (after, release) := suspend c (freshIRnti c.iRnti candidate)
+  pure (after, cipher enc (encode release), macI int (encode release))
+
+/-- Consecutive suspensions of a UE carry different I-RNTIs: the one stored after a suspension
+is never the one stored before it. -/
+@[req "REQ-33501-6.16.2.2-007"]
+theorem consecutive_suspends_change_irnti (cipher macI : Octets → Octets → Octets)
+    (encode : CiotSuspendRelease → Octets) (c after : CiotAsContext)
+    (previous candidate : Nat) (hp : c.iRnti = some previous) (message tag : Octets)
+    (h : ngEnbSuspend cipher macI encode c candidate = some (after, message, tag)) :
+    after.iRnti ≠ some previous := by
+  unfold ngEnbSuspend at h
+  obtain ⟨enc, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨int, _, h⟩ := Option.bind_eq_some_iff.mp h
+  cases h
+  rw [hp]
+  intro e
+  exact freshIRnti_differs previous candidate (Option.some.inj e)
 
 /-- The UE deciphers the RRC Release with K_RRCenc and accepts it only if the PDCP MAC-I that
 it computes with K_RRCint is the received one. -/
@@ -295,10 +338,17 @@ def ueOpenSuspendRelease (decipher macI : Octets → Octets → Octets)
     some (decipher kRrcEnc ciphered)
   else none
 
-/-- The UE stores the received NCC only after decryption and integrity check. -/
+/-- What the UE does with the RRC Release that suspends it. Only when deciphering and the PDCP
+MAC-I check succeed (`ueOpenSuspendRelease`) does it save, with its current context, the
+received NCC and the I-RNTI that it presents when it resumes. -/
 @[req "REQ-33501-6.16.2.2-015"]
-def ueOnSuspendRelease (decipheredAndVerified : Bool) (stored received : Nat) : Nat :=
-  if decipheredAndVerified then received else stored
+def ueOnSuspendRelease (decipher macI : Octets → Octets → Octets)
+    (decode : Octets → CiotSuspendRelease) (c : CiotAsContext) (ciphered received : Octets) :
+    CiotAsContext :=
+  match c.krrcEnc.bind fun enc => c.krrcInt.bind fun int =>
+      ueOpenSuspendRelease decipher macI enc int ciphered received with
+  | some plain => { c with ncc := (decode plain).ncc, iRnti := some (decode plain).iRnti }
+  | none => c
 
 /-- The inputs of the ShortResumeMAC-I: the current K_RRCint, BEARER, DIRECTION and
 COUNT all ones, over VarShortResumeMAC-Input. -/
@@ -336,7 +386,7 @@ def ueCiotResumeRequest (c : CiotAsContext) (eia : ShortMacInputs → Octets)
     (v : VarShortResumeInput) : Option (Nat × Octets) :=
   c.iRnti.bind fun i => c.krrcInt.map fun k => (i, lsb 2 (eia (shortResumeInputs k v)))
 
-@[req "REQ-33501-6.16.2.3-001" "REQ-33501-6.16.2.3-002" "REQ-33501-6.16.2.3-004"]
+@[req "REQ-33501-6.16.2.3-001" "REQ-33501-6.16.2.3-004"]
 theorem resume_request_uses_stored (c : CiotAsContext) (e : ShortMacInputs → Octets)
     (v : VarShortResumeInput) (i : Nat) (m : Octets) (h : ueCiotResumeRequest c e v = some (i, m)) :
     c.iRnti = some i ∧ ∃ k, c.krrcInt = some k ∧ m = lsb 2 (e (shortResumeInputs k v)) := by
@@ -344,6 +394,19 @@ theorem resume_request_uses_stored (c : CiotAsContext) (e : ShortMacInputs → O
   cases hi : c.iRnti <;> simp [hi] at h
   obtain ⟨k, hk, rfl, rfl⟩ := h
   exact ⟨rfl, k, hk, rfl⟩
+
+/-- The I-RNTI of the Resume Request is the one of the RRC Release that suspended the UE, as
+the UE received and verified it. -/
+@[req "REQ-33501-6.16.2.3-002"]
+theorem resume_uses_received_irnti (decipher macI : Octets → Octets → Octets)
+    (decode : Octets → CiotSuspendRelease) (c : CiotAsContext)
+    (ciphered received enc int plain : Octets) (he : c.krrcEnc = some enc)
+    (hi : c.krrcInt = some int)
+    (h : ueOpenSuspendRelease decipher macI enc int ciphered received = some plain)
+    (eia : ShortMacInputs → Octets) (v : VarShortResumeInput) :
+    (ueCiotResumeRequest (ueOnSuspendRelease decipher macI decode c ciphered received) eia v).map
+      (·.1) = some (decode plain).iRnti := by
+  simp [ueOnSuspendRelease, ueCiotResumeRequest, he, hi, h]
 
 /-- What the UE keeps of the AS security context for the ShortResumeMAC-I: the integrity
 algorithm negotiated with the source ng-eNB and the current K_RRCint. -/
@@ -370,7 +433,6 @@ theorem resume_key_derivation (c : CiotAsContext) (pci earfcn base : Octets)
   simp [resumeKey, h]
 
 /-- The RRC and UP keys from the new K_NG-RAN*, with the algorithms of the source cell. -/
-@[req "REQ-33501-6.16.2.3-010"]
 def resumeAsKeys (kng : Octets) (ciphering integrity : UInt8) : CiotAsContext :=
   { kgnb := some kng, krrcInt := some (algKey kng .rrcInt integrity 128),
     krrcEnc := some (algKey kng .rrcEnc ciphering 128),
@@ -462,7 +524,15 @@ structure ResumePlan where
 def ciotTargetResume (r : RetrievedContext) : ResumePlan :=
   ⟨resumeAsKeys r.kng r.ciphering r.integrity, 0, 1, true, true, r.upActivation⟩
 
-@[req "REQ-33501-6.16.2.3-016" "REQ-33501-6.16.2.3-017"]
+/-- The RRC Resume of the target ng-eNB: sent on SRB1, ciphered with the new K_RRCenc and with
+a PDCP MAC-I from the new K_RRCint. -/
+@[req "REQ-33501-6.16.2.3-017"]
+def targetRrcResume (cipher macI : Octets → Octets → Octets) (r : RetrievedContext)
+    (message : Octets) : Nat × Octets × Octets :=
+  (1, cipher (algKey r.kng .rrcEnc r.ciphering 128) message,
+    macI (algKey r.kng .rrcInt r.integrity 128) message)
+
+@[req "REQ-33501-6.16.2.3-016"]
 theorem target_resume_plan (r : RetrievedContext) :
     (ciotTargetResume r).keys = resumeAsKeys r.kng r.ciphering r.integrity ∧
       (ciotTargetResume r).pdcpCounts = 0 ∧ (ciotTargetResume r).srb = 1 ∧
@@ -485,6 +555,13 @@ structure Resuming where
   current : CiotAsContext
   derived : CiotAsContext
   deriving DecidableEq, Repr
+
+/-- On sending the Resume Request the UE derives K_NG-RAN* for the target cell from its current
+context, then the RRC and UP keys from that K_NG-RAN*, and keeps both sets until the answer. -/
+@[req "REQ-33501-6.16.2.3-010"]
+def ueStartResume (c : CiotAsContext) (pci earfcn : Octets) (ciphering integrity : UInt8) :
+    Option Resuming :=
+  (resumeKey c pci earfcn).map fun k => ⟨c, resumeAsKeys k ciphering integrity⟩
 
 /-- A verified RRC Resume replaces the context; a reject or a failed check
 drops the new keys, so the next attempt starts from the same base key. -/
@@ -634,14 +711,18 @@ theorem ue_and_target_share_downlink_protection (enc dec : Octets → Octets →
   · rw [hup, hci]
     cases hu : up.2 <;> simp [earlyData, h]
 
-/-- With EDT or PUR the UE ciphers its uplink data with the K_UPenc just derived, when UP
-ciphering is activated, and sends it together with the RRC Resume Request. -/
+/-- With EDT or PUR the UE ciphers its uplink data with the K_UPenc that it derives for this
+resume attempt, when UP ciphering is activated, and sends it together with the RRC Resume
+Request. -/
 @[req "REQ-33501-6.16.2.3-027"]
 def ueEarlyDataRequest (c : CiotAsContext) (eia : ShortMacInputs → Octets)
-    (v : VarShortResumeInput) (cipher : Octets → Octets → Octets) (derived : CiotAsContext)
-    (cipheringOn : Bool) (data : Octets) : Option ((Nat × Octets) × Octets) :=
+    (v : VarShortResumeInput) (cipher : Octets → Octets → Octets) (pci earfcn : Octets)
+    (ciphering integrity : UInt8) (cipheringOn : Bool) (data : Octets) :
+    Option ((Nat × Octets) × Octets) :=
   (ueCiotResumeRequest c eia v).bind fun request =>
-    (if cipheringOn then derived.kupEnc.map (cipher · data) else some data).map (request, ·)
+    (ueStartResume c pci earfcn ciphering integrity).bind fun attempt =>
+      (if cipheringOn then attempt.derived.kupEnc.map (cipher · data) else some data).map
+        (request, ·)
 
 /-- Redirection to EPC by Registration Reject: sent only once NAS security is
 established, acted on only when the integrity check succeeds. -/
