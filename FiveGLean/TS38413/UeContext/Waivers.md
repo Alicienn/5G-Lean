@@ -2,8 +2,8 @@
 
 Normative sentences that are not formalized as machine behaviour, with the reason.
 Every other requirement of clause 8.3 is linked with `@[req]` to a declaration, except
-8.3.1.2-036 (the node may ask the core network for MT communication handling: not modelled) and
-8.3.1.2-046 (the requested location reporting of clause 8.12 is not started from the Initial
+8.3.1.2-036 and 8.3.4.2-020 (the node may ask the core network for MT communication handling: not
+modelled) and 8.3.1.2-046 (the requested location reporting of clause 8.12 is not started from the Initial
 Context Setup).
 
 | Requirement | Reason |
