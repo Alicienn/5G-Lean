@@ -99,7 +99,6 @@ def perHopReleaseSteps (d : SlDrb) : List Entity :=
   if d.perHop && d.cast == .unicast then [.rlcAndLogicalChannel, .ueInformation] else []
 
 /-- On sidelink radio link failure everything of the destination goes. -/
-@[req "REQ-38331-5.8.9.1.10-013"]
 def releaseDestination (s : Bearers) (destination : Nat) : Bearers :=
   { drbs := s.drbs.filter (·.destination != destination),
     sdap := s.sdap.filter (·.1 != destination) }
@@ -132,6 +131,14 @@ theorem wf_releaseDestination (s : Bearers) (dest : Nat) (h : s.Wf) :
     refine ⟨d, List.mem_filter.mpr ⟨hd, ?_⟩, he⟩
     subst he
     exact hne
+
+/-- A detected sidelink radio link failure releases the sidelink DRBs of the
+destination it was detected for. -/
+@[req "REQ-38331-5.8.9.1.10-013"]
+def releaseOnRadioLinkFailure (s : Bearers) (radioLinkFailureDetectedFor : Option Nat) : Bearers :=
+  match radioLinkFailureDetectedFor with
+  | some destination => releaseDestination s destination
+  | none => s
 
 /-- Establish the SDAP entity if the destination has none for this cast type,
 and the DRB. -/
@@ -231,7 +238,6 @@ structure Link where
 private def establish (l : Link) (s : Srb) : Link :=
   if l.srbs.contains s then l else { l with srbs := s :: l.srbs }
 
-@[req "REQ-38331-5.8.9.1.10-039"]
 def establishSignallingSrb (l : Link) : Link := establish l .pc5Signalling
 
 /-- Before the first `RRCReconfigurationCompleteSidelink` confirms the
@@ -239,15 +245,22 @@ carriers, the allowed carrier is the one of the frequency in use. -/
 def initialAllowedCarrier (inCoverage : Bool) (fromSib12 preconfigured : Nat) : Nat :=
   if inCoverage then fromSib12 else preconfigured
 
-@[req "REQ-38331-5.8.9.1.10-042"]
 def establishDiscoverySrb (l : Link) : Link := establish l .discovery
 
-@[req "REQ-38331-5.8.9.1.10-043" "REQ-38331-5.8.9.1.10-044"]
 def establishPc5Rrc (l : Link) : Link := { establish l .pc5Rrc with connected := true }
 
-@[req "REQ-38331-5.8.9.1.10-032" "REQ-38331-5.8.9.1.10-033"]
 def releasePc5Rrc (l : Link) : Link :=
   { srbs := l.srbs.filter (· != .pc5Rrc), connected := false }
+
+/-- A release requested by upper layers or the AS layer, or a sidelink radio link
+failure detected for the destination, releases the PC5-RRC connection. -/
+@[req "REQ-38331-5.8.9.1.10-032" "REQ-38331-5.8.9.1.10-033"]
+def releasePc5RrcOnTrigger (releaseRequestedByUpperOrAsLayer radioLinkFailureDetected : Bool)
+    (l : Link) : Link :=
+  if releaseRequestedByUpperOrAsLayer || radioLinkFailureDetected then releasePc5Rrc l else l
+
+#guard releasePc5RrcOnTrigger false false ⟨[.pc5Rrc], true⟩ = ⟨[.pc5Rrc], true⟩
+#guard releasePc5RrcOnTrigger false true ⟨[.pc5Rrc, .discovery], true⟩ = ⟨[.discovery], false⟩
 
 @[req "REQ-38331-5.8.9.1.10-034"]
 def terminateSignalling (l : Link) : Link :=
@@ -255,6 +268,21 @@ def terminateSignalling (l : Link) : Link :=
 
 @[req "REQ-38331-5.8.9.1.10-035"]
 def terminateDiscovery (l : Link) : Link := { l with srbs := l.srbs.filter (· != .discovery) }
+
+/-- Each request of upper layers establishes the SRB it is about, if it is not
+there yet; an indicated PC5-RRC connection establishment also makes the
+connection established. -/
+@[req "REQ-38331-5.8.9.1.10-039" "REQ-38331-5.8.9.1.10-042" "REQ-38331-5.8.9.1.10-043"
+  "REQ-38331-5.8.9.1.10-044"]
+def onUpperLayerRequest
+    (pc5SignallingTransmissionRequested discoveryTransmissionRequested
+      pc5RrcEstablishmentIndicated : Bool) (l : Link) : Link :=
+  let l := if pc5SignallingTransmissionRequested then establishSignallingSrb l else l
+  let l := if discoveryTransmissionRequested then establishDiscoverySrb l else l
+  if pc5RrcEstablishmentIndicated then establishPc5Rrc l else l
+
+#guard onUpperLayerRequest false false false {} = {}
+#guard onUpperLayerRequest true false true {} = ⟨[.pc5Rrc, .pc5Signalling], true⟩
 
 /-- After the release, neither the SRB nor the connection is there. -/
 theorem released_pc5_rrc (l : Link) :
@@ -323,7 +351,11 @@ def drbDuplicationCarriers (connected : Bool) (configured : List Nat × List Nat
     (flowCarriers : List Nat) (toFirst : Nat → Bool) (listed : Nat) (backwardsCompatible : Bool) :
     List Nat × List Nat :=
   if connected then configured
-  else splitCarriers flowCarriers fun c => toFirst c || (backwardsCompatible && c == listed)
+  else
+    let split :=
+      splitCarriers flowCarriers fun c => toFirst c || (backwardsCompatible && c == listed)
+    if backwardsCompatible && !flowCarriers.contains listed then (listed :: split.1, split.2)
+    else split
 
 /-- SRB: the two configured frequency sets when connected and configured; else
 the UE splits the allowed carriers. -/

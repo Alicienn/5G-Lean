@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.Pc5RelayContent
+import FiveGLean.TS38331.SidelinkBearer
 
 /-!
 # TS 38.331 clauses 5.8.9.2 to 5.8.9.6: the life of a PC5-RRC connection
@@ -44,9 +45,10 @@ the bands it is interested in. -/
 def enquiry (needed : Bool) (own : Capabilities) (bandsOfInterest : List Nat) : Enquiry :=
   ⟨if needed then some own else none, bandsOfInterest⟩
 
-/-- The candidate combinations use only requested bands. -/
+/-- The candidate combinations use only requested bands. Those with the first
+band of the filter come first, then those with the second one, and so on. -/
 def candidates (all : List (List Nat)) (filter : List Nat) : List (List Nat) :=
-  all.filter fun c => c.all filter.contains
+  (filter.flatMap fun band => all.filter fun c => c.contains band && c.all filter.contains).eraseDups
 
 /-- The answer: as many candidates as fit, from the first one, and the filter
 that was applied. -/
@@ -58,8 +60,11 @@ def information (own : Capabilities) (filter : List Nat) (room : Nat) : Informat
 theorem reported_within_filter (own : Capabilities) (filter : List Nat) (room : Nat) :
     ∀ c ∈ (information own filter room).combinations, ∀ b ∈ c, b ∈ filter := by
   intro c hc b hb
-  have := (List.mem_filter.mp (List.mem_of_mem_take hc)).2
-  simpa using List.all_eq_true.mp this b hb
+  have k := List.mem_eraseDups.mp (List.mem_of_mem_take hc)
+  obtain ⟨_, _, k⟩ := List.mem_flatMap.mp k
+  have := (List.mem_filter.mp k).2
+  simp only [Bool.and_eq_true] at this
+  simpa using List.all_eq_true.mp this.2 b hb
 
 /-! ## Sidelink radio link failure (5.8.9.3) -/
 
@@ -117,17 +122,61 @@ private def connectedRecovery (r : Role) : List Action :=
     if r.multiPath && !r.pathSuspended then [.indirectPathFailure] else [.reestablishment]
   else [.sidelinkUeInformation]
 
-@[req "REQ-38331-5.8.9.3-003" "REQ-38331-5.8.9.3-004" "REQ-38331-5.8.9.3-005"
-  "REQ-38331-5.8.9.3-006"]
+@[req "REQ-38331-5.8.9.3-006"]
 def releaseOnFailure (r : Role) : List Action := localRelease r ++ [.indicateUpperLayers]
 
-@[req "REQ-38331-5.8.9.3-010"]
+/-- What the UE holds of a destination. -/
+structure Destination where
+  bearers : SlBearer.Bearers
+  link : SlBearer.Link
+  relayChannels : List Pc5Relay.Channel := []
+
+/-- Release of the DRBs (5.8.9.1a.1), the PC5-RRC SRB (5.8.9.1a.3) and the PC5
+Relay RLC channels (5.8.9.7.1) of a destination. -/
+def releaseBearers (destination : Nat) (releaseRequested radioLinkFailure : Bool)
+    (s : Destination) : Destination :=
+  { bearers := SlBearer.releaseDestination s.bearers destination,
+    link := SlBearer.releasePc5RrcOnTrigger releaseRequested radioLinkFailure s.link,
+    relayChannels :=
+      (Pc5Relay.releaseChannels s.relayChannels (s.relayChannels.map (·.id))).remaining }
+
+/-- A radio link failure of the destination, whatever its cause, releases its
+bearers and relay channels. -/
+@[req "REQ-38331-5.8.9.3-003" "REQ-38331-5.8.9.3-004" "REQ-38331-5.8.9.3-005"]
+def releaseOnRadioLinkFailure (destination : Nat) (detected : Option RlfCause)
+    (s : Destination) : Destination :=
+  match detected with
+  | none => s
+  | some _ => releaseBearers destination false true s
+
+/-- So does a release of the connection requested by upper layers. -/
+@[req "REQ-38331-5.8.9.5-004" "REQ-38331-5.8.9.5-005" "REQ-38331-5.8.9.5-006"]
+def releaseOnUpperLayerRequest (destination : Nat) (requested : Bool) (s : Destination) :
+    Destination :=
+  if requested then releaseBearers destination true false s else s
+
+/-- An end-to-end PC5 connection and the per-hop PC5 link it goes over. -/
+structure E2eConnection where
+  endToEndDestination : Nat
+  perHopDestination : Nat
+  deriving Repr, DecidableEq
+
+/-- The end-to-end connections that fail when the per-hop link with a
+destination fails or is released, for a UE acting as L2 U2U Relay UE or Remote
+UE towards it. -/
+@[req "REQ-38331-5.8.9.3-014" "REQ-38331-5.8.9.3-017" "REQ-38331-5.8.9.5-011"
+  "REQ-38331-5.8.9.5-013"]
+def endToEndFailedByLinkLoss (r : Role) (perHopDestination : Nat)
+    (connections : List E2eConnection) : List E2eConnection :=
+  if r.u2uRelay || r.u2uRemote then
+    connections.filter (·.perHopDestination == perHopDestination)
+  else []
+
 def recoverAfterFailure (r : Role) : List Action :=
   if r.connected then connectedRecovery r
   else if r.parentOfDestination then [.remoteUeInformation] else []
 
 /-- The U2U roles add the end-to-end consequences. -/
-@[req "REQ-38331-5.8.9.3-014" "REQ-38331-5.8.9.3-017"]
 def u2uConsequences (r : Role) : List Action :=
   (if r.u2uRelay then [.notifyRemoteUe, .endToEndFailureAsRelay] else [])
     ++ (if r.u2uRemote then [.endToEndFailureAsRemote] else [])
@@ -183,7 +232,7 @@ inductive E2eAction where
 
 /-- The L2 U2U Remote UE. The relay is told only when the failure was seen by
 this UE itself on the end-to-end SRBs. -/
-@[req "REQ-38331-5.8.9.3-020" "REQ-38331-5.8.9.3-021" "REQ-38331-5.8.9.3-022"]
+@[req "REQ-38331-5.8.9.3-022"]
 def remoteUeE2eFailure (cause : E2eCause) : List E2eAction :=
   [.releaseDrbs, .releaseSrbs, .discardConfiguration, .releaseConnection, .indicateUpperLayers]
     ++ if cause = .t400Expiry ∨ cause = .integrityCheckFailure then [.sendRemoteUeInformation]
@@ -196,11 +245,29 @@ theorem e2e_failure_releases (c : E2eCause) :
     .releaseConnection ∈ remoteUeE2eFailure c ∧ .indicateUpperLayers ∈ remoteUeE2eFailure c := by
   simp [remoteUeE2eFailure]
 
+/-- The end-to-end bearers of one end-to-end connection of a L2 U2U Remote UE:
+its DRBs (5.8.9.1a.1), if any, and its SRBs (5.8.9.1a.3). -/
+def releaseEndToEndBearers (destination : Nat) (s : SlBearer.Bearers) :
+    SlBearer.Bearers × List SlBearer.E2eStep :=
+  (SlBearer.releaseDestination s destination, SlBearer.e2eRelease true)
+
+@[req "REQ-38331-5.8.9.3-020" "REQ-38331-5.8.9.3-021"]
+def releaseOnEndToEndFailure (destination : Nat) (detected : Option E2eCause)
+    (s : SlBearer.Bearers) : SlBearer.Bearers × List SlBearer.E2eStep :=
+  match detected with
+  | none => (s, [])
+  | some _ => releaseEndToEndBearers destination s
+
+@[req "REQ-38331-5.8.9.5-017" "REQ-38331-5.8.9.5-018"]
+def releaseOnEndToEndReleaseRequest (destination : Nat) (requestedByUpperLayers : Bool)
+    (s : SlBearer.Bearers) : SlBearer.Bearers × List SlBearer.E2eStep :=
+  if requestedByUpperLayers then releaseEndToEndBearers destination s else (s, [])
+
 /-- A per-hop link no longer needed for relaying but not released. -/
 def spareLink (connected : Bool) : List E2eAction :=
   if connected then [] else [.deriveRelayChannels]
 
-@[req "REQ-38331-5.8.9.3-028" "REQ-38331-5.8.9.3-029"]
+@[req "REQ-38331-5.8.9.3-028"]
 def relayUeE2eFailure (otherLinkAvailable connected : Bool) : List E2eAction :=
   .discardConfiguration ::
     if otherLinkAvailable then
@@ -225,6 +292,23 @@ inductive SyncState where
   | alone
   deriving Repr, DecidableEq
 
+/-- What decides the synchronisation state of the UE on the frequency. -/
+structure SyncSituation where
+  inCoverage : Bool
+  listedFrequency : Bool
+  gnssSelected : Bool
+  /-- `sl-SSB-TimeAllocation3` is configured for the frequency in
+  `SidelinkPreconfigNR`. -/
+  ssbTimeAllocation3Configured : Bool
+  syncRefSelected : Bool
+
+def syncState (s : SyncSituation) : SyncState :=
+  if s.inCoverage then .inCoverage
+  else if s.listedFrequency then .listedFrequency
+  else if s.gnssSelected && !s.ssbTimeAllocation3Configured then .gnss
+  else if s.syncRefSelected then .syncRefUe
+  else .alone
+
 structure Mib (α : Type) where
   inCoverage : Bool
   tddConfig : α
@@ -245,22 +329,19 @@ structure MibSources (α : Type) where
   refReserved : α
 
 /-- The `inCoverage` bit of the block. -/
-@[req "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007" "REQ-38331-5.8.9.4.3-010"
-  "REQ-38331-5.8.9.4.3-013"]
+@[req "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007" "REQ-38331-5.8.9.4.3-013"]
 def inCoverageBit : SyncState → Bool
   | .inCoverage | .listedFrequency | .gnss => true
   | .syncRefUe | .alone => false
 
-@[req "REQ-38331-5.8.9.4.3-003" "REQ-38331-5.8.9.4.3-004" "REQ-38331-5.8.9.4.3-009"
-  "REQ-38331-5.8.9.4.3-012"]
+@[req "REQ-38331-5.8.9.4.3-003" "REQ-38331-5.8.9.4.3-004" "REQ-38331-5.8.9.4.3-009"]
 def tddConfig {α : Type} (s : SyncState) (v : MibSources α) : α :=
   match s with
   | .inCoverage => v.fromSib1.getD v.defaultTdd
   | .listedFrequency | .gnss | .alone => v.preconfigured
   | .syncRefUe => v.refTdd
 
-@[req "REQ-38331-5.8.9.4.3-005" "REQ-38331-5.8.9.4.3-006" "REQ-38331-5.8.9.4.3-008"
-  "REQ-38331-5.8.9.4.3-011"]
+@[req "REQ-38331-5.8.9.4.3-005" "REQ-38331-5.8.9.4.3-006" "REQ-38331-5.8.9.4.3-008"]
 def reservedBits {α : Type} (s : SyncState) (v : MibSources α) : α :=
   match s with
   | .inCoverage => v.reservedFromSib12.getD v.zeros
@@ -270,6 +351,17 @@ def reservedBits {α : Type} (s : SyncState) (v : MibSources α) : α :=
 @[req "REQ-38331-5.8.9.4.3-014" "REQ-38331-5.8.9.4.3-015"]
 def mib {α : Type} (s : SyncState) (v : MibSources α) : Mib α :=
   ⟨inCoverageBit s, tddConfig s v, reservedBits s v⟩
+
+/-- Out of coverage, on an unlisted frequency, a UE synchronised to GNSS claims
+coverage and sends the preconfigured values when `sl-SSB-TimeAllocation3` is
+not configured. -/
+@[req "REQ-38331-5.8.9.4.3-010" "REQ-38331-5.8.9.4.3-011" "REQ-38331-5.8.9.4.3-012"]
+theorem gnss_without_time_allocation3 {α : Type} (s : SyncSituation) (v : MibSources α)
+    (hc : s.inCoverage = false) (hl : s.listedFrequency = false) (hg : s.gnssSelected = true)
+    (ht : s.ssbTimeAllocation3Configured = false) :
+    (mib (syncState s) v).inCoverage = true ∧ (mib (syncState s) v).reservedBits = v.preconfigured
+      ∧ (mib (syncState s) v).tddConfig = v.preconfigured := by
+  simp [syncState, hc, hl, hg, ht, mib, inCoverageBit, tddConfig, reservedBits]
 
 /-- Without coverage and without a reference, the preconfigured values are
 sent. -/
@@ -313,12 +405,12 @@ def initiatesRelease : ReleaseRequest → Bool
   | .upperLayers => true
   | .powerSaving => false
 
-@[req "REQ-38331-5.8.9.5-003" "REQ-38331-5.8.9.5-004" "REQ-38331-5.8.9.5-005"]
+@[req "REQ-38331-5.8.9.5-003"]
 def releaseLocally (r : Role) : List Action := localRelease r
 
 /-- The relay channels and the connection go; the MAC is reset unless it is
 shared with an end-to-end connection. -/
-@[req "REQ-38331-5.8.9.5-006" "REQ-38331-5.8.9.5-007" "REQ-38331-5.8.9.5-008"]
+@[req "REQ-38331-5.8.9.5-007" "REQ-38331-5.8.9.5-008"]
 theorem local_release_complete (r : Role) :
     .releaseRelayChannels ∈ releaseLocally r ∧ .releaseConnection ∈ releaseLocally r ∧
       (.resetMac ∈ releaseLocally r ↔ r.endToEnd = false) := by
@@ -326,22 +418,19 @@ theorem local_release_complete (r : Role) :
 
 /-- A multi-path remote UE reports the loss of the indirect path, or
 re-establishes when the direct path is suspended. -/
-@[req "REQ-38331-5.8.9.5-009"]
 def multiPathAfterRelease (r : Role) : List Action :=
   if r.u2nRemoteOfDestination && r.multiPath then
     if !r.pathSuspended then [.indirectPathFailure]
     else if !r.t301Running then [.reestablishment] else []
   else []
 
-@[req "REQ-38331-5.8.9.5-011" "REQ-38331-5.8.9.5-013"]
 def onRelease (r : Role) : List Action :=
   releaseLocally r ++ multiPathAfterRelease r ++ u2uConsequences r
 
-@[req "REQ-38331-5.8.9.5-017"]
 def endToEndReleaseRemote : List E2eAction :=
   [.releaseDrbs, .releaseSrbs, .discardConfiguration]
 
-@[req "REQ-38331-5.8.9.5-018" "REQ-38331-5.8.9.5-019" "REQ-38331-5.8.9.5-020"]
+@[req "REQ-38331-5.8.9.5-019" "REQ-38331-5.8.9.5-020"]
 def endToEndRelease : List E2eAction :=
   endToEndReleaseRemote ++ [.releaseConnection, .sendRemoteUeInformation]
 
@@ -375,6 +464,7 @@ def mayDeterminePeerDrx (connected mode2 : Bool) : Bool := !connected || mode2
 /-! ## Examples -/
 
 #guard candidates [[1, 2], [3], [2]] [1, 2] = [[1, 2], [2]]
+#guard candidates [[2], [1]] [1, 2] = [[1], [2]]
 #guard (onRadioLinkFailure { connected := true, u2nRemoteOfDestination := true }).contains
   .reestablishment
 #guard (onRadioLinkFailure
