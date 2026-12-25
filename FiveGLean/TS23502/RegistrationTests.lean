@@ -254,4 +254,17 @@ the AMF does not register with the UDM. -/
     { access := .threeGpp, pendingNssai := [testSliceB] } ==
   [{ plmn := 1, configuredNssai := [testSliceA] }]
 
+-- The old AMF unsubscribes the subscriptions reported as not needed only if it chooses to.
+#guard (analyticsRecreated { amfId := 1, access := .threeGpp, analyticsSubIds := [1, 2] }
+  true [2] true).2.analyticsSubIds == [1]
+#guard (analyticsRecreated { amfId := 1, access := .threeGpp, analyticsSubIds := [1, 2] }
+  true [2] false).2.analyticsSubIds == [1, 2]
+-- The indication in the request to the AUSF is a choice, for Disaster Roaming only.
+#guard (amfAusfRequestDisaster { suci := some 1, supi := none }
+  { regType := .disasterInitial, ueId := .suci 1 } true).disasterRoamingInd
+#guard !(amfAusfRequestDisaster { suci := some 1, supi := none }
+  { regType := .disasterInitial, ueId := .suci 1 } false).disasterRoamingInd
+#guard !(amfAusfRequestDisaster { suci := some 1, supi := none }
+  { regType := .initial, ueId := .suci 1 } true).disasterRoamingInd
+
 end FiveGLean.TS23502

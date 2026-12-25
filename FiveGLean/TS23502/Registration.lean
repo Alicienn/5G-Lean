@@ -879,7 +879,6 @@ def oldAmfContextTransfer (s : RegOldAmfState) (integrityOk : Bool)
     })
 
 /-- Old AMF step 10: handle unneeded analytics subscriptions reported by new AMF. -/
-@[req "REQ-23502-4.2.2.2.2-060"]
 def oldAmfUpdateAnalytics (s : RegOldAmfState) (takeOver : Bool)
     (unneededIds : List Nat) : RegOldAmfState :=
   if takeOver then { s with analyticsSubIds := [] }
@@ -1126,8 +1125,7 @@ def amfEmergencyAuthBypass (cfg : RegAmfConfig) (req : RegRequest)
 
 /-- Determine whether authentication is required and whether unauthenticated
 emergency continuation applies. -/
-@[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"
-  "REQ-23502-4.2.2.2.2-053"]
+@[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"]
 def amfAuthDecision (cfg : RegAmfConfig) (req : RegRequest) (onlyEmergencySession : Bool) :
     Bool × Bool :=
   if amfEmergencyAuthBypass cfg req onlyEmergencySession then (false, false)

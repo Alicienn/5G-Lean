@@ -38,6 +38,25 @@ def analyticsHandover (old : RegOldAmfState) (received : RegContextTransferRespo
   (if taken then received.analyticsSubIds else [],
     oldAmfUpdateAnalytics old taken unneededIds)
 
+/-- A new AMF that creates new analytics subscriptions instead of taking over the old ones
+informs the old AMF of those no longer needed, by Subscription Correlation ID (first
+component); the old AMF may then unsubscribe them (second component). -/
+@[req "REQ-23502-4.2.2.2.2-060"]
+def analyticsRecreated (old : RegOldAmfState) (createsNew : Bool) (notNeeded : List Nat)
+    (unsubscribes : Bool) : List Nat × RegOldAmfState :=
+  if createsNew then
+    (notNeeded, if unsubscribes then oldAmfUpdateAnalytics old false notNeeded else old)
+  else ([], old)
+
+/-! ## AUSF -/
+
+/-- For a Disaster Roaming Registration the AMF may put the indication of Disaster Roaming
+service in its request to the AUSF. -/
+@[req "REQ-23502-4.2.2.2.2-053"]
+def amfAusfRequestDisaster (base : RegAusfRequest) (req : RegRequest) (provide : Bool) :
+    RegAusfRequest :=
+  { base with disasterRoamingInd := req.regType.isDisaster && provide }
+
 /-! ## UDM and PCF -/
 
 /-- The AMF subscribes to the changes of the data once the UDM has answered the retrieval;
