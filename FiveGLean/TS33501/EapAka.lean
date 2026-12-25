@@ -150,7 +150,7 @@ inductive EapOutcome where
 
 /-- The AUSF compares XRES with RES; on success it derives K_SEAF from K_AUSF and
 includes the SUPI when the identity received at initiation was a SUCI. -/
-@[req "REQ-33501-6.1.3.1-019" "REQ-33501-6.1.3.1-024" "REQ-33501-6.2.2.1-005" "REQ-33501-6.2.2.1-010"]
+@[req "REQ-33501-6.1.3.1-019" "REQ-33501-6.1.3.1-024" "REQ-33501-6.2.2.1-005"]
 def ausfEapVerify (k : EapKeys) (av : AvPrime) (snn supi : Octets) (received : SubscriberId)
     (res : Octets) : EapOutcome :=
   if res == av.xres then
@@ -173,16 +173,43 @@ def ausfEapRespond (k : EapKeys) (av : AvPrime) (snn supi : Octets) (received : 
   | .success kseaf su => .eapSuccess successPacket kseaf su
   | .error => .error
 
-/-- After a verified response the AUSF sends an EAP Success inside the Authenticate Response
-and the SEAF forwards it unchanged to the UE. -/
+/-- After a verified response the AUSF sends an EAP Success inside the Authenticate Response,
+whether the authentication was initiated with a SUCI or a SUPI, and the SEAF forwards it
+unchanged to the UE. -/
 @[req "REQ-33501-6.1.3.1-023"]
-theorem eap_success_reaches_ue (k : EapKeys) (av : AvPrime) (snn supi c : Octets)
-    (p : Octets) (s : SeafEapSession) :
-    ausfEapRespond k av snn supi (.suci c) p av.xres =
-        .eapSuccess p (kseaf (k.kausf av.ck' av.ik') snn) (some supi) ∧
-      seafOnNausfResponse s (ausfEapRespond k av snn supi (.suci c) p av.xres) =
+theorem eap_success_reaches_ue (k : EapKeys) (av : AvPrime) (snn supi p : Octets)
+    (received : SubscriberId) (s : SeafEapSession) :
+    (∃ sent, ausfEapRespond k av snn supi received p av.xres =
+        .eapSuccess p (kseaf (k.kausf av.ck' av.ik') snn) sent) ∧
+      seafOnNausfResponse s (ausfEapRespond k av snn supi received p av.xres) =
         some { ngKsi := s.ngKsi, abba := s.abba, eap := p } := by
-  simp [ausfEapRespond, ausfEapVerify, seafOnNausfResponse, seafForward]
+  cases received <;>
+    simp [ausfEapRespond, ausfEapVerify, seafOnNausfResponse, seafForward]
+
+/-- The AUSF generates the anchor key K_SEAF from the key material of the ARPF with both
+methods: from the K_AUSF of the 5G HE AV with 5G AKA, and from the K_AUSF of CK' and IK' with
+EAP-AKA'. -/
+@[req "REQ-33501-6.2.2.1-010"]
+theorem ausf_generates_anchor_key (he : HeAv) (k : EapKeys) (av : AvPrime)
+    (snn supi identity : Octets) (fromSuci : Bool) (received : SubscriberId) :
+    (ausfChallenge he snn supi fromSuci identity).2.kseaf = kseaf he.kausf snn ∧
+      ∃ sent, ausfEapVerify k av snn supi received av.xres =
+        .success (kseaf (k.kausf av.ck' av.ik') snn) sent := by
+  refine ⟨rfl, ?_⟩
+  cases received <;> simp [ausfEapVerify]
+
+/-- The ME generates K_AUSF from the CK and IK of the USIM in the way of the method: directly
+(Annex A.2) with 5G AKA, and through CK' and IK' (Annex A.3) with EAP-AKA'. -/
+@[req "REQ-33501-6.2.2.2-004"]
+theorem me_generates_kausf (k : EapKeys) (usim : Usim) (rand autn snn res ck ik : Octets)
+    (hu : usim rand autn = .ok res ck ik) (hb : separationBit autn = true) :
+    (∃ answer anchor, ueAuthenticate usim rand autn snn =
+        .response answer (kausf ck ik snn (sqnXorAk autn)) anchor) ∧
+      uePeer k usim rand autn snn =
+        .ok (res, k.kausf (ckIkPrime ck ik snn (sqnXorAk autn)).1
+          (ckIkPrime ck ik snn (sqnXorAk autn)).2) := by
+  refine ⟨⟨_, _, ue_computes_keys usim rand autn snn res ck ik hu hb⟩, ?_⟩
+  simp [uePeer, hu]
 
 /-- The SEAF turns an EAP outcome into the AMF context (Annex A.7). -/
 @[req "REQ-33501-6.1.3.1-029"]
@@ -192,15 +219,20 @@ def seafEapHandOver (s : SeafEapSession) (knownSupi : Option Octets) :
   | .success k su => seafHandOver s.ngKsi s.abba knownSupi (.success k su)
 
 /-- The key in the response that carries the EAP Success is the anchor key: it is the K_SEAF
-from which the SEAF derives K_AMF. -/
+from which the SEAF derives K_AMF. The SEAF has the SUPI from the response when the UE used a
+SUCI, and otherwise already holds it. -/
 @[req "REQ-33501-6.1.3.1-028"]
-theorem received_key_is_anchor (k : EapKeys) (av : AvPrime) (snn supi c p : Octets)
-    (s : SeafEapSession) :
-    ∃ key, ausfEapRespond k av snn supi (.suci c) p av.xres = .eapSuccess p key (some supi) ∧
-      seafEapHandOver s none (ausfEapVerify k av snn supi (.suci c) av.xres) =
-        some { ngKsi := s.ngKsi, kamf := ueKamf key supi s.abba, supi } :=
-  ⟨kseaf (k.kausf av.ck' av.ik') snn, by simp [ausfEapRespond, ausfEapVerify], by
-    simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]⟩
+theorem received_key_is_anchor (k : EapKeys) (av : AvPrime) (snn supi p : Octets)
+    (received : SubscriberId) (knownSupi : Option Octets) (s : SeafEapSession)
+    (held : (∃ concealed, received = .suci concealed) ∨ knownSupi = some supi) :
+    ∃ key, (∃ sent, ausfEapRespond k av snn supi received p av.xres = .eapSuccess p key sent) ∧
+      seafEapHandOver s knownSupi (ausfEapVerify k av snn supi received av.xres) =
+        some { ngKsi := s.ngKsi, kamf := ueKamf key supi s.abba, supi } := by
+  refine ⟨kseaf (k.kausf av.ck' av.ik') snn, ?_, ?_⟩
+  · cases received <;> simp [ausfEapRespond, ausfEapVerify]
+  · rcases held with ⟨concealed, rfl⟩ | rfl
+    · simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]
+    · cases received <;> simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]
 
 /-- An honest EAP-AKA' run ends with the UE and the AMF holding the same K_AMF. -/
 theorem honest_eap_run (k : EapKeys) (usim : Usim) (rand autn res ck ik snn supi : Octets)
@@ -256,5 +288,21 @@ theorem both_methods_complete (m : AuthMethod) (k : EapKeys) (usim : Usim)
     simp [runAuthentication, ausfChallenge, ausfAv, udmHeAv, ueAuthenticate, hu, hb,
       seafCheck, ausfConfirm, seafHandOver, ueKamf]
     exact ⟨_, _, ⟨rfl, rfl⟩, rfl⟩
+
+/-- The ME generates K_SEAF from K_AUSF whichever method is used: in a 5G AKA run it holds it in
+its answer, and after an EAP-AKA' run its K_AMF comes from the K_SEAF of its K_AUSF. -/
+@[req "REQ-33501-6.2.2.2-011"]
+theorem me_generates_kseaf (k : EapKeys) (usim : Usim) (rand autn res ck ik snn supi : Octets)
+    (sess : SeafEapSession) (hu : usim rand autn = .ok res ck ik)
+    (hb : separationBit autn = true) :
+    (∃ answer, ueAuthenticate usim rand autn snn =
+        .response answer (kausf ck ik snn (sqnXorAk autn))
+          (kseaf (kausf ck ik snn (sqnXorAk autn)) snn)) ∧
+      ∃ ctx, runAuthentication .eapAkaPrime k usim rand autn res ck ik snn supi sess =
+        some (ueKamf (kseaf (k.kausf (ckIkPrime ck ik snn (sqnXorAk autn)).1
+          (ckIkPrime ck ik snn (sqnXorAk autn)).2) snn) supi sess.abba, ctx) := by
+  refine ⟨⟨_, ue_computes_keys usim rand autn snn res ck ik hu hb⟩, ?_⟩
+  simp [runAuthentication, udmAvPrime, hb, uePeer, hu, ausfEapVerify, seafEapHandOver,
+    seafHandOver]
 
 end FiveGLean.TS33501

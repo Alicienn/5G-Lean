@@ -876,7 +876,7 @@ def nrfRespond (n : Nrf) (now lifetime : Nat) (cert : NfCertificate) (q : TokenR
       | none => .error "unauthorized_client"
 
 /-- A token is issued only to an authorized consumer, and protected. -/
-@[req "REQ-33501-13.4.1.1.2-012" "REQ-33501-13.4.1.1.2-026" "REQ-33501-5.9.2.2-001"]
+@[req "REQ-33501-13.4.1.1.2-012" "REQ-33501-13.4.1.1.2-026"]
 theorem token_only_if_authorized (n : Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (s : SignedToken) (h : nrfRespond n now l cert q = .token s) :
     nrfAuthorize n.producers n.policy q = true ∧ s.claims.issuer = n.id ∧
@@ -894,6 +894,33 @@ theorem token_only_if_authorized (n : Nrf) (now l : Nat) (cert : NfCertificate)
         obtain ⟨ha, rfl⟩ := nrfGrant_some _ _ _ _ _ _ _ ht
         exact ⟨ha, rfl, rfl, n.protector.verify_protect _⟩
       · simp at h
+
+/-- The NRF acts as authorization server: to a token request of a verified consumer it answers
+with a protected token for that consumer when it is authorized, and with `unauthorized_client`
+when it is not. -/
+@[req "REQ-33501-5.9.2.2-001"]
+theorem nrf_acts_as_authorization_server (n : Nrf) (now l : Nat) (cert c : NfCertificate)
+    (q : TokenRequest) (hg : q.grantType = "client_credentials")
+    (hv : verifiedIdentity cert (n.profile q.consumerId) q = some c) :
+    (nrfAuthorize n.producers n.policy q = true →
+      ∃ token : AccessToken, nrfRespond n now l cert q = .token (protectToken n.protector token) ∧
+        token.issuer = n.id ∧ token.subject = q.consumerId) ∧
+    (nrfAuthorize n.producers n.policy q = false →
+      nrfRespond n now l cert q = .error "unauthorized_client") := by
+  have hm : matchesCertificate c q = true := by
+    unfold verifiedIdentity at hv
+    split at hv
+    · rename_i h
+      cases hv
+      exact h
+    · exact (Option.filter_eq_some_iff.1 hv).2
+  refine ⟨fun ha => ?_, fun ha => ?_⟩
+  · have hgrant : ∃ token, nrfGrant n.id now l (nrfAuthorize n.producers n.policy) c q = some token ∧
+        token.issuer = n.id ∧ token.subject = q.consumerId := by
+      simp [nrfGrant, hm, ha]
+    obtain ⟨token, ht, hi, hs⟩ := hgrant
+    exact ⟨token, by simp [nrfRespond, hg, hv, ht], hi, hs⟩
+  · simp [nrfRespond, hg, hv, nrfGrant, ha]
 
 /-- A consumer that did not register can get a token, provided it is
 authenticated (certificate) and authorized. -/

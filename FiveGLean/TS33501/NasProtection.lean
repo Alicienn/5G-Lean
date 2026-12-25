@@ -457,32 +457,46 @@ theorem nas_count_accepted_once (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32
   unfold check
   simp only [same, h', Option.orElse, refused]
 
-/-- NAS signalling is integrity protected and replay protected: with a non-null algorithm a
-message is accepted only with the MAC that the shared key gives over it, and its NAS COUNT is
-accepted once. -/
+/-- The AMF protects NAS signalling with a non-null algorithm: what it sends downlink carries the
+MAC that K_AMF gives over it, it accepts an uplink message only with that MAC, and it accepts the
+NAS COUNT of an accepted message once. -/
 @[req "REQ-33501-5.5.2-001"]
-theorem nas_integrity_and_replay (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
-    (d : Direction) (g g' : Bool) (ch ch' : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
-    (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
-    (h : check A ctx b d g ch s = .ok m c ctx') (again : Sealed)
-    (h' : ctx'.rx.estimate g' ch' again.sqn = some c) :
-    computeMac A algs ctx.kamf c b d s.sqn s.body = s.mac ∧
-      check A ctx' b d g' ch' again = .fail := by
-  refine ⟨?_, nas_count_accepted_once A ctx ctx' b d g g' ch ch' s m c algs ha hnull h again h'⟩
-  unfold check at h
-  simp only [ha] at h
-  split at h
-  · cases h
-  · split at h
+theorem amf_protects_nas_integrity (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (algs : Algs)
+    (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0) :
+    (∀ (sht : Sht) (m : Bytes) (s : Sealed) (ctx' : SecCtx),
+      protect A ctx b .downlink sht m = .ok s ctx' →
+        ∃ count : NasCount, s.sqn = count.sqn ∧
+          s.mac = computeMac A algs ctx.kamf count b .downlink s.sqn s.body) ∧
+    (∀ (g : Bool) (ch : Estimate) (s : Sealed) (m : Bytes) (c : NasCount) (ctx' : SecCtx),
+      check A ctx b .uplink g ch s = .ok m c ctx' →
+        computeMac A algs ctx.kamf c b .uplink s.sqn s.body = s.mac ∧
+          ∀ (g' : Bool) (ch' : Estimate) (again : Sealed),
+            ctx'.rx.estimate g' ch' again.sqn = some c →
+              check A ctx' b .uplink g' ch' again = .fail) := by
+  refine ⟨fun sht m s ctx' h => ?_, fun g ch s m c ctx' h => ?_⟩
+  · unfold protect at h
+    simp only [ha] at h
+    split at h
     · cases h
-    · rename_i hv
+    · rename_i count tx' _
       cases h
-      unfold check.verifyRx at hv
-      rw [ite_eq_right hnull] at hv
-      split at hv
-      · cases hv
-      · rename_i hm
-        exact Classical.not_not.mp hm
+      exact ⟨count, rfl, rfl⟩
+  · refine ⟨?_, fun g' ch' again h' =>
+      nas_count_accepted_once A ctx ctx' b .uplink g g' ch ch' s m c algs ha hnull h again h'⟩
+    unfold check at h
+    simp only [ha] at h
+    split at h
+    · cases h
+    · split at h
+      · cases h
+      · rename_i hv
+        cases h
+        unfold check.verifyRx at hv
+        rw [ite_eq_right hnull] at hv
+        split at hv
+        · cases hv
+        · rename_i hm
+          exact Classical.not_not.mp hm
 
 /-- The receiving context after the given messages (connection, direction, how the NAS COUNT
 is estimated, message) have been checked one after the other. -/
