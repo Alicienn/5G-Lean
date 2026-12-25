@@ -133,7 +133,7 @@ def encodeValue (s : String) : List Char :=
 comma inside a value is escaped, and the values are separated by an unescaped comma. -/
 @[req "REQ-29501-5.3.13-007" "REQ-29501-5.3.13-008"]
 def formatArray (vs : List String) : List Char :=
-  (vs.map encodeValue).foldr (fun v acc => if acc.isEmpty then v else v ++ [','] ++ acc) []
+  [','].intercalate (vs.map encodeValue)
 
 /-- How a query parameter is formatted. -/
 inductive QueryFormat where
