@@ -68,10 +68,27 @@ def failureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
   { status := if isErrorStatus errorStatus then errorStatus else 500, body := some errorInfo }
 
 /-- The failure reply of a modification, of a deletion and of a custom operation. -/
-@[req "REQ-29501-4.6.1.1.3.2-013" "REQ-29501-4.6.1.1.4-004" "REQ-29501-4.6.1.2-003"
-  "REQ-29501-4.6.1.2-006"]
 def otherFailureReply (errorStatus : Nat) (errorInfo : String) : Reply :=
   failureReply errorStatus errorInfo
+
+/-- The failure reply of a modification, a deletion or a custom operation carries the status code
+indicating the error (`500` if the given code is not a 4xx or 5xx code) and the additional error
+information in its body. -/
+@[req "REQ-29501-4.6.1.1.3.2-013" "REQ-29501-4.6.1.1.4-004" "REQ-29501-4.6.1.2-003"
+  "REQ-29501-4.6.1.2-006"]
+theorem otherFailureReply_form (errorStatus : Nat) (errorInfo : String) :
+    (400 ≤ errorStatus ∧ errorStatus < 600 →
+      (otherFailureReply errorStatus errorInfo).status = errorStatus) ∧
+    (400 ≤ (otherFailureReply errorStatus errorInfo).status ∧
+      (otherFailureReply errorStatus errorInfo).status < 600) ∧
+    (otherFailureReply errorStatus errorInfo).body = some errorInfo := by
+  unfold otherFailureReply failureReply isErrorStatus
+  refine ⟨fun h => by simp [h.1, h.2], ?_, rfl⟩
+  dsimp only
+  split
+  · rename_i h
+    simpa using h
+  · omega
 
 /-- A failure reply always carries an error status code. -/
 theorem failureReply_isError (s : Nat) (info : String) :
@@ -145,14 +162,26 @@ PATCH for a partial one. -/
 def updateMethod (partialReplacement : Bool) : Method := if partialReplacement then .patch else .put
 
 /-- Success rules of a replacement by PUT. -/
-@[req "REQ-29501-4.6.1.1.3.1-003"]
 def replaceConforms (x : Exchange) : Bool :=
   x.op == .replace && !x.requestEmpty && (Operation.successStatuses .replace).contains x.status
 
+/-- A conforming PUT replacement returns "204 No Content" or "200 OK". -/
+@[req "REQ-29501-4.6.1.1.3.1-003"]
+theorem replaceConforms_status (x : Exchange) (h : replaceConforms x = true) :
+    x.status = 204 ∨ x.status = 200 := by
+  simp [replaceConforms, Operation.successStatuses] at h
+  exact h.2
+
 /-- Success rules of a modification by PATCH. -/
-@[req "REQ-29501-4.6.1.1.3.2-012"]
 def modifyConforms (x : Exchange) : Bool :=
   x.op == .modify && !x.requestEmpty && (Operation.successStatuses .modify).contains x.status
+
+/-- A conforming PATCH modification returns "204 No Content" or "200 OK". -/
+@[req "REQ-29501-4.6.1.1.3.2-012"]
+theorem modifyConforms_status (x : Exchange) (h : modifyConforms x = true) :
+    x.status = 204 ∨ x.status = 200 := by
+  simp [modifyConforms, Operation.successStatuses] at h
+  exact h.2
 
 /-- JSON Merge Patch: modifications of unknown attributes are ignored by the producer, unless the
 application specifies otherwise (`appAcceptsUnknown`); `null` removes a known one. -/
