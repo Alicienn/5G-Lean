@@ -3823,3 +3823,28 @@ link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.is
 link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-007	FiveGLean.TS29500.checkServerResponse	5a9fc83f90eb79d4	6bc3b2752fdee53f	c06e576bbf9e4283	if isStatusForbiddenForMethod resp.status method then
 link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.checkServerResponse	532c4ca985d59329	6bc3b2752fdee53f	c06e576bbf9e4283	[.statusNotAllowedForMethod resp.status method]
 link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-002	FiveGLean.TS29500.decideServerMethodOrResource	36a6ad0a5e3fee5d	da314dcc4ebf0086	88c2469e5800374b	if !ev.methodSupportedByApi then some (.reject 501 none)
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-003	FiveGLean.TS29500.decideServerMethodOrResource	17c20170409695bb	da314dcc4ebf0086	88c2469e5800374b	else if !ev.resourceExists then some (.reject 404 none)
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-006	FiveGLean.TS29500.decideServerSchemaOrDuplicate	b189d834e128e118	248d91a42a8339cc	0e2df9b88546f36f	if ev.schemaNonCompliant then some (.reject 400 (some "INVALID_MSG_FORMAT"))
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-011	FiveGLean.TS29500.fallbackStatus	8f918287168b337c	9a8719f5a2a8b79d	24d2e23aeab5851b	| .client => 400
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-012	FiveGLean.TS29500.decideServerPayloadError	4280d50594fb6510	054b8665a7a23748	9c9b84ae5e6ded6b	some (.reject 415 none (needsAcceptPatch := ev.unsupportedPatchDocument))
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.2-015	FiveGLean.TS29500.decideServerPayloadError	9f222530b826f50a	054b8665a7a23748	9c9b84ae5e6ded6b	if ev.contentTooLarge then some (.reject 413 none)
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-001	FiveGLean.TS29500.classifyClientAction	c1d855665bbcec88	104a5ead0a0defe1	bf25f48b0b9873cb	| some .redirection => .retryAtLocation
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-002	FiveGLean.TS29500.classifyClientAction	5503b1b8c1a8f0cf	104a5ead0a0defe1	bf25f48b0b9873cb	match statusClassOf resp.status with
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-003	FiveGLean.TS29500.classifyClientAction	b46de47d256641b8	104a5ead0a0defe1	bf25f48b0b9873cb	if mandatoryBodyExpected then .parseBodyOrFail else .treatAsSuccess
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-002	FiveGLean.TS29500.normalizeClientStatus	5503b1b8c1a8f0cf	a652d6c0e10e2bc2	9ac3364f0b2f9faf	else (statusClassOf code).map StatusClass.baseCode
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-004	FiveGLean.TS29500.classifyClientAction_1xx_discard	192c0b712ff26083	cec1ffaf1b725896	80b2fc6e7213b433	classifyClientAction resp = .discardAndWaitFinal
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-005	FiveGLean.TS29500.classifyClientAction_2xx_success	28123bcac3623763	bbe16beb3c6af61c	de09a723f798c017	classifyClientAction resp false = .treatAsSuccess
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-007	FiveGLean.TS29500.classifyClientAction_4xx_validate	3fc2905c2bdbd159	775324e5cf02431e	f524b442ea114fcb	classifyClientAction resp = .validateCorrectOrError
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.3-008	FiveGLean.TS29500.classifyClientAction_5xx_stop	a1a6cb4be5dcd69f	fc9d7b99b321ec0f	8d7688e9f276fe0f	classifyClientAction resp = .stopAndErrorHandle
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.4-003	FiveGLean.TS29500.decideScpSeppRequest	d977069006170c7d	9913c828fed83630	0b6ad1bbb8735973	if ev.loopDetected then .reject 400 (some "MSG_LOOP_DETECTED")
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.4-004	FiveGLean.TS29500.decideScpSeppRequest	ed3a954f292d2d8f	9913c828fed83630	0b6ad1bbb8735973	else if ev.contentTooLarge then .reject 413 none
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.4-005	FiveGLean.TS29500.decideScpSeppRequest	3c0658f868650208	9913c828fed83630	0b6ad1bbb8735973	else if ev.congestionRisk then .reject 429 (some "NF_CONGESTION_RISK")
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.checkScpSeppResponse	c96a1c992a25f91b	444ccd7283e15a44	cbef321509ad49ef	match lookupScpSeppRedirect c with
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.decideScpSeppRequest_redirect_307_308	c96a1c992a25f91b	58ace01cea70c6ea	528d5cdc8e91312f	.reject (if perm then 308 else 307) (some cause) (needsLocation := true)
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.7.4-008	FiveGLean.TS29500.fallbackStatus	8f918287168b337c	9a8719f5a2a8b79d	24d2e23aeab5851b	| .server => 500
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.8-002	FiveGLean.TS29500.isRetrySafe	176cd5262cc7e6a2	6272565ff0df7639	d5ff3578a4d99a07	ctx.method.isIdempotent ||
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.8-004	FiveGLean.TS29500.isRetrySafe	266374fe330a4f6f	6272565ff0df7639	d5ff3578a4d99a07	ctx.usesConditionalHeaders ||
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.8-005	FiveGLean.TS29500.isRetrySafe	86e0a5dd03a1c131	6272565ff0df7639	d5ff3578a4d99a07	ctx.unprocessed.isUnprocessed ||
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.8-007	FiveGLean.TS29500.decideRetry	17c139690bdbe283	0b038a65585ad997	234f44d42270026b	else if ctx.retriesDone ≥ ctx.maxRetries then .doNotRetry
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.8-008	FiveGLean.TS29500.decideRetry	c7a6e53d4b8b7e82	0b038a65585ad997	234f44d42270026b	else if ctx.initialServerOverloaded && ctx.alternativeAvailable then .retryAlternativeServer
+link	29500-4a2342a6-8aa6f7.a.k.f.c	ok	REQ-29500-5.2.8-007	FiveGLean.TS29500.decideRetry_limit_reached	17c139690bdbe283	2536c73d89435fad	53649cec6d4a43d7	decideRetry ctx = .doNotRetry
