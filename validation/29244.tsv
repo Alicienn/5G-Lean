@@ -6156,3 +6156,28 @@ link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-002	FiveGLean.TS29244.U
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-003	FiveGLean.TS29244.UeIpAddress.request	e4d48d31222603ac	3fb213be1e2393fb	e9c915fa8dc27d0f	networkInstance := ni, pool := pool
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-004	FiveGLean.TS29244.UeIpAddress.request	db9cb727cddbe3b2	3fb213be1e2393fb	e9c915fa8dc27d0f	networkInstance := ni, pool := pool
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-008	FiveGLean.TS29244.UeIpAddress.Pool.onRemoval	dae2587b93528368	7aa603d03e8ef8ae	d185eef59c2fef4b	| .removePdr o left => if left = 0 then p.release o else p
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-002	FiveGLean.TS29244.UeIpAddress.shouldReport	dfef77c8f1a1ef07	cc5eb1209d4f50fe	e4460a52e7388e2f	decide (threshold * configured < 100 * used)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-008	FiveGLean.TS29244.UeIpAddress.renew	56c8be8cba507eb4	b2057de0e5aa56ac	281e5879e86cb033	sequence := u.sequence + 1
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-009	FiveGLean.TS29244.UeIpAddress.renew	34fd46a552fc2f26	b2057de0e5aa56ac	281e5879e86cb033	sequence := u.sequence + 1
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-010	FiveGLean.TS29244.UeIpAddress.receive	b051ea6a5a48dbf0	0b7952d8414d0852	b4fa56cb0d19ce9b	| none, some u => some u
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-011	FiveGLean.TS29244.UeIpAddress.receive	b12aea2312cf6201	0b7952d8414d0852	b4fa56cb0d19ce9b	if u.sequence ≤ s.sequence then some s else some u
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-012	FiveGLean.TS29244.UeIpAddress.receive	a864230f36f9a264	0b7952d8414d0852	b4fa56cb0d19ce9b	| s, none => s
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.2-013	FiveGLean.TS29244.UeIpAddress.expire	a3c8ab175aeaf219	814cfdac3ad33aae	06c01c3c0f958087	s.filter (now < ·.validUntil)
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.1-002	FiveGLean.TS29244.SmfSet.upfValid	a75b75ce66318058	8917cd3743525a95	6710757bc1eae7a3	a Boolean check of the flags restating the sentence, called by nothing
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-004	FiveGLean.TS29244.SmfSet.selectAlternative	300f7edc4a4f1043	987454dbb9b29754	b2117322ebb4c9b7	e.preferred && e.alive
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-011	FiveGLean.TS29244.SmfSet.selectAlternative	117dfcab4f984e39	987454dbb9b29754	b2117322ebb4c9b7	l.filter (·.alive)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-006	FiveGLean.TS29244.SmfSet.fSeidUnique	156c0650ff04d975	51ab5eefbebe6c45	fd622ae1179a6eb7	(s.smfSet, s.cpAddress, s.cpSeid)
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.2-007	FiveGLean.TS29244.SmfSet.fSeidUnique	3b30dd816c523ad7	51ab5eefbebe6c45	fd622ae1179a6eb7	a uniqueness check that no establishment calls, so nothing keeps the CP F-SEID unique
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-013	FiveGLean.TS29244.SmfSet.requestToNewEntity	f4f4b4e8c83f1a5f	537af667be96ba7e	4da01e51f369be8f	⟨0, some (s.cpAddress, s.cpSeid)⟩
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-016	FiveGLean.TS29244.SmfSet.requestToNewEntity	8e6765aed78be25e	537af667be96ba7e	4da01e51f369be8f	⟨0, some (s.cpAddress, s.cpSeid)⟩
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-021	FiveGLean.TS29244.SmfSet.moveReport	835b1f25a0016a36	fba69cb3aff5ef19	9a437be5973e021b	| none => (.uisr, false)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-022	FiveGLean.TS29244.SmfSet.moveReport	df40f731418d7b79	fba69cb3aff5ef19	9a437be5973e021b	if pendingUplink then (.uisr, true)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-023	FiveGLean.TS29244.SmfSet.moveReport	2e4c0909276404c7	fba69cb3aff5ef19	9a437be5973e021b	if pendingUplink then (.uisr, true)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.2-024	FiveGLean.TS29244.SmfSet.moveReport	6274d323f8209eec	fba69cb3aff5ef19	9a437be5973e021b	| some t => (.other t, false)
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.3-002	FiveGLean.TS29244.SmfSet.sameSetId	b4989c316df74a19	9e73371a5fcabbf5	cfb0a45eca9c3a0f	a check of a list of associations that nothing calls, so no SMF is held to the common Set ID
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-006	FiveGLean.TS29244.SmfSet.selectAlternative	19694ea80bb426fb	987454dbb9b29754	b2117322ebb4c9b7	e.preferred && e.alive
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-014	FiveGLean.TS29244.SmfSet.changeSet	84143bacc3f446fe	847596ca165963f8	4fa2beb9f8cf660f	then { s with smfSet := newSet }
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-015	FiveGLean.TS29244.SmfSet.fSeidUnique	156c0650ff04d975	51ab5eefbebe6c45	fd622ae1179a6eb7	(s.smfSet, s.cpAddress, s.cpSeid)
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.3-016	FiveGLean.TS29244.SmfSet.fSeidUnique	3b30dd816c523ad7	51ab5eefbebe6c45	fd622ae1179a6eb7	a uniqueness check that no establishment calls, so nothing keeps the CP F-SEID unique
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.22.3-017	FiveGLean.TS29244.SmfSet.mayRequest	fad4d9a9397f625d	2694dc9ca0f8cc75	43af64ff245f279b	requesterSet == s.smfSet
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.22.3-019	FiveGLean.TS29244.SmfSet.mayRequest	8bc689fe869f9f60	2694dc9ca0f8cc75	43af64ff245f279b	a comparison that no session handler calls, so the UPF obligation is not applied anywhere
