@@ -173,14 +173,13 @@ def amfSecondNasConnection (maintainedOldRan : Option Nat) (newRan : Nat) (m : S
   maintainedOldRan.map fun old => ⟨m, newRan, old⟩
 
 /-- Before steering the UE from 5GC the AMF should take into account the Preferred and
-Supported Network Behaviour and the availability of EPC to the UE. How they weigh is the
-AMF's policy. Nothing is rejected on this recommendation alone. -/
+Supported Network Behaviour and the availability of EPC to the UE. `weigh` is the AMF's
+policy on them; its result is what the steering decision of the Service Request reads. -/
 @[req "REQ-23502-4.2.3.2-009"]
-def amfSteeringWeighed
-    (policy : Option RegNetworkBehaviour → RegNetworkBehaviour → Bool → Bool)
-    (preferred : Option RegNetworkBehaviour) (supported : RegNetworkBehaviour)
-    (epcAvailable : Bool) : Bool :=
-  policy preferred supported epcAvailable
+def steeringPermittedWeighed (a : AmfCtx)
+    (weigh : Option RegNetworkBehaviour → RegNetworkBehaviour → Bool → Bool)
+    (preferred : Option RegNetworkBehaviour) (supported : RegNetworkBehaviour) : Bool :=
+  steeringPermitted { a with behaviourAllowsEpc := weigh preferred supported a.epcAvailable }
 
 /-- For a Service Request due to user data whose user plane activation failed for some
 session, the network may take further actions, which the clause does not name. -/

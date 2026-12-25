@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS23502.UeServiceRequest
+import FiveGLean.TS23502.ProcedureChoices
 
 /-! Executable checks for the UE triggered Service Request. -/
 namespace FiveGLean.TS23502
@@ -78,5 +79,11 @@ example : acceptCmUe .connectedInactive = .connected := by decide
   { tMsg with releaseRequest := true, pagingRestriction := some 2 } == none
 #guard updateRestriction { tAmf with pagingRestriction := some 1 }
   { tMsg with rejectPaging := true } == none
+
+-- Steering follows what the AMF concludes from the Network Behaviour, and needs EPC.
+#guard steeringPermittedWeighed { cm := .idle, steer := true, epcAvailable := true }
+  (fun _ _ epc => epc) none {}
+#guard !steeringPermittedWeighed { cm := .idle, steer := true, epcAvailable := false }
+  (fun _ _ _ => true) none {}
 
 end FiveGLean.TS23502
