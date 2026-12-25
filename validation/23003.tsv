@@ -1752,3 +1752,29 @@ link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-005	FiveGLean.TS23003
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-007	FiveGLean.TS23003.Epc.epdgOiFqdn	f99dcb53f03732da	be93a1f16ee644c9	d469bf0cbdbd428f	plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"])
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-008	FiveGLean.TS23003.Epc.epdgOiFqdn	56681a7f216b36e3	be93a1f16ee644c9	d469bf0cbdbd428f	plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"])
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.9.2-006	FiveGLean.TS23003.Epc.epdgOiFqdnRoaming	6fcafa0a260cd975	39185bee661b1523	2f185e8669c2d647	epdgOiFqdn.labels ⟨if visited then vplmn else hplmn, sos⟩
+batch	23003-4a2342a6-280813.a.k.f.c	aud-4a2342a6	2026-12-25
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.2-009	FiveGLean.TS23003.Epc.epdgOiFqdn	16491653d35cb5fd	be93a1f16ee644c9	d469bf0cbdbd428f	plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"])
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.2-010	FiveGLean.TS23003.Epc.epdgOiFqdn	59bff911dd382fa6	be93a1f16ee644c9	d469bf0cbdbd428f	plmnCodec (fun b => sosLabels b ++ [L "epdg", L "epc"])
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-001	FiveGLean.TS23003.Epc.epdgTaiFqdn	35ca9fc067a2d286	5f2110d1c30eab5c	f358744b46bc9feb	plmnCodec epdgTaiPre epdgTaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-002	FiveGLean.TS23003.Epc.epdgTaiFqdn	9e6697b5e7de47cc	5f2110d1c30eab5c	f358744b46bc9feb	plmnCodec epdgTaiPre epdgTaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-003	FiveGLean.TS23003.Epc.epdgTaiFqdn	59bff911dd382fa6	5f2110d1c30eab5c	f358744b46bc9feb	plmnCodec epdgTaiPre epdgTaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-004	FiveGLean.TS23003.Epc.epdgTaiFqdn	76f55e792084e57e	5f2110d1c30eab5c	f358744b46bc9feb	plmnCodec epdgTaiPre epdgTaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-005	FiveGLean.TS23003.Epc.epdgTaiFqdn	39816680dc7aeb53	5f2110d1c30eab5c	f358744b46bc9feb	plmnCodec epdgTaiPre epdgTaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-001	FiveGLean.TS23003.Epc.epdgLaiFqdn	35ca9fc067a2d286	06cb73309474ca9c	f3320cdffdf5061b	plmnCodec epdgLaiPre epdgLaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-006	FiveGLean.TS23003.Epc.epdgLaiFqdn	387d5ff702c362dd	06cb73309474ca9c	f3320cdffdf5061b	plmnCodec epdgLaiPre epdgLaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-007	FiveGLean.TS23003.Epc.epdgLaiFqdn	53d8c7c417398dcc	06cb73309474ca9c	f3320cdffdf5061b	plmnCodec epdgLaiPre epdgLaiParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-008	FiveGLean.TS23003.Epc.epdgTai5gFqdn	fd20462b9499f31b	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-011	FiveGLean.TS23003.Epc.epdgTai5gFqdn	e38d31552a2ec40d	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.3-012	FiveGLean.TS23003.Epc.epdgTai5gFqdn	0fda9d161541042d	9763d00c2bb44c74	9078a7921972809b	plmnCodec epdgTai5gPre epdgTai5gParsePre
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-001	FiveGLean.TS23003.Epc.visitedCountryFqdn	dcb725c23c095138	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-002	FiveGLean.TS23003.Epc.visitedCountryFqdn	61c3f815616b43e8	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-003	FiveGLean.TS23003.Epc.visitedCountryFqdn	6e1c81c1b3d51699	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-004	FiveGLean.TS23003.Epc.visitedCountryFqdn	f75d6cfbcafc3253	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-005	FiveGLean.TS23003.Epc.visitedCountryFqdn	6fc1d2a44bd41321	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-006	FiveGLean.TS23003.Epc.visitedCountryFqdn	06e44761e797c0cf	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-007	FiveGLean.TS23003.Epc.visitedCountryFqdn	35f67d3ee06e7286	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-008	FiveGLean.TS23003.Epc.visitedCountryFqdn	247d8d977e670790	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.4-009	FiveGLean.TS23003.Epc.visitedCountryFqdn	16491653d35cb5fd	a1139d8922a0bf47	02fac16c766a98af	labels := visitedLabels
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.5-001	FiveGLean.TS23003.Epc.NaptrProvisioned	9406396d39bd0891	1399bb45f7a8a8b3	9b7543cef7199f23	mandates = true → replacements ≠ [] ∧ NaptrReplacementsOk sos plmns replacements
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.5-002	FiveGLean.TS23003.Epc.NaptrReplacementsOk	2ac188b29d640323	5c18bdb0d1ef0a3a	000d9ede1165de23	∀ r ∈ replacements, ∃ p ∈ plmns, r = epdgOiFqdn.labels ⟨p, sos⟩
+link	23003-4a2342a6-280813.a.k.f.c	ok	REQ-23003-19.4.2.9.5-003	FiveGLean.TS23003.Epc.NaptrReplacementsOk	c529f5d792ad7627	5c18bdb0d1ef0a3a	000d9ede1165de23	∀ r ∈ replacements, ∃ p ∈ plmns, r = epdgOiFqdn.labels ⟨p, sos⟩
