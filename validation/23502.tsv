@@ -6420,3 +6420,28 @@ link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-019	FiveGLean.TS23502.ue
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueSelect_sound	274555928c22570f	294c93d76930e6e6	410db2ed701a0123	s.access = acc ∧ s.eligible = true
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-019	FiveGLean.TS23502.ueSelect_alwaysOn	59d1d8b478d3732c	cdc186d3bf8fe1a2	6410c69e38da28b7	s ∈ ueSelect ue t acc
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-020	FiveGLean.TS23502.ueAllowedList	2e9dd27ed31c3be5	4ebfddcf1f39c5e1	4e83e3d9ebaa7823	ue.sessions.filter fun s => s.access == .nonThreeGpp && s.eligible
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-020	FiveGLean.TS23502.ueBuildMsg	2e9dd27ed31c3be5	556d312d59e72a72	3bd292a396795faf	allowed := (ueAllowedList ue t).map
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-022	FiveGLean.TS23502.ueBuildMsg	4d3efbae0ff2becd	556d312d59e72a72	3bd292a396795faf	exempt := ueExemptFlag ue t
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-021	FiveGLean.TS23502.notifySmfReactivate	df85c68249c886e1	d0684d976a28626b	e6367449551e3423	(activated.filter fun s => s.access == .nonThreeGpp).map
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-022	FiveGLean.TS23502.ueExemptFlag	4d3efbae0ff2becd	cdf9c437b0af0e27	f7be885b5a2902cb	t == .psDataOffReport && ue.inNonAllowedArea
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-023	FiveGLean.TS23502.ueSelect	81443af4eca08fa4	c929ef3853c181e8	e8c049a778456bd7	if t = .psDataOffReport ∧ ue.inNonAllowedArea = true then []
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-023	FiveGLean.TS23502.ueSelect_psDataOff	81443af4eca08fa4	264e71f20f646f97	df175f9c929d8f9b	ueSelect ue .psDataOffReport acc = []
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-024	FiveGLean.TS23502.PduSession.eligible	76d51eb5695ae33d	9583394a8baf9a9e	a705155a71f5b513	(!s.ladn || s.insideLadnArea)
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-025	FiveGLean.TS23502.PduSession.eligible	5c4ef1e46a51f7f3	9583394a8baf9a9e	a705155a71f5b513	&& s.snssaiValid
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-024	FiveGLean.TS23502.ueSelect_sound	76d51eb5695ae33d	294c93d76930e6e6	410db2ed701a0123	s.access = acc ∧ s.eligible = true
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-025	FiveGLean.TS23502.ueSelect_sound	5c4ef1e46a51f7f3	294c93d76930e6e6	410db2ed701a0123	s.access = acc ∧ s.eligible = true
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-028	FiveGLean.TS23502.amfDecide	d4f3e5e7d8cce53d	b9ff72a1fd29a063	7b12fe6774f3661b	a.nrSatellite = true ∧ a.verifyLocation = true ∧ a.plmnAllowedHere = false
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-033	FiveGLean.TS23502.amfDecide	fae407676af405a8	b9ff72a1fd29a063	7b12fe6774f3661b	if m.integrityProtected = false then some .integrityFailure
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-029	FiveGLean.TS23502.ueOnReject	606f482a4b0f539a	ad66e7915fb0088c	c9ef3c56228dabf3	.plmnNotAllowedHere => .selectPlmn
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-031	FiveGLean.TS23502.buildN2Request	7e00ca4cf5117178	6e56bb8e58fb4437	4e11b0687fb31c37	recommended := i.recommended
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-051	FiveGLean.TS23502.buildN2Request	a0bae06180988c28	6e56bb8e58fb4437	4e11b0687fb31c37	n2Sm := if n2SmForwardable i.smfTriggered i.area i.loc then i.smfInfos else []
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-033	FiveGLean.TS23502.unprotected_rejected	fae407676af405a8	d4480194828b48ed	cca58b480ad1c423	amfDecide a m = some .integrityFailure
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-035	FiveGLean.TS23502.updateRestriction	9864e8e8ac78f61b	b7362d496deb59b5	8d3d16e3f4788b0f	else if m.releaseRequest = false ∧ m.rejectPaging = false then none
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-036	FiveGLean.TS23502.updateRestriction	77c7aa4ad2a64391	b7362d496deb59b5	8d3d16e3f4788b0f	else if a.acceptRestriction then m.pagingRestriction
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-035	FiveGLean.TS23502.restriction_deleted	9864e8e8ac78f61b	f1ef8cfb26473380	6652b56e5c3ae9c7	updateRestriction a m = none
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-039	FiveGLean.TS23502.activateSet	941c549ee0694c5e	49089d90fd6971d2	3f8eed0db5bd8843	else if a.nbIot then cand.take (a.maxUp - a.activeUp) else cand
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-039	FiveGLean.TS23502.activateSet_nbIot_bound	941c549ee0694c5e	9615abd71a952aa4	a99fd61fd1c35b83	a.activeUp + (activateSet a m idle).length ≤ a.maxUp
+link	23502-03cb0485-bc99ab.a.k.f.c	hollow	REQ-23502-4.2.3.2-042	FiveGLean.TS23502.oldConnAction	5d9d755c00773516	2b59ee46f3681d92	05bbfb6e3891d8d3	neither the new Service Request nor the new NG-RAN appears: the function only restates the release rule of the next sentence
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-052	FiveGLean.TS23502.QosFlowN2	d63b759e97cc5398	2a62075d75c9f525	f289ac2fc01972fc	redundantTx : Bool := false
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.QosFlowN2.requests	ee41aa1327949f59	86facd8b57caf0ac	892cbf709dc4f40f	def QosFlowN2.requests (f : QosFlowN2) : List RanQosFeature
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-053	FiveGLean.TS23502.qosFlow_at_most_one	ee41aa1327949f59	c3e7d1545b4e444e	d68725caf4cc2f23	f.requests.length ≤ 1
