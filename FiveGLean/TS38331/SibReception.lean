@@ -347,7 +347,6 @@ def sib4Carrier (supported : List Nat) (aerialUe considered downlinkOnly : Bool)
 
 /-- On SIB4 or SIB11, an idle or inactive UE with T331 running performs
 5.7.8.1a. -/
-@[req "REQ-38331-5.2.2.4.5-011" "REQ-38331-5.2.2.4.12-002"]
 def idleMeasurementsOnSib (mode : Mode) (t331Running : Bool) : Bool :=
   (mode == .idle || mode == .inactive) && t331Running
 
@@ -723,14 +722,10 @@ inductive SlAction where
   | configureDrx
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.4.13-005" "REQ-38331-5.2.2.4.13-006" "REQ-38331-5.2.2.4.13-007"
-  "REQ-38331-5.2.2.4.13-008"]
 def communicationActions (u : SlUe) : List SlAction :=
   (if u.rxCommunication then [.useRxPool] else [])
     ++ (if u.txCommunication then [.useTxPool, .measureCbr, .useSync] else [])
 
-@[req "REQ-38331-5.2.2.4.13-009" "REQ-38331-5.2.2.4.13-010" "REQ-38331-5.2.2.4.13-011"
-  "REQ-38331-5.2.2.4.13-012"]
 def positioningActions (u : SlUe) : List SlAction :=
   (if u.prsMeasurement then [.useRxPoolForPrs] else [])
     ++ (if u.prsTransmission then
@@ -808,7 +803,6 @@ def sib15Effects (sharing : List Nat) (info : List (Nat × Nat)) : List Effect :
 /-- The gNB identity is the `gNB-ID-Length` leftmost bits of the 36 bit cell
 identity, taken with the network identity from the first NPN entry when an NPN
 capable UE is in an NPN-only cell, and from the first PLMN entry otherwise. -/
-@[req "REQ-38331-5.2.2.4.10-003" "REQ-38331-5.2.2.4.10-004"]
 def globalGnbId (npnCapable npnOnly : Bool) (npn plmn : AccessEntry) (gnbIdLength : Nat) :
     Nat × Nat :=
   let e := if npnCapable && npnOnly then npn else plmn
