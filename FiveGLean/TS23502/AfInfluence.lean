@@ -817,10 +817,12 @@ def afVsmfOnNotification (data : AfInfluenceRequest) (takesActions amfNeedsDnai 
   (if takesActions then some (afApplyUpdatedPolicy (afPolicyFromRequest data)) else none,
     if amfNeedsDnai then data.dnais.head?.map fun d => { targetDnai := some d } else none)
 
-/-- The V-SMF reconfigures traffic routing from the Traffic Influence data that it received. -/
+/-- From the Traffic Influence data that it received, the V-SMF may reconfigure traffic routing
+(`reconfigures`). -/
 @[req "REQ-23502-4.3.6.5.3-001" "REQ-23502-4.3.6.5.4-003"]
-def afVsmfRouteReconfiguration (data : Option AfInfluenceRequest) : Option AfPolicyActions :=
-  data.map fun d => afApplyUpdatedPolicy (afPolicyFromRequest d)
+def afVsmfRouteReconfiguration (data : Option AfInfluenceRequest) (reconfigures : Bool) :
+    Option AfPolicyActions :=
+  if reconfigures then data.map fun d => afApplyUpdatedPolicy (afPolicyFromRequest d) else none
 
 /-- The HPLMN DNN and S-NSSAI that the H-NEF returns: those of the H-UPF, or else those it is
 configured with. -/
@@ -844,11 +846,13 @@ def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe vsmfAddsIt : B
     (hplmnId : Nat) : AfSubscriptionKey :=
   if targetsAnyUe && vsmfAddsIt then { key with hplmnId := some hplmnId } else key
 
-/-- Include requested HPLMN routing context in an AF influence request. -/
+/-- The AF may add the HPLMN ID (`hplmnId`) and the HPLMN DNN and S-NSSAI (`context`) to its
+influence request. What it does not add stays as it is. -/
 @[req "REQ-23502-4.3.6.5.5-002"]
-def afAddHplmnContext (r : AfInfluenceRequest) (hplmnId : Nat) (dnn snssai : Nat) :
-    AfInfluenceRequest :=
-  { r with hplmnId := some hplmnId, hplmnContext := some (dnn, snssai) }
+def afAddHplmnContext (r : AfInfluenceRequest) (hplmnId : Option Nat)
+    (context : Option (Nat × Nat)) : AfInfluenceRequest :=
+  { r with hplmnId := hplmnId.orElse fun _ => r.hplmnId
+           hplmnContext := context.orElse fun _ => r.hplmnContext }
 
 /-! ## Clause 4.3.7: CN initiated selective deactivation of a UP connection -/
 
@@ -976,21 +980,21 @@ structure AfRrcReconfiguration where
   pduSessionId : Nat
   deriving DecidableEq, Repr
 
-/-- Step 7: the NG-RAN releases the resources of the PDU Session received from the AMF with
-NG-RAN specific signalling; the step is skipped for a UE in RRC_INACTIVE state. -/
+/-- Step 7: the NG-RAN may issue NG-RAN specific signalling (`signals`) to release the resources of
+the PDU Session received from the AMF; the step is skipped for a UE in RRC_INACTIVE state. -/
 @[req "REQ-23502-4.3.7-008"]
-def afNgRanReleaseSignalling (pduSessionId : Nat) (rrcInactive : Bool) :
+def afNgRanReleaseSignalling (pduSessionId : Nat) (rrcInactive signals : Bool) :
     Option AfRrcReconfiguration :=
-  if rrcInactive then none else some { pduSessionId := pduSessionId }
+  if !rrcInactive && signals then some { pduSessionId := pduSessionId } else none
 
 /-! ## Clause 4.3.8: change of network slice instance -/
 
 /-- During PDU Session Establishment, the AMF may select a new network slice instance for the
-S-NSSAI by querying the NSSF. -/
+S-NSSAI (`selects`) by querying the NSSF. -/
 @[req "REQ-23502-4.3.8-001"]
-def afAmfSelectNewNsi (establishing : Bool) (snssai : Nat) (queryNssf : Nat → List Nat) :
-    Option Nat :=
-  if establishing then (queryNssf snssai).head? else none
+def afAmfSelectNewNsi (establishing selects : Bool) (snssai : Nat)
+    (queryNssf : Nat → List Nat) : Option Nat :=
+  if establishing && selects then (queryNssf snssai).head? else none
 
 /-- Result of AMF slice instance selection. -/
 structure AfSliceSelection where

@@ -80,6 +80,10 @@ private def afSubscription : AfEventSubscription :=
 #guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true false 3 == ⟨1, 2, none⟩
 #guard afHnefHplmnParams none (some (1, 2)) == some (1, 2)
 #guard (afVsmfOnNotification { transaction := 1, dnais := [7] } false false) == (none, none)
+#guard afVsmfRouteReconfiguration (some afSample) false == none
+#guard (afVsmfRouteReconfiguration (some afSample) true).isSome
+#guard (afAddHplmnContext afSample (some 4) none).hplmnId == some 4
+#guard (afAddHplmnContext afSample none (some (1, 2))).hplmnContext == some (1, 2)
 #guard (afVsmfOnNotification { transaction := 1, dnais := [7] } true false).2 == none
 #guard (afVsmfOnNotification { transaction := 1, dnais := [7] } false true).2 ==
   some { targetDnai := some 7 }
@@ -93,8 +97,11 @@ private def afSubscription : AfEventSubscription :=
 #guard afModifyConnectingUpf false 1 true true true true == none
 #guard afModifyN3Upf false 1 true false true true ==
   some (.sessionModification 1 false true false false)
-#guard afNgRanReleaseSignalling 5 true == none
-#guard afAmfSelectNewNsi true 3 (fun s => [s, 4]) == some 3
+#guard afNgRanReleaseSignalling 5 true true == none
+#guard afNgRanReleaseSignalling 5 false false == none
+#guard (afNgRanReleaseSignalling 5 false true).isSome
+#guard afAmfSelectNewNsi true true 3 (fun s => [s, 4]) == some 3
+#guard afAmfSelectNewNsi true false 3 (fun s => [s, 4]) == none
 #guard (afSelectSliceInstance [] true).changedSlices
 
 example (s : AfDeactivateState) (c : AfDeactivateCause) (r l : Bool)

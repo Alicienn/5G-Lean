@@ -40,6 +40,12 @@ open FiveGLean.TS23502
 
 #guard N4.establishmentSliceInfo true "internet" 1 == some ("internet", 1)
 #guard N4.measurementReport [] == none
+#guard N4.trafficDetectionReport ⟨true, none, false, false, false, false⟩ (.startOfTraffic 3) ==
+  some ⟨.upf, .smf, .startOfTraffic 3⟩
+#guard N4.trafficDetectionReport ⟨true, none, false, false, false, false⟩ (.stopOfTraffic 3) ==
+  some ⟨.upf, .smf, .stopOfTraffic 3⟩
+#guard N4.trafficDetectionReport ⟨false, none, false, false, false, false⟩ (.startOfTraffic 3) ==
+  none
 #guard (N4.n6TrafficReport [5] ⟨6, (0, 1), 20, none⟩).isNone
 #guard (N4.associateIfFteid [] "upf1" [] false).isNone
 #guard (N4.onSetupRequest .upf [] "smf1" [1] [2]).2 == ⟨.upf, [2]⟩
