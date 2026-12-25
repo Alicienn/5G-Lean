@@ -300,7 +300,6 @@ def locReportCancelRule : SemRule where
 /-- 9.3.1.119: *Expected UE Behaviour* of the CN assisted RAN parameters tuning, ignored when the
 *Core Network Assistance Information for RRC INACTIVE* is included (fact
 `cnAssistanceInfoForInactiveIncluded`). -/
-@[req "REQ-38413-9.3.1.119-001"]
 def tuningExpectedBehaviourRule : SemRule where
   key := "CNAssistedRANTuning.expectedUEBehaviour"
   kind := .ignoredUnless
@@ -318,7 +317,6 @@ def pduSessionPairIdRule : SemRule where
 
 /-- 9.3.1.151: *Maximum Data Burst Volume* of an alternative QoS parameter set, ignored unless
 the QoS flow is delay critical (fact `delayCritical`). -/
-@[req "REQ-38413-9.3.1.151-001"]
 def altMdbvRule : SemRule where
   key := "AlternativeQoSParaSetItem.MaximumDataBurstVolume"
   kind := .ignoredUnless

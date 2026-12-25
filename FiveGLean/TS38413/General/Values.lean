@@ -270,4 +270,22 @@ gNB (TS 33.545); the verification is a parameter. `none` when the message carrie
 def verifyGnbIdentity (verify : Val → Bool) (m : NgMsg) : Option Bool :=
   if m.ep = .ngSetup ∧ m.kind = .initiating then (m.find? 27).map verify else none
 
+/-! ## Conditions read from an enclosing value (9.3.1.119, 9.3.1.151) -/
+
+/-- The receiver ignores the *Expected UE Behaviour* of the CN assisted RAN parameters tuning
+(IE 165) when the message also includes *Core Network Assistance Information for RRC INACTIVE*
+(IE 18). -/
+@[req "REQ-38413-9.3.1.119-001"]
+def expectedUeBehaviourIgnored (m : NgMsg) : Bool :=
+  (m.find? 18).isSome &&
+    (m.find? 165).any fun t => lCNAssistedRANTuning.has t "expectedUEBehaviour"
+
+/-- The receiver ignores the *Maximum Data Burst Volume* of an alternative QoS parameter set
+unless the *Delay Critical* IE of the dynamic 5QI descriptor of the same QoS flow has the value
+"delay critical" (index 0). `qos` is the *QoS Flow Level QoS Parameters* of that flow. -/
+@[req "REQ-38413-9.3.1.151-001"]
+def altMdbvIgnored (qos item : Val) : Bool :=
+  !(dynamicDescriptor qos).any (fun d => lDynamic5QIDescriptor.enumIn d "delayCritical" [0]) &&
+    lAlternativeQoSParaSetItem.has item "MaximumDataBurstVolume"
+
 end FiveGLean.TS38413.General
