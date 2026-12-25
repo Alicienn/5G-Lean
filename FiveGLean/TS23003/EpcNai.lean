@@ -578,12 +578,16 @@ structure AlternativeNai where
 
 namespace AlternativeNai
 
-@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006" "REQ-23003-19.3.7-001"]
+@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006"]
 def toNai (a : AlternativeNai) : Nai := ⟨a.user, unreachableRealm⟩
 
 /-- The Alternative NAI shall contain a username part which is not derived from the IMSI. -/
 @[req "REQ-23003-19.3.7-003"]
 def Valid (a : AlternativeNai) : Prop := ¬ ImsiDerived a.user
+
+/-- The Alternative NAI takes the form of a NAI. -/
+@[req "REQ-23003-19.3.7-001"]
+def Conforms (a : AlternativeNai) : Prop := FiveGLean.TS23003.Wlan.IsNaiForm a.toNai.toChars
 
 def parse? (n : Nai) : Option AlternativeNai :=
   if h : n.realm = unreachableRealm ∧ n.user ≠ [] ∧ ∀ c ∈ n.user, c ≠ '@' then
@@ -635,10 +639,15 @@ inductive KeynameRealm where
   | discovered (realm : List Char)
 
 /-- The keyname NAI: the username is the EMSK name (IETF RFC 6696). -/
-@[req "REQ-23003-19.3.8-001" "REQ-23003-19.3.8-002" "REQ-23003-19.3.8-003"]
+@[req "REQ-23003-19.3.8-002" "REQ-23003-19.3.8-003"]
 def keynameNai (emskName : List Char) : KeynameRealm → Nai
   | .aaaServer p => ⟨emskName, naiRealm false p⟩
   | .discovered r => ⟨emskName, r⟩
+
+/-- The keyname NAI takes the form of an NAI, `username@realm`. -/
+@[req "REQ-23003-19.3.8-001"]
+def KeynameNaiConforms (emskName : List Char) (r : KeynameRealm) : Prop :=
+  FiveGLean.TS23003.Wlan.IsNaiForm (keynameNai emskName r).toChars
 
 theorem keynameNai_aaaServer (r : RootNai) (hr : r.sos = false) (e : List Char) :
     (keynameNai e (.aaaServer r.plmn)).realm = r.toNai.realm := by
