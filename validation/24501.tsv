@@ -15332,3 +15332,29 @@ link	24501-a2d4644a-827cbb.a.k.f.c	ok	REQ-24501-6.1.4.1-128	FiveGLean.TS24501.SM
 link	24501-a2d4644a-827cbb.a.k.f.c	ok	REQ-24501-6.1.4.1-132	FiveGLean.TS24501.SM.Eps.createFlowOrRule	2c7f771c4d61d121	67a1621fa9572006	a409a5623fdb4107	!(s.ma && s.onNon3gpp && hasPdnResource && existsOverNon3gpp)
 link	24501-a2d4644a-827cbb.a.k.f.c	ok	REQ-24501-6.1.4.2-021	FiveGLean.TS24501.SM.Eps.releaseUnassociatedFlows	90dc056875daebce	da1623df7dba3602	f0e58d91fa6cd793	{ s with flows := s.flows.filter fun f => s.rules.any (·.qfi == f.qfi) }
 link	24501-a2d4644a-827cbb.a.k.f.c	ok	REQ-24501-6.2.13-005	FiveGLean.TS24501.SM.Gen.mayProvideInitial	17f93325a4904d04	0578d108187a07a4	fef67002dda383cb	| true, some s => if now < s.validUntil then some (s.remaining, s.exception) else none
+batch	24501-a2d4644a-780a2e.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.1.1-001	FiveGLean.TS24501.SM.NetAuth.smfStart	31e0117a84376b98	11828297bfcc5b2b	9a4671031c9a9483	if !aaAllowed st.emergency || st.proc.isSome then (st, [], [.refused])
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.1.2.2-001	FiveGLean.TS24501.SM.NetAuth.ueComplete	cd3fc5a753e10465	7af9465e712c104e	8e4fc43d939d53d7	({ st with awaiting := none }, [], [.sendComplete k st.psi completePti payload ty])
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.1.2.2-002	FiveGLean.TS24501.SM.NetAuth.ueComplete	c12a5dbc7bc55864	7af9465e712c104e	8e4fc43d939d53d7	[.sendComplete k st.psi completePti payload ty]
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-004	FiveGLean.TS24501.SM.NetMod.bindSegregated	bba754ca7ec90ec3	9c1bf19c422fc7f3	f3ce906c02099483	sdfs.map fun s => (s, dedicated.getD existing)
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-005	FiveGLean.TS24501.SM.NetMod.bindSegregated	73de4e432d6fc1be	9c1bf19c422fc7f3	f3ce906c02099483	dedicated.getD existing
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-006	FiveGLean.TS24501.SM.NetMod.bindSegregated	73228a4a5d547bd9	9c1bf19c422fc7f3	f3ce906c02099483	sdfs.map fun s => (s, dedicated.getD existing)
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-007	FiveGLean.TS24501.SM.NetMod.bindSegregated	4631a281a01002bc	9c1bf19c422fc7f3	f3ce906c02099483	sdfs.map fun s => (s, dedicated.getD existing)
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-008	FiveGLean.TS24501.SM.NetMod.segregate	59b8403528b7d65b	500f225eb111c8f2	863a6073f04e6f87	(rules.map fun r => { r with filters := r.filters.filter fun f => !(seg.contains f) }) ++
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-018	FiveGLean.TS24501.SM.NetMod.considerCaps	c010ebb78eb42467	0ea39c755d7637fb	f76bdde14b68a923	| some c => if t.byUe then ⟨c.rqos, c.mh6⟩ else known
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-019	FiveGLean.TS24501.SM.NetMod.considerCaps	264946dace239c4b	0ea39c755d7637fb	f76bdde14b68a923	if t.byUe then ⟨c.rqos, c.mh6⟩ else known
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-020	FiveGLean.TS24501.SM.NetMod.considerCaps	0dc88b668485e508	0ea39c755d7637fb	f76bdde14b68a923	if t.byUe then ⟨c.rqos, c.mh6⟩ else known
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-021	FiveGLean.TS24501.SM.NetMod.considerCaps	eb9912be1cf276f9	0ea39c755d7637fb	f76bdde14b68a923	if t.byUe then ⟨c.rqos, c.mh6⟩ else known
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.2-022	FiveGLean.TS24501.SM.NetMod.considerCaps	98f3cccea82d510a	0ea39c755d7637fb	f76bdde14b68a923	if t.byUe then ⟨c.rqos, c.mh6⟩ else known
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-011	FiveGLean.TS24501.SM.NetMod.replaceStored	7874f44c873424b2	622a3a6ab748fe0d	bc03e1a8797d2e47	| some rs => processSequentially stepRules s.rules rs
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-053	FiveGLean.TS24501.SM.NetMod.reestablish_fresh	4606f3c39fdb24d5	345cf339d0cdd27d	f40e75daf2589247	n.psi ≠ o.psi ∧ n.psi ∉ used ∧ n.oldPsi = o.psi
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-053	FiveGLean.TS24501.SM.NetMod.reestablish	4606f3c39fdb24d5	288699eea0f3aea4	2e25dd81e0ff7ecb	(freshPsi (o.psi :: usedPsis)).map fun p =>
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-054	FiveGLean.TS24501.SM.NetMod.reestablish	34970a41dc29fca0	288699eea0f3aea4	2e25dd81e0ff7ecb	pduType := o.pduType
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-055	FiveGLean.TS24501.SM.NetMod.reestablish	46e43d0c721bf7b0	288699eea0f3aea4	2e25dd81e0ff7ecb	sscMode := o.sscMode
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-056	FiveGLean.TS24501.SM.NetMod.reestablish	0d86b78d52d145f2	288699eea0f3aea4	2e25dd81e0ff7ecb	dnn := o.dnn
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-057	FiveGLean.TS24501.SM.NetMod.reestablish	2751e4aae32bde77	288699eea0f3aea4	2e25dd81e0ff7ecb	| none => o.snssai
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-058	FiveGLean.TS24501.SM.NetMod.reestablish	65d0b06ebeacdd79	288699eea0f3aea4	2e25dd81e0ff7ecb	| some a => if a.kind == .alternative then o.acceptedSnssai else a.value
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-059	FiveGLean.TS24501.SM.NetMod.reestablish	a6d13cf26987d8c6	288699eea0f3aea4	2e25dd81e0ff7ecb	| some a => if a.kind == .replaced then a.mapped else o.mappedSnssai
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-054	FiveGLean.TS24501.SM.NetMod.reestablish_params	34970a41dc29fca0	0ea1b078243137db	42123ab683c21e5b	n.pduType = o.pduType
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-055	FiveGLean.TS24501.SM.NetMod.reestablish_params	46e43d0c721bf7b0	0ea1b078243137db	42123ab683c21e5b	n.sscMode = o.sscMode
+link	24501-a2d4644a-780a2e.a.k.f.c	ok	REQ-24501-6.3.2.3-056	FiveGLean.TS24501.SM.NetMod.reestablish_params	0d86b78d52d145f2	0ea1b078243137db	42123ab683c21e5b	n.dnn = o.dnn
