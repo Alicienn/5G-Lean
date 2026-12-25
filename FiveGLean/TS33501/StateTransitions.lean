@@ -303,7 +303,8 @@ def countsAfterAuthentication (before : NasCountPairs) : NasCountPairs :=
 value, zero, whatever they were before. -/
 @[req "REQ-33501-6.8.1.2.2-007"]
 theorem authentication_resets_counts (before : NasCountPairs) :
-    countsAfterAuthentication before = {} := rfl
+    (countsAfterAuthentication before).threeGpp = (0, 0) ∧
+      (countsAfterAuthentication before).nonThreeGpp = (0, 0) := ⟨rfl, rfl⟩
 
 /-- The uplink NAS COUNT of the NAS Security Mode Complete that follows a primary
 authentication. -/
