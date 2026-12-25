@@ -216,10 +216,17 @@ def nefServes (authenticated tokenValid : Bool) : Bool := authenticated && token
 
 /-- Between the NEF and an AF outside the operator domain, TLS is used after mutual
 authentication with client and server certificates; `none` when that authentication fails. -/
-@[req "REQ-33501-12.2-001"]
 def nefExternalAfChannel (nefAllowed afAllowed : List String) (nef af : PeerCheck) :
     Option (List Mechanism) :=
   if nefAfAuthentication nefAllowed afAllowed nef af then some (mandatory .nefAf) else none
+
+/-- The NEF and an AF outside the operator domain use TLS, and only after each side has accepted
+the certificate of the other (valid chain and allowed identity). -/
+@[req "REQ-33501-12.2-001"]
+theorem nef_external_af_mutual_certificates_over_tls (nefAllowed afAllowed : List String)
+    (nef af : PeerCheck) :
+    nefExternalAfChannel nefAllowed afAllowed nef af =
+      if acceptPeer afAllowed nef && acceptPeer nefAllowed af then some [.tls] else none := rfl
 
 /-- The NEF determines whether the AF may interact with a network function. -/
 @[req "REQ-33501-5.9.2.3-006"]

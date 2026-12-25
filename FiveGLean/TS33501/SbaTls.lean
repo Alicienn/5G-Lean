@@ -412,10 +412,15 @@ def n32cSecurity (_ : Intermediaries) : N32Security := .tls
 
 /-- An N32-c connection is accepted only with TLS, whatever sits between the
 SEPPs. -/
-@[req "REQ-33501-13.1.2-001"]
 def n32cAccepts (i : Intermediaries) (s : N32Security) : Bool := s == n32cSecurity i
 
 theorem n32c_uses_tls (i : Intermediaries) : n32cSecurity i = .tls := rfl
+
+/-- An N32-c connection between the SEPPs is accepted exactly when it uses TLS. -/
+@[req "REQ-33501-13.1.2-001"]
+theorem n32c_connection_requires_tls (i : Intermediaries) (s : N32Security) :
+    n32cAccepts i s = true ↔ s = .tls := by
+  simp [n32cAccepts, n32cSecurity]
 
 /-- N32-f uses TLS without intermediaries, either with routing-only ones, and
 PRINS with modifying ones. -/

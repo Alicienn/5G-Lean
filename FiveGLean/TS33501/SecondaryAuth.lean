@@ -287,8 +287,12 @@ def acceptAfterAuthorization (authorized : Bool) : Option EstablishmentAccept :=
   if authorized then some ⟨some .success⟩ else none
 
 /-- Re-authentication: the result of a successful one is sent on to the UE. -/
-@[req "REQ-33501-11.1.3-008"]
 def smfSendsReauthResult (r : EapResult) : EapNode × EapResult := (.ue, r)
+
+/-- Re-authentication: when the authentication is successful, EAP-Success is sent to the UE. -/
+@[req "REQ-33501-11.1.3-008"]
+theorem successful_reauthentication_sends_eap_success_to_ue :
+    smfSendsReauthResult .success = (.ue, .success) := rfl
 
 /-- A revocation by the DN-AAA server, which may come in any state of the session. The SMF
 forgets the authorization; it may release the PDU session as the server asks (`releases`). -/
