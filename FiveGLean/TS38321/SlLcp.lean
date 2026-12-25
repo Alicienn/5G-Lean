@@ -469,8 +469,7 @@ remaining resources are served in strict decreasing priority order whatever `SBj
 channels of equal priority equally (`pol.equalPriority`, `slServeEqualPriority`), an SDU that
 fits not being segmented and a segment filling the grant (`slSegmentSize`).
 `hdr` is the subheader size, `rem` the bytes of the grant for SDUs and subheaders. -/
-@[req "REQ-38321-5.22.1.4.1.3-007" "REQ-38321-5.22.1.4.1.3-008" "REQ-38321-5.22.1.4.1.3-009"
-  "REQ-38321-5.22.1.4.1.3-013"]
+@[req "REQ-38321-5.22.1.4.1.3-007" "REQ-38321-5.22.1.4.1.3-008" "REQ-38321-5.22.1.4.1.3-009"]
 def slAllocate (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState)
     (pol : SlSchedPolicy := {}) : Nat × List Slot :=
   let r := lcpPol hdr rem g.toLcp pol (slSdSlots pol chs)

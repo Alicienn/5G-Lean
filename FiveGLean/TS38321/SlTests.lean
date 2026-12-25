@@ -279,6 +279,8 @@ def tRes := slTxGrant tEnt tG tCh
 #guard slPucchAck { feedbackDisabled := true, noGrantForRetx := true } == .negative
 #guard slPucchAck { retxNotActive := true } == .negative
 #guard slPucchAck {} == .fromPsfch
+#guard slPucchAck { pucchConfigured := false } == .none
+#guard slPucchAck { pucchConfigured := false, initialTxNotActive := true, grantIgnored := true } == .none
 
 -- DTX counting with two carriers.
 def dtx0 := slDtxInit [1, 2]
