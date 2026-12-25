@@ -11752,3 +11752,4 @@ link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.8.3-006	FiveGLean.TS38331.
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.8.3-007	FiveGLean.TS38331.ReconfigFailure.dapsRestoreSrbs	f2da101fdd7bd1ae	1565a23a733773ba	5830e5b53c45a3b7	(if c.masterKeyUpdate then [] else [.keepSourceSrbStateVariables i]) ++
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.8.3-008	FiveGLean.TS38331.ReconfigFailure.dapsRestoreSrbs	11d19b1c178a2949	1565a23a733773ba	5830e5b53c45a3b7	.releaseTargetSrbPdcp i
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.8.3-009	FiveGLean.TS38331.ReconfigFailure.dapsRestoreSrbs	733239449b82bf7a	1565a23a733773ba	5830e5b53c45a3b7	.releaseTargetSrbRlc i, .releaseTargetSrbLch i,
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.8.3-010	FiveGLean.TS38331.ReconfigFailure.dapsRestoreSrbs	2646d27daa8bf2e7	1565a23a733773ba	5830e5b53c45a3b7	.discardSourceSrbSdus i])
