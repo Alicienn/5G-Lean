@@ -2520,3 +2520,28 @@ link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-001	FiveGLean.TS23003.Apn
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-002	FiveGLean.TS23003.Apn.Ifpei	d509a35f04bb0699	177dbd45ef320a63	ab6e74093b136a12	tac : Fin (10 ^ 6)
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-003	FiveGLean.TS23003.Apn.Ifpei	4c2d1db8580b9aa7	177dbd45ef320a63	ab6e74093b136a12	tac : Fin (10 ^ 6)
 link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-004	FiveGLean.TS23003.Apn.Ifpei	4d7cc793b141ffce	177dbd45ef320a63	ab6e74093b136a12	fac : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-005	FiveGLean.TS23003.Apn.Ifpei	527ae0803ab50cc6	177dbd45ef320a63	ab6e74093b136a12	fac : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-006	FiveGLean.TS23003.Apn.Ifpei	4fd8a0b05c89764b	177dbd45ef320a63	ab6e74093b136a12	snr : Fin (10 ^ 6)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-008	FiveGLean.TS23003.Apn.Ifpei	b505a70239cfbbc2	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-009	FiveGLean.TS23003.Apn.Ifpei	a07f859c244580c8	177dbd45ef320a63	ab6e74093b136a12	svn : Fin (10 ^ 2)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.2-010	FiveGLean.TS23003.Apn.Ifpei.UpdateAllowed	c162adadda805345	791cf349216d1eda	4af0da614ff05353	new.tac = old.tac ∧ new.fac = old.fac ∧ new.snr = old.snr
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.4.3-001	FiveGLean.TS23003.Apn.Ifpei.SequentialSnrs	b63422bad0bd9412	27ce2fcd9d33a9fc	ea8e3f9e38d2645b	allocated = List.range' start allocated.length
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-001	FiveGLean.TS23003.Apn.Ifpsi	8d3f730fe32200ac	93671d5f46ab4963	b3170dd96a7531ea	fpin : DigitString 1 9
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-002	FiveGLean.TS23003.Apn.Ifpsi	c4b6e7a2826dd323	93671d5f46ab4963	b3170dd96a7531ea	mcc : Mcc
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-004	FiveGLean.TS23003.Apn.Ifpsi	75fce67a50181851	93671d5f46ab4963	b3170dd96a7531ea	con : DigitString 3 3
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-005	FiveGLean.TS23003.Apn.Ifpsi	210b12c5390d6841	93671d5f46ab4963	b3170dd96a7531ea	con : DigitString 3 3
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.2-006	FiveGLean.TS23003.Apn.Ifpsi	c6c9fe69ff0e397a	93671d5f46ab4963	b3170dd96a7531ea	fpin : DigitString 1 9
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.3-001	FiveGLean.TS23003.Apn.Ifpsi.toChars_decimal	1f768ba1e07a8a86	f44cd528bae6796c	31b7077d336d0323	∀ c ∈ i.toChars, ∃ d : Digit, d.toChar = c
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.3-002	FiveGLean.TS23003.Apn.Ifpsi.NationallyAdministered	8f4fb763e79c3ebf	4568a7572e6dce33	697803f32f193b5b	i.con ∈ (plan i.mcc).conPlan ∧ (plan i.mcc).nfpsiStructure i.nfpsi
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-10.5.3-003	FiveGLean.TS23003.Apn.Ifpsi.UniqueFpin	63b883b5ec8d606a	b43ff531d5a04e57	dfbc446e0d45f12f	subscribers.Nodup
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-11-003	FiveGLean.TS23003.Apn.LsaKnown	2abafd3f9a12141a	466fc3fd6e52b07b	c7458aa40341cd83	l ∈ networkLsas ∧ l ∈ simLsas
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-11-004	FiveGLean.TS23003.Apn.LsaId.mk'	bd15907c2bfc7bcb	d4d0c6792289bc63	9b3a7d458f3181ef	code.val * 2 + (match k with | .plmnSignificant => 0 | .universal => 1)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-12.5-001	FiveGLean.TS23003.Misc5g.CellServiceAreas	48d15531fd7c6234	61c5f349ef24bae0	f8738dc8086ec253	| two (bc : Sa) (csPs : Sa)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-12.7.1-001	FiveGLean.TS23003.Nid	bde8d24eb0735056	6be264540f40e083	44731ecd6cc7f1f3	value : Fin (2 ^ 40)
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-12.7.1-002	FiveGLean.TS23003.NidRecommended	fbfbfd3fbef205e0	c606e516a81d4f1c	d631dd4d0fd2b26b	usesCredentialsHolderViaAaa = true → n.assignmentMode ≠ .selfAssigned
+link	23003-ce611a55-9e3640.a.k.f.c	hollow	REQ-23003-12.7.3-001	FiveGLean.TS23003.Gin	bd66ae2318ba02cd	fe287d06c0fb93d8	3f7ed841ccce8c47	The link is on a type alias: nothing here says that the GIN consists of an MCC, an MNC and a 44-bit NID. The structure SnpnId that holds these fields is not linked.
+link	23003-ce611a55-9e3640.a.k.f.c	hollow	REQ-23003-12.7.3-002	FiveGLean.TS23003.Nid.assignmentMode	562cada091d3bcae	0b5f143e780a8239	f68ff806f368a28f	The sentence says that self-assignment is encoded by assignment mode value 1. The linked declaration only forwards to NidAssignmentMode.ofCode and never states that value.
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-001	FiveGLean.TS23003.Ims.HomeDomainValid	234609d0cd5be4c1	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true ∧ (text ls).length ≤ 255
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-002	FiveGLean.TS23003.Ims.HomeDomainValid	cdd4a909d905966d	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-003	FiveGLean.TS23003.Ims.HomeDomainValid	7b84641640bfda83	7bff08bef8fb37b0	2ac895c87403c847	wellFormed ls = true
+link	23003-ce611a55-9e3640.a.k.f.c	ok	REQ-23003-13.2-004	FiveGLean.TS23003.Ims.homeDomainFor	cd13fee3f771d0fd	68bc65c58499c610	46b6148ea427f00f	isimDomain.getD (homeDomain p)
