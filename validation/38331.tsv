@@ -12526,3 +12526,28 @@ link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-041	FiveGLean.TS38331.Fa
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-042	FiveGLean.TS38331.FailInfo.mcgInitiation	afb2b93b9a05bb0d	8aeb3a33232f7db4	3d7d2b57870b3487	(if r.ltmL1 then [.stopLtmL1Evaluation] else [])
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-043	FiveGLean.TS38331.FailInfo.onMcgFailure	c455a9b2b65f3603	23a82f2949dc14c6	9033d48a1b7758ab	(mcgInitiation r, mcgContents cause dc objects eutra utra eutraScg)
 link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-045	FiveGLean.TS38331.FailInfo.mcgType	728786b32450f540	1b7ceee325d661a3	ef89eec239eed3a3	| .t310 => .t310Expiry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-046	FiveGLean.TS38331.FailInfo.mcgType	74877dde2ff76056	1b7ceee325d661a3	ef89eec239eed3a3	| .t312 => .t312Expiry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-047	FiveGLean.TS38331.FailInfo.mcgType	0f6c06875c625527	1b7ceee325d661a3	ef89eec239eed3a3	| .randomAccess true => .beamFailureRecoveryFailure
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-048	FiveGLean.TS38331.FailInfo.mcgType	07cd96074d22f82a	1b7ceee325d661a3	ef89eec239eed3a3	| .randomAccess false => .randomAccessProblem
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-049	FiveGLean.TS38331.FailInfo.lowerType	860439ea6514acf8	59c7ed5e43a5bdc9	034f91df803823d7	| .lbt => .lbtFailure
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-050	FiveGLean.TS38331.FailInfo.lowerType	4590556b6e868b40	59c7ed5e43a5bdc9	034f91df803823d7	| .bh => .bhRlf
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-052	FiveGLean.TS38331.FailInfo.mcgContents	f77525d472ad6866	d49cb6e714346a92	27bebdce78d5ba2f	{ failureType := mcgType cause, measResultFreqList := mcgFreqList objects,
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-063	FiveGLean.TS38331.FailInfo.mcgContents	a6508cba4526f330	d49cb6e714346a92	27bebdce78d5ba2f	measResultScg := if dc = .nrDc then some (measResultScgFailure objects) else none,
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-053	FiveGLean.TS38331.FailInfo.mcgFreqList	c5780cc4de473005	c220ede6a41eb5ad	0b6794885209c083	(objects.filter fun o => o.mcg && o.measured).map freqEntry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-054	FiveGLean.TS38331.FailInfo.mcgFreqList	f7e7051568bfb292	c220ede6a41eb5ad	0b6794885209c083	).map freqEntry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-055	FiveGLean.TS38331.FailInfo.mcgFreqList	523cc8a342eef267	c220ede6a41eb5ad	0b6794885209c083	).map freqEntry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-056	FiveGLean.TS38331.FailInfo.mcgFreqList	71278048ce9313cd	c220ede6a41eb5ad	0b6794885209c083	).map freqEntry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-057	FiveGLean.TS38331.FailInfo.neighbourList	e0d74b9f305ff0b5	f6cfabc906009785	a5093127a331185b	(cells.mergeSort fun a b =>
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-058	FiveGLean.TS38331.FailInfo.sortResults	616b5515edeb5792	4424676642888e1f	36bf0465a80f89cb	if cells.any (!·.ssb.isEmpty) then n.ssb else n.csiRs
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-059	FiveGLean.TS38331.FailInfo.sortingQuantity	60729093e8e57386	7d65f1dacd26daa3	2c730a57ec32c46f	if rsrp then .rsrp else if rsrq then .rsrq else .sinr
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-060	FiveGLean.TS38331.FailInfo.includeAvailable	3322ffad39e2f433	129fb38f00cd4366	ce6b8a50ddc0ff23	fields.filterMap fun f => f.2.map fun v => (f.1, v)
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-061	FiveGLean.TS38331.FailInfo.otherRatLists	ad000b279d1754a0	ca8b5657ece1960f	df7973ffe36f7e8f	rankedFrequencies [.rsrp, .rsrq, .sinr] eutra
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-062	FiveGLean.TS38331.FailInfo.otherRatLists	043a441e563878ce	ca8b5657ece1960f	df7973ffe36f7e8f	rankedFrequencies [.rscp, .ecN0] utra
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-066	FiveGLean.TS38331.FailInfo.submitMcgReport	f2d8175aef70266f	99cf9eedb256159c	2acf5f6ca370a6ab	t316Running := true
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-067	FiveGLean.TS38331.FailInfo.submitMcgReport	96b387d56052f8a8	99cf9eedb256159c	2acf5f6ca370a6ab	if c.splitSrb1 then .splitSrb1
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-068	FiveGLean.TS38331.FailInfo.submitMcgReport	1c5df8668e22178b	99cf9eedb256159c	2acf5f6ca370a6ab	else .srb3InUlInformationTransferMrdc
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-070	FiveGLean.TS38331.FailInfo.onT316Expiry	8d3506680bd6f04a	cd74741386eda8e3	9338fdbab01ccfa3	some (global.elim (.physical pci carrier) .global)
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-071	FiveGLean.TS38331.FailInfo.onT316Expiry	674bec22537f986b	cd74741386eda8e3	9338fdbab01ccfa3	some .t316Expiry
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-072	FiveGLean.TS38331.FailInfo.reestablishOnT316Expiry	9744e6238309a89f	c7d59dde5c400088	c1614d636971826b	Reest.initiate c d
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-074	FiveGLean.TS38331.FailInfo.indirectInitiation	259519caea1d7075	83fd717a1daff89f	682a3269b67bf9ef	[.resetRelaySidelinkMac, .stopT421]
+link	38331-3c61655a-a019fa.a.k.f.c	ok	REQ-38331-5.7.3.5-075	FiveGLean.TS38331.FailInfo.indirectInitiation	de34c5b2fd29bc7c	83fd717a1daff89f	682a3269b67bf9ef	[.resetRelaySidelinkMac, .stopT421]
