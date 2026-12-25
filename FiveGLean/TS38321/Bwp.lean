@@ -737,7 +737,6 @@ theorem pdcch_switch_switches_to_indicated (cfg : BwpConfig) (ctx : TCtx BwpTime
 /-- During a Random Access procedure, a PDCCH for BWP switching that does not complete
 it is switched or ignored as the UE decides, whereas the one completing it with the
 C-RNTI is always followed. -/
-@[req "REQ-38321-5.15.1-052"]
 theorem pdcch_switch_during_ra_is_ue_choice (cfg : BwpConfig) (ctx : TCtx BwpTimer)
     (s : BwpState) (target : BwpId) (switchDuringRa : Bool) (h : s.raOngoing = true) :
     (bwpHandle cfg ctx s (.input (.pdcchSwitch target false false .downlink))) = (s, [], []) ∧
