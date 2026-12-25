@@ -240,7 +240,6 @@ def authAndSmc (device relay : Node) (up down : Via) (auth : An3Auth) (method : 
 
 /-- A verified registration with no newer context reuses the existing one: neither primary
 authentication nor a NAS SMC follows. -/
-@[req "REQ-33501-7.2.1-093"]
 theorem verified_current_context_reused (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down (amfOnAn3Registration true false false) method kseaf supi
@@ -249,7 +248,7 @@ theorem verified_current_context_reused (device relay : Node) (up down : Via)
 /-- When the integrity of the registration is verified and no newer context was activated over
 3GPP access, the AMF reuses the context: no authentication and no NAS SMC follows. It may still
 decide to authenticate. -/
-@[req "REQ-33501-7.2.1-001" "REQ-33501-7.2.1-016"]
+@[req "REQ-33501-7.2.1-001" "REQ-33501-7.2.1-016" "REQ-33501-7.2.1-093"]
 theorem verified_registration_may_skip_authentication (device relay : Node) (up down : Via)
     (method : AuthMethod) (kseaf supi abba : Octets) :
     authAndSmc device relay up down
@@ -967,7 +966,6 @@ theorem n5cw_always_authenticated (c : N5cwCase) :
 
 /-- The request of the AUSF to the UDM carries the SUCI or the SUPI, never the 5G-GUTI, and
 the N5CW indication. -/
-@[req "REQ-33501-7.2.1-073"]
 theorem n5cw_udm_request (c : N5cwCase) :
     ⟨.ausf, .udm, .sba, .udmGet (n5cwUdmId c) true⟩ ∈ n5cwTrace c ∧
       ∀ g, n5cwUdmId c ≠ .guti g := by
@@ -977,6 +975,15 @@ theorem n5cw_udm_request (c : N5cwCase) :
   · cases h
   · rename_i hn
     exact hn g h
+
+/-- The request of the AUSF to the UDM has the N5CW indication set, and identifies the device by
+its SUCI or SUPI. -/
+@[req "REQ-33501-7.2.1-073"]
+theorem n5cw_udm_request_has_indication (c : N5cwCase) :
+    ⟨.ausf, .udm, .sba, .udmGet (identity := n5cwUdmId c) (indication := true)⟩ ∈
+        n5cwTrace c ∧
+      ∀ g, n5cwUdmId c ≠ .guti g :=
+  n5cw_udm_request c
 
 @[req "REQ-33501-7.2.1-074"]
 theorem udm_invokes_sidf_for_suci (c : N5cwCase) (s v : Nat) (h : c.nai = .suci s v) :
@@ -1025,11 +1032,19 @@ theorem ktwif_from_kamf (c : N5cwCase) (h : c.keyDelivered = true) :
       .nonThreeGpp))⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace, twifKeySteps, h, ktwif]
 
-@[req "REQ-33501-7.2.1-079" "REQ-33501-7.2.1-080" "REQ-33501-7.2.1-082"]
+@[req "REQ-33501-7.2.1-079" "REQ-33501-7.2.1-082"]
 theorem twif_smc_null_with_success (c : N5cwCase) :
     ⟨.amf, .twif, .n2, .smc 2 true true⟩ ∈ n5cwTrace c ∧
       ⟨.twif, .amf, .n2, .smcComplete⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace]
+
+/-- The NAS Security Mode Command to the TWIF contains the EAP-Success and selects the NULL
+algorithms. -/
+@[req "REQ-33501-7.2.1-080"]
+theorem twif_smc_has_success_and_null_algorithms (c : N5cwCase) :
+    ⟨.amf, .twif, .n2, .smc (connection := 2) (eapSuccess := true)
+      (nullAlgorithms := true)⟩ ∈ n5cwTrace c :=
+  (twif_smc_null_with_success c).1
 
 /-- EAP-Success reaches the device only once the TWIF has K_TWIF. -/
 @[req "REQ-33501-7.2.1-081"]
@@ -1041,11 +1056,21 @@ theorem no_success_before_ktwif (c : N5cwCase) (h : c.keyDelivered = false) :
   intro s hs
   simpa using List.all_eq_true.mp hall s hs
 
-@[req "REQ-33501-7.2.1-083" "REQ-33501-7.2.1-084"]
+@[req "REQ-33501-7.2.1-084"]
 theorem twif_delivers_ktnap (c : N5cwCase) (h : c.keyDelivered = true) :
     ⟨.twif, .twap, .aaa, .tnapKey (ktnap (ktwif (kamf c.kseaf c.supi c.abba)) .tnap)⟩ ∈ n5cwTrace c ∧
       ⟨.twap, .n5cw, .l2, .eapSuccess⟩ ∈ n5cwTrace c ∧
       ⟨.twif, .amf, .n2, .contextSetupResponse⟩ ∈ n5cwTrace c := by
+  simp [n5cwTrace, twifKeySteps, h]
+
+/-- With K_TWIF, the TWIF sends the Trusted WLAN Access Point the K_TNAP derived from it and the
+EAP-Success, and the access point forwards the EAP-Success to the N5CW device. -/
+@[req "REQ-33501-7.2.1-083"]
+theorem twif_sends_ktnap_and_success (c : N5cwCase) (h : c.keyDelivered = true) :
+    ⟨.twif, .twap, .aaa, .tnapKey (ktnap (ktwif (kamf c.kseaf c.supi c.abba)) .tnap)⟩ ∈
+        n5cwTrace c ∧
+      ⟨.twif, .twap, .aaa, .eapSuccess⟩ ∈ n5cwTrace c ∧
+      ⟨.twap, .n5cw, .l2, .eapSuccess⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace, twifKeySteps, h]
 
 /-! ## Wireline access for a 5G-RG (clause 7B.2) -/
