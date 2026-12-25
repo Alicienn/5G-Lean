@@ -3333,3 +3333,29 @@ link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.5.2-006	FiveGLean.TS33501.ud
 link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.1.5.2-009	FiveGLean.TS33501.udmRetryAmf	3463350cc100687b	f7a4134231268590	46bac9264d56e5af	amfs.find? fun a => a.access != failed.access
 link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.2.1-001	FiveGLean.TS33501.knasInt_from_kamf	c28ec91bcf00b88a	7aec2a9e8e0a87e8	3e9732a3abaec587	(meSubkeys kamf integrity ciphering ulCount).knasInt = algKey kamf .nasInt integrity 128
 link	33501-734ede52-474279.a.k.f.c	ok	REQ-33501-6.2.1-002	FiveGLean.TS33501.knasEnc_from_kamf	171b2d2f9dbbc207	88c46e4644194157	aae19e8c39950047	(meSubkeys kamf integrity ciphering ulCount).knasEnc = algKey kamf .nasEnc ciphering 128
+batch	33501-734ede52-0809b7.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.1-003	FiveGLean.TS33501.up_keys_from_kgnb	b5f409ec49ece9aa	2754153136326e73	20f5719c8130754b	(gnbAsKeys k c i).upEnc = algKey k .upEnc c 128
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.1-004	FiveGLean.TS33501.up_keys_from_kgnb	0f160b4e47c111c8	2754153136326e73	20f5719c8130754b	(gnbAsKeys k c i).upInt = algKey k .upInt i 128
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.1-005	FiveGLean.TS33501.rrc_keys_from_kgnb	d36817b53c92c3a4	0bff9c91f86c2a89	0bbc086d5962da5b	(gnbAsKeys k c i).rrcInt = algKey k .rrcInt i 128
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.1-006	FiveGLean.TS33501.rrc_keys_from_kgnb	8e98fdae200a1732	0bff9c91f86c2a89	0bbc086d5962da5b	(gnbAsKeys k c i).rrcEnc = algKey k .rrcEnc c 128
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-003	FiveGLean.TS33501.arpf_derives_from_k	76ff3095f99007a8	552c14766363f5b9	38a20e1ba786d847	Kdf.kausf (f3 k opc rand) (f4 k opc rand) snn (sqnXorAk autn)
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-004	FiveGLean.TS33501.udmResponseAka	b8a052d244467036	572c6ff5332fd1c7	b8514519473137a3	{ av := he, method := .fiveGAka, akma := akmaSubscription }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-004	FiveGLean.TS33501.udmResponseEap	b8a052d244467036	47ff030e96e18bed	4ff8d6ba00bfd3ef	{ av, method := .eapAkaPrime, akma := akmaSubscription }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-006	FiveGLean.TS33501.arpfHeAv	92e3b940bd665178	ed19ff16854775f6	b048475d2afade1b	udmHeAv rand v.autn v.xres v.ck v.ik snn
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-012	FiveGLean.TS33501.seafDeriveKamf	70ea49216724867f	64b30f8903b506ef	fc2c94b8169da76f	{ kseaf := none, kamf := some (ueKamf kseaf supi abba) }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-013	FiveGLean.TS33501.kamf_handed_over_on_success	35d554ff8bf78c46	231291b7acafcc79	63a338e955bf21f3	seafHandOver ksi abba knownSupi (.success k s)
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-014	FiveGLean.TS33501.amfKeyForTransfer	e659a6a9fc1cc0e2	29e2a3680dc2e41f	aaee44fb8935868f	if deriveNew then kamfPrime kamf m else kamf
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-015	FiveGLean.TS33501.target_amf_uses_kamf_prime	7fb057ea63864380	6f4b717434ae9ef7	208f8b51f9839307	(targetAmfContext (sourceHandoverRequired s true).1 algs kept needsContainer).kamf
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-016	FiveGLean.TS33501.amfNasKeys	61b2887146664b63	6b13e18cf940ce42	f10ca1ae812d1e43	(algKey kamf .nasInt integrity 128, algKey kamf .nasEnc ciphering 128)
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-017	FiveGLean.TS33501.amfAccessKey	2a3ab99df6350f84	e8f550959fae1267	918d1da274f2965b	kgnb kamf ulCount a
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-018	FiveGLean.TS33501.amfSendKgnb	a43cdd1ba002314e	54c7d04e9a32ddca	6b006e6cee56388f	{ kgnb := amfAccessKey kamf ulCount .threeGpp }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-019	FiveGLean.TS33501.amf_sends_nh_with_ncc	fa3564697bd91221	a15fe61b20441525	142f9f3db2527647	(amfPathSwitchKeys kamf c none).pair = { key := nextHop kamf c.key, ncc := c.ncc + 1 }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-020	FiveGLean.TS33501.target_amf_gets_nh_and_ncc	139def102416e24a	f061bb9ea5af0c5f	0b8da2023c1cb65b	(sourceHandoverRequired s false).1.pair = s.chain.next s.kamf
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-021	FiveGLean.TS33501.n3iwf_uses_kn3iwf_as_msk	b2c5996bd61be8e7	b4c1dff201fe4c62	ee84d1d9c74b4fa3	n3iwfOnKey (amfKn3iwfOnKamf f kamfKey n) = .ipsecEstablished (kn3iwf kamfKey n)
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.1-023	FiveGLean.TS33501.n3iwf_uses_kn3iwf_as_msk	b6b5bf0f97dac075	b4c1dff201fe4c62	ee84d1d9c74b4fa3	.ipsecEstablished (kn3iwf kamfKey n)
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.2-001	FiveGLean.TS33501.provisionSubscription	e0f6517c74f0fb03	c9335b07540194c8	e7f2868679ac2f4b	{ arpfKey := k, usim := { k, opc, sqnMs := 0 } }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.2-002	FiveGLean.TS33501.usim_accepts_arpfAv	767e06436cb03269	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.2-003	FiveGLean.TS33501.provisionUsim	689a9e1d185b62c7	f06ca112e9913128	af13b90a12a5bf23	{ k, homeNetworkPublicKey := operatorKey }
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.2-005	FiveGLean.TS33501.ueAuthenticate	699c658a71162461	9d7f99e39350937e	94fb53be801cc413	.response (resStar ck ik snn rand res) kAusf (kseaf kAusf snn)
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.2-006	FiveGLean.TS33501.ueCommitKausf	d4c7c626b49574df	b3a57a49565a0fb3	613075deccb1bfab	| .fiveGAka, .securityModeCommand v => s.onSecurityModeCommand v
+link	33501-734ede52-0809b7.a.k.f.c	ok	REQ-33501-6.2.2.2-010	FiveGLean.TS33501.ueOnEapSuccess	bb32ef9373ceeefa	1b7c871988faabed	61912f5876ad6087	| some k => { latest := some k, pending := none }
