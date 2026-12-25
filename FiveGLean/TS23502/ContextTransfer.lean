@@ -126,13 +126,13 @@ theorem inactive_outside (p : AstParameters) (t : Nat) (h : p.coverage ≠ [])
     (hn : t ∉ p.coverage) : activateInArea p t = false := by
   simp [activateInArea, h, hn]
 
-/-- Having received Coverage Area information, the AMF sends the UE reconnection
-indication to the UE in a configuration update, by registration or by the UE
-Configuration Update procedure: (to, procedure, indication). -/
+/-- The AMF sends the UE reconnection indication held in the UE context to the UE in a
+configuration update, by registration or by the UE Configuration Update procedure:
+(to, procedure, indication). -/
 @[req "REQ-23502-4.28.2.1-004"]
-def sendReconnection (coverageReceived byRegistration : Bool) :
+def sendReconnection (heldInUeContext byRegistration : Bool) :
     Option (String × String × String) :=
-  if coverageReceived then
+  if heldInUeContext then
     some ("UE", if byRegistration then "Registration" else "UE Configuration Update",
       "UE reconnection indication")
   else none

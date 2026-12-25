@@ -287,10 +287,17 @@ structure MoqResponse where
 def moqResponse (c : MoqControl) (relay : Nat) : MoqResponse :=
   ⟨if c.mqrai then some relay else none⟩
 
-/-- The relay takes the uplink traffic addressed to the MoQ Relay IP Address. -/
+/-- What the UPF does with a packet of a session with the MoQ relay. -/
+inductive MoqTraffic where
+  | relayFunctionality
+  | forwardingRules
+  deriving DecidableEq, Repr
+
+/-- The instructed UPF identifies the uplink traffic by the MoQ Relay IP Address and handles
+it as the MoQ relay. -/
 @[req "REQ-29244-5.38.7.2-008"]
-def relayHandles (c : MoqControl) (uplink : Bool) (relay dst : Nat) : Bool :=
-  c.mqrei && uplink && relay == dst
+def moqTraffic (c : MoqControl) (uplink : Bool) (relay dst : Nat) : MoqTraffic :=
+  if c.mqrei && uplink && relay == dst then .relayFunctionality else .forwardingRules
 
 /-- The QoS related marking of the QER of a downlink PDR. -/
 inductive QosMarking where

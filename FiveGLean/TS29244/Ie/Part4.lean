@@ -46,9 +46,21 @@ def OciFlags.aoci : Flag := ⟨0, 1⟩
 /-- The AOCI flag of Overload Control Information the UP function includes in a
 message: set when the message is a Session Establishment Response (message type 51)
 with a rejection cause, and also when the information is tied to its Node ID. -/
-@[req "REQ-29244-8.2.76-004"]
 def ociAssociatedWithNodeId (includesOci : Bool) (msgType cause : Nat) (tiedToNodeId : Bool) : Bool :=
   includesOci && ((msgType == 51 && isRejectionCause cause) || tiedToNodeId)
+
+/-- The value of the OCI Flags IE that the UP function sends. -/
+def ociFlagsValue (includesOci : Bool) (msgType cause : Nat) (tiedToNodeId : Bool) :
+    List UInt8 :=
+  [if ociAssociatedWithNodeId includesOci msgType cause tiedToNodeId then 1 else 0]
+
+/-- The AOCI flag is set in the OCI Flags IE of a Session Establishment Response that rejects
+the request and carries Overload Control Information. -/
+@[req "REQ-29244-8.2.76-004"]
+theorem aoci_set_in_rejected_establishment (cause : Nat) (tiedToNodeId : Bool)
+    (rejected : isRejectionCause cause = true) :
+    OciFlags.aoci.inBytes (ociFlagsValue true 51 cause tiedToNodeId) = true := by
+  simp [ociFlagsValue, ociAssociatedWithNodeId, rejected, OciFlags.aoci, Flag.inBytes]
 
 /-! ## 8.2.77 PFCP Association Release Request -/
 

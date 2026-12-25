@@ -251,6 +251,15 @@ theorem Reject.cause28_state (cfg : Reject.Cfg) (f : Reject.RFacts) (st : Option
   simp [Reject.cause28, h, Upd.Reject.onAcc, UeMm.modAcc, UeMm.acc_setAcc, Reg.Reject.adapt,
     UeState.applicableTo]
 
+/-- #28 over wireline access: 5GMM-REGISTERED.NON-ALLOWED-SERVICE as well, and no registration
+is started on the release of the connection. -/
+theorem Reject.cause28_wireline (cfg : Reject.Cfg) (f : Reject.RFacts) (st : Option ServiceType)
+    (u : UeMm) (h : cfg.upd.base.access = .nonThreeGpp)
+    (hw : f.upd.base.wireline ≠ Wireline.notWireline) (hs : st ≠ some .highPriorityAccess) :
+    ((Reject.cause28 cfg f st u).1.acc .nonThreeGpp).state = .registered .nonAllowedService ∧
+      Reject.Action.registerAfterRelease ∉ (Reject.cause28 cfg f st u).2.2 := by
+  simp [Reject.cause28, h, hw, hs, Upd.Reject.onAcc, UeMm.modAcc, UeMm.acc_setAcc]
+
 /-- #28 over non-3GPP access other than wireline: abnormal. -/
 theorem Reject.cause28_non3gpp (cfg : Reject.Cfg) (f : Reject.RFacts) (st : Option ServiceType) (u : UeMm)
     (h : cfg.upd.base.access = .nonThreeGpp) (hw : f.upd.base.wireline = Wireline.notWireline) :
