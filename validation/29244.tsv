@@ -6863,3 +6863,28 @@ link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.33.8.3-004	FiveGLean.TS29244.E
 link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.33.8.3-005	FiveGLean.TS29244.EdgeComputing.due	24cff1485d4794ff	cb6268d503095d1e	43d39380fda2daaf	decide (period ≤ sinceLast)
 link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.33.8.3-006	FiveGLean.TS29244.EdgeComputing.due	e43d06edea65d586	cb6268d503095d1e	43d39380fda2daaf	exceeds mn mx av d
 link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.33.8.3-008	FiveGLean.TS29244.EdgeComputing.sent_after_wait	ac02bc8d90eef0a4	3228f71bca78281b	6b5eb44829212847	onWaitEnd w.until_ minWait (onMeasurement c now w d).1
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.33.8.3-009	FiveGLean.TS29244.EdgeComputing.onMeasurement	ac5e72a95e321da4	8c2dcd0c6610a88a	d37dbdcbdb419fcb	else if w.until_ ≤ now then (⟨now + minWait, none⟩, some d)
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.2-011	FiveGLean.TS29244.Mbs.forwardMulticast	c6cc47d228889d6b	70bd0ca79fab59ab	25a622044e38bc87	if multicastTransport && a.fssm then
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.2-013	FiveGLean.TS29244.Mbs.provisionMbs	5dd3cbb38b59fdac	8629e82da8cde2f5	efe7f6aef0a37307	n6MulticastAddress := n6Ssm
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.2-014	FiveGLean.TS29244.Mbs.provisionMbs	f060e19bb245bce9	8629e82da8cde2f5	efe7f6aef0a37307	llssmParameters := n3Multicast
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.2-015	FiveGLean.TS29244.Mbs.provisionMbs	5f9abc9815d0faf3	8629e82da8cde2f5	efe7f6aef0a37307	unicastTunnels := if unicast then knownTunnels else []
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.4-002	FiveGLean.TS29244.Mbs.deactivate	a3a0242fc39400b6	68050fb81c7ba43b	8ab482a07862d96f	if activationByData then { buff := true, nocp := true }
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.4-003	FiveGLean.TS29244.Mbs.deactivate	fd617641d2886d9f	68050fb81c7ba43b	8ab482a07862d96f	trigger == .byAf && drop then { drop := true } else { buff := true }
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.5-005	FiveGLean.TS29244.Mbs.chargingRequest_volume_only	277794733e0e2665	a34045487d51cfba	731850cd665f59a3	u.quota = none
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.5-006	FiveGLean.TS29244.Mbs.chargingRequest_volume_only	822c34c41be75076	a34045487d51cfba	731850cd665f59a3	u.volume = true ∧ u.time = false ∧ u.event = false
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.1A-006	FiveGLean.TS29244.Mbs.n4mbAllocation	db7c2bf5738c082c	f2856094262e2832	a27e7af398354e47	if f.pllssm then some alloc else none
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.1A-007	FiveGLean.TS29244.Mbs.n4mbAllocation	2a3aeb751ba1bd0c	f2856094262e2832	a27e7af398354e47	if f.pllssm then some alloc else none
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.2.1A-008	FiveGLean.TS29244.Mbs.forwardMulticast	13ca7270e5baff3d	70bd0ca79fab59ab	25a622044e38bc87	some ⟨allocated.dstIp, allocated.srcIp, allocated.cteid, payload⟩
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-006	FiveGLean.TS29244.Mbs.localFTeid	c33e4c833cbcf2f8	f2fca03371d6f7cc	12855dd3ef9c5c73	.unicast => some (known.isNone, known)
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-007	FiveGLean.TS29244.Mbs.localFTeid	98bb46c75ced62e1	f2fca03371d6f7cc	12855dd3ef9c5c73	.unicast => some (known.isNone, known)
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-020	FiveGLean.TS29244.Mbs.deleteSession_last	2bc03722ff0c17b1	6d27ca9356cb1b11	70626a217ea241f3	(deleteSession r s).2.n19dtr = true
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-025	FiveGLean.TS29244.Mbs.changeGroup	8ec466b69e038c69	8789fe1e4efab371	12082852e8ebb1a3	[.join new, .leave old]
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-026	FiveGLean.TS29244.Mbs.changeGroup	63b3166b86f19d89	8789fe1e4efab371	12082852e8ebb1a3	{ jmti := true }
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-027	FiveGLean.TS29244.Mbs.forwardMbs	6f2701cc43394d69	99b404c65517993e	48752ee820f876af	(contexts.filter (·.1 == source)).flatMap
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.2-028	FiveGLean.TS29244.Mbs.forwardMbs	2da8fddf356a45dd	99b404c65517993e	48752ee820f876af	c.2.sessions.map (·, sequence)
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.3-004	FiveGLean.TS29244.Mbs.combined	a39700eb76a71941	9d457d58bf1e703b	90e7aa613fc36bef	some teid => { tunnel := some teid, nn19dt := true }
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.3-005	FiveGLean.TS29244.Mbs.instructMbUpf	d1b7c5b253be253f	92ac60f394a53deb	632730f205b78e07	r.tunnel.map fun teid => provisionMbs none none true [(tunnelAddress, teid)]
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.4-001	FiveGLean.TS29244.Mbs.individualChargingRequest	382049dca7298d17	0e510f872e9d95ad	004fa35182aae19b	if smfSupports && decides then some
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.4-003	FiveGLean.TS29244.Mbs.individualChargingRequest_volume_only	566b61047cd5d645	c3cd2740a0c12023	4a8fcdb89e3a4983	r.urr.quota = none
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.34.3.4-004	FiveGLean.TS29244.Mbs.individualChargingRequest_volume_only	f8e5593efdb78464	c3cd2740a0c12023	4a8fcdb89e3a4983	r.urr.volume = true ∧ r.urr.time = false ∧ r.urr.event = false
+link	29244-16c1aef1-f15a16.a.k.f.c	ok	REQ-29244-5.35.1-006	FiveGLean.TS29244.Slicing.allocate	e4a5e192ff098ccf	8e54d953da2d6bce	671debb21d7be7cb	let k := allocationKey u ni snssai
