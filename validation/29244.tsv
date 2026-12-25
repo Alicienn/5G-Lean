@@ -6408,3 +6408,29 @@ link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.2.9.3-002	FiveGLean.TS29244.ha
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.3.2.2-001	FiveGLean.TS29244.buildCpSessionEstReq	11385acc93ffcd26	9556ef74239a5c96	5ea8132a2f1e65a3	let (cpFseid, s1) := s.allocFreshSeid
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.3.2.2-002	FiveGLean.TS29244.buildCpSessionEstReq	ade4c17e8f6ca83a	9556ef74239a5c96	5ea8132a2f1e65a3	if includeRecoveryTs then some s.recoveryTimestamp else none
 link	29244-16c1aef1-89d180.a.k.f.c	ok	REQ-29244-6.3.2.2-004	FiveGLean.TS29244.handleCpSessionEstResp	ebfa8114b6c0bf5b	f84c6d1f14f70de3	7115e6f62416db53	match cpAcceptsCause s resp.nodeId resp.cause, resp.upFseid with
+batch	29244-16c1aef1-a3a681.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.2.3-001	FiveGLean.TS29244.handleUpSessionEstReq	bc586e4ce8c72197	a9e4a85f4978bad9	fad31da0a1d53c37	cause := .requestAccepted
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.2.3-002	FiveGLean.TS29244.handleUpSessionEstReq	f904089ff0cffdd5	a9e4a85f4978bad9	fad31da0a1d53c37	cause := .ruleError k.2
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.2.3-003	FiveGLean.TS29244.handleUpSessionEstReq	2d88be86b78c870b	a9e4a85f4978bad9	fad31da0a1d53c37	cause := .requestPartiallyAccepted
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.3.2-006	FiveGLean.TS29244.modOpsNoDuplicateRuleIds	f0ee83273d3d99c0	82f781c9789a86d2	cc437762bbfe6847	decide (ops.map RuleUpdateOp.key).Nodup
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.3.2-008	FiveGLean.TS29244.handleCpSessionModResp	ebfa8114b6c0bf5b	7fb51ae7c38617fa	dc9dd14e212c25ab	if cpAcceptsCause s resp.nodeId resp.cause then
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.3.3-002	FiveGLean.TS29244.session_mod_unknown_rejected	6aff7123a6dc9fd7	4bc2499e985fe8b2	786511875f04bdc7	resp.cause = .sessionContextNotFound
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.3.3-006	FiveGLean.TS29244.applyRuleOp	823ecf5f6c6560e6	fa2abc44db28ac1c	e5e37416ea0a6f0f	else some (removeRuleRefs (rules.filter
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.4.3-002	FiveGLean.TS29244.session_deleted_only_if_exists	55603bdf05f62f3d	77b7136364f6b150	1af312f3da21884b	s' = s ∧ resp.cause = .sessionContextNotFound
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.5.1-001	FiveGLean.TS29244.buildUpSessionReportReq	880e893517c6f54b	a6a3f8123348b369	f5b031618381e9ab	messageType := msgTypeSessionReportReq
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.5.2-001	FiveGLean.TS29244.buildUpSessionReportReq	d8153521a067aafc	a6a3f8123348b369	f5b031618381e9ab	messageType := msgTypeSessionReportReq
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.5.2-002	FiveGLean.TS29244.buildUpSessionReportReq	53befcae6922c22e	a6a3f8123348b369	f5b031618381e9ab	seid := some cpFseid.seid
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.5.2-003	FiveGLean.TS29244.buildUpSessionReportReq	925a74cfbf542d34	a6a3f8123348b369	f5b031618381e9ab	let psdbuFlag := psdbu && epfar
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.5.2-004	FiveGLean.TS29244.handleUpSessionReportResp	b5a8cdacade19c56	4cd852e6cf63b3f5	301a645327687087	if resp.cause.isSuccess then
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.3.5.3-002	FiveGLean.TS29244.session_report_unknown_rejected	43c3f9b3eb589fb0	9963b9f8ead31a80	af8450d59542dc0f	resp.cause = .sessionContextNotFound
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-001	FiveGLean.TS29244.enqueueRequest	ea76e740936b6013	1bf4e5fddc34bbd3	db27626cd4a6e0d3	assocSet s.sendQueues ep (q ++ [entry])
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-004	FiveGLean.TS29244.enqueueRequest	737e856825f7e015	1bf4e5fddc34bbd3	db27626cd4a6e0d3	assocSet s.sendQueues ep (q ++ [entry])
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-005	FiveGLean.TS29244.enqueueRequest	b8e86b7960d02154	1bf4e5fddc34bbd3	db27626cd4a6e0d3	t1Deadline := now + t1
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-006	FiveGLean.TS29244.onT1Expiry	305a645ef96f6d43	bcc005cb67f71cfd	da27e852067629ab	now ≥ r.t1Deadline
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-007	FiveGLean.TS29244.onT1Expiry	d16f0d118bb3fc92	bcc005cb67f71cfd	da27e852067629ab	if r.retries < r.maxRetries then
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-008	FiveGLean.TS29244.onT1Expiry	c42faeb6ebe0eb00	bcc005cb67f71cfd	da27e852067629ab	retries := r.retries + 1, t1Deadline := now + r.t1Duration
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-013	FiveGLean.TS29244.onT1Expiry	47d074c0f82aa141	bcc005cb67f71cfd	da27e852067629ab	appNotifications := (ep, seq) :: s1.appNotifications
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-009	FiveGLean.TS29244.buildMatchedResponseHeader	b84f95082017cffe	a76fa711bd618dd5	45569dcd9e3c7bd7	sequence := reqHeader.sequence
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.4-010	FiveGLean.TS29244.retransmission_answered_once	01071ff12b1c4cf8	05afa3470c87164b	9c0f62f4386db973	n'.receive valid from_ req = (n', first.2)
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.5-002	FiveGLean.TS29244.bundlingEnabledForPeer	a60105235ae94c20	24428ccda4aa3cb0	468be5633ccbbe43	| some a => mutualBundling s a
+link	29244-16c1aef1-a3a681.a.k.f.c	ok	REQ-29244-6.5-004	FiveGLean.TS29244.canBundleMessages	87969e6b2b5bbf9c	a1b3e020dc2e3725	4e2e2dac8729515b	rest.all (fun m => m.header.seid.isSome && m.peerIp == first.peerIp)
