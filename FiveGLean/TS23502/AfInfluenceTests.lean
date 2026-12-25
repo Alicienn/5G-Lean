@@ -20,9 +20,10 @@ private def afRecord : AfHrSboInfo := { ueIp := 11, supi := 4, hplmnDnn := 1, hp
 #guard afSmfInformUpfHrSbo .vSmf true false 11 4 1 2 == some (.vSmf, "L-PSA UPF", afRecord)
 #guard afSmfInformUpfHrSbo .hSmf true false 11 4 1 2 == none
 #guard afSmfInformUpfHrSbo .vSmf false false 11 4 1 2 == none
-#guard afNefIsHrSboPrivate [] true [afRecord] 11
-#guard !afNefIsHrSboPrivate [] false [afRecord] 11
-#guard afNefIsHrSboPrivate [11] false [] 11
+#guard afNefIsHrSboPrivate true [] true [afRecord] 11 == some true
+#guard afNefIsHrSboPrivate true [] false [afRecord] 11 == some false
+#guard afNefIsHrSboPrivate true [11] false [] 11 == some true
+#guard afNefIsHrSboPrivate false [11] true [afRecord] 11 == none
 #guard afFindPcf none [(11, 40)] 11 == some 40
 #guard afFindPcf (some 41) [(11, 40)] 11 == some 41
 

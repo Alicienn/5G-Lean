@@ -220,13 +220,16 @@ def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies hSmfChooses : Bool)
     | .vSmf => some (.vSmf, "L-PSA UPF", info)
     | .hSmf => if hSmfChooses then some (.hSmf, "UPF", info) else none
 
-/-- For a private UE IP address, the NEF determines whether the request relates to HR-SBO from
-local configuration, or from the UPF, which holds what the V-SMF provided to it. -/
+/-- If the UE IP address of the AF request is a private one (`isPrivate`), the NEF determines
+whether the request relates to HR-SBO from local configuration, or from the UPF, which holds what
+the V-SMF provided to it. A public address is not decided here. -/
 @[req "REQ-23502-4.3.6.1-005"]
-def afNefIsHrSboPrivate (localHrSboAddresses : List Nat) (interactsWithUpf : Bool)
-    (upfRecords : List AfHrSboInfo) (ueIp : Nat) : Bool :=
-  localHrSboAddresses.contains ueIp ||
-    (interactsWithUpf && upfRecords.any fun i => i.hrSboIndication && i.ueIp == ueIp)
+def afNefIsHrSboPrivate (isPrivate : Bool) (localHrSboAddresses : List Nat)
+    (interactsWithUpf : Bool) (upfRecords : List AfHrSboInfo) (ueIp : Nat) : Option Bool :=
+  if isPrivate then
+    some (localHrSboAddresses.contains ueIp ||
+      (interactsWithUpf && upfRecords.any fun i => i.hrSboIndication && i.ueIp == ueIp))
+  else none
 
 /-- The PCF that an AF or a NEF sends a request to: the one from local configuration, or else
 the one of the binding that the BSF holds for the UE address. -/

@@ -8617,3 +8617,28 @@ link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.4-005	FiveGLean.TS23502.ss
 link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.4-006	FiveGLean.TS23502.sscAddPsaReconfigUe	431506ac8ce1b3f2	5c632a1f8a9d84df	72bc891b83fccc6f	s.mode == .ipv6MultiHoming && reconfig
 link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-001	FiveGLean.TS23502.sscChangeAddPsaDecide	4d27f90393862767	07e22c38601b1684	4d30d1ef81eccdc7	benefit || afRequest
 link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-002	FiveGLean.TS23502.sscSmfMayStopOnEarlyAf	a64b29fd37734477	3b88c372954a1334	021693dd556e2d5b	sscAfStops resp && stops
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-003	FiveGLean.TS23502.sscChangeAddPsaPsa2Buffer	338aede72b4eb792	8e07e55a765131fc	43fd7300e3fbbecb	bufferingUl := buf
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-004	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	sscAfStops resp && stops
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-006	FiveGLean.TS23502.sscSmfMayStopOnLateAf	a64b29fd37734477	d249ff2e22893945	7f81c81ea41fbfa3	def sscSmfMayStopOnLateAf
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-005	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	if indicates then false else buffering
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-007	FiveGLean.TS23502.sscSmfMayStopBuffering	bdea79cb6695840f	9768d6aa278750e6	9acb1f1cd04b5b83	def sscSmfMayStopBuffering
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-008	FiveGLean.TS23502.sscChangeAddPsaReconfigPsa0	599ba21216d2586c	9bc97dda0f066830	2f7221f03523e1f3	s.mode == .ipv6MultiHoming && reconfig
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.6-009	FiveGLean.TS23502.sscChangeAddPsaReleasePsa1	9eca3249a0cb78a5	7622fdc0a4de19f9	055ed748efeb59a3	else { s with psa1 := relUpfReleaseN4 s.psa1 }
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.7-001	FiveGLean.TS23502.sscSimSendEarlyNotif	9a5e51565fd7fe3b	0ede01b4846d1c53	284ebca86a92b613	send && selectedPsa3.isSome
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.7-003	FiveGLean.TS23502.sscSimInstallTargetFilters	5d3c5787c19be939	71de96a22a677e8f	9f166ecd363b9537	⟨3, s.sourceBp, some ulClTrafficSource⟩
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.7-004	FiveGLean.TS23502.sscSimInstallTargetFilters	cf9c138b56daf68c	71de96a22a677e8f	9f166ecd363b9537	⟨1, tPsa3.upfId, s.psa3Prefix⟩
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.7-005	FiveGLean.TS23502.sscSimPsa3Buffer	3c5b4c13254a370e	e62516c12a6c2ed8	3aaae6a07045d7d7	bufferingUl := buf
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.7-008	FiveGLean.TS23502.sscSimReconfigPsa1	16de1866b32e9c77	2a9af1c33a5217b0	a350b60e0607f7eb	ueReconfiguredPsa1 := true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.7-009	FiveGLean.TS23502.sscSimPsa3FlushIndication	41aae8e8ba618d35	9533056a744c01da	ba2adb94c0382d53	if indicates then sscSimPsa3FlushOnPositive s resp else s
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.8-001	FiveGLean.TS23502.sscEthTargetUpdateDn	4cc8d9cb794ad8a3	010c9a5d7280b741	e60f2424db97f1ef	dnForwardingUpdated := true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.8-003	FiveGLean.TS23502.sscEthHandoverSignal	4d86d0d22a177f4d	0933abd0b94a08cc	1bf4a1b368a1a7ab	expectEndMarker := false
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.8-004	FiveGLean.TS23502.sscEthHandoverSignal	424d9f04a6b14b59	0933abd0b94a08cc	1bf4a1b368a1a7ab	ranSkipReorder := skipReorder
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.8-005	FiveGLean.TS23502.sscEthSourceGracePeriod	e65387420f174333	cced6f08197828d6	ccfd893b4039662f	sourceDlActive := continueDl
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.5.8-007	FiveGLean.TS23502.sscEthSourceStillDelivers	bd8c51f8a159925d	e8357e297e5512ca	095815064e1d3aab	decide (elapsed < waitPeriod)
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.6.1-001	FiveGLean.TS23502.af_request_influences_smf_routing	d50653f9afe7faa7	54582aed7a49c73c	8a7f4914db5a308f	.notifyAmfTargetDnai = true
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.6.1-002	FiveGLean.TS23502.afInfluenceUserPlane	339191c963e08ef5	aa50fe8b3594eb77	07c440d5cd8e4def	steeringSfcIds := r.sfcIds
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.6.1-003	FiveGLean.TS23502.afSubscribeInRequest	493dfcba355896a7	6c7b9d9f5d8ae700	45abdaa608bf8c73	⟨r, smfEvents, upfEvents⟩
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.6.1-004	FiveGLean.TS23502.afRequestN6Delay	5151e03403a8de18	da4544b5ac7e17af	a4f4d0789c88a397	considerN6Delay := delaySensitive && requests
+link	23502-ec1b10cb-165de6.a.k.f.c	hollow	REQ-23502-4.3.6.1-005	FiveGLean.TS23502.afNefIsHrSboPrivate	613bdb3eb414bf6e	487fe75ac6c0d52e	b9bdc5709a9ee2c7	The condition that the UE IP address in the AF request is private is nowhere in the function, which answers for any address, and no caller tests it.
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.6.1-006	FiveGLean.TS23502.afSmfInformUpfHrSbo	75acc5464a9221a9	9bcaf37f2d2a3f78	b22b6722a1f43c33	some (.vSmf, "L-PSA UPF", info)
+link	23502-ec1b10cb-165de6.a.k.f.c	ok	REQ-23502-4.3.6.1-007	FiveGLean.TS23502.afFindPcf	c6b508c7d0120028	36c42a20e0bc8c65	a080c6288ebe540f	| none => (bsfBindings.find?
