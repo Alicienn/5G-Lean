@@ -6131,3 +6131,28 @@ link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.13.1-009	FiveGLean.TS29244.Eth
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.15-005	FiveGLean.TS29244.ServiceFunctions.updateTrace	0f6187cb8d56ae86	21f9af0ee4a017d7	c25701f4530fd84b	| some b => if b.isEmpty then none else some b
 link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.18.1-003	FiveGLean.TS29244.ServiceFunctions.mayEstablish	a4be7d3a4aabba23	25075b0065a2fd26	9019352f27a423a3	a predicate on a phase that nothing calls, while the CP session machine does not stop on a release preparation start
 link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.1-007	FiveGLean.TS29244.ServiceFunctions.deletionReports_tebur	5985b6b839fead60	e3f114d4a4aa6c2d	a281ea4817f34083	r.usageReport = true → r.triggerTebur = true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.1-008	FiveGLean.TS29244.ServiceFunctions.deletionReports_last	b3eddfffc4bd7f9e	6f306c943a430dec	d0fded7628e9b923	(deletionReports n).getLast?.map (·.psdbu) = some true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.1-010	FiveGLean.TS29244.handleCpAssocUpdateReq_urss_triggers_release	07dc7389e2ea79c9	0db8f76a3432afed	484c7651a13eb26b	(handleCpAssocUpdateReq s req).2.cause = .requestAccepted
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.2-001	FiveGLean.TS29244.ServiceFunctions.deletionReports	f08bf0365192a977	65c194ee1a2d015e	6fdf8a6d21e645f3	def deletionReports (nonZero : Nat) : List DeletionReport
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.2-002	FiveGLean.TS29244.ServiceFunctions.deletionReports	fade36be2cbc9242	65c194ee1a2d015e	6fdf8a6d21e645f3	| n + 1 => (List.replicate n ⟨true, true, false⟩) ++ [⟨true, true, true⟩]
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.2-004	FiveGLean.TS29244.ServiceFunctions.deletionReports	0a984708fbbaad4b	65c194ee1a2d015e	6fdf8a6d21e645f3	| n + 1 => (List.replicate n ⟨true, true, false⟩)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.18.2-005	FiveGLean.TS29244.ServiceFunctions.deletionReports_last	8800e6ccf26bfc8d	6f306c943a430dec	d0fded7628e9b923	(deletionReports n).getLast?.map (·.psdbu) = some true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.19-010	FiveGLean.TS29244.ServiceFunctions.enforced	e415b652b2075d41	fbe177c13d59218a	c23248c6939ae48f	far := a.far.orElse (fun _ => p.far)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.19-011	FiveGLean.TS29244.ServiceFunctions.enforced	001ad26553b3270a	fbe177c13d59218a	c23248c6939ae48f	urrs := p.urrs ++ a.extraUrrs
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.19-012	FiveGLean.TS29244.ServiceFunctions.enforced	24ef47077c63273c	fbe177c13d59218a	c23248c6939ae48f	qers := p.qers ++ a.extraQers
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.19-014	FiveGLean.TS29244.ServiceFunctions.deactivate	ad173e977d8f385e	6329f25b977e90ed	57f41cb683e9848f	active.filter fun n => n != ref
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.20.2.3-003	FiveGLean.TS29244.Atsss.mptcpEntry	0adf0234e55d3a86	9e5db685b92eddf6	a88dc4a7d1cf04c3	linkAddresses := links
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.20.2.3-004	FiveGLean.TS29244.Atsss.mptcpEntry	a4bcb405e9f54b22	9e5db685b92eddf6	a88dc4a7d1cf04c3	ueAddress := if n6.isNone then some ue else none
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.20.2.3-005	FiveGLean.TS29244.Atsss.mptcpEntry	5b4ba132ef1b7105	9e5db685b92eddf6	a88dc4a7d1cf04c3	n6Address := n6
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-002	FiveGLean.TS29244.UeIpAddress.valid	9713f10612c21333	86549a592986631a	733ede15294ce18f	| .ipv4 _ => true
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-003	FiveGLean.TS29244.UeIpAddress.valid	9df347b578b7da94	86549a592986631a	733ede15294ce18f	n == 64
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-004	FiveGLean.TS29244.UeIpAddress.valid	5c6b928271737e01	86549a592986631a	733ede15294ce18f	n ≤ 128 && (ip6pl || n == 64
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-005	FiveGLean.TS29244.UeIpAddress.valid	9a01ae58147dcbae	86549a592986631a	733ede15294ce18f	(delegation && n < 64)
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-009	FiveGLean.TS29244.UeIpAddress.decideAllocator	b0e6ca197f647a23	aa07ee4b030e4037	099153d7407250ab	else if f.ueip && configuredUp then .up
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-013	FiveGLean.TS29244.UeIpAddress.decideAllocator	909bda985b6d5fb4	aa07ee4b030e4037	099153d7407250ab	else if f.ueip && configuredUp then .up
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.1-014	FiveGLean.TS29244.UeIpAddress.decideAllocator	18db1529cb4f1829	aa07ee4b030e4037	099153d7407250ab	if (f.sset || f.mpas) && smfSetWantsCp then .cp
+link	29244-16c1aef1-feed57.a.k.f.c	hollow	REQ-29244-5.21.1-011	FiveGLean.TS29244.UeIpAddress.featuresValid	d5d77c2d40748eaf	82414ccc56b90160	3f95dc22e274b66f	a Boolean check of the flags restating the sentence, called by nothing but tests
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-002	FiveGLean.TS29244.UeIpAddress.request	4dd92b58c6646563	3fb213be1e2393fb	e9c915fa8dc27d0f	prefixLength := if v6 && length != 64 && !delegation && ip6pl then some length else none
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-003	FiveGLean.TS29244.UeIpAddress.request	e4d48d31222603ac	3fb213be1e2393fb	e9c915fa8dc27d0f	networkInstance := ni, pool := pool
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-004	FiveGLean.TS29244.UeIpAddress.request	db9cb727cddbe3b2	3fb213be1e2393fb	e9c915fa8dc27d0f	networkInstance := ni, pool := pool
+link	29244-16c1aef1-feed57.a.k.f.c	ok	REQ-29244-5.21.3.1-008	FiveGLean.TS29244.UeIpAddress.Pool.onRemoval	dae2587b93528368	7aa603d03e8ef8ae	d185eef59c2fef4b	| .removePdr o left => if left = 0 then p.release o else p
