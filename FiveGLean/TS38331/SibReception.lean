@@ -270,15 +270,11 @@ def bandList (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : List
 
 /-- SIB2 and SIB4: the first value the UE supports, taken from the aerial list by
 an aerial UE that supports one of them. -/
-@[req "REQ-38331-5.2.2.4.3-002" "REQ-38331-5.2.2.4.3-003" "REQ-38331-5.2.2.4.5-002"
-  "REQ-38331-5.2.2.4.5-003"]
 def bandEntry (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Option NsPmax :=
   selectEmission supported (bandList supported aerialUe b)
 
 /-- `additionalPmax` of the selected entry when it is present, `p-Max`
 otherwise. -/
-@[req "REQ-38331-5.2.2.4.3-004" "REQ-38331-5.2.2.4.3-005" "REQ-38331-5.2.2.4.5-004"
-  "REQ-38331-5.2.2.4.5-005"]
 def appliedPmax (entry : Option NsPmax) (pMax : Option Int) : Option Int :=
   (entry.bind (·.additionalPmax)).or pMax
 
@@ -290,8 +286,6 @@ def sib2Normal (supported : List Nat) (aerialUe : Bool) (b : BandEmissions) : Ul
 /-- The supplementary uplink band of SIB2. Its `p-Max` is that of the
 intra-frequency cell reselection information, shared with the normal uplink;
 without a supported value only `p-Max` applies. -/
-@[req "REQ-38331-5.2.2.4.3-006" "REQ-38331-5.2.2.4.3-007" "REQ-38331-5.2.2.4.3-008"
-  "REQ-38331-5.2.2.4.3-009"]
 def sib2Supplementary (supported : List Nat) (sul : BandEmissions) (pMax : Option Int) :
     UlPower :=
   uplinkPower supported sul.list pMax
@@ -316,8 +310,6 @@ theorem non_aerial_uses_list (supported : List Nat) (b : BandEmissions) :
 /-- The supplementary uplink of an inter-frequency carrier of SIB4, with the
 `p-Max` of the carrier: without a `frequencyBandListSUL`, or without a supported
 value in it, only `p-Max` applies. -/
-@[req "REQ-38331-5.2.2.4.5-006" "REQ-38331-5.2.2.4.5-007" "REQ-38331-5.2.2.4.5-008"
-  "REQ-38331-5.2.2.4.5-009"]
 def sib4Supplementary (supported : List Nat) (sul : Option BandEmissions) (pMax : Option Int) :
     UlPower :=
   match sul with
