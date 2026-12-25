@@ -8036,3 +8036,29 @@ link	23502-ec1b10cb-0159e2.a.k.f.c	ok	REQ-23502-4.2.4.2-020	FiveGLean.TS23502.am
 link	23502-ec1b10cb-0159e2.a.k.f.c	ok	REQ-23502-4.2.4.2-021	FiveGLean.TS23502.amfUasIndication	08c6b477ee96d0b5	00a0ed53520c21cf	bb8b3cf43469fe17	wasEnabled != isEnabled && includes then
 link	23502-ec1b10cb-0159e2.a.k.f.c	ok	REQ-23502-4.2.4.2-022	FiveGLean.TS23502.amfLadnPerDnnSnssai	82913020943bdbd3	fb16eb1bfab1ae7b	cfa5cd2b619455af	caps.supportsLadnPerDnnSnssai && includes then { p with ladnPerDnnSnssai := some info }
 link	23502-ec1b10cb-0159e2.a.k.f.c	ok	REQ-23502-4.2.4.2-029	FiveGLean.TS23502.amfCagValidityChange	869ce85bc3dd933e	274ac5d66d74a2ca	8018c4faf449fdf3	if releaseChosen && !receivesEmergency then
+batch	23502-ec1b10cb-45d143.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.4.2-031	FiveGLean.TS23502.amfRegistrationIndication	5bd39422471b6d2a	d3651d60c37fed36	56781f0615ba214b	affectsSliceConnectivity || policyRequires
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.4.2-032	FiveGLean.TS23502.amfStep	939e1ea42753c761	106ef96735768d4c	0315171c84b65637	registrationRequested := regReq
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.4.2-035	FiveGLean.TS23502.ue_registers_after_idle	bab94b25d614dbdf	fbd68fb4a72b7db2	029f278e69063a47	includeFiveGSTmsi := false, includeGuami := false
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.4.3-002	FiveGLean.TS23502.ueOnPaging	33073eb78cf9e6f2	eecd43a93c1d572d	8101381b92567c33	.serviceRequest .threeGpp false
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.4.3-004	FiveGLean.TS23502.pcfReinitiatesDelivery	73a7cac2ca9e7219	3c521a06f5cece53	bf789b29f0c9ac37	if reinitiates then (pcfStep s .recvConnectivityStateConnected).2 else []
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.5.2-003	FiveGLean.TS23502.authorizeReachabilityRequest	64c031e9c21a26d6	85d20f5803d04bf5	bce481e3773a0f83	else if discardSilently then .discarded
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.6-010	FiveGLean.TS23502.ranPagingRecommendation	fe2f6716e9717502	9a8e5fda82f27dd9	0fd7f003bab4df83	if ngEnbSupportsWus || provides then some cells else none
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.1-001	FiveGLean.TS23502.amfUeTnlaChoice	15ec100e3211c3b4	0a4cca901cb14adb	6c05b07c5d3735a3	some (.redirectOnResponse t)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.1-003	FiveGLean.TS23502.amfUeTnlaChoice	15ec100e3211c3b4	0a4cca901cb14adb	6c05b07c5d3735a3	(bindUE bindings ue selectedByAn, none)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.2-001	FiveGLean.TS23502.amfUeTnlaChoice	15ec100e3211c3b4	0a4cca901cb14adb	6c05b07c5d3735a3	(bindUE bindings ue selectedByAn, none)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.3-001	FiveGLean.TS23502.amfUeTnlaChoice	15ec100e3211c3b4	0a4cca901cb14adb	6c05b07c5d3735a3	some (.redirectOnResponse t)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.4-002	FiveGLean.TS23502.amfTriangularRedirection	e551061bd762fbfe	40c0248421501157	1a704a8064d05123	if answersAnNodeMessage then some (.redirectOnResponse newTnla)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.4-003	FiveGLean.TS23502.amfTriangularRedirection	2f45bc27194dced5	40c0248421501157	1a704a8064d05123	else if ownMessageToSend then some (.sendOnNewTnla newTnla)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.7.2.5-001	FiveGLean.TS23502.amfReleaseBindingKeepingUe	816cce2ca7934c2d	7b4e807281c11994	57cb5e25e9d5fed7	(releaseBinding bindings ue, service)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.8-002	FiveGLean.TS23502.capMatchRequest	030c36c8057ae707	a8ff2bd04ceaa218	ed6ae2a7de0603cb	some ⟨previous⟩ else none
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.1-001	FiveGLean.TS23502.nssaaTriggeredFor	03736d99a4102557	c973325c658b8a0b	bff75fa6a29daecb	sNssais.filter requiresNssaa
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.2-001	FiveGLean.TS23502.nssaaMayTrigger	76f0bda6b4ef50c3	293b8e5345097521	9e3350c857b1e49b	requiresNssaa && (subscriptionChanged || aaaTriggered)
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.2-002	FiveGLean.TS23502.secondAccessNssaaSkipped	d0f4b49529cbd338	0bdeaa4b45b6b00b	aa6c09803e3e056f	match context.find? fun r => r.1 == sn with
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.2-003	FiveGLean.TS23502.secondAccessNssaaSkipped	679d1244871f061d	0bdeaa4b45b6b00b	aa6c09803e3e056f	some r => policySkips r.2
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.2-008	FiveGLean.TS23502.releaseSessionsOfSlice	634db789b8324fd0	4c7a2b060dab5f8f	6671ef4db72368b7	(sessions.filter fun s => s.2 == sNssai).map
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.2-009	FiveGLean.TS23502.nssaaDeregistration	1a75b3b77a6bbcf8	8c41d1b27d01c8b2	be932ddd2541124b	allowedLeft.isEmpty && !defaultUsable then some rejected
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.3-002	FiveGLean.TS23502.amfForgetSliceStatus	be6986031db44e7a	3e417b5e334cf4aa	2e1fd0993027c307	registered && !mappingOfAllowed.contains sn
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.4-003	FiveGLean.TS23502.nssaaDeregistration	e0b4b65e9f6d27a7	8c41d1b27d01c8b2	be932ddd2541124b	allowedLeft.isEmpty && !defaultUsable then some rejected
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.4-004	FiveGLean.TS23502.releaseSessionsOfSlice	439daae5275d31d9	4c7a2b060dab5f8f	6671ef4db72368b7	(sessions.filter fun s => s.2 == sNssai).map
+link	23502-ec1b10cb-45d143.a.k.f.c	ok	REQ-23502-4.2.9.4-005	FiveGLean.TS23502.amfForgetSliceStatus	f414ed1e11d7dd34	3e417b5e334cf4aa	2e1fd0993027c307	registered && !mappingOfAllowed.contains sn
