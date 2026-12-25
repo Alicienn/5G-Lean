@@ -41,5 +41,7 @@ namespace FiveGLean.TS24301.Conn
 #guard sentOnResume { message := .extendedServiceRequest, packetViaS1 := true,
                       nasMessageContainer := true } = none
 #guard (onFallback .connected (some .tauRequest)).send = none
+#guard mayStopForMoRequest .a1 .moSms false true = { stopT3440 := true, localRelease := true }
+#guard mayStopForMoRequest .a1 .moSms true true = {}
 
 end FiveGLean.TS24301.Conn

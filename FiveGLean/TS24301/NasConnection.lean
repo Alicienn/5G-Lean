@@ -483,13 +483,15 @@ inductive MoRequest where
 
 /-- a1): for an emergency call or emergency PDN connection, and for MMTEL voice, SMS or IMS
 registration signalling that the SERVICE REJECT did not reject, the UE may stop T3440 and
-release locally. -/
+release the connection locally; `takesOption` is the UE's choice to do so. -/
 @[req "REQ-24301-5.3.1.2.1-038"]
-def mayStopForMoRequest (item : Case) (request : MoRequest) (rejected : Bool) : Bool :=
-  item == .a1 &&
+def mayStopForMoRequest (item : Case) (request : MoRequest) (rejected takesOption : Bool) :
+    Action :=
+  let permitted := item == .a1 &&
     match request with
     | .csEmergencyCall | .emergencyPdn => true
     | _ => !rejected
+  if permitted && takesOption then { stopT3440 := true, localRelease := true } else {}
 
 /-- What the upper layers ask for. -/
 inductive Upper where
