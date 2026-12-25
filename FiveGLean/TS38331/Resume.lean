@@ -337,15 +337,26 @@ theorem sdt_or_not (c : InitCtx) (d : Config) :
 theorem request_sent (c : InitCtx) (d : Config) : .sendRequest ∈ (initiate c d).2 := by
   simp [initiate, instructions, requestSteps]
 
-/-- The keys are derived and protection applied for the request, before the
-bearers are resumed and the request submitted. -/
+/-- The initiation derives `KgNB` and the RRC and UP keys, then applies
+integrity protection and ciphering to every radio bearer except SRB0 and the
+MRBs, all before the request is submitted. -/
 @[req "REQ-38331-5.3.13.3-012" "REQ-38331-5.3.13.3-013" "REQ-38331-5.3.13.3-014"
   "REQ-38331-5.3.13.3-015"]
-theorem security_before_request (c : InitCtx) :
-    ∃ rest, requestSteps c = securitySteps c ++ rest ∧ .sendRequest ∈ rest := by
-  refine ⟨(ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer ++ [.sendRequest],
+theorem security_before_request (c : InitCtx) (d : Config) :
+    ∃ before after, (initiate c d).2 =
+      before ++ [.deriveKgnb c.ncc, .deriveKey .krrcEnc, .deriveKey .krrcInt,
+        .deriveKey .kupInt, .deriveKey .kupEnc,
+        .applyIntegrityExceptSrb0AndMrbs [.krrcInt, .kupInt],
+        .applyCipheringExceptSrb0AndMrbs [.krrcEnc, .kupEnc]] ++ after ∧
+      .sendRequest ∈ after := by
+  refine ⟨(releaseCellGroups c d).2.map .reception ++ (srb1Defaults c ++ srb0Setup c
+      ++ (if c.staleCgSdt then [.releaseCgSdt, .stopCgSdtTat] else [])
+      ++ (if c.staleNcdSsb then [.releaseNcdSsb] else [])
+      ++ (if c.sdt then [.initiatedForSdt, .sdtOngoing] else [.stopCgSdtTat])
+      ++ (if c.taReport then [.taReport] else [])),
+    (ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer ++ [.sendRequest],
     ?_, by simp⟩
-  simp [requestSteps]
+  simp [initiate, instructions, requestSteps, securitySteps, List.append_assoc]
 
 @[req "REQ-38331-5.3.13.3-027"]
 theorem request_last (c : InitCtx) : (requestSteps c).getLast? = some .sendRequest := by
