@@ -5151,3 +5151,29 @@ link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.3.3-003	FiveGLean.TS33501
 link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.3.3-004	FiveGLean.TS33501.forwardIfAuthenticated	a47999efb9fa176b	cff7ab9f4470bad5	e8a01ac3e701010f	Mutual authentication is a bare Bool and neither forwarding direction is stated.
 link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.3.4-002	FiveGLean.TS33501.sepp_scp_auth	dbce0fe1bb13f2f3	879932e6be87ec66	a9f959a57009a247	Transport layer protection used or not is an unnamed positional flag.
 link	33501-734ede52-df3266.a.k.f.c	hollow	REQ-33501-13.3.4-003	FiveGLean.TS33501.sepp_scp_auth	df4da64d76311a8f	879932e6be87ec66	a9f959a57009a247	Transport layer protection used or not is an unnamed positional flag.
+batch	33501-734ede52-3aadc4.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.3.4-004	FiveGLean.TS33501.forwardIfAuthenticated	d5eaf8609e055b6d	cff7ab9f4470bad5	e8a01ac3e701010f	Mutual authentication is a bare Bool and neither the SCP nor the two directions are stated.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.3.6-002	FiveGLean.TS33501.scp_nf_auth	2afc153a7ee53f4d	00b5b00730f16443	2af0418857f1a323	Transport layer protection used or not is an unnamed positional flag.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.3.6-003	FiveGLean.TS33501.scp_nf_auth	ba7ebb7ec00ce1b6	00b5b00730f16443	2af0418857f1a323	Transport layer protection used or not is an unnamed positional flag.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.3.7-002	FiveGLean.TS33501.scp_scp_auth	abe3f53517e52fdd	b116e318471d514a	fe2d46e7da2bc38f	Transport layer protection used or not is an unnamed positional flag.
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.3.7-003	FiveGLean.TS33501.scp_scp_auth	722475e7931d4682	b116e318471d514a	fe2d46e7da2bc38f	Transport layer protection used or not is an unnamed positional flag.
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.3.8.3-001	FiveGLean.TS33501.verifyCca	c13158d3adb27c86	deb47c3a4b0203f1	91b7f6b0f7bc5087	def verifyCca (certs : CertStore) (receiver : CcaReceiver) (now : Nat) (c : Cca) : Bool
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.3.8.3-002	FiveGLean.TS33501.verifyCca	fcf37e48aa3bf8cf	deb47c3a4b0203f1	91b7f6b0f7bc5087	certs.verify c.certificate c.claims c.signature
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.3.8.3-003	FiveGLean.TS33501.verifyCca	a10ef664e80053fe	deb47c3a4b0203f1	91b7f6b0f7bc5087	decide (now < c.claims.expiresAt)
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.3.8.3-004	FiveGLean.TS33501.verifyCca	ca024610167b490d	deb47c3a4b0203f1	91b7f6b0f7bc5087	(!receiver.checksIssuedAt || decide (c.claims.issuedAt ≤ now))
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.0-001	FiveGLean.TS33501.nrfRespond	e90d7ac20d731a48	26af4e0307834e97	70ba65b6a071a433	if q.grantType != "client_credentials" then .error "unsupported_grant_type"
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-001	FiveGLean.TS33501.oauthRole	68d37365f3cea4c7	f05b49ea3e08c9a3	7e46a9a210340f1b	| .nrf => .authorizationServer
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-002	FiveGLean.TS33501.oauthRole	65a4b40c00f105f8	f05b49ea3e08c9a3	7e46a9a210340f1b	| .consumer => .client
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-003	FiveGLean.TS33501.oauthRole	e95445df3a814f7e	f05b49ea3e08c9a3	7e46a9a210340f1b	| .producer => .resourceServer
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-004	FiveGLean.TS33501.registerClient	adb19cc003b8e1d1	b3df72dd64960d03	607ebaa3601dba07	{ n with clients := p :: n.clients }
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-007	FiveGLean.TS33501.unregistered_gets_token	07c6505b492ff574	ddb4bc8a825891a1	c80857555ed076ab	∃ s, nrfRespond { n with clients := [] } now l cert q = .token s
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-008	FiveGLean.TS33501.registerProducer	e3d07a936c54729e	2124f5e71c5c592e	3517c26b5176880f	{ n with producers := p :: n.producers }
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.1-011	FiveGLean.TS33501.scopesFor	9569e3bf3a746180	5a20eab5035ae332	a03d919e322f1c6f	(producer.additionalScope.filter fun s => s.1 == consumerType || s.1 == consumerId).map (·.2)
+link	33501-734ede52-3aadc4.a.k.f.c	hollow	REQ-33501-13.4.1.1.2-007	FiveGLean.TS33501.verifiedIdentity	b1d9840f906f0aaa	156296c6a88a2599	f60ef8cc074a5243	The NF Instance ID, NF type and PLMN ID that are compared are hidden behind matchesCertificate.
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-008	FiveGLean.TS33501.sliceAllowed	d11dcc9730b8ad56	9461efbc23f9ea47	24dae383c0e97deb	p.allowedSlices.isEmpty || consumerSlices.any p.allowedSlices.contains
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-009	FiveGLean.TS33501.sliceAllowed	424bc23cf927b2be	9461efbc23f9ea47	24dae383c0e97deb	consumerSlices.any p.allowedSlices.contains
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-010	FiveGLean.TS33501.nrfRespond	0fd6468675c84e81	26af4e0307834e97	70ba65b6a071a433	| some t => .token (protectToken n.protector t)
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-011	FiveGLean.TS33501.protectToken	cb192aff4f6e9696	b7d16b5dbbf87a8e	e14798a8fa66eb0f	⟨t, p.protect t⟩
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-012	FiveGLean.TS33501.token_only_if_authorized	5175c6572c4c4e54	c3ac5a9d1c87a537	552a9dfafb7a336f	nrfAuthorize n.producers n.policy q = true
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-013	FiveGLean.TS33501.token_claims	5ba6f8332d4c1cb5	8191ecd6e77ab82c	d0a604d95548e123	t.issuer = n ∧ t.subject = q.consumerId ∧ t.audienceType = q.producerType
+link	33501-734ede52-3aadc4.a.k.f.c	ok	REQ-33501-13.4.1.1.2-014	FiveGLean.TS33501.token_claims	6749c9acd7068ee1	8191ecd6e77ab82c	d0a604d95548e123	t.slices = q.slices
