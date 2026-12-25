@@ -163,5 +163,7 @@ open AttachAbnormal
 #guard c22Handling 22 (some 5) false == some .proceed
 #guard c22T3346OnReject 22 (some 5) false true true 9 == [.stop, .start 5]
 #guard c22T3346OnReject 22 (some 0) false true true 9 == []
+#guard (c22DelegatedWhenProceeding 22 { singleReg := true, t3346 := some 5 }).fiveGHandled
+#guard c22DelegatedWhenProceeding 22 { singleReg := true, t3346 := some 0 } == {}
 
 end FiveGLean.TS24301

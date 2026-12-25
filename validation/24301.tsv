@@ -6500,3 +6500,24 @@ link	24301-429346d7-243b93.a.k.f.c	hollow	REQ-24301-5.5.1.2.5-096	FiveGLean.TS24
 link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-097	FiveGLean.TS24301.AttachReject.c22State	ec9787ada44ca7f6	daade9163134e82f	72fc157d545061ab	{ eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach }
 link	24301-429346d7-243b93.a.k.f.c	hollow	REQ-24301-5.5.1.2.5-098	FiveGLean.TS24301.AttachReject.c22T3346Actions	247d4fbadea416d6	eb04d5b0621570d1	d7221fcf6d060fab	the condition that the T3346 value is neither zero nor deactivated is missing
 link	24301-429346d7-243b93.a.k.f.c	hollow	REQ-24301-5.5.1.2.5-099	FiveGLean.TS24301.AttachReject.t3346Start	6166260ac97edda6	1b2225966849a80a	b3a94b2d0bc27a0f	the condition that the T3346 value is neither zero nor deactivated is missing
+link	24301-429346d7-243b93.a.k.f.c	hollow	REQ-24301-5.5.1.2.5-101	FiveGLean.TS24301.AttachReject.c22Delegated	77b210ca7aa9fdcf	7a532ce23da26d43	710b81a692cc9f53	the condition that the T3346 value is neither zero nor deactivated is missing
+link	24301-429346d7-243b93.a.k.f.c	hollow	REQ-24301-5.5.1.2.5-102	FiveGLean.TS24301.AttachReject.c22Delegated	2c22a376d54c113f	7a532ce23da26d43	710b81a692cc9f53	the condition that the T3346 value is neither zero nor deactivated is missing
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-103	FiveGLean.TS24301.AttachReject.c25State	d795969ec5ceaae3	f8dac4d3f029f8f7	5ef970f2f2ed4ba3	eu := some 3
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-104	FiveGLean.TS24301.AttachReject.c25State	bfd80d4fad985e3e	f8dac4d3f029f8f7	5ef970f2f2ed4ba3	resetsAttachCounter := true, state := .deregLimitedService
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-105	FiveGLean.TS24301.AttachReject.c25Csg	4cbd4b666d6f4616	a5b9435e95d787b2	4bab0504fe87918f	allowed.filter (fun e => e != (csgId, plmn))
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-107	FiveGLean.TS24301.AttachReject.c25Delegated	90493c8723f6aad5	f4c1059a890e4d28	102b06bcb71c87ef	searchSuitableCell := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-108	FiveGLean.TS24301.AttachReject.c25Delegated	77b210ca7aa9fdcf	f4c1059a890e4d28	102b06bcb71c87ef	(delegated c)
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-110	FiveGLean.TS24301.AttachReject.c31State	debbd0e2e73b0e38	9c075b8a1aef3123	fc492f9292979b0f	eu := some 3, deletesIdentity := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-111	FiveGLean.TS24301.AttachReject.c31State	6b173db246776a35	9c075b8a1aef3123	fc492f9292979b0f	resetsAttachCounter := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-112	FiveGLean.TS24301.AttachReject.c31State	a3d9e5d5a9f51843	9c075b8a1aef3123	fc492f9292979b0f	disableEutra := true, state := .deregNoCellAvailable
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-113	FiveGLean.TS24301.AttachReject.c31State	1a8cdfb1e988ef65	9c075b8a1aef3123	fc492f9292979b0f	fiveGHandled := c.singleReg
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-114	FiveGLean.TS24301.AttachReject.c36State	debbd0e2e73b0e38	c27175ec61b3889a	c91931d9a04aa047	eu := some 3, deletesIdentity := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-115	FiveGLean.TS24301.AttachReject.c36State	71ed2bb532e9e3cb	c27175ec61b3889a	c91931d9a04aa047	deletesEplmn := true, resetsAttachCounter := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-116	FiveGLean.TS24301.AttachReject.c36State	6e68831b834f781a	c27175ec61b3889a	c91931d9a04aa047	forbiddenPlmn := !c.s101
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-117	FiveGLean.TS24301.AttachReject.c36State	18188ce8b5a32800	c27175ec61b3889a	c91931d9a04aa047	plmnSelection := !c.s101
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-118	FiveGLean.TS24301.AttachReject.c36Rest	adcaebd19dcbbad4	a4a4d329381db6cf	efba28ba940623ef	counterPlmnMax := !c.s101 && c.integrityOk && c.plmnCounter
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-120	FiveGLean.TS24301.AttachReject.c36Rest	2412b40490ca9e5a	a4a4d329381db6cf	efba28ba940623ef	fiveGHandled := c.singleReg
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-119	FiveGLean.TS24301.AttachReject.c36S101	05ea529089ea325a	303016e519971a52	f92e2c8b70284a1b	if cause == 36 then s101Reject cause c else {}
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-121	FiveGLean.TS24301.AttachReject.c42State	6a45618ce33bf05e	feca8aaecf032896	8ce2dd0854abca9b	eu := some 2, deletesIdentity := true, deletesEplmn := true, setsAttachCounter5 := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-123	FiveGLean.TS24301.AttachReject.c42State	72e3176c827aa09a	feca8aaecf032896	8ce2dd0854abca9b	state := .deregPlmnSearch, plmnSelection := true
+link	24301-429346d7-243b93.a.k.f.c	ok	REQ-24301-5.5.1.2.5-122	FiveGLean.TS24301.AttachReject.c42EutraDisabledFor	f9281344a9590af8	3c352db340446aa9	08144b13e32c0187	some (2 * t)

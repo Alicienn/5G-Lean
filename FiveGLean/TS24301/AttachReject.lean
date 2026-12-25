@@ -627,9 +627,14 @@ def c22T3346OnReject (cause : Nat) (value : Option Nat) (deactivated running int
   else []
 
 /-- #22: legacy and 5GMM handling. -/
-@[req "REQ-24301-5.5.1.2.5-101" "REQ-24301-5.5.1.2.5-102"]
 def c22Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
   if cause == 22 then delegated c else {}
+
+/-- #22 with a usable T3346 value: the legacy handling and, in single-registration mode, the 5GMM
+handling. -/
+@[req "REQ-24301-5.5.1.2.5-101" "REQ-24301-5.5.1.2.5-102"]
+def c22DelegatedWhenProceeding (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if c22Handling cause c.t3346 c.t3346Deactivated == some .proceed then c22Delegated cause c else {}
 
 /-- #25 from a CSG cell, integrity protected: EU3, counter reset, LIMITED-SERVICE. -/
 @[req "REQ-24301-5.5.1.2.5-103" "REQ-24301-5.5.1.2.5-104"]
