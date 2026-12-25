@@ -8185,3 +8185,28 @@ link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.157-002	FiveGLean.TS29244.Ie
 link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.157-003	FiveGLean.TS29244.Ie.mptcpAddressInformation_ipv4	702e15af9a3fa35d	429aa4acf31ab3e3	1d4374f127b027d7	v.isSome = bitAt vs 0 1
 link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.157-004	FiveGLean.TS29244.Ie.mptcpAddressInformation_ipv6	e7bbf691be19e919	51fc089af158d48a	2ac23389f6ca82c7	v.isSome = bitAt vs 0 2
 link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.158-002	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress	89c242a13ea56238	cfd3f400dd776dd8	6f123bc114462247	layout := [flags 0x0F, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2, (octets 4).ifBit 0 3,
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.158-003	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_ipv4	16d8354b10fe9716	659cb6aee0e86fd9	935eb29a55720933	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.158-004	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_ipv6	a21f59bbbc40f2ae	974fe5ba41534eea	aa11a17a61f3eaaf	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.158-005	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_non3gppIpv4	0206c463b4265b0f	d37e5de03c7c518d	6e6caa53464e0c13	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.158-006	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_non3gppIpv6	083d4144c220af0d	99476e841b63998f	3cef31ae690592cb	v.isSome = bitAt vs 0 4
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.159-002	FiveGLean.TS29244.Ie.pmfAddressInformation	7899025e25eaac53	c85dffdfe645bda5	0391e4ad2b47568f	layout := [flags 0x07, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2,
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.160-002	FiveGLean.TS29244.Ie.atsssLlInformation	f136f2187a4d1fe0	948ffdfaf94d65d4	24406bdd82858583	def atsssLlInformation : IeDef := bitmap 231 1
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.161-001	FiveGLean.TS29244.Ie.dataNetworkAccessIdentifier	7e0024d9f60e96bb	1c85e287f4a5f142	84d23fdc3c813c73	def dataNetworkAccessIdentifier : IeDef := octetStringIe 232
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.161-002	FiveGLean.TS29244.Ie.dataNetworkAccessIdentifier	86ef18a4468ff27a	1c85e287f4a5f142	84d23fdc3c813c73	octetStringIe 232
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.162-001	FiveGLean.TS29244.Ie.averagePacketDelay	1884f21e6e492068	df1e3ea94450000d	e1348accd378fa23	def averagePacketDelay : IeDef := uintIe 234 4
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.163-001	FiveGLean.TS29244.Ie.minimumPacketDelay	83d2588775bf21ce	b26fdf648da16ddc	aa6b180bdd47efab	def minimumPacketDelay : IeDef := uintIe 235 4
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.164-001	FiveGLean.TS29244.Ie.maximumPacketDelay	31e15fe149fc741e	90eb0c8aa87c56a8	bf4f382cb408f95b	def maximumPacketDelay : IeDef := uintIe 236 4
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.165-001	FiveGLean.TS29244.Ie.qosReportTrigger	f7f994867c2566a5	98d735cb844330ab	3fe497011b549c07	def qosReportTrigger : IeDef := bitmap 237 1
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.166-001	FiveGLean.TS29244.Ie.gtpuPathInterfaceType	f8c4202702ffde9a	de2628f4efa9fbb7	567d79a0cd455113	def gtpuPathInterfaceType : IeDef := bitmap 241 1
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.167-001	FiveGLean.TS29244.Ie.requestedQosMonitoring	1533fdbdf5d8ef77	072462301f6b7777	725a42e1fdaaa4af	def requestedQosMonitoring : IeDef := bitmap 243 1 anyBit
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.167-016	FiveGLean.TS29244.Ie.requestedQosMonitoring	8c71d14043974b07	072462301f6b7777	725a42e1fdaaa4af	bitmap 243 1 anyBit
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.167-017	FiveGLean.TS29244.Ie.requestedQosMonitoring_several_bits	ebfffd18a6f65088	3d1b2966c8708ed1	92192988da183573	requestedQosMonitoring.wf [some (.bytes [0xFF, 0x03])] = true
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.168-001	FiveGLean.TS29244.Ie.reportingFrequency	df65dd9d7c562e52	ff7f1e5b373ddde8	82e2b8ba474615a3	def reportingFrequency : IeDef := bitmap 244 1 anyBit
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.168-007	FiveGLean.TS29244.Ie.reportingFrequency	8c71d14043974b07	ff7f1e5b373ddde8	82e2b8ba474615a3	bitmap 244 1 anyBit
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.168-008	FiveGLean.TS29244.Ie.reportingFrequency_several_bits	ebfffd18a6f65088	767441d1f8f3f1a5	e355a830feee8587	reportingFrequency.wf [some (.bytes [0x03])] = true
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.169-001	FiveGLean.TS29244.Ie.packetDelayThresholds	cca18c8b16a42cce	33c8e54b88353380	e99c51eea94d97ef	layout := [flags 0x07, (uint 4).ifBit 0 1, (uint 4).ifBit 0 2, (uint 4).ifBit 0 3],
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.169-005	FiveGLean.TS29244.Ie.packetDelayThresholds	8c71d14043974b07	33c8e54b88353380	e99c51eea94d97ef	valid := fun vs => numAt vs 0 != 0 }
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.169-002	FiveGLean.TS29244.Ie.packetDelayThresholds_downlink	80178d2a2c223c3e	6cc0cc3faa6df807	5fad5b11f489cf5b	v.isSome = bitAt vs 0 1
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.169-003	FiveGLean.TS29244.Ie.packetDelayThresholds_uplink	ea8c2e8c672b8a7c	4da069332e7f2a29	dc93b041ea96ad5b	v.isSome = bitAt vs 0 2
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.169-004	FiveGLean.TS29244.Ie.packetDelayThresholds_roundTrip	90c4b5c410175147	b9cf8a93df007545	e3c84cea56027b1b	v.isSome = bitAt vs 0 3
+link	29244-1b252c14-c2ddd4.a.k.f.c	ok	REQ-29244-8.2.169-006	FiveGLean.TS29244.Ie.packetDelayThresholds_several_bits	ebfffd18a6f65088	c4d283918e5b629f	376ced80d7338e5b	theorem packetDelayThresholds_several_bits : packetDelayThresholds.wf
