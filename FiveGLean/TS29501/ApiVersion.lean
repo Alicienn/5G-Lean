@@ -46,7 +46,6 @@ def isBuildIdent (id : List Char) : Bool :=
   !id.isEmpty && id.all (fun c => c.isAlphanum || c == '-')
 
 /-- Clause 4.3.1.1: build metadata are dot-separated identifiers of `[0-9A-Za-z-]`. -/
-@[req "REQ-29501-4.3.1.2-036"]
 def validBuild (v : ApiVersion) : Bool := v.build.all isBuildIdent
 
 /-- Split a character list at every occurrence of `sep`. -/
@@ -70,7 +69,7 @@ def parseAlpha (l : List Char) : Option Nat :=
   if l.take 6 = "alpha.".toList then parseNat (l.drop 6) else none
 
 /-- Parse `MAJOR.MINOR.PATCH[-alpha.n][+build]`: at least three numeric fields. -/
-@[req "REQ-29501-4.3.1.1-001" "REQ-29501-4.3.1.1-002"]
+@[req "REQ-29501-4.3.1.1-001"]
 def parseVersion (s : String) : Option ApiVersion :=
   let coreBuild : Option (List Char × Option (List Char)) :=
     match splitChar '+' s.toList with
@@ -106,6 +105,68 @@ def parseVersion (s : String) : Option ApiVersion :=
         | _, _, _ => none
       | _ => none
 
+/-! ### Written-out field rules (clause 4.3.1.1) -/
+
+theorem splitChar_of_not_mem (sep : Char) (l : List Char) (h : sep ∉ l) :
+    splitChar sep l = [l] := by
+  induction l with
+  | nil => rfl
+  | cons c cs ih =>
+    rw [List.mem_cons, not_or] at h
+    simp [splitChar, ih h.2, Ne.symm h.1]
+
+theorem splitChar_append (sep : Char) (l r : List Char) (h : sep ∉ l) :
+    splitChar sep (l ++ sep :: r) = l :: splitChar sep r := by
+  induction l with
+  | nil => simp [splitChar]
+  | cons c cs ih =>
+    rw [List.mem_cons, not_or] at h
+    simp [splitChar, ih h.2, Ne.symm h.1]
+
+theorem parseNat_isSome (l : List Char) :
+    (parseNat l).isSome ↔
+      l ≠ [] ∧ (∀ c ∈ l, c.isDigit = true) ∧ (1 < l.length → l.head? ≠ some '0') := by
+  unfold parseNat
+  split
+  · rename_i h
+    simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+    rintro ⟨h1, h2, _⟩
+    rw [Bool.or_eq_true, List.isEmpty_iff, Bool.not_eq_true', ← Bool.not_eq_true,
+      List.all_eq_true] at h
+    exact h.elim h1 (fun h => h h2)
+  · rename_i h
+    rw [Bool.or_eq_true, List.isEmpty_iff, not_or, Bool.not_eq_true', Bool.not_eq_false,
+      List.all_eq_true] at h
+    split
+    · rename_i h'
+      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h'
+      simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+      exact fun x => x.2.2 h'.1 h'.2
+    · rename_i h'
+      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, not_and] at h'
+      simp only [Option.isSome_some, true_iff]
+      exact ⟨h.1, h.2, h'⟩
+
+/-- `MAJOR.MINOR.PATCH` is read exactly when each of the three fields is an unsigned integer
+(digits only) without leading zeroes. -/
+@[req "REQ-29501-4.3.1.1-002"]
+theorem parseVersion_three_fields (a b c : List Char)
+    (ha : ∀ x ∈ ['.', '+', '-'], x ∉ a) (hb : ∀ x ∈ ['.', '+', '-'], x ∉ b)
+    (hc : ∀ x ∈ ['.', '+', '-'], x ∉ c) :
+    (parseVersion (String.ofList (a ++ '.' :: (b ++ '.' :: c)))).isSome ↔
+      ∀ f ∈ [a, b, c], f ≠ [] ∧ (∀ d ∈ f, d.isDigit = true) ∧
+        (1 < f.length → f.head? ≠ some '0') := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at ha hb hc ⊢
+  have hp : '+' ∉ a ++ '.' :: (b ++ '.' :: c) := by simp [ha.2.1, hb.2.1, hc.2.1]
+  have hm : '-' ∉ a ++ '.' :: (b ++ '.' :: c) := by simp [ha.2.2, hb.2.2, hc.2.2]
+  have hd : splitChar '.' (a ++ '.' :: (b ++ '.' :: c)) = [a, b, c] := by
+    rw [splitChar_append _ _ _ ha.1, splitChar_append _ _ _ hb.1, splitChar_of_not_mem _ _ hc.1]
+  rw [← parseNat_isSome, ← parseNat_isSome, ← parseNat_isSome]
+  simp only [parseVersion, String.toList_ofList, splitChar_of_not_mem _ _ hp,
+    splitChar_of_not_mem _ _ hm, hd]
+  cases parseNat a <;> cases parseNat b <;> cases parseNat c <;>
+    simp [validBuild]
+
 /-- Render a natural number in decimal (no leading zeroes). -/
 def natChars (n : Nat) : List Char := (toString n).toList
 
@@ -124,9 +185,46 @@ def renderVersion (v : ApiVersion) : String :=
 /-! ## Bump rules (clause 4.3.1.2) -/
 
 /-- Appends operator specific identifiers: only to a frozen version, and only valid ones. -/
-@[req "REQ-29501-4.3.1.1-004" "REQ-29501-4.3.1.2-035"]
 def withBuild (v : ApiVersion) (ids : List (List Char)) : Option ApiVersion :=
   if v.nonFrozen.isNone && ids.all isBuildIdent then some { v with build := ids } else none
+
+theorem foldl_dot_eq_intercalate (i : List Char) (is : List (List Char)) :
+    is.foldl (fun acc x => acc ++ ['.'] ++ x) i = List.intercalate ['.'] (i :: is) := by
+  induction is generalizing i with
+  | nil => simp [List.intercalate]
+  | cons j js ih =>
+    rw [List.foldl_cons, ih]
+    cases js <;> simp [List.intercalate, List.intersperse]
+
+/-- After the freeze, build metadata may be appended after the three first fields with `+`: a
+list of dot-separated identifiers, each made of alphanumeric characters and hyphens only. -/
+@[req "REQ-29501-4.3.1.1-004" "REQ-29501-4.3.1.2-035" "REQ-29501-4.3.1.2-036"]
+theorem withBuild_form (v : ApiVersion) (i : List Char) (is : List (List Char)) :
+    (∀ w, withBuild v (i :: is) = some w →
+      (∀ x ∈ i :: is, x ≠ [] ∧ ∀ c ∈ x, c.isAlphanum = true ∨ c = '-') ∧
+      v.nonFrozen = none ∧
+      renderVersion w = String.ofList (natChars v.major ++ ".".toList ++ natChars v.minor ++
+        ".".toList ++ natChars v.patch ++ "+".toList ++ List.intercalate ".".toList (i :: is))) ∧
+    (v.nonFrozen = none → (∀ x ∈ i :: is, x ≠ [] ∧ ∀ c ∈ x, c.isAlphanum = true ∨ c = '-') →
+      (withBuild v (i :: is)).isSome) := by
+  have hi : ∀ x : List Char,
+      isBuildIdent x = true ↔ x ≠ [] ∧ ∀ c ∈ x, c.isAlphanum = true ∨ c = '-' := by
+    intro x
+    simp [isBuildIdent]
+  refine ⟨fun w h => ?_, fun hf hx => ?_⟩
+  · unfold withBuild at h
+    split at h
+    · rename_i hc
+      rw [Bool.and_eq_true, Option.isNone_iff_eq_none, List.all_eq_true] at hc
+      cases h
+      refine ⟨fun x hx => (hi x).mp (hc.2 x hx), hc.1, ?_⟩
+      show renderVersion _ = String.ofList (natChars v.major ++ ['.'] ++ natChars v.minor ++
+        ['.'] ++ natChars v.patch ++ ['+'] ++ List.intercalate ['.'] (i :: is))
+      rw [← foldl_dot_eq_intercalate]
+      simp [renderVersion, hc.1]
+    · cases h
+  · have : (i :: is).all isBuildIdent = true := List.all_eq_true.mpr fun x h => (hi x).mpr (hx x h)
+    simp only [withBuild, hf, Option.isNone_none, this, Bool.and_self, ite_true, Option.isSome_some]
 
 /-- The version of a new API: `1.0.0-alpha.1` while under development, `1.0.0` at the first
 publication after the freeze of the first Release that contains it. -/

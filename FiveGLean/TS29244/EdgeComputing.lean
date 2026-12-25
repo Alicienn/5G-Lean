@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS29244.Ie.Part10
 
 /-!
 # TS 29.244 clause 5.33: edge computing
@@ -202,7 +203,7 @@ structure Control where
 /-- Protocol parameters, reporting type, period, thresholds and wait time are
 carried in the control; periodic and event triggered are exclusive by
 construction and immediate reporting combines with either. -/
-@[req "REQ-29244-5.33.8.2-007" "REQ-29244-5.33.8.2-012"]
+@[req "REQ-29244-5.33.8.2-012"]
 def Control.valid (c : Control) : Bool :=
   !c.endpoints.isEmpty && !c.protocols.isEmpty && (c.mode.isSome || c.immediate)
 
@@ -217,7 +218,6 @@ def Control.request (id endpoint : Nat) (moreEndpoints : List Nat) (networkInsta
     mode := mode, immediate := immediate }
 
 /-- The min wait time is part of event triggered reporting. -/
-@[req "REQ-29244-5.33.8.2-010"]
 def minWaitOf (c : Control) : Option Nat :=
   match c.mode with
   | some (.eventTriggered _ _ _ w) => some w
@@ -359,5 +359,52 @@ theorem reported_after_wait (c : Control) (endpoint now minWait : Nat) (w : Wait
 /-- After a failure the UPF retries with a growing period until told to stop;
 success reports again. -/
 def nextRetry (period : Nat) (success : Bool) : Nat := if success then 1 else 2 * period
+
+/-! ## Reporting type and minimum wait time -/
+
+/-- The Measurement Reporting Type value of a control information: PER, EVT and IRE. -/
+def Control.reportingTypeValue (c : Control) : Ie.Env :=
+  [some (.num (match c.mode with
+    | some (.periodic _) => 1 + 4 * c.immediate.toNat
+    | some (.eventTriggered _ _ _ _) => 2 + 4 * c.immediate.toNat
+    | none => 4 * c.immediate.toNat))]
+
+/-- The Measurement Reporting Type that the SMF provisions indicates periodic, event triggered
+or immediate reporting, as the control information asks. -/
+@[req "REQ-29244-5.33.8.2-007"]
+theorem reportingType_indicates (c : Control) (h : c.valid = true) :
+    Ie.measurementReportingType.wf c.reportingTypeValue = true ∧
+      c.reportingTypeValue = [some (.num
+        ((c.mode.any fun m => match m with | .periodic _ => true | _ => false).toNat +
+          2 * (c.mode.any fun m => match m with | .eventTriggered .. => true | _ => false).toNat +
+          4 * c.immediate.toNat))] := by
+  have hv : c.mode.isSome || c.immediate = true := by
+    simp only [Control.valid, Bool.and_eq_true] at h
+    exact h.2
+  unfold Control.reportingTypeValue
+  rcases hm : c.mode with _ | ⟨p⟩ | ⟨mn, mx, av, w⟩ <;> cases hi : c.immediate <;>
+    simp [hm, hi] at hv ⊢ <;> decide
+
+/-- After a report of an event triggered control, no other report is sent for the endpoint
+before the minimum wait time is over, neither on a new measurement nor from the pending one. -/
+@[req "REQ-29244-5.33.8.2-010"]
+theorem reportOnMeasurement_minWait (c : Control) (endpoint sent minWait : Nat) (w : Wait)
+    (d : Delay) (mn mx av : Option Nat)
+    (hm : c.mode = some (.eventTriggered mn mx av minWait))
+    (he : exceeds mn mx av d = true) (hw : w.until_ ≤ sent) :
+    (reportOnMeasurement c endpoint sent w d).2.isSome = true ∧
+      ∀ now, now < sent + minWait → ∀ d',
+        (reportOnMeasurement c endpoint now (reportOnMeasurement c endpoint sent w d).1 d').2 =
+          none ∧
+        (onWaitEnd now minWait
+          (reportOnMeasurement c endpoint now
+            (reportOnMeasurement c endpoint sent w d).1 d').1).2 = none := by
+  have h1 : (reportOnMeasurement c endpoint sent w d).1 = ⟨sent + minWait, none⟩ := by
+    simp [reportOnMeasurement, onMeasurement, hm, he, hw]
+  refine ⟨by simp [reportOnMeasurement, onMeasurement, hm, he, hw], fun now hn d' => ?_⟩
+  rw [h1]
+  have hlt : ¬sent + minWait ≤ now := Nat.not_le.2 hn
+  cases hx : exceeds mn mx av d' <;>
+    simp [reportOnMeasurement, onMeasurement, onWaitEnd, hm, hx, hlt]
 
 end FiveGLean.TS29244.EdgeComputing

@@ -26,6 +26,11 @@ self	33501-18c29732-8bc6b1.c	REQ-33501-6.6.1-016	FiveGLean.TS33501.targetOnPolic
 self	33501-80c3e853-64b82a.a.k.f.c	REQ-33501-6.15.2.1-011	FiveGLean.TS33501.amfOnSdmNotification
 self	33501-80c3e853-64b82a.a.k.f.c	REQ-33501-6.15.2.1-012	FiveGLean.TS33501.amfOnSdmNotification
 self	33501-80c3e853-64b82a.a.k.f.c	REQ-33501-6.16.1.2-004	FiveGLean.TS33501.cpRelocationIndication
+self	33501-80c3e853-7ae1e4.a.k.f.c	REQ-33501-7.2.1-010	FiveGLean.TS33501.request_with_suci
+self	33501-80c3e853-7ae1e4.a.k.f.c	REQ-33501-7.2.1-012	FiveGLean.TS33501.no_identity_request
+self	33501-80c3e853-7ae1e4.a.k.f.c	REQ-33501-7.2.1-035	FiveGLean.TS33501.reject_for_unsuited_slice
+self	33501-80c3e853-7ae1e4.a.k.f.c	REQ-33501-7.2.1-040	FiveGLean.TS33501.reject_for_unsuited_slice
+self	33501-80c3e853-7ae1e4.a.k.f.c	REQ-33501-7.2.1-112	FiveGLean.TS33501.wagf_registers_fnrg
 self	33501-91ff6a19-241c22.c	REQ-33501-13.4.1.1.2-026	FiveGLean.TS33501.token_only_if_authorized
 self	33501-91ff6a19-f07990	REQ-33501-13.4.1.1.2-012	FiveGLean.TS33501.token_only_if_authorized
 self	33501-91ff6a19-f07990	REQ-33501-13.4.1.1.2-013	FiveGLean.TS33501.token_claims
