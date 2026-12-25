@@ -2323,14 +2323,12 @@ def pduEstSmfUpdateSmContextReject (ran : PduEstRanResponse) (upPolicy : PduEstU
 @[req "REQ-23502-4.3.2.2.1-114"]
 def pduEstSmfHandleN2Response (ctx : PduEstSmContext) (ran : PduEstRanResponse)
     (upPolicy : PduEstUpPolicy) (upf : PduEstUpfState) (udm : PduEstUdmState) :
-    PduEstSmContext × PduEstUpfState × PduEstUdmState × Option PduEstN1N2Transfer :=
-  if ran.upSetupFailed then
+    PduEstSmContext × PduEstUpfState × PduEstUdmState × Option PduEstSmContextUpdateReject :=
+  match pduEstSmfUpdateSmContextReject ran upPolicy with
+  | some reject =>
     let (c, u, d) := pduEstSmfCleanupOnFailure ctx upf udm
-    (c, u, d, some (pduEstBuildRejectTransfer ctx.pduId .upResourceSetupFailed))
-  else if ran.upEnforcementNotFulfilled && upPolicy == .required then
-    let (c, u, d) := pduEstSmfCleanupOnFailure ctx upf udm
-    (c, u, d, some (pduEstBuildRejectTransfer ctx.pduId .upEnforcementRequiredFailed))
-  else
+    (c, u, d, some reject)
+  | none =>
     let keptProfiles := ctx.qosProfiles.filter (fun qp => !ran.rejectedQfis.contains qp.qfi)
     let upf' := match ran.anTunnelInfo with
       | some t => pduEstUpfModifyAndFlush upf ctx.pduId t
@@ -2933,8 +2931,9 @@ theorem pduEst_n2_up_failure_rejects (ctx : PduEstSmContext) (ran : PduEstRanRes
     (h : ran.upSetupFailed = true) :
     (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).1.released = true ∧
     (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).2.2.2 =
-      some (pduEstBuildRejectTransfer ctx.pduId .upResourceSetupFailed) := by
-  simp [pduEstSmfHandleN2Response, h, pduEstSmfCleanupOnFailure]
+      some { n1 := .reject .upResourceSetupFailed } := by
+  simp [pduEstSmfHandleN2Response, pduEstSmfUpdateSmContextReject, h,
+    pduEstSmfCleanupOnFailure]
 
 /-- Rejected QFIs returned by the (R)AN are removed from the SMF context's QoS profiles. -/
 @[req "REQ-23502-4.3.2.2.1-114"]
@@ -2945,8 +2944,8 @@ theorem pduEst_rejected_qfis_released (ctx : PduEstSmContext) (ran : PduEstRanRe
     (qp : PduEstQosProfile)
     (hm : qp ∈ (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).1.qosProfiles) :
     qp.qfi ∉ ran.rejectedQfis := by
-  simp only [pduEstSmfHandleN2Response, h1, h2, Bool.false_eq_true, ↓reduceIte,
-    List.mem_filter] at hm
+  simp only [pduEstSmfHandleN2Response, pduEstSmfUpdateSmContextReject, h1, h2,
+    Bool.false_eq_true, ↓reduceIte, List.mem_filter] at hm
   simpa using hm.2
 
 /-- Active MICO mode is deactivated at the UE upon an Emergency Request. -/
