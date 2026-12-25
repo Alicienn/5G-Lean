@@ -1702,3 +1702,28 @@ link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.5-005	FiveGLean.TS23003.Epc
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.5-006	FiveGLean.TS23003.Epc.tempUsername	49fc50d5993e4f36	7592ca3d91d96ca1	783fbb2a5c837553	k.digit m :: username
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.6-001	FiveGLean.TS23003.Epc.LimitedId.toNai	0e60af8bd848a5fb	735de85dc5d737d0	b1abfdf9151e120f	| .imei d => ⟨imeiPre ++ d.toChars, sosInvalid⟩
 link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.6-002	FiveGLean.TS23003.Epc.LimitedId.toNai	a7a3318f4c1d0781	735de85dc5d737d0	b1abfdf9151e120f	| .mac m => ⟨macPre ++ hexUpperFixed 12 m.val, sosInvalid⟩
+link	23003-4a2342a6-f23505.a.k.f.c	hollow	REQ-23003-19.3.7-001	FiveGLean.TS23003.Epc.AlternativeNai.toNai	f7bd7bfe47f2972e	3728a957d7119728	c06e88eed07c6f87	builds user@realm from a username that only excludes '@'; nothing requires the RFC 4282 NAI syntax the sentence asks for
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.7-005	FiveGLean.TS23003.Epc.AlternativeNai.toNai	73e99360b6322f98	3728a957d7119728	c06e88eed07c6f87	⟨a.user, unreachableRealm⟩
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.7-006	FiveGLean.TS23003.Epc.AlternativeNai.toNai	257c38b97f278f8a	3728a957d7119728	c06e88eed07c6f87	⟨a.user, unreachableRealm⟩
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.7-002	FiveGLean.TS23003.Epc.alternativeNai_not_routable	560ef78c6e70b352	efb7ef5610bf7452	444e1469263c4323	¬ AaaRoutable (plmns.map (naiRealm sos)) unreachableRealm
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.7-003	FiveGLean.TS23003.Epc.AlternativeNai.Valid	818569d3cb7ba7aa	f183b532a09ac929	1160435126c740af	¬ ImsiDerived a.user
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.7-004	FiveGLean.TS23003.Epc.AlternativeNai	35ccbca2b0368648	29738a99c1d8a6bc	409a892215e1b5cf	nonNull : user ≠ []
+link	23003-4a2342a6-f23505.a.k.f.c	hollow	REQ-23003-19.3.8-001	FiveGLean.TS23003.Epc.keynameNai	bbc1ff8a80f40f21	b2f2e9340c339415	dae15888f9443933	builds a pair from any EMSK name and any discovered realm; nothing requires the NAI form, so an empty or '@' carrying username passes
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.8-002	FiveGLean.TS23003.Epc.keynameNai	3cf520adc767d468	b2f2e9340c339415	dae15888f9443933	| .aaaServer p => ⟨emskName, naiRealm false p⟩
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.8-003	FiveGLean.TS23003.Epc.keynameNai	5252af92d9f5a734	b2f2e9340c339415	dae15888f9443933	| .discovered r => ⟨emskName, r⟩
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.9-001	FiveGLean.TS23003.Epc.RootNai.toNai	58e816887cf4eb37	55ab55becc2afdd8	4de707631f79bbd7	⟨r.username, naiRealm r.sos r.plmn⟩
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.3.10-001	FiveGLean.TS23003.Epc.hpaNai	73012b8c090e631b	028c1324c2c2175c	8e6875f270fe7f07	if ac11to15 && mpsDecoration then n.withHpa else n
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.1-001	FiveGLean.TS23003.Apn.ServiceAccess	9bde61f2f47b4c06	893782f3a5e02457	666e69afcc3fff5b	ni ∈ ggsnFqdns
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.1-001	FiveGLean.TS23003.Fqdn.IsFqdn	6cc4c9ce2f1dd31f	fa617a96b6e5f2ce	fc5870cf48eb42cb	(∀ l ∈ ls, isDnsLabel l = true) ∧ s.length ≤ 255
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.1-002	FiveGLean.TS23003.Epc.ValidFqdn	5649dc3afe9dd200	010059e06cdd4d76	fab314449c8de66f	ls ≠ [] ∧ VL ls
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.1-003	FiveGLean.TS23003.Epc.ValidFqdn	b49ec5290310ebd2	010059e06cdd4d76	fab314449c8de66f	ls ≠ [] ∧ VL ls
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.2.1-001	FiveGLean.TS23003.Epc.apnToFqdn	c566c98a65fbcd46	80d65d69090401a7	4864128d7339ed6b	rest.reverse ++ ["apn", "epc", mnc, mcc, "3gppnetwork", "org"]
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.2.1-002	FiveGLean.TS23003.Epc.apnToFqdn	feef8048dbad87ca	80d65d69090401a7	4864128d7339ed6b	rest.reverse ++ ["apn", "epc", mnc, mcc, "3gppnetwork", "org"]
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.3-002	FiveGLean.TS23003.Epc.taiFqdn	55482a38cffb9595	80345c0a7e2ede49	825796bae38a5a23	plmnCodec taiPre taiParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.3-003	FiveGLean.TS23003.Epc.taiFqdn	09fd3322a9f5a330	80345c0a7e2ede49	825796bae38a5a23	plmnCodec taiPre taiParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.3-004	FiveGLean.TS23003.Epc.taiFqdn	b559230875182994	80345c0a7e2ede49	825796bae38a5a23	plmnCodec taiPre taiParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-001	FiveGLean.TS23003.Epc.mmeNodeFqdn	9a3833ca67545125	9a1b6a8de5416e02	08dc84caf4c5a573	plmnCodec mmeNodePre mmeNodeParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-002	FiveGLean.TS23003.Epc.mmeNodeFqdn	bc26a3adeeb3eb96	9a1b6a8de5416e02	08dc84caf4c5a573	plmnCodec mmeNodePre mmeNodeParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-004	FiveGLean.TS23003.Epc.mmeNodeFqdn	06176b24eb3f6101	9a1b6a8de5416e02	08dc84caf4c5a573	plmnCodec mmeNodePre mmeNodeParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-005	FiveGLean.TS23003.Epc.mmeNodeFqdn	f375cd1ffde32a8c	9a1b6a8de5416e02	08dc84caf4c5a573	plmnCodec mmeNodePre mmeNodeParsePre
+link	23003-4a2342a6-f23505.a.k.f.c	ok	REQ-23003-19.4.2.4-003	FiveGLean.TS23003.Epc.mmePoolFqdn	c8af7d6fdd8b21de	9a3d12bcc21ea3c7	ca302533ef9cbecb	plmnCodec mmePoolPre mmePoolParsePre
