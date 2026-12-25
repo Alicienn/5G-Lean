@@ -296,11 +296,6 @@ and profile B. -/
 @[req "REQ-33501-6.12.2-024"]
 def validPriorityList (l : List SchemeId) : Bool := !l.isEmpty && l.all (fun x => x.val ≤ 2)
 
-/-- A protection scheme is one of Annex C (null, profile A, profile B) or one specified by
-the HPLMN (0xC to 0xF); the other identifiers are reserved. -/
-@[req "REQ-33501-6.12.2-002"]
-def specifiedScheme (s : SchemeId) : Bool := s.val ≤ 2 || 12 ≤ s.val
-
 /-- With no Routing Indicator in the USIM, the ME sets it to the default value of
 TS 23.003. -/
 @[req "REQ-33501-5.2.5-014"]
