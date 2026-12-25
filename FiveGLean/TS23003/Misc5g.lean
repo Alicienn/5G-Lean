@@ -1131,7 +1131,6 @@ def transmit (x : AiotPermId) : List Bool := padToOctets x.encode
 
 /-- The identifier over a binary interface: padding bits at the end, unless the
 specification of the interface places them otherwise. -/
-@[req "REQ-23003-31.2-028"]
 def transmitOver (override : Option (List Bool → List Bool)) (x : AiotPermId) : List Bool :=
   binaryInterfaceBits override x.encode
 
@@ -1148,6 +1147,14 @@ theorem encode_length (x : AiotPermId) :
   obtain ⟨plmn, nid, tp, ty, ln, info, hinfo⟩ := x
   cases plmn <;> cases nid <;> cases tp <;>
     simp [encode, idTypeBits, encodeOpt, encodePlmn, encodeNid, encodeFin, hinfo] <;> omega
+
+/-- Over a binary interface the padding bits of the AIoT Device Permanent Identifier are placed at the
+end, unless the specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.2-028"]
+theorem transmitOver_padding (x : AiotPermId) :
+    (∃ n, transmitOver none x = x.encode ++ List.replicate n false) ∧
+    ∀ pad, transmitOver (some pad) x = pad x.encode :=
+  ⟨⟨_, rfl⟩, fun _ => rfl⟩
 
 end AiotPermId
 
@@ -1323,7 +1330,7 @@ instance (f : FilterInfo) : Decidable f.AtMostOnePerComponent :=
 count is on 4 bits and is not 0), well-formed elements, at most one element per
 component other than the Identification Information (for which several are
 allowed), and at most 700 bits in total. -/
-@[req "REQ-23003-31.3-001" "REQ-23003-31.3-003" "REQ-23003-31.3-007"]
+@[req "REQ-23003-31.3-003" "REQ-23003-31.3-007"]
 def Valid (f : FilterInfo) : Prop :=
   1 ≤ f.elems.length ∧ f.elems.length < 16 ∧ (∀ e ∈ f.elems, e.WF) ∧ f.AtMostOnePerComponent ∧
     f.encode.length ≤ maxBits
@@ -1379,7 +1386,6 @@ def transmit (f : FilterInfo) : List Bool := padToOctets f.encode
 
 /-- The identifier over a binary interface: padding bits at the end, unless the
 specification of the interface places them otherwise. -/
-@[req "REQ-23003-31.3-011"]
 def transmitOver (override : Option (List Bool → List Bool)) (f : FilterInfo) : List Bool :=
   binaryInterfaceBits override f.encode
 
@@ -1397,6 +1403,19 @@ def isMatch (f : FilterInfo) (d : AiotPermId) : Bool := f.elems.all (fun e => e.
 theorem isMatch_iff (f : FilterInfo) (d : AiotPermId) :
     f.isMatch d = true ↔ ∀ e ∈ f.elems, e.isMatch d = true := by
   simp [isMatch]
+
+/-- Over a binary interface the padding bits of the Filtering Information are placed at the
+end, unless the specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.3-011"]
+theorem transmitOver_padding (f : FilterInfo) :
+    (∃ n, transmitOver none f = f.encode ++ List.replicate n false) ∧
+    ∀ pad, transmitOver (some pad) f = pad f.encode :=
+  ⟨⟨_, rfl⟩, fun _ => rfl⟩
+
+/-- A Filtering Information has a maximum length of 700 bits. -/
+@[req "REQ-23003-31.3-001"]
+theorem Valid.length_le_700 {f : FilterInfo} (h : f.Valid) : f.encode.length ≤ 700 :=
+  h.2.2.2.2
 
 end FilterInfo
 
@@ -1457,7 +1476,6 @@ def transmit (x : AiotAreaId) : List Bool := padToOctets x.encode
 
 /-- The identifier over a binary interface: padding bits at the end, unless the
 specification of the interface places them otherwise. -/
-@[req "REQ-23003-31.4-002"]
 def transmitOver (override : Option (List Bool → List Bool)) (x : AiotAreaId) : List Bool :=
   binaryInterfaceBits override x.encode
 
@@ -1468,6 +1486,14 @@ theorem decode?_transmit (x : AiotAreaId) :
   · exact decode?_encode x _
   · intro b hb; exact List.eq_of_mem_replicate hb
   · simp; omega
+
+/-- Over a binary interface the padding bits of the AIoT Area ID are placed at the
+end, unless the specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.4-002"]
+theorem transmitOver_padding (x : AiotAreaId) :
+    (∃ n, transmitOver none x = x.encode ++ List.replicate n false) ∧
+    ∀ pad, transmitOver (some pad) x = pad x.encode :=
+  ⟨⟨_, rfl⟩, fun _ => rfl⟩
 
 end AiotAreaId
 
@@ -1516,13 +1542,20 @@ def transmit (x : AiotTempIdInfo) : List Bool := padToOctets x.encode
 
 /-- The identifier over a binary interface: padding bits at the end, unless the
 specification of the interface places them otherwise. -/
-@[req "REQ-23003-31.6-012"]
 def transmitOver (override : Option (List Bool → List Bool)) (x : AiotTempIdInfo) : List Bool :=
   binaryInterfaceBits override x.encode
 
 theorem decode?_transmit (x : AiotTempIdInfo) :
     ∃ pad, decode? x.transmit = some (x, pad) ∧ (∀ b ∈ pad, b = false) ∧ pad.length < 8 :=
   decode_padToOctets encode decode? decode?_encode x
+
+/-- Over a binary interface the padding bits of the AIoT temporary identifier are placed at the
+end, unless the specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.6-012"]
+theorem transmitOver_padding (x : AiotTempIdInfo) :
+    (∃ n, transmitOver none x = x.encode ++ List.replicate n false) ∧
+    ∀ pad, transmitOver (some pad) x = pad x.encode :=
+  ⟨⟨_, rfl⟩, fun _ => rfl⟩
 
 end AiotTempIdInfo
 
@@ -1569,7 +1602,6 @@ def transmit (x : AiotIdentInfo) : List Bool := padToOctets x.encode
 
 /-- The identifier over a binary interface: padding bits at the end, unless the
 specification of the interface places them otherwise. -/
-@[req "REQ-23003-31.7-003"]
 def transmitOver (override : Option (List Bool → List Bool)) (x : AiotIdentInfo) : List Bool :=
   binaryInterfaceBits override x.encode
 
@@ -1598,6 +1630,14 @@ theorem privacyConsistent_filtering (b : Bool) (f : FilterInfo) :
 theorem privacyConsistent_temporary (b : Bool) (t : AiotTempIdInfo) :
     PrivacyConsistent b (.temporary t) ↔ b = true :=
   ⟨fun h => h ⟨t, rfl⟩, fun h _ => h⟩
+
+/-- Over a binary interface the padding bits of the AIoT identification information are placed at the
+end, unless the specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.7-003"]
+theorem transmitOver_padding (x : AiotIdentInfo) :
+    (∃ n, transmitOver none x = x.encode ++ List.replicate n false) ∧
+    ∀ pad, transmitOver (some pad) x = pad x.encode :=
+  ⟨⟨_, rfl⟩, fun _ => rfl⟩
 
 end AiotIdentInfo
 
