@@ -7469,3 +7469,28 @@ link	29244-16c1aef1-c4e542.a.k.f.c	hollow	REQ-29244-8.2.5-047	FiveGLean.TS29244.
 link	29244-16c1aef1-c4e542.a.k.f.c	hollow	REQ-29244-8.2.5-048	FiveGLean.TS29244.Ie.rtpOnlyOk	0c72c44fa140d183	eb81c2772cf3faa3	55781c01bced9e9b	nothing calls the predicate on an instance that is sent or received
 link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.5-049	FiveGLean.TS29244.Ie.rtpOnly_optional_components	d173131e12b2a4e0	1e4c838597166e40	3d71ac0f91d4f7d3	rtpOnlyOk .rtpOnly
 link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.5-050	FiveGLean.TS29244.Ie.rtpOnly_optional_components	53358fef7a2a1383	1e4c838597166e40	3d71ac0f91d4f7d3	(if ssrc then 1 else 0)
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.5-051	FiveGLean.TS29244.Ie.rtpOnly_optional_components	6b2f3cffabe304be	1e4c838597166e40	3d71ac0f91d4f7d3	(if extensionId then 8 else 0)
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.5-059	FiveGLean.TS29244.Ie.rtpFilterMatches	37693d7aba3e5232	e25ad825f041d740	2e3da76b3a663123	restMatches && (instances.isEmpty || instances.any (·.matches p))
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.8-002	FiveGLean.TS29244.Ie.mbrOfBps	9de27fb7ef923f99	99469536fc9248eb	659237f175c391af	some (.num (bpsToKbps ulBps))
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.9-002	FiveGLean.TS29244.Ie.gbrOfBps	694df3cf13f2312a	1da6fcdaae2d4b9e	aa8c3b71fecf736f	some (.num (bpsToKbps ulBps))
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-004	FiveGLean.TS29244.Urr.detect_volth	1c2baffe8f3a7703	0d35268b7cb62c6f	a3ecb9bbc58b960f	st.rule.triggers.volth = true ∧ st.thresholdReported = false
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-005	FiveGLean.TS29244.Urr.detect_timth	866cfa69719fb03d	d1def706378790bd	7166633d969b0a0f	st.rule.triggers.timth = true ∧ st.thresholdReported = false
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-006	FiveGLean.TS29244.Urr.detect_quhti	8d98b763f223f127	c5fb1c279ce75e85	fd3a59665a261c0f	st.rule.triggers.quhti = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-012	FiveGLean.TS29244.Urr.detect_volqu	9eb829b97b5c54a3	4c55dc3c10c2ba74	490a72479587125b	st.rule.triggers.volqu = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-013	FiveGLean.TS29244.Urr.detect_timqu	8bbee82b29a37169	5ab5c1d9f71e00e0	a44607f7689a61a3	st.rule.triggers.timqu = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-016	FiveGLean.TS29244.Urr.detect_eveth	44a4d74bd9a9d108	547abfe5571ecaee	2527c1412403525b	st.rule.triggers.eveth = true ∧ st.thresholdReported = false
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-017	FiveGLean.TS29244.Urr.detect_evequ	f88aea7483599c75	b04195aff3bb74cd	420897cb60f128d3	st.rule.triggers.evequ = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.19-023	FiveGLean.TS29244.Urr.detect_upint	40ec57a0670adbd0	87febad8a207ab48	75512f6a67c4c89b	st.rule.triggers.upint = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.20-004	FiveGLean.TS29244.Ie.redirectDualStack	2d97a20556bd5652	687e68d4f81a1009	0003d32023081e43	[some (.num 4), some (.bytes ipv4), some (.bytes ipv6), none]
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.20-007	FiveGLean.TS29244.Ie.redirectInformation_addressAndPort	a135f504243b4bd8	04536761bed1d15c	44eba8f9d7a8d833	a.isSome = true ∧ p.isSome = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.20-008	FiveGLean.TS29244.Ie.redirectInformation_dual	a60cc771e1c29e56	9855ce78edac7623	bd1281df4b1fb873	a.isSome = true ∧ o.isSome = true
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.24-002	FiveGLean.TS29244.Ie.DestinationInterfaceValue.bits	c07cd80994e91f37	7276d9370aefb213	ed90b6963a7c7333	.liFunction => 4
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.26-004	FiveGLean.TS29244.Forwarding.applyFarAction_buff_holds	61c39f5f48fe9522	7c8a43a9e046529e	55093e2d26fc5047	[applyUlHeaderEnrichment caps f pkt]
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.26-016	FiveGLean.TS29244.Forwarding.evalMbsBranches_mbsu_replicates	854932884ad06ad6	7fc7dd7ac9227f6b	997975bc74638893	(evalMbsBranches f pkt).2.map Prod.fst = f.mbsUnicastParams
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.34-002	FiveGLean.TS29244.Ie.metricPercent	5a6c4d79d6592f49	b1df751fae46f6fe	758555c589684107	if v ≤ 100 then v else 0
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.38-004	FiveGLean.TS29244.Ie.nodeId	23b9c29c788c9938	8ded771055fab065	f0979a4004521e43	(octets 4).when (fun e => numAt e 0 == 0)
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.39-006	FiveGLean.TS29244.Ie.pfdContents_domainNameProtocol	d373683546544903	f6b5ee91aca136c0	a31aacf0b893fd8f	v.isSome = bitAt vs 0 5 ∧ (bitAt vs 0 5 = true → bitAt vs 0 3 = true)
+link	29244-16c1aef1-c4e542.a.k.f.c	hollow	REQ-29244-8.2.39-013	FiveGLean.TS29244.Ie.pfdContents_domainNameProtocol	e5f56f9932e78ab9	f6b5ee91aca136c0	a31aacf0b893fd8f	the statement gives the presence of the field and says nothing of its encoding as an OctetString
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.40-003	FiveGLean.TS29244.Urr.report_follows_measurement_method	65b4131b57126867	8c96d3dd96a9f37d	feae44ec218a41ef	(generateReport features st trig).1.durationMeasurement.isSome = st.rule.method.durat
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.40-004	FiveGLean.TS29244.Urr.report_follows_measurement_method	fe3fe2e29eb653ef	8c96d3dd96a9f37d	feae44ec218a41ef	(generateReport features st trig).1.volumeMeasurement.isSome = st.rule.method.volum
+link	29244-16c1aef1-c4e542.a.k.f.c	ok	REQ-29244-8.2.40-005	FiveGLean.TS29244.Urr.report_follows_measurement_method	a77eea86aa8fa87b	8c96d3dd96a9f37d	feae44ec218a41ef	(generateReport features st trig).1.eventMeasurement.isSome = st.rule.method.event

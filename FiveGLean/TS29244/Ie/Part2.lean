@@ -405,7 +405,7 @@ theorem pfdContents_customContent {vs : Env} {v : Option Val} (h : pfdContents.w
   simp [Slot.when, Slot.ifBit, uint, octets, sized]
 
 /-- Presence follows bit 5 of octet 5, which also requires the Domain Name. -/
-@[req "REQ-29244-8.2.39-006" "REQ-29244-8.2.39-013"]
+@[req "REQ-29244-8.2.39-006"]
 theorem pfdContents_domainNameProtocol {vs : Env} {v : Option Val} (h : pfdContents.wf vs = true) (hv : vs[6]? = some v) :
     v.isSome = bitAt vs 0 5 ∧ (bitAt vs 0 5 = true → bitAt vs 0 3 = true) := by
   refine ⟨?_, fun h5 => ?_⟩
@@ -413,6 +413,16 @@ theorem pfdContents_domainNameProtocol {vs : Env} {v : Option Val} (h : pfdConte
     simp [Slot.when, Slot.ifBit, uint, octets, sized]
   · have := IeDef.valid_of_wf _ h
     simpa [pfdContents, h5] using this
+
+/-- A present Domain Name Protocol is an OctetString preceded by its 2-octet length. -/
+@[req "REQ-29244-8.2.39-013"]
+theorem pfdContents_domainNameProtocol_octetString {vs : Env} {x : Val}
+    (h : pfdContents.wf vs = true) (hv : vs[6]? = some (some x)) :
+    ∃ b : List UInt8, x = .bytes b ∧ b.length < 256 ^ 2 := by
+  simp only [IeDef.wf, Bool.and_eq_true] at h
+  have := wfFrom_fits _ [] vs h.1.1 6 _ x rfl hv
+  cases x <;> simp [sized, Slot.ifBit, Slot.when, Field.fits] at this
+  exact ⟨_, rfl, this⟩
 
 /-- Presence follows bit 6 of octet 5. -/
 @[req "REQ-29244-8.2.39-007"]
