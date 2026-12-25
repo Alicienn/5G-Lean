@@ -225,6 +225,6 @@ def asyncHandling (callback : Option String) (defer_ : Bool) (result : Reply) :
 domain. -/
 @[req "REQ-29501-4.4.1-004"]
 def hostIsOperatorFqdn (operatorDomain host : String) : Bool :=
-  !isIpHost host && ("." ++ operatorDomain).toList.isSuffixOf host.toList
+  !isIpHost host && ("." ++ operatorDomain).toLower.toList.isSuffixOf host.toLower.toList
 
 end FiveGLean.TS29501
