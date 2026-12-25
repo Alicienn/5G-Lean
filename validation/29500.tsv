@@ -4803,3 +4803,38 @@ link	29500-2b2d67c1-c0e101.a.k.f.c	ok	REQ-29500-5.2.10.3-006	FiveGLean.TS29500.f
 link	29500-2b2d67c1-c0e101.a.k.f.c	ok	REQ-29500-5.2.10.3-007	FiveGLean.TS29500.formUrlEncodedReservedBytes_group2	c6e9a86dc54a4c8c	9162844327e3e97f	96dc001bb5181a4b	[0x3F, 0x40, 0x22, 0x25].all isFormUrlEncoded
 link	29500-2b2d67c1-c0e101.a.k.f.c	ok	REQ-29500-5.2.10.3-008	FiveGLean.TS29500.formUrlEncodedReservedBytes_group2	aad973bee9e27402	9162844327e3e97f	96dc001bb5181a4b	[0x3F, 0x40, 0x22, 0x25].all isFormUrlEncoded
 link	29500-2b2d67c1-c0e101.a.k.f.c	ok	REQ-29500-5.2.10.3-009	FiveGLean.TS29500.encodeFormUrlEncoded	11ceb28dbeedad6f	a11ffd3484732b70	c5fabac0669b162f	percentEncodeBytes isFormUrlEncoded true s.toUTF8.toList
+batch	29500-2b2d67c1-c0e102.a.k.f.c	aud-2b2d67c1	2026-12-25
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-010	FiveGLean.TS29500.isFormUrlEncoded_unreserved_listed	63b215a4ce7d02bf	ca138e5abc21a3df	06464f2e7b048243	[0x22, 0x25, 0x2C, 0x5B, 0x5D, 0x7B, 0x7D].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-011	FiveGLean.TS29500.formUrlEncodedReservedBytes_group2	d4d7a4f695d29570	9162844327e3e97f	96dc001bb5181a4b	[0x3F, 0x40, 0x22, 0x25].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-012	FiveGLean.TS29500.formUrlEncodedReservedBytes_group2	9c061529491e777f	9162844327e3e97f	96dc001bb5181a4b	[0x3F, 0x40, 0x22, 0x25].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-013	FiveGLean.TS29500.formUrlEncodedReservedBytes_group3	3ed401af71e4aa9b	abd0917ff6f49354	9d8a34b156182e93	[0x2C, 0x5B, 0x5D, 0x7B].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-014	FiveGLean.TS29500.formUrlEncodedReservedBytes_group3	9bfee767c79f11be	abd0917ff6f49354	9d8a34b156182e93	[0x2C, 0x5B, 0x5D, 0x7B].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-015	FiveGLean.TS29500.formUrlEncodedReservedBytes_group3	0b7f22b22dc9dd9f	abd0917ff6f49354	9d8a34b156182e93	[0x2C, 0x5B, 0x5D, 0x7B].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-016	FiveGLean.TS29500.formUrlEncodedReservedBytes_group3	b968ea094c0351d6	abd0917ff6f49354	9d8a34b156182e93	[0x2C, 0x5B, 0x5D, 0x7B].all isFormUrlEncoded
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.2.10.3-017	FiveGLean.TS29500.formUrlEncodedReservedBytes_group4	ed920ac1c2148748	e78c120c0c031768	b6e3a74b7027e24b	isFormUrlEncoded 0x7D = true
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.4-005	FiveGLean.TS29500.MultipartRelated.wellFormed	1c7b285dc0f856a6	c3e78502f2d4270d	a20d5be51ce1a9d3	"vnd.3gpp.".toList.isPrefixOf p.subtype.toList
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-5.4-006	FiveGLean.TS29500.MultipartRelated.wellFormed	9f10013873ccdbbb	c3e78502f2d4270d	a20d5be51ce1a9d3	m.jsonRefs.all (fun r => m.parts.any (·.contentId == r))
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.1-004	FiveGLean.TS29500.requestPath	d73c1f427ac7a657	84747dc6c967cb67	ff1ffa189e116447	apiRootPrefix ++ resource ++
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.1-005	FiveGLean.TS29500.requestPath	1649deef129e3981	84747dc6c967cb67	ff1ffa189e116447	apiRootPrefix ++ resource
+link	29500-2b2d67c1-c0e102.a.k.f.c	hollow	REQ-29500-6.1.4.3.1-002	FiveGLean.TS29500.Authority.valid	9a569d2122d57628	1e35620b2c403528	8b49e411cd2ba2b7	checks the PLMN identifier of a host, nothing states that the pseudo-header is set to the uri-host followed by the optional port
+link	29500-2b2d67c1-c0e102.a.k.f.c	hollow	REQ-29500-6.1.4.3.1-003	FiveGLean.TS29500.Authority.valid	d710c939d7e297d7	1e35620b2c403528	8b49e411cd2ba2b7	does not state which FQDN the uri-host is, only that a host names the target PLMN
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.1-008	FiveGLean.TS29500.seppForwards_nf_header	8d3bb54e4ec40d7b	cdc4f20517ae8ce0	317e3591c804f173	seppTarget (nfToSepp target sepp scp) = some target
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.1-010	FiveGLean.TS29500.seppSkipsTelescopic	29d1fbbe808c0acf	c472d91f348d7f1a	fbef0f5d1ce9de17	| .response hadHeader => hadHeader
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.1-011	FiveGLean.TS29500.seppSkipsTelescopic	88d37ec86760a399	c472d91f348d7f1a	fbef0f5d1ce9de17	| .response hadHeader => hadHeader
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.1-012	FiveGLean.TS29500.seppRewriteHost_by_policy	d60ad19c92759be1	98e4331583b6f56d	3ed0b67177e3651b	if fqdn ∈ policy then h else
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-001	FiveGLean.TS29500.seppRewriteHost_foreign	2d404f8de3a80bf6	e0cc3c495d10387a	f6411a2cd3619a47	= FiveGLean.TS23003.Fqdn5Gc.telescopic l s
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-002	FiveGLean.TS29500.mustTelescope	d0f8f28a26983b02	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-003	FiveGLean.TS29500.mustTelescope	e8748d72c79d869c	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-004	FiveGLean.TS29500.mustTelescope	abf5a78e90a8abd1	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-005	FiveGLean.TS29500.mustTelescope	aa618de3a7ae2abf	c411e5cc321c7d92	99e3addac733432f	!useHeader && u.home != seppPlmn
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-006	FiveGLean.TS29500.mustTelescope_all_roles	95f51af69409a880	638ca7fb15aa62a7	0f0a519350bc0c47	mustTelescope p false ⟨r, q⟩ = true
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.2-007	FiveGLean.TS29500.mustTelescope_all_roles	97d4bf19cb18b475	638ca7fb15aa62a7	0f0a519350bc0c47	mustTelescope p false ⟨r, q⟩ = true
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.4-004	FiveGLean.TS29500.seppForward	4dda6469ddd725e6	c8a8d0fa8832bbe5	bb0faa391dc5a85b	{ requestApiRoot := m.target, targetHeader := none, passThrough := true }
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.4-005	FiveGLean.TS29500.seppForward_passThrough	9600b408ec1dbfc4	2ebe6314dd0460aa	d3cfdb4c56cf2e9b	(seppForward (.tls l r) s m).requestApiRoot = m.target
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.4-008	FiveGLean.TS29500.seppForward_header	fe9665805ac58963	65d22925297ecc6e	e199041f603959b7	targetHeader := some m.target, https := true
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.1.4.3.4-009	FiveGLean.TS29500.seppForward_header	6c9e8c4bc99e1e64	65d22925297ecc6e	e199041f603959b7	targetHeader := some m.target, https := true
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.2.1-003	FiveGLean.TS29500.httpClientOf	dd6886782d48ed0f	54e3de69db3944cf	348eab2b5b6a745b	| .subscribe => .consumer
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.2.1-004	FiveGLean.TS29500.httpClientOf	17da6fa0ec4c3e54	54e3de69db3944cf	348eab2b5b6a745b	| .notify => .producer
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.2.2-010	FiveGLean.TS29500.adaptCallbackRoot	d27a3c6c7bc09214	4de7e84630eab818	b23f431ab951fa0f	info.intraPlmnCallbackRoot.getD root else root
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.2.3-001	FiveGLean.TS29500.onNotifyResponse	6ddad42540d5a2cf	91b38455c8a98cb6	5923de9e32bdb56f	then .shouldTerminate
+link	29500-2b2d67c1-c0e102.a.k.f.c	ok	REQ-29500-6.2.3-002	FiveGLean.TS29500.onNotifyResponse	bb7710f828072b52	91b38455c8a98cb6	5923de9e32bdb56f	r.status = 400 ∧ r.cause = some "RESOURCE_CONTEXT_NOT_FOUND" then .shouldTerminate
