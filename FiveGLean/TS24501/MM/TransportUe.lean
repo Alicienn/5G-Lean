@@ -903,7 +903,7 @@ AMF does not use its option to send the message back in that case). -/
 @[req "REQ-24501-5.4.5.2.3-024" "REQ-24501-5.4.5.2.3-025" "REQ-24501-5.4.5.2.3-026"
   "REQ-24501-5.4.5.2.3-029" "REQ-24501-5.4.5.2.3-030" "REQ-24501-5.4.5.2.3-031"
   "REQ-24501-5.4.5.2.3-032" "REQ-24501-5.4.5.2.3-034" "REQ-24501-5.4.5.2.3-035"
-  "REQ-24501-5.4.5.2.5-001" "REQ-24501-5.4.5.2.5-003" "REQ-24501-5.4.5.2.5-014"]
+  "REQ-24501-5.4.5.2.5-001" "REQ-24501-5.4.5.2.5-014"]
 def routeFresh (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
   let pre := freshPre c m
   match m.info.requestType with
