@@ -311,6 +311,15 @@ def amfHandle (cfg : AmfConfig) (_ : TCtx AmfTimer) (s : AmfNotif) :
 def amf (cfg : AmfConfig) : TimedMachine AmfNotif AmfIn AmfOut AmfTimer :=
   { init := {}, handle := amfHandle cfg }
 
+/-- While T3565 runs (a notification is pending), the AMF stops it when a
+REGISTRATION REQUEST is received. -/
+@[req "REQ-24501-5.5.1.3.4-003"]
+theorem registrationRequest_stops_t3565 (cfg : AmfConfig) (ctx : TCtx AmfTimer) (s : AmfNotif)
+    (up : Bool) (h : s.pending.isSome = true) :
+    (amfHandle cfg ctx s (.input (.request .registrationRequest up))).2.1 = [.stop .t3565] := by
+  obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp h
+  simp [amfHandle, hp]
+
 /-! ## UE side -/
 
 /-- A PDU session as the UE knows it. -/
