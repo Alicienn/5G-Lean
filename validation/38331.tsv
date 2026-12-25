@@ -12566,3 +12566,5 @@ link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-089	FiveGLean.TS38331.Fa
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-090	FiveGLean.TS38331.FailInfo.indirectContents	bf2e6e0025284083	9e2a2f3dffa7d66c	73ddfff20a835aaf	| .sl _ => ⟨t, m.serving, m.relayObjects.filter fun o => !o.2.isEmpty, []⟩
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-091	FiveGLean.TS38331.FailInfo.indirectContents	0937ddb192195626	9e2a2f3dffa7d66c	73ddfff20a835aaf	m.relayObjects.filter fun o => !o.2.isEmpty
 link	38331-3c61655a-b7c6d6.a.k.f.c	ok	REQ-38331-5.7.3.5-092	FiveGLean.TS38331.FailInfo.indirectContents	90e3a23a8da2928f	9e2a2f3dffa7d66c	73ddfff20a835aaf	| .n3c _ => ⟨t, none, [], m.n3cRelays⟩
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.5.1-034	FiveGLean.TS38331.MeasCfg.measConfigOf	582afc740a8efba9	12342f6f8030a715	3d650d8ffa623df3	| .srb1 => .mcg
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.5.1-035	FiveGLean.TS38331.MeasCfg.measConfigOf	6f3a37c4ae5fba7e	12342f6f8030a715	3d650d8ffa623df3	| .embeddedInSrb1 => .scg
