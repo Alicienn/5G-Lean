@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Privacy
 import FiveGLean.TS33501.HomeControl
+import FiveGLean.TS24501.IE.Mm2C
 
 /-!
 # TS 33.501 clauses 6.13 to 6.15: counter check, Steering of Roaming and UE
@@ -460,7 +461,7 @@ def UeKausfCounters.receive (upu : Bool) (macOf ackOf : Nat → Octets → Octet
 
 /-- Both sides hold CounterSoR with K_AUSF: using it keeps the key, moves the AUSF counter
 on from the value used and never lowers the UE counter. -/
-@[req "REQ-33501-6.14.2.3-001" "REQ-33501-6.14.2.3-012"]
+@[req "REQ-33501-6.14.2.3-012"]
 theorem sor_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     (k k' : KausfCounters) (s : UeKausfCounters) (p : Octets) (ack : Bool) (m m' : HomeMessage)
     (h : k.protect false macOf p ack = some (m, k')) :
@@ -476,6 +477,28 @@ theorem sor_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨rfl, rfl, ?_⟩
     by_cases hv : v < 0xFFFF <;> simp [hv]
+
+/-- The AUSF and the UE each hold CounterSoR with K_AUSF, and it is a 16-bit counter: every
+value that the AUSF issues for a new K_AUSF, and every value that the UE accepts and stores,
+is below 2 ^ 16. -/
+@[req "REQ-33501-6.14.2.3-001"]
+theorem counter_sor_is_16_bit_with_kausf (k : Octets) :
+    (ausfOnNewKausf k).kausf = k ∧ (ueOnStoreKausf k).kausf = k ∧
+      (∀ n, ∀ x ∈ (ausfOnNewKausf k).sor.issued n, x < 2 ^ 16) ∧
+      ∀ (u u' : UeCounter) (counter : Nat) (macOk : Bool),
+        ueSorAccept u counter macOk = some u' → u'.stored < 2 ^ 16 := by
+  refine ⟨rfl, rfl, fun n x hx => ?_, fun u u' c m h => ?_⟩
+  · have := AusfCounter.issued_le n (ausfOnNewKausf k).sor (by
+      intro w hw
+      simp [ausfOnNewKausf, AusfCounter.onNewKausf] at hw
+      omega) x hx
+    omega
+  · unfold ueSorAccept UeCounter.accept at h
+    split at h
+    · cases h
+      show c < 2 ^ 16
+      omega
+    · cases h
 
 /-- The same for CounterUPU. -/
 @[req "REQ-33501-6.15.2.2-001" "REQ-33501-6.15.2.2-012"]
@@ -705,10 +728,26 @@ structure RegistrationAcceptSor where
 
 /-- At registration the AMF puts in the Registration Accept the container that it received
 from the UDM, or the one that it constructs from the elements, MAC and counter included. -/
-@[req "REQ-33501-6.14.2.1-007" "REQ-33501-6.14.2.1-009"]
 def amfSorRegistrationAccept (encode : SorDelivery → Octets) (d : SorDelivery) :
     RegistrationAcceptSor :=
   { sorTransparentContainer := amfSorToUe encode d }
+
+/-- A transparent container received from the UDM is what the Registration Accept carries. -/
+@[req "REQ-33501-6.14.2.1-007"]
+theorem received_sor_container_sent (encode : SorDelivery → Octets) (received : Octets) :
+    (amfSorRegistrationAccept encode (.container received)).sorTransparentContainer =
+      received :=
+  rfl
+
+/-- The Registration Accept that the VPLMN AMF builds from the individual elements: the SOR
+transparent container of TS 24.501 clause 9.11.3.51 with the SoR-MAC-I AUSF and the CounterSoR
+received from the UDM. -/
+@[req "REQ-33501-6.14.2.1-009"]
+def amfRegistrationAcceptFromSorElements (ackRequested : Bool) (sorMacIausf : Octets)
+    (counterSor : Fin 65536) (body : FiveGLean.TS24501.IE.Mm2.SorBody) : RegistrationAcceptSor :=
+  { sorTransparentContainer :=
+      (FiveGLean.TS24501.IE.Mm2.SorContainer.steering ackRequested sorMacIausf counterSor
+        body).encode }
 
 /-- The UDM may leave Steering of Roaming out when the UE is configured not to
 expect it and the list in the UE needs no change. -/
