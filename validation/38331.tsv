@@ -11798,3 +11798,10 @@ link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.5-003	FiveGLean.TS38331
 link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.5-004	FiveGLean.TS38331.Conditional.select	503ab028628344ad	8ec0753ac97a3984	22bb3d215c6b2d8f	candidates[choice % candidates.length]?
 link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.5-005	FiveGLean.TS38331.Conditional.select	43b96e6267f060e7	8ec0753ac97a3984	22bb3d215c6b2d8f	candidates[choice % candidates.length]?
 link	38331-3c61655a-e4826b.a.k.f.c	hollow	REQ-38331-5.3.5.13.5-006	FiveGLean.TS38331.Conditional.execute	5ff852cd48ce6efe	2d48f8d8b3f35137	66d14b58f69830c7	the actions of 5.3.5.13.8 are only a label although that clause is modelled
+link	38331-3c61655a-e4826b.a.k.f.c	hollow	REQ-38331-5.3.5.13.5-007	FiveGLean.TS38331.Conditional.execute	9bdad3c42edd9a47	2d48f8d8b3f35137	66d14b58f69830c7	applying the stored reconfiguration with the actions of 5.3.5.3 is only a label although the reception procedure is modelled
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.6-002	FiveGLean.TS38331.Conditional.referenceConfig	242cc2f299a24238	756df5e2b20ae0f5	a038c07b8e2eec33	{ v with referenceConfig := setup }
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.6-003	FiveGLean.TS38331.Conditional.referenceConfig	9e7bfbba6a612e91	756df5e2b20ae0f5	a038c07b8e2eec33	{ v with referenceConfig := setup }
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.6-004	FiveGLean.TS38331.Conditional.referenceConfig	8fea43aec8020b3d	756df5e2b20ae0f5	a038c07b8e2eec33	{ v with referenceConfig := setup }
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.7-002	FiveGLean.TS38331.Conditional.skCounterLists	b500ff8f619040b8	0e138b27b9469329	8a88c59b4a3e00d7	let kept := v.skLists.filter (fun c => c.1 ∉ addMod.map (·.1))
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.7-003	FiveGLean.TS38331.Conditional.skCounterLists	1033a0514b0e9650	0e138b27b9469329	8a88c59b4a3e00d7	(kept ++ addMod)
+link	38331-3c61655a-e4826b.a.k.f.c	ok	REQ-38331-5.3.5.13.7-004	FiveGLean.TS38331.Conditional.skCounterLists	ef3e979afb042ba4	0e138b27b9469329	8a88c59b4a3e00d7	.filter (fun c => c.1 ∉ release)
