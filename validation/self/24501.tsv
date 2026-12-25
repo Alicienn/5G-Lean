@@ -1288,6 +1288,13 @@ self	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-032	FiveGLean.TS24501.SM.NetMod.rul
 self	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-033	FiveGLean.TS24501.SM.NetMod.ruleReaction
 self	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-034	FiveGLean.TS24501.SM.NetMod.ruleReaction
 self	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-036	FiveGLean.TS24501.SM.NetMod.ruleReaction
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.2.3.4-001	FiveGLean.TS24501.MM.Behaviour.deregPlmnSearch
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.2.3.4-002	FiveGLean.TS24501.MM.Behaviour.deregPlmnSearch
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.2.3.4-003	FiveGLean.TS24501.MM.Behaviour.deregPlmnSearch
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.2.3.6-001	FiveGLean.TS24501.MM.Behaviour.deregNoCell
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.3.2.5-001	FiveGLean.TS24501.MM.Behaviour.regPlmnSearch
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.3.2.5-002	FiveGLean.TS24501.MM.Behaviour.regPlmnSearch
+self	24501-a2d4644a-cec762.a.k.f.c	REQ-24501-5.2.3.2.5-003	FiveGLean.TS24501.MM.Behaviour.regPlmnSearch
 self	24501-c48e3fb5-3c74d9	REQ-24501-4.4.2.1.1-001	FiveGLean.TS24501.Security.Gaps.mayCreate
 self	24501-c48e3fb5-3c74d9	REQ-24501-4.4.2.1.1-002	FiveGLean.TS24501.Security.Gaps.mayCreate
 self	24501-c48e3fb5-3c74d9	REQ-24501-4.4.2.1.1-003	FiveGLean.TS24501.Security.Store.deleteKsi
