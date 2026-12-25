@@ -9849,3 +9849,5 @@ link	29244-99bada22-9fd39c.a.k.f.c	ok	REQ-29244-5.4.15.1-003	FiveGLean.TS29244.P
 link	29244-99bada22-9fd39c.a.k.f.c	ok	REQ-29244-5.4.15.3-006	FiveGLean.TS29244.Pcc.attachApnRateQer	5d6fffa68a2be43d	8d006c4d8a5f793c	3d6c4cf6a5831573	pdrs := (provisionPacketRateControl c.pdrs qerId rate status true
 link	29244-99bada22-9fd39c.a.k.f.c	ok	REQ-29244-5.4.15.3-007	FiveGLean.TS29244.Pcc.attachApnRateQer	9d3c83a2458007c5	8d006c4d8a5f793c	3d6c4cf6a5831573	conns.map (fun c =>
 link	29244-99bada22-9fd39c.a.k.f.c	ok	REQ-29244-5.4.15.3-008	FiveGLean.TS29244.Pcc.provisionCombinedRateControl	97b0c6bfbbf500da	4b8520c880673b19	dd2596e0f60b498f	match mode with
+link	29244-99bada22-9fd39c.a.k.f.c	ok	REQ-29244-5.4.15.3-009	FiveGLean.TS29244.Pcc.provisionCombinedRateControl	35ed3c9f6c8614e6	4b8520c880673b19	dd2596e0f60b498f	| .singleQer => (main.1, [main.2])
+link	29244-99bada22-9fd39c.a.k.f.c	ok	REQ-29244-5.4.15.3-010	FiveGLean.TS29244.Pcc.provisionCombinedRateControl	cf20341dad03505e	4b8520c880673b19	dd2596e0f60b498f	{ p with qerIds := insertUniqueId p.qerIds plmnQerId }
