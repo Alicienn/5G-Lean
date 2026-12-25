@@ -793,8 +793,7 @@ def t3448Ie (c : AmfConfig) (f : ReqFacts) : Option Gt :=
 plane CIoT 5GS optimization, when the AMF accepts it and is configured to provide the
 configuration. -/
 @[req "REQ-24501-5.5.1.2.4-078" "REQ-24501-8.2.7.37-002" "REQ-24501-8.2.7.37-004"
-  "REQ-24501-8.2.7.37-005" "REQ-24501-8.2.7.37-001" "REQ-24501-8.2.7.37-003"
-  "REQ-24501-5.5.1.3.4-077"]
+  "REQ-24501-8.2.7.37-005" "REQ-24501-8.2.7.37-001" "REQ-24501-8.2.7.37-003"]
 def truncatedIe (c : AmfConfig) (f : ReqFacts) : Option Bytes :=
   if f.nbN1Mode && f.cpCiotRequested && f.caps.cpCiot && c.cpCiotAccepted then c.truncatedConfiguration
   else none

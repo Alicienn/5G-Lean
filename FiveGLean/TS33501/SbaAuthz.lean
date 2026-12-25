@@ -1023,11 +1023,36 @@ def registeredNrfIn (nrfs : List Nrf) (consumerPlmn consumerId : String) : Optio
 
 /-- A request that fails verification at the consumer's NRF is not processed
 further. -/
-@[req "REQ-33501-13.4.1.1A-006" "REQ-33501-13.4.1.2.2-019"]
+@[req "REQ-33501-13.4.1.2.2-019"]
 theorem interPlmn_unverified (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (h : verifiedIdentity cert (v.profile q.consumerId) q = none) :
     interPlmnToken v nrfs now l cert q = .error "invalid_client" := by
   simp [interPlmnToken, h]
+
+/-- The NRF of the consumer PLMN takes an access token request further only once it has
+authenticated the consumer. -/
+def interconnectTokenRequest (consumerAuthenticated : Bool) (v : Nrf) (nrfs : List Nrf)
+    (now l : Nat) (cert : NfCertificate) (q : TokenRequest) : Option TokenResponse :=
+  if consumerAuthenticated then some (interPlmnToken v nrfs now l cert q) else none
+
+/-- A token is obtained through the NRF of the consumer PLMN only after that NRF authenticated
+the consumer and verified the input parameters of the request. -/
+@[req "REQ-33501-13.4.1.1A-006"]
+theorem interconnect_token_needs_authentication_and_verification (consumerAuthenticated : Bool)
+    (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate) (q : TokenRequest)
+    (s : SignedToken)
+    (issued : interconnectTokenRequest consumerAuthenticated v nrfs now l cert q =
+      some (.token s)) :
+    consumerAuthenticated = true ∧
+      (verifiedIdentity cert (v.profile q.consumerId) q).isSome = true := by
+  unfold interconnectTokenRequest at issued
+  split at issued
+  · rename_i authenticated
+    refine ⟨authenticated, ?_⟩
+    cases verified : verifiedIdentity cert (v.profile q.consumerId) q with
+    | none => simp [interPlmnToken, verified] at issued
+    | some identity => rfl
+  · simp at issued
 
 /-- The two NRFs of an access token request in the roaming scenario. -/
 inductive RoamingNrf where
@@ -1060,9 +1085,41 @@ def roamingNrfRole : RoamingNrf → RoamingNrfRole
     { oauthRole := .authorizationServer, forPlmn := .hPLMN,
       authenticatesConsumer := false, generatesAccessToken := true }
 
+/-- The two NRFs of an inter-PLMN interconnect. -/
+inductive InterconnectNrf where
+  | cNRF
+  | pNRF
+  deriving DecidableEq, Repr
+
+/-- The PLMNs of an inter-PLMN interconnect. -/
+inductive InterconnectPlmn where
+  | cPLMN
+  | pPLMN
+  deriving DecidableEq, Repr
+
+/-- What an NRF does in an inter-PLMN interconnect. -/
+structure InterconnectNrfRole where
+  oauthRole : OAuthRole
+  forPlmn : InterconnectPlmn
+  authenticatesConsumer : Bool
+  generatesAccessToken : Bool
+  deriving DecidableEq, Repr
+
+/-- The NRF of the consumer is the authorization server for the consumer PLMN and authenticates
+the consumer; the NRF of the producer is the authorization server for the producer PLMN and
+generates the access token. -/
+@[req "REQ-33501-13.4.1.1A-001"]
+def interconnectNrfRole : InterconnectNrf → InterconnectNrfRole
+  | .cNRF =>
+    { oauthRole := .authorizationServer, forPlmn := .cPLMN,
+      authenticatesConsumer := true, generatesAccessToken := false }
+  | .pNRF =>
+    { oauthRole := .authorizationServer, forPlmn := .pPLMN,
+      authenticatesConsumer := false, generatesAccessToken := true }
+
 /-- A token comes from the NRF of the producer's PLMN: it is the authorization
 server there, after the consumer's NRF authenticated the consumer. -/
-@[req "REQ-33501-13.4.1.1A-001" "REQ-33501-13.4.1.1A-002" "REQ-33501-13.4.1.2.1-002"]
+@[req "REQ-33501-13.4.1.1A-002" "REQ-33501-13.4.1.2.1-002"]
 theorem interPlmn_issued_by_home (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (s : SignedToken)
     (h : interPlmnToken v nrfs now l cert q = .token s) :
@@ -1733,9 +1790,17 @@ structure CapabilityRequest where
   deriving DecidableEq, Repr
 
 /-- The mechanisms are listed in the initiating SEPP's priority order. -/
-@[req "REQ-33501-13.5-006" "REQ-33501-13.5-007"]
+@[req "REQ-33501-13.5-006"]
 def capabilityRequest (mine : List N32Mechanism) : CapabilityRequest :=
   ⟨"POST", "exchange-capability", mine⟩
+
+/-- The request of a SEPP that supports the given mechanisms, listed in its order of priority:
+a smaller rank is a higher priority. -/
+@[req "REQ-33501-13.5-007"]
+def capabilityRequestInPriorityOrder (supported : List N32Mechanism)
+    (priorityRank : N32Mechanism → Nat) : CapabilityRequest :=
+  capabilityRequest
+    (supported.mergeSort fun a b => decide (priorityRank a ≤ priorityRank b))
 
 /-- The N32-c TLS connection. -/
 structure N32cTls where
@@ -1831,13 +1896,13 @@ structure AfterNegotiation where
   n32f : Option N32Security
   deriving DecidableEq, Repr
 
-/-- PRINS keeps N32-c for the procedures of clause 13.2; TLS tears it down and
-uses TLS on N32-f; any other mechanism terminates the connection. -/
+/-- PRINS keeps N32-c for the procedures of clause 13.2; TLS tears it down and uses TLS on
+N32-f; any other mechanism terminates the connection, and nothing is used on N32-f. -/
 @[req "REQ-33501-13.5-010" "REQ-33501-13.5-011" "REQ-33501-13.5-012"]
-def afterNegotiation : N32Mechanism → AfterNegotiation
-  | .prins => ⟨true, some .prins⟩
-  | .tls => ⟨false, some .tls⟩
-  | .reserved _ => ⟨false, none⟩
+def stateAfterNegotiation : N32Mechanism → AfterNegotiation
+  | .prins => { n32cOpen := true, n32f := some .prins }
+  | .tls => { n32cOpen := false, n32f := some .tls }
+  | .reserved _ => { n32cOpen := false, n32f := none }
 
 /-- The TLS connection over which the responder selects a mechanism provides integrity,
 confidentiality and replay protection. -/

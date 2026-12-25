@@ -77,13 +77,24 @@ def securedWith (m : Mechanism) (known : String → Bool) (c : ManagementConnect
 def managementAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
   !c.outsideTrustDomain || securedWith .tls known c
 
-@[req "REQ-33501-15.2-001" "REQ-33501-15.3-001"]
+@[req "REQ-33501-15.2-001"]
 theorem management_outside_uses_tls (known : String → Bool) (c : ManagementConnection)
     (ho : c.outsideTrustDomain = true) (h : managementAccepts known c = true) :
     c.mechanism = some .tls ∧ c.mutualAuth = true ∧ known c.certIdentity = true ∧
       Mechanism.tls.gives = .full := by
   simp [managementAccepts, securedWith, ho] at h
   exact ⟨h.1.1, h.1.2, h.2, rfl⟩
+
+/-- From outside the trust domain of the operator, the management interface is accepted only with
+TLS, mutual authentication, and TLS gives integrity, replay and confidentiality protection. -/
+@[req "REQ-33501-15.3-001"]
+theorem management_outside_tls_gives_all_protections (known : String → Bool)
+    (c : ManagementConnection) (outside : c.outsideTrustDomain = true)
+    (accepted : managementAccepts known c = true) :
+    c.mechanism = some .tls ∧ c.mutualAuth = true ∧ Mechanism.tls.gives.integrity = true ∧
+      Mechanism.tls.gives.antiReplay = true ∧ Mechanism.tls.gives.confidentiality = true := by
+  obtain ⟨tls, mutualAuth, _, _⟩ := management_outside_uses_tls known c outside accepted
+  exact ⟨tls, mutualAuth, rfl, rfl, rfl⟩
 
 /-- The identity in the peer's end entity certificate is what authentication accepts and what
 the policy check is applied to. -/
@@ -217,7 +228,9 @@ def primaryNeeded (initial authenticatedWithContext : Bool) : Bool :=
   initial || !authenticatedWithContext
 
 @[req "REQ-33501-16.2-004"]
-theorem initial_registration_authenticates (ctx : Bool) : primaryNeeded true ctx = true := rfl
+theorem primary_authentication_at_initial_registration (authenticatedWithContext : Bool) :
+    primaryNeeded (initial := true) (authenticatedWithContext := authenticatedWithContext) =
+      true := rfl
 
 theorem subsequent_registration_may_skip : primaryNeeded false true = false := rfl
 
@@ -260,10 +273,11 @@ def amfRunsNssaa (t : NssaaTrigger) (status : NssaaStatus) (skipByPolicy : Bool)
   | _, _ => true
 
 @[req "REQ-33501-16.3-007"]
-theorem registration_may_skip_known_result (st : NssaaStatus)
-    (h : st = .succeeded ∨ st = .failed) :
-    amfRunsNssaa .registration st true = false ∧ amfRunsNssaa .registration st false = true := by
-  rcases h with rfl | rfl <;> exact ⟨rfl, rfl⟩
+theorem second_access_registration_may_skip_by_policy (previousResult : NssaaStatus)
+    (successOrFailure : previousResult = .succeeded ∨ previousResult = .failed) :
+    amfRunsNssaa .registration previousResult (skipByPolicy := true) = false ∧
+      amfRunsNssaa .registration previousResult (skipByPolicy := false) = true := by
+  rcases successOrFailure with rfl | rfl <;> exact ⟨rfl, rfl⟩
 
 /-- For an S-NSSAI that needs NSSAA, a subscription change or the AAA-S lets the AMF start the
 procedure, if it decides to (`amfStarts`). -/
@@ -319,15 +333,17 @@ structure NssaaTransport where
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-16.3-008"]
-def eapIdRequest (snssai : Nat) : NssaaTransport := ⟨snssai, true⟩
+def eapIdentityRequestTransport (snssai : Nat) : NssaaTransport :=
+  { snssai := snssai, eapIdentityRequest := true }
 
 /-- The path of a re-authentication request from the AAA-S. -/
 def reauthRoute (aaaProxy : Bool) : List NssaaNode :=
   if aaaProxy then [.aaaServer, .aaaProxy, .nssaaf] else [.aaaServer, .nssaaf]
 
 @[req "REQ-33501-16.4-001"]
-theorem reauth_request_to_proxy_or_nssaaf :
-    (reauthRoute true)[1]? = some .aaaProxy ∧ (reauthRoute false)[1]? = some .nssaaf := by
+theorem reauth_request_goes_to_aaa_proxy_when_used :
+    (reauthRoute (aaaProxy := true))[1]? = some .aaaProxy ∧
+      (reauthRoute (aaaProxy := false))[1]? = some .nssaaf := by
   decide
 
 /-- On a re-authentication request for an S-NSSAI that is not in the Mapping Of Allowed
@@ -463,7 +479,6 @@ def nefToAf (mapping : List (Nat × String)) (external : Bool) (snssai : Nat) :
   if external then (mapping.find? (·.1 == snssai)).map (fun e => .afService e.2)
   else some (.snssai snssai)
 
-@[req "REQ-33501-16.6.3-001" "REQ-33501-16.6.3-003"]
 theorem external_af_filter_mapped (m : List (Nat × String)) (f g : SliceEventFilter)
     (h : nefToNsacf m true f = some g) :
     ∃ id n, f = .afService id ∧ g = .snssai n ∧ (n, id) ∈ m := by
@@ -475,13 +490,31 @@ theorem external_af_filter_mapped (m : List (Nat × String)) (f g : SliceEventFi
     have hid : e.2 = id := by simpa using List.find?_some he
     exact ⟨id, e.1, rfl, rfl, hid ▸ List.mem_of_find?_eq_some he⟩
 
-@[req "REQ-33501-16.6.3-004"]
+/-- An AF outside the operator domain gives an AF-Service-Identifier as Event Filter, and the NSACF
+gets the S-NSSAI mapped from it. -/
+@[req "REQ-33501-16.6.3-001" "REQ-33501-16.6.3-003"]
+theorem outside_af_event_filter_is_service_id_then_mapped_snssai (mapping : List (Nat × String))
+    (fromAf toNsacf : SliceEventFilter)
+    (forwarded : nefToNsacf mapping (external := true) fromAf = some toNsacf) :
+    ∃ afServiceId snssai, fromAf = .afService afServiceId ∧ toNsacf = .snssai snssai ∧
+      (snssai, afServiceId) ∈ mapping :=
+  external_af_filter_mapped mapping fromAf toNsacf forwarded
+
 theorem external_af_notification_mapped (m : List (Nat × String)) (n : Nat) (g : SliceEventFilter)
     (h : nefToAf m true n = some g) : ∃ id, g = .afService id ∧ (n, id) ∈ m := by
   simp only [nefToAf, ite_true, Option.map_eq_some_iff] at h
   obtain ⟨e, he, rfl⟩ := h
   have hn : e.1 = n := by simpa using List.find?_some he
   exact ⟨e.2, rfl, hn ▸ List.mem_of_find?_eq_some he⟩
+
+/-- The notification to an AF outside the operator domain carries the AF-Service-Identifier mapped
+from the S-NSSAI. -/
+@[req "REQ-33501-16.6.3-004"]
+theorem outside_af_notification_carries_mapped_service_id (mapping : List (Nat × String))
+    (snssai : Nat) (toAf : SliceEventFilter)
+    (notified : nefToAf mapping (external := true) snssai = some toAf) :
+    ∃ afServiceId, toAf = .afService afServiceId ∧ (snssai, afServiceId) ∈ mapping :=
+  external_af_notification_mapped mapping snssai toAf notified
 
 /-! ## Media related information in forwarded mode (clause 18) -/
 
@@ -529,9 +562,17 @@ theorem upf_recovers_and_strips (enc : BitVec 64 → List UInt8 → List UInt8)
     upfProcess dec (asTransform enc c payload (some i)) = (payload, some i) := by
   simp [asTransform, upfProcess, h]
 
-@[req "REQ-33501-18.2.3-002"]
 theorem no_info_no_fields (enc : BitVec 64 → List UInt8 → List UInt8) (c : BitVec 64)
     (payload : List UInt8) : asTransform enc c payload none = ⟨payload, 0, none, []⟩ := rfl
+
+/-- Without media related information the length field is zero, and neither the Nonce Counter field
+nor the protected field is inserted. -/
+@[req "REQ-33501-18.2.3-002"]
+theorem no_media_information_zero_length_and_no_other_field
+    (enc : BitVec 64 → List UInt8 → List UInt8) (c : BitVec 64) (payload : List UInt8) :
+    let packet := asTransform enc c payload none
+    packet.mediaInfoLength = 0 ∧ packet.counter = none ∧ packet.protectedInfo = [] :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- The input of the TLS exporter: VCID followed by the 40 most significant bits of the
 counter. -/
@@ -581,9 +622,27 @@ theorem forwardedNonce_injective {n : Nat} (v v' : BitVec n) (c c' : BitVec 64)
     rwa [BitVec.getLsbD_eq_getElem hi, BitVec.getLsbD_eq_getElem hi] at this
 
 /-- Each counter is accepted once; a repeated one discards the packet. -/
-@[req "REQ-33501-18.2.6-002" "REQ-33501-18.2.6-003"]
+@[req "REQ-33501-18.2.6-002"]
 def acceptCounter (seen : List (BitVec 64)) (c : BitVec 64) : Option (List (BitVec 64)) :=
   if seen.contains c then none else some (c :: seen)
+
+/-- What the receiver does with the end to end packet of a transformed packet. -/
+inductive E2ePacketFate where
+  | forwarded (seenCounters : List (BitVec 64))
+  | discarded
+  deriving DecidableEq, Repr
+
+def receiveE2ePacket (seenCounters : List (BitVec 64)) (counter : BitVec 64) : E2ePacketFate :=
+  match acceptCounter seenCounters counter with
+  | some seen => .forwarded seen
+  | none => .discarded
+
+/-- An end to end packet whose counter was already used is discarded. -/
+@[req "REQ-33501-18.2.6-003"]
+theorem reused_counter_discards_e2e_packet (seenCounters : List (BitVec 64))
+    (counter : BitVec 64) (reused : counter ∈ seenCounters) :
+    receiveE2ePacket seenCounters counter = .discarded := by
+  simp [receiveE2ePacket, acceptCounter, reused]
 
 theorem counter_once (seen seen' : List (BitVec 64)) (c : BitVec 64)
     (h : acceptCounter seen c = some seen') : acceptCounter seen' c = none := by

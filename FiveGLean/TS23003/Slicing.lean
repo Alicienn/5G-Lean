@@ -858,11 +858,11 @@ def interpretAmfSetId? (cs : List Char) : Option (Fin 256 × Fin 1024) :=
   | none => parseAmfSetIdLegacy? cs
 
 /-- A former encoding is interpreted as the current encoding of the same
-AMF set. -/
+AMF set: both read as its AMF Region ID and AMF Set ID. -/
 @[req "REQ-23003-28.12-012"]
 theorem interpret_legacy_eq_current (region : Fin 256) (set : Fin 1024) :
-    interpretAmfSetId? (amfSetIdLegacyChars region set) =
-      interpretAmfSetId? (amfSetIdChars region set) := by
+    interpretAmfSetId? (amfSetIdLegacyChars region set) = some (region, set) ∧
+      interpretAmfSetId? (amfSetIdChars region set) = some (region, set) := by
   have h1 : parseAmfSetIdChars? (amfSetIdLegacyChars region set) = none := by
     obtain ⟨g, hg⟩ := region
     obtain ⟨s, hs⟩ := set

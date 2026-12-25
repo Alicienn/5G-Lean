@@ -81,7 +81,7 @@ def Gci.ofString (s : String)
 
 /-- The SUPI containing a GCI in NAI format: `<GCI>@<realm>`, where the realm
 identifies the operator owning the subscription. -/
-@[req "REQ-23003-28.15.2-001" "REQ-23003-28.15.2-002" "REQ-23003-28.15.2-003"]
+@[req "REQ-23003-28.15.2-003"]
 def Gci.supi (g : Gci) (realm : List Char) : SupiNai := ⟨g.val, realm⟩
 
 /-- If the operator owns a PLMN-Id, the realm of the GCI SUPI should be
@@ -105,8 +105,7 @@ the form `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` when the owner has a PLMN ID. -
 def Gci.supiFor (g : Gci) (owner : SubscriptionOwner) : SupiNai := g.supi owner.realm
 
 /-- The SUCI containing a GCI (SUPI type 3): `type3.rid0.schid0.userid<GCI>@<realm>`. -/
-@[req "REQ-23003-28.15.5-001" "REQ-23003-28.15.5-002" "REQ-23003-28.15.5-003"
-  "REQ-23003-28.15.5-004"]
+@[req "REQ-23003-28.15.5-003" "REQ-23003-28.15.5-004"]
 def Gci.suci (g : Gci) (realm : List Char) : SuciNai := suciOfSupiNull 3 (g.supi realm)
 
 theorem Gci.suci_realm (g : Gci) (r : List Char) : (g.suci r).realm = r := rfl
@@ -202,7 +201,7 @@ theorem toUsername_injective : Function.Injective toUsername := by
 end Gli
 
 /-- The SUPI containing a GLI in NAI format: `<GLI>@<realm>`. -/
-@[req "REQ-23003-28.16.2-001" "REQ-23003-28.16.2-002" "REQ-23003-28.16.2-003"]
+@[req "REQ-23003-28.16.2-003"]
 def Gli.supi (g : Gli) (realm : List Char) : SupiNai := ⟨g.toUsername, realm⟩
 
 /-- If the operator owns a PLMN-Id, the realm of the GLI SUPI should be
@@ -215,8 +214,7 @@ the form `5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` when the owner has a PLMN ID. -
 def Gli.supiFor (g : Gli) (owner : SubscriptionOwner) : SupiNai := g.supi owner.realm
 
 /-- The SUCI containing a GLI (SUPI type 2): `type2.rid0.schid0.userid<GLI>@<realm>`. -/
-@[req "REQ-23003-28.16.5-001" "REQ-23003-28.16.5-002" "REQ-23003-28.16.5-003"
-  "REQ-23003-28.16.5-004"]
+@[req "REQ-23003-28.16.5-003" "REQ-23003-28.16.5-004"]
 def Gli.suci (g : Gli) (realm : List Char) : SuciNai := suciOfSupiNull 2 (g.supi realm)
 
 theorem Gli.suci_realm (g : Gli) (r : List Char) : (g.suci r).realm = r := rfl

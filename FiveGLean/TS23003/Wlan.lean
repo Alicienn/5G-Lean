@@ -1419,4 +1419,26 @@ and takes the form of a NAI; the username is empty for an anonymous SUPI. -/
 def NswoNaiConforms (username : List Char) (net : Nai.NetId) : Prop :=
   username = [] ∨ IsNaiForm (Nai.nswoNaiChars username net)
 
+/-- The SUPI containing a GCI takes the form `username@realm` of a NAI. -/
+@[req "REQ-23003-28.15.2-001" "REQ-23003-28.15.2-002"]
+def GciSupiConforms (g : Nai.Gci) (realm : List Char) : Prop :=
+  IsNaiForm (Nai.SupiNai.toChars (g.supi realm))
+
+/-- The SUCI containing a GCI takes the form `username@realm` of a NAI, its realm identical to
+the realm of the SUPI. -/
+@[req "REQ-23003-28.15.5-001" "REQ-23003-28.15.5-002"]
+def GciSuciConforms (g : Nai.Gci) (realm : List Char) : Prop :=
+  IsNaiForm (Nai.UserRealm.toChars (g.suci realm)) ∧ (g.suci realm).realm = (g.supi realm).realm
+
+/-- The SUPI containing a GLI takes the form `username@realm` of a NAI. -/
+@[req "REQ-23003-28.16.2-001" "REQ-23003-28.16.2-002"]
+def GliSupiConforms (g : Nai.Gli) (realm : List Char) : Prop :=
+  IsNaiForm (Nai.SupiNai.toChars (g.supi realm))
+
+/-- The SUCI containing a GLI takes the form `username@realm` of a NAI, its realm identical to
+the realm of the SUPI. -/
+@[req "REQ-23003-28.16.5-001" "REQ-23003-28.16.5-002"]
+def GliSuciConforms (g : Nai.Gli) (realm : List Char) : Prop :=
+  IsNaiForm (Nai.UserRealm.toChars (g.suci realm)) ∧ (g.suci realm).realm = (g.supi realm).realm
+
 end FiveGLean.TS23003.Wlan

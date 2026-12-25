@@ -223,7 +223,7 @@ def applicationInstanceId : IeDef := octetStringIe 91
 /-! ## 8.2.61 Flow Information -/
 
 /-- Flow Information: flow direction, then a two-octet length-prefixed Flow Description. -/
-@[req "REQ-29244-8.2.61-001" "REQ-29244-8.2.61-004"]
+@[req "REQ-29244-8.2.61-001"]
 def flowInformation : IeDef := { type := 92, layout := [flags 0x07, sized 2] }
 
 /-- Flow Direction values; received future values are read as unspecified. -/
