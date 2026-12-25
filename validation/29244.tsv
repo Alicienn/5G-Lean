@@ -7620,3 +7620,12 @@ link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-B.2.3-005	FiveGLean.TS29244.Anne
 link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-B.2.3-008	FiveGLean.TS29244.AnnexB.selectPgw	be9d8f1871c50314	fc07ecc63e608596	0ccdbfb781b14e93	(assignedPgw assigned ue r.apn).orElse fun _ =>
 link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-B.2.3-010	FiveGLean.TS29244.AnnexB.selectPgw	8265684c38475b33	fc07ecc63e608596	0ccdbfb781b14e93	(assignedPgw assigned ue r.apn).orElse fun _ =>
 link	29244-16c1aef1-d48c78.a.k.f.c	ok	REQ-29244-B.2.3-011	FiveGLean.TS29244.AnnexB.selectPgwForAddress	d461df293efa4ad7	d98ad070df7a9cff	3cab77d4877e1cd3	(paaIpv4.filter (· != 0)).all (supportsIpv4 u)
+batch	29244-16c1aef1-9789e6.a.k.f.c	aud-16c1aef1	2026-12-25
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-B.2.3-012	FiveGLean.TS29244.AnnexB.selectPgw	decb8a64ab6de615	fc07ecc63e608596	0ccdbfb781b14e93	pickBest r ((pgwCandidates r ups).filter supportsRequestedAddress)
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-B.2.6.2-002	FiveGLean.TS29244.AnnexB.selectSgwForPgw	e2747e316bd16ab1	4b89c1a7794361c6	c917662f4309af87	selectSgwNear (nonRoamingOrLbo && preferred) pgw r ups
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-D.1-009	FiveGLean.TS29244.AnnexD.inRange_distinct	226d6de35fdb427b	14fefdcf857cdeec	7f03cdb8580f1433	a.id ≠ b.id ∧ a.precedence ≠ b.precedence
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-D.2.1-018	FiveGLean.TS29244.AnnexD.smfUlTrafficEndpoint	6b82c342329e525d	310e8727e50b2bbc	68fab66c6c172a83	⟨endpoint, none, none⟩
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-D.2.1-028	FiveGLean.TS29244.AnnexD.install	6e4f37213e2c8666	891cacaeb4bde1ae	5bd05514084fcfb7	if sameUpf then [fromSmf ++ ismfRules]
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-D.2.7-012	FiveGLean.TS29244.AnnexD.forwardingInfo	4ded92c1df71ba59	79ab92e4327d64fe	6e3dd31c3438efeb	⟨true, ids, timer, pNew, pNew - 1⟩
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-D.2.7-014	FiveGLean.TS29244.AnnexD.forwardingInfo	7abb3363b60e8de5	79ab92e4327d64fe	6e3dd31c3438efeb	⟨true, ids, timer, pNew, pNew - 1⟩
+link	29244-16c1aef1-9789e6.a.k.f.c	ok	REQ-29244-D.2.7-013	FiveGLean.TS29244.AnnexD.forwardingInfoOf	3c5c2cb3aa89ba13	0acd02f87346a9ae	c40e391022a86d9b	(request.filter fun r => r.2.uplink && establishesForwarding r.1).map (·.1)
