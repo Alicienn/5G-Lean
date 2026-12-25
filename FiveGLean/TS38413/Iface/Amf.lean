@@ -237,6 +237,9 @@ def ranInfoOf (dec : OpenDec) (m : NgMsg) (old : RanInfo) : RanInfo :=
 @[req "REQ-38413-8.7.1.2-009"]
 def RanInfo.displayName (r : RanInfo) : Option (List Nat) := r.extName.or r.name
 
+/-- A node whose Additional ULI the AMF holds supports the WAB-gNB functionality. -/
+def RanInfo.supportsWabGnb (r : RanInfo) : Bool := r.additionalUli.isSome
+
 /-- The application data of an NG SETUP REQUEST or RAN CONFIGURATION UPDATE that the AMF uses
 (other specifications). -/
 def ranAlways : List Nat := [idNBIoTDefaultPagingDRX]
@@ -254,7 +257,7 @@ supported, or when the AMF cannot accept it; otherwise the configuration data of
 replaced, and the UE contexts are re-initialised unless both nodes agree to retain them. -/
 @[req "REQ-38413-8.7.1.2-001" "REQ-38413-8.7.1.2-002" "REQ-38413-8.7.1.2-003"
   "REQ-38413-8.7.1.2-005" "REQ-38413-8.7.1.2-012" "REQ-38413-8.7.1.2-014"
-  "REQ-38413-8.7.1.2-018" "REQ-38413-8.7.1.2-020" "REQ-38413-8.7.1.3-001"
+  "REQ-38413-8.7.1.2-018" "REQ-38413-8.7.1.3-001"
   "REQ-38413-8.7.1.4-001"]
 def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   let reject (c : Cause) (w : Option Nat) : R :=
