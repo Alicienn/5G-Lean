@@ -160,7 +160,6 @@ def forwardedConnected (s : Sib1) : List Act :=
       ++ (s.trackingAreaList.map Act.forwardTrackingAreaList).toList
       ++ if s.posSibMapping then [.forwardPosSibMapping] else [])
 
-@[req "REQ-38331-5.2.2.4.2-029" "REQ-38331-5.2.2.4.2-030" "REQ-38331-5.2.2.4.2-031"]
 def connected (s : Sib1) (needed neededPos : List Needed) : List Act :=
   forwardedConnected s ++ [.applyServingCellConfigCommon]
     ++ needed.map (fun n =>
@@ -175,8 +174,6 @@ initial bandwidth part; the widest is taken. -/
 def usableBandwidth (supported : List Nat) (c : Carrier) : Option Nat :=
   (supported.filter fun b => b ≤ c.carrier && c.bwp ≤ b).max?
 
-@[req "REQ-38331-5.2.2.4.2-045" "REQ-38331-5.2.2.4.2-046" "REQ-38331-5.2.2.4.2-048"
-  "REQ-38331-5.2.2.4.2-049"]
 theorem chosen_bandwidth_fits (s : List Nat) (c : Carrier) (b : Nat)
     (h : usableBandwidth s c = some b) : b ∈ s ∧ b ≤ c.carrier ∧ c.bwp ≤ b := by
   unfold usableBandwidth at h
@@ -212,8 +209,6 @@ def noneFor (u : Ue) (provided : List Nat) : Bool := u.networks.all fun n => !pr
 
 /-- Whether the cell is barred for lack of a tracking area or of support for the
 node type of the UE. -/
-@[req "REQ-38331-5.2.2.4.2-036" "REQ-38331-5.2.2.4.2-038" "REQ-38331-5.2.2.4.2-040"
-  "REQ-38331-5.2.2.4.2-042"]
 def roleBarred (u : Ue) (s : Sib1) : Bool :=
   noneFor u s.trackingAreaFor
     || (u.iabMt && !u.mobileIab && noneFor u s.iabSupportFor)
@@ -223,27 +218,23 @@ def roleBarred (u : Ue) (s : Sib1) : Bool :=
 /-! ## Band selection -/
 
 /-- The first aerial band with its own emission list and a supported value. -/
-@[req "REQ-38331-5.2.2.4.2-050"]
 def aerialOwnList (u : Ue) (s : Sib1) : Option Band :=
   s.aerialBands.find? fun b => u.bands.contains b.band &&
     b.emissions.any fun l => (selectEmission (u.emissions b.band) l).isSome
 
 /-- The first aerial band without its own list, with a supported value in the
 `nr-NS-PmaxList` of the same band number. -/
-@[req "REQ-38331-5.2.2.4.2-051"]
 def aerialTerrestrialList (u : Ue) (s : Sib1) : Option Band :=
   s.aerialBands.find? fun b => u.bands.contains b.band && b.emissions.isNone &&
     s.bands.any fun t => t.band == b.band &&
       t.emissions.any fun l => (selectEmission (u.emissions t.band) l).isSome
 
-@[req "REQ-38331-5.2.2.4.2-054"]
 def terrestrialBand (u : Ue) (s : Sib1) : Option Band :=
   s.bands.find? fun b => emissionOk u b &&
     (!u.redcap || s.tdd || s.halfDuplexRedcapAllowed || u.fullDuplexBands.contains b.band)
 
 /-- An aerial UE takes an aerial band if it can; if the cell lists aerial bands
 it cannot use, the cell is barred. -/
-@[req "REQ-38331-5.2.2.4.2-052" "REQ-38331-5.2.2.4.2-053"]
 def selectBand (u : Ue) (s : Sib1) : Except Reselection (Option Band) :=
   if u.aerial then
     match (aerialOwnList u s).orElse fun _ => aerialTerrestrialList u s with
@@ -253,13 +244,10 @@ def selectBand (u : Ue) (s : Sib1) : Except Reselection (Option Band) :=
 
 /-! ## The actions on a usable cell -/
 
-@[req "REQ-38331-5.2.2.4.2-044" "REQ-38331-5.2.2.4.2-047"]
 def applyBandwidths (u : Ue) (s : Sib1) : List Act :=
   ((usableBandwidth u.ulBandwidths s.ul).map (Act.applyBandwidth true false)).toList
     ++ ((usableBandwidth u.dlBandwidths s.dl).map (Act.applyBandwidth false false)).toList
 
-@[req "REQ-38331-5.2.2.4.2-055" "REQ-38331-5.2.2.4.2-056" "REQ-38331-5.2.2.4.2-057"
-  "REQ-38331-5.2.2.4.2-058"]
 def forwardedCamping (s : Sib1) : List Act :=
   [.forwardCellIdentity s.cellIdentity, .forwardTrackingAreaCode s.trackingAreaCode]
     ++ (s.trackingAreaList.map Act.forwardTrackingAreaList).toList
@@ -268,7 +256,6 @@ def forwardedCamping (s : Sib1) : List Act :=
 /-- The network identity is forwarded, then an inactive UE whose forwarded
 information triggers no message may update its notification area or resume for
 multicast. -/
-@[req "REQ-38331-5.2.2.4.2-059" "REQ-38331-5.2.2.4.2-060" "REQ-38331-5.2.2.4.2-061"]
 def identityAndInactive (mode : Mode) (s : Sib1) (i : Inactive) : List Act :=
   .forwardIdentity s.identity ::
     if mode = .inactive ∧ i.triggersUpperLayers = false then
@@ -276,24 +263,19 @@ def identityAndInactive (mode : Mode) (s : Sib1) (i : Inactive) : List Act :=
         ++ if i.multicast && (i.sib24Missing || i.ptmMissing) then [.resumeForMulticast] else []
     else []
 
-@[req "REQ-38331-5.2.2.4.2-062" "REQ-38331-5.2.2.4.2-063" "REQ-38331-5.2.2.4.2-064"
-  "REQ-38331-5.2.2.4.2-065"]
 def serviceIndications (u : Ue) (s : Sib1) : List Act :=
   (if s.emergencySupport then [.forwardEmergencySupport] else [])
     ++ (if s.eCallSupport then [.forwardECallSupport] else [])
     ++ ((s.uacSelection.filter (· ≤ 2)).map Act.forwardAccessSelection).toList
     ++ if u.snpnMode then s.snpnAccess.map fun a => .forwardSnpnAccess a.1 a.2 else []
 
-@[req "REQ-38331-5.2.2.4.2-066" "REQ-38331-5.2.2.4.2-067"]
 def commonConfiguration : List Act := [.applyServingCellConfigCommon, .applyPcchConfig]
 
-@[req "REQ-38331-5.2.2.4.2-068" "REQ-38331-5.2.2.4.2-069" "REQ-38331-5.2.2.4.2-070"]
 def requiredSib (n : Needed) : Act :=
   if n.stored then .useStored n.sib false
   else if n.broadcasting then .acquireSiMessage n.sib false
   else .requestSi n.sib
 
-@[req "REQ-38331-5.2.2.4.2-071" "REQ-38331-5.2.2.4.2-072" "REQ-38331-5.2.2.4.2-073"]
 def requiredPosSib (n : Needed) : Act :=
   if n.stored then .useStored n.sib true
   else if n.broadcasting then .acquireSiMessage n.sib true
@@ -301,8 +283,6 @@ def requiredPosSib (n : Needed) : Act :=
 
 /-- The emission value and power of the normal uplink on the selected band: the
 aerial list when the UE supports one of its values, else `nr-NS-PmaxList`. -/
-@[req "REQ-38331-5.2.2.4.2-074" "REQ-38331-5.2.2.4.2-075" "REQ-38331-5.2.2.4.2-076"
-  "REQ-38331-5.2.2.4.2-077"]
 def uplinkEmission (u : Ue) (s : Sib1) (band : Nat) : UlPower :=
   let listOf (bands : List Band) :=
     ((bands.find? (·.band == band)).bind (·.emissions)).getD []
@@ -320,8 +300,6 @@ def sulBand (u : Ue) (s : Sib1) (sul : Sul) : Option Band :=
 
 /-- Supplementary uplink is configured when the UE supports a band, an emission
 value, the duplex mode and a bandwidth that fits. -/
-@[req "REQ-38331-5.2.2.4.2-078" "REQ-38331-5.2.2.4.2-079" "REQ-38331-5.2.2.4.2-080"
-  "REQ-38331-5.2.2.4.2-081"]
 def sulActions (u : Ue) (s : Sib1) : List Act :=
   match s.sul with
   | none => []
@@ -333,7 +311,6 @@ def sulActions (u : Ue) (s : Sib1) : List Act :=
     | _, _ => []
 
 /-- The bandwidth applied on the supplementary uplink fits its carrier. -/
-@[req "REQ-38331-5.2.2.4.2-082" "REQ-38331-5.2.2.4.2-083"]
 theorem sul_bandwidth_fits (u : Ue) (s : Sib1) (width : Nat)
     (h : .applyBandwidth true true width ∈ sulActions u s) :
     ∃ sul, s.sul = some sul ∧ width ≤ sul.uplink.carrier ∧ sul.uplink.bwp ≤ width := by
@@ -351,7 +328,6 @@ theorem sul_bandwidth_fits (u : Ue) (s : Sib1) (width : Nat)
 
 /-- The emission and power on the supplementary uplink come from its own list
 and `p-Max`. -/
-@[req "REQ-38331-5.2.2.4.2-084" "REQ-38331-5.2.2.4.2-085" "REQ-38331-5.2.2.4.2-086"]
 theorem sul_power (u : Ue) (s : Sib1) (sul : Sul) (b : Band) (width : Nat)
     (hs : s.sul = some sul) (hb : sulBand u s sul = some b)
     (hw : usableBandwidth u.sulBandwidths sul.uplink = some width) :
@@ -372,7 +348,6 @@ def campingActions (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive) (band : Opti
 
 /-- A cell the UE cannot use on its bands or bandwidths is barred as if
 intra-frequency reselection were not allowed. -/
-@[req "REQ-38331-5.2.2.4.2-087" "REQ-38331-5.2.2.4.2-088"]
 def camping (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
     (needed neededPos : List Needed) : Outcome :=
   if supportsCell u s then
@@ -427,8 +402,6 @@ theorem used_cell_is_supported (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
 
 /-- On a supported cell that bars the node's role, the procedure ends with the
 reselection the cell asks for. -/
-@[req "REQ-38331-5.2.2.4.2-037" "REQ-38331-5.2.2.4.2-039" "REQ-38331-5.2.2.4.2-041"
-  "REQ-38331-5.2.2.4.2-043"]
 theorem role_barred_reselects (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
     (n p : List Needed) (h : supportsCell u s = true) (k : roleBarred u s = true) :
     camping mode u s i n p = .barred .asBroadcast := by
