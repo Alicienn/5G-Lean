@@ -11709,3 +11709,21 @@ link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.13-006	FiveGLean.TS38331
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.14-002	FiveGLean.TS38331.CellGroup.ncrConfig	da61b3cd241ec50a	a3fd6decfe5a4400	2705c135fb95b647	if periodic then [.ncrForward] else [])
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.14-003	FiveGLean.TS38331.CellGroup.ncrConfig	533b507909245f2d	a3fd6decfe5a4400	2705c135fb95b647	[.releaseNcrConfig, .ncrCease])
 link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.5.14-004	FiveGLean.TS38331.CellGroup.ncrConfig	9e52b8252b492b18	a3fd6decfe5a4400	2705c135fb95b647	[.releaseNcrConfig, .ncrCease])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-002	FiveGLean.TS38331.KeyUpdate.eutraUpdate	7abb4264f771ae50	06e3fd2d6fb55db5	9953b30c96e1c3d7	.updateSKgNBFromKeNB sk ::
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-003	FiveGLean.TS38331.KeyUpdate.eutraUpdate	d9a4cce408b2a886	06e3fd2d6fb55db5	9953b30c96e1c3d7	(deriveEncryption .ofRadioBearerConfig
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-004	FiveGLean.TS38331.KeyUpdate.eutraUpdate	7991ace42323fe10	06e3fd2d6fb55db5	9953b30c96e1c3d7	deriveIntegrity .ofRadioBearerConfig)
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-005	FiveGLean.TS38331.KeyUpdate.masterRootKey	62e3719dc976e22b	f22e68bf67f498df	4434334fd405d74b	(if nasContainer then [.forwardNasContainer] else [])
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-006	FiveGLean.TS38331.KeyUpdate.masterRootKey	8b62278573f21412	f22e68bf67f498df	4434334fd405d74b	[if keySetChange then .deriveKgNBFromKamf
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-007	FiveGLean.TS38331.KeyUpdate.masterRootKey	21264e3d8062100c	f22e68bf67f498df	4434334fd405d74b	else .deriveKgNBFromKgNBOrNh ncc
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-008	FiveGLean.TS38331.KeyUpdate.masterRootKey	10927075bccaa0a5	f22e68bf67f498df	4434334fd405d74b	.storeNcc ncc]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-009	FiveGLean.TS38331.KeyUpdate.masterAsKeys	0b45edd234ab14ad	4c449ec1c83d6620	6118d0d44658610f	let a : Algorithms := if signalled then .signalled else .current
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-010	FiveGLean.TS38331.KeyUpdate.masterAsKeys	618f45ca9b49d863	4c449ec1c83d6620	6118d0d44658610f	deriveEncryption a ++ deriveIntegrity a
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-011	FiveGLean.TS38331.KeyUpdate.masterAsKeys	0b25a76b2be4c3b0	4c449ec1c83d6620	6118d0d44658610f	let a : Algorithms := if signalled then .signalled else .current
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-012	FiveGLean.TS38331.KeyUpdate.masterAsKeys	de4ef2f3486e799a	4c449ec1c83d6620	6118d0d44658610f	deriveEncryption a ++ deriveIntegrity a
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-013	FiveGLean.TS38331.KeyUpdate.ltmMasterUpdate	467abcbaaff3646c	d0845533e92d3596	2ac1f3d37a7e2a0f	[.deriveKgNBFromKgNBOrNh ncc, .storeNcc ncc]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-014	FiveGLean.TS38331.KeyUpdate.ltmMasterUpdate	6cd18ba64f70f914	d0845533e92d3596	2ac1f3d37a7e2a0f	.storeNcc ncc]
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-015	FiveGLean.TS38331.KeyUpdate.ltmMasterUpdate	2771a4210f1cfc2d	d0845533e92d3596	2ac1f3d37a7e2a0f	deriveEncryption .current
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-016	FiveGLean.TS38331.KeyUpdate.ltmMasterUpdate	41b60f84f2994c0b	d0845533e92d3596	2ac1f3d37a7e2a0f	deriveIntegrity .current
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-017	FiveGLean.TS38331.KeyUpdate.secondaryUpdate	be867623027973c4	20217185b76d1bb0	00458a4f97be75ab	.updateSecondaryKey sk ::
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-018	FiveGLean.TS38331.KeyUpdate.secondaryUpdate	6635ad1f0d3ef0a4	20217185b76d1bb0	00458a4f97be75ab	(deriveEncryption .ofRadioBearerConfig
+link	38331-3c61655a-d84c79.a.k.f.c	ok	REQ-38331-5.3.5.7-019	FiveGLean.TS38331.KeyUpdate.secondaryUpdate	729ec1b2eb55b84a	20217185b76d1bb0	00458a4f97be75ab	deriveIntegrity .ofRadioBearerConfig)
