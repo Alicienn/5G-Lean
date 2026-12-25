@@ -1347,7 +1347,6 @@ def NswoSuciNai.anonymous (rid : DigitString 1 4) (name : Username) (net : NetId
 
 /-- The NAI of an anonymous SUCI in 5G NSWO: the username of the SUCI is `anonymous`, or
 empty. -/
-@[req "REQ-23003-28.7.12-002"]
 def NswoSuciNai.anonymousOrEmpty (rid : DigitString 1 4) (empty : Bool) (net : NetId) :
     NswoSuciNai :=
   NswoSuciNai.anonymous rid (if empty then ⟨[], rfl⟩ else anonymousName) net
@@ -1358,7 +1357,6 @@ abbrev NswoSupiNai := NetNai k5gcNswo Username
 
 /-- The anonymous SUPI in the 5G NSWO use case, with the empty username (the
 `anonymous` form is the username `anonymous`). -/
-@[req "REQ-23003-28.7.12-003"]
 def NswoSupiNai.anonymous (name : Username) (_ : name = anonymousName ∨ name = Username.empty)
     (net : NetId) : NswoSupiNai :=
   ⟨name, net⟩
@@ -1962,5 +1960,48 @@ theorem CpPrukNai.ofPlmn_realm (u : CpPrukUser) (p : PlmnId) :
     (CpPrukNai.ofPlmn u p).net.realm kProseCp =
       "prose-cp.5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList := by
   simp [CpPrukNai.ofPlmn, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, kProseCp]
+
+/-- The NAI of an anonymous SUCI in 5G NSWO for an SNPN is
+`type1.rid<RI>.schid0.userid<username>@5gc-nswo.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`,
+the username being `anonymous` or the empty string. -/
+@[req "REQ-23003-28.7.12-002"]
+theorem NswoSuciNai.anonymousOrEmpty_toChars (rid : DigitString 1 4) (empty : Bool) (s : SnpnId) :
+    NetNai.toChars (NswoSuciNai.anonymousOrEmpty rid empty
+      ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩) =
+      "type1.rid".toList ++ rid.toChars ++ ".schid0.userid".toList ++
+      (if empty then [] else "anonymous".toList) ++ "@5gc-nswo.nid".toList ++ s.nid.toChars ++
+      ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList := by
+  have h : NetNai.toChars (NswoSuciNai.anonymousOrEmpty rid empty
+      ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩) =
+      SuciUsername.toChars (anonymousSuci rid
+        (if empty then ⟨[], rfl⟩ else anonymousName)) ++ '@' ::
+      NetId.realm k5gcNswo ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩ := rfl
+  have h0 : (digs 1 2 "0").toChars = ['0'] := by decide
+  have h1 : Digit.toChar 1 = '1' := by decide
+  have ha : anonymousName.val = "anonymous".toList := by decide
+  rw [h]
+  cases empty <;> simp [anonymousSuci, SuciUsername.toChars, SchemeOutput.toChars, h0, h1, ha,
+    kType, kRid, kSchid, kUserid, NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix,
+    k5gcNswo]
+
+/-- The NAI of an anonymous SUPI in 5G NSWO for an SNPN is
+`<username>@5gc-nswo.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, the username being
+`anonymous` or the empty string. -/
+@[req "REQ-23003-28.7.12-003"]
+theorem NswoSupiNai.anonymous_toChars (name : Username)
+    (hn : name = anonymousName ∨ name = Username.empty) (s : SnpnId) :
+    NetNai.toChars (NswoSupiNai.anonymous name hn ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩) =
+      name.val ++ "@5gc-nswo.nid".toList ++ s.nid.toChars ++ ".".toList ++ s.plmn.labels ++
+      ".3gppnetwork.org".toList ∧
+    (name.val = "anonymous".toList ∨ name.val = []) := by
+  refine ⟨?_, ?_⟩
+  · have h : NetNai.toChars (NswoSupiNai.anonymous name hn
+        ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩) =
+        name.val ++ '@' :: NetId.realm k5gcNswo ⟨Plmn3.ofPlmnId s.plmn, some s.nid⟩ := rfl
+    rw [h]
+    simp [NetId.realm, NetId.core, Plmn3.labels_ofPlmnId, realmSuffix, k5gcNswo]
+  · rcases hn with rfl | rfl
+    · exact Or.inl (by decide)
+    · exact Or.inr rfl
 
 end FiveGLean.TS23003.Nai
