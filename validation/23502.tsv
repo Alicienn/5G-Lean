@@ -8112,3 +8112,29 @@ link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.12.8-033	FiveGLean.TS23502.Tru
 link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.12.8-036	FiveGLean.TS23502.Trusted.trustedUserPlane	d514a6d6522a3e4e	f42ee1d3b1cf1466	7340500604b5808f	if behindTwif then .ytConnection else .ikeCreateChildSa
 link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.12.8-037	FiveGLean.TS23502.Trusted.tngfCreateChildSa	1d4d0cfa6f278666	f44285af834eb597	966886a0f6e7e38f	flows.map (·.qfi), additionalQos flows
 link	23502-4594dc00-d1ad34.a.k.f.c	ok	REQ-23502-4.12.8-041	FiveGLean.TS23502.Trusted.establishmentRequest	c0c432f2be48ba0d	fc4b32d3e2642d26	82bfad04d843e58f	if registered && request then some (Untrusted.ueSmMessage .establishment content)
+batch	23502-4594dc00-ff82ca.a.k.f.c	aud-4594dc00	2026-12-25
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-021	FiveGLean.TS23502.ueBuildRegRequest	f21d79e698ba3759	45adf58e99787616	674fa67f11f9bc37	usageSetting := inp.usageSetting
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-030	FiveGLean.TS23502.ueBuildRegRequest	9a64836fa3dbae83	45adf58e99787616	674fa67f11f9bc37	lastVisitedTai := s.lastVisitedTai
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-031	FiveGLean.TS23502.ueBuildRegRequest	6e7b27457e9a06b6	45adf58e99787616	674fa67f11f9bc37	requestedEdrx := inp.requestedEdrx
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-033	FiveGLean.TS23502.ueBuildRegRequest	be1e5ce907782149	45adf58e99787616	674fa67f11f9bc37	ueMmCap := inp.ueMmCap
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-034	FiveGLean.TS23502.ue_service_gap_suppresses_followOn	7c7e81cab16eb4eb	9ad244028124e11f	19bfeba150c50823	(ueBuildRegRequest s inp).2.followOnRequest = false
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-035	FiveGLean.TS23502.regRadioCapId_nonCleartext	da8d7a2d3acab766	3a549be85e7d2be0	668b6b44f758d7d7	(ueBuildRegRequest s inp).2.ueRadioCapId = some id
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-057	FiveGLean.TS23502.runGeneralRegistration_epsFallback	0daa419f4c01444b	9ac85f61f0e32830	bfc235097e3e8dc7	sys'.ran.epsFallbackPossible = some true
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-058	FiveGLean.TS23502.regAmfStep	ac07c5c16c87a086	155f1b8eec6660ae	62fee173a17e6b33	oldAmfStatusRejectSent := authFail && cfg.amfChanged
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-069	FiveGLean.TS23502.runGeneralRegistration_authorizations	7c29aba84100047e	e23230b26408ac52	da9aed773b104c5b	sys'.ran.iabAuthorized = sub.iabOperationAllowed
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-072	FiveGLean.TS23502.runGeneralRegistration_ncrAuthorization	bca20a878ac61448	7aa73bd1bd76871c	216958963604f7a3	sys'.ran.ncrMtAuthorized = sub.ncrOperationAllowed
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-080	FiveGLean.TS23502.emergency_unauth_accept_no_udm	2fab71244d65f094	d4cc91520a581dea	022e4ee1291fbd0f	s'.udmRegistered = false
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-105	FiveGLean.TS23502.amfBuildAccept	947fd1325ab2fbdf	4639a9dca381c23f	20660b7986a3edc7	registrationArea := cfg.allocatedArea
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-129	FiveGLean.TS23502.amfRejectReason_steering_weighs	c4953c6aa8257671	62f2367d43a8c120	61838ba7e8abb92f	pb.compatibleWith cfg.supportedNetworkBehaviour = true
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-130	FiveGLean.TS23502.amfBuildAccept_mico_hold	f43d7a597335ebda	26a74f523b81f177	154982bd083a2d53	(amfBuildAccept cfg s n2 req sub).1.signallingReleased = false
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-133	FiveGLean.TS23502.amfMayProvidePeipsAssistance	4991fd5cb5dbbf55	25bcc9e5dbe9825f	84daf46feba6f4d3	if req.pagingCaps.peipsSubgrouping && cfg.peipsSupported then subgroupId else none
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-134	FiveGLean.TS23502.amfMayProvideLpWuspsAssistance	b887eef958e73bdc	4027e1d15f86bbab	22f823a0b630ded7	if req.pagingCaps.lpWusSubgrouping && cfg.lpWuspsSupported then subgroupId else none
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-135	FiveGLean.TS23502.amfMayIndicateLpWusDisabled	8e40c185254b5bc9	c9dc771152c3d97b	2bed67a6932948d3	provides && req.pagingCaps.lpWusDisabling && cfg.lpWusDisablingSupported
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-145	FiveGLean.TS23502.ueBuildRegRequest_multiUsim	2171ca042b2f29d2	33e03da15507a1a8	346ca6adba121c5b	s.multiUsimAllowed.connectionRelease = true
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.2.2.2.2-162	FiveGLean.TS23502.amfNssaaCompletion	17132b92a7b68734	a3483ac751181b00	f5bd4a6195ad652f	amfPostNssaaAction (allowed ++ pending.filter
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-043	FiveGLean.TS23502.Trusted.tngfUplink	bf55b412c65732c4	71c78e2191c17f74	2dad926bd2d80407	if sendIdentities then some n3Terminations else none
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-044	FiveGLean.TS23502.Trusted.tngfUplink	984622f2a8cfa995	71c78e2191c17f74	2dad926bd2d80407	some n3Terminations
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-045	FiveGLean.TS23502.Trusted.forwardToSmf	fea4bae463402177	a531968fb65a9c46	9d8ec6de350287ef	received.identities, received.uli
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-046	FiveGLean.TS23502.Trusted.uliForPcf	b3446c4b0cabf32c	df48d6e107a90b02	8942774d6be6b90f	(forwardToSmf received).uli
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-047	FiveGLean.TS23502.Trusted.tngfCreateChildSa	e9d271ca8bd8c87d	f44285af834eb597	966886a0f6e7e38f	flows.map (·.qfi), additionalQos flows
+link	23502-4594dc00-ff82ca.a.k.f.c	ok	REQ-23502-4.12.8-048	FiveGLean.TS23502.Trusted.qosEntry	09f1e645db9c3c92	d97bf3c8542737a0	7a1c990faeb9371b	characteristics f fiveQi configured, (gbrInfo f).1
