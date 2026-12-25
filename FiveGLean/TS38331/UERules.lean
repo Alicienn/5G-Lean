@@ -435,7 +435,7 @@ theorem inactive_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .i
 
 /-- In `RRC_IDLE`, a cell reselection while T300 or T302 runs ends with 'RRC
 connection failure'. -/
-@[req "REQ-38331-5.3.3.3-006" "REQ-38331-5.3.3.6-002"]
+@[req "REQ-38331-5.3.3.3-006"]
 theorem idle_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .idle)
     (ht : ctx.timers.isRunning .t300 = true ∨ ctx.timers.isRunning .t302 = true) :
     onInput cfg ctx s (.lower .cellReselected) = goIdle ctx .rrcConnectionFailure none := by
