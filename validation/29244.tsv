@@ -9346,3 +9346,29 @@ link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-012	FiveGLean.TS29244.Ats
 link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-014	FiveGLean.TS29244.Atsss.flowAssignmentValid	d8b6b1da4d17ecb8	fcbf1dffb6160edf	b130898472a0300f	decide (flows.map (·.1)).Nodup && flows.all (fun f => usableFor t f.2)
 link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-015	FiveGLean.TS29244.Atsss.usableFor	8bfa743219d77e60	e5a712b00bb57610	0d7f832f88f49a23	| .ethernet, .atsssLl => true
 link	29244-1b252c14-464fc1.a.k.f.c	ok	REQ-29244-5.20.1-017	FiveGLean.TS29244.Atsss.selectUpf	87244a2903ae0530	02198576bb169acb	4204020abc5d9037	ups.find? fun f => wanted.all f.supported.contains && (!needRedundant || f.redundantSteering)
+batch	29244-1b252c14-226c61.a.k.f.c	aud-1b252c14	2026-12-25
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.1-018	FiveGLean.TS29244.Atsss.needsMar	77790c4df8e11e96	5a9d445a43436dd9	5990014f2d026587	!p.gbr || redundant
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.1-020	FiveGLean.TS29244.Atsss.needsMar	09b95e3ea65bbfc9	5a9d445a43436dd9	5990014f2d026587	!p.gbr || redundant
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.1-023	FiveGLean.TS29244.Atsss.ulPdrs	ecc7bdb3d5be75cf	7d97dfc86897150f	b3fdda6f91e86283	(List.range (max 1 threeGppBearers)).map (Access.threeGpp, ·) ++
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.1-026	FiveGLean.TS29244.Atsss.interfaceFor	858e999a2073f047	fadd797a3d41200a	13e6174b54c2b58f	| .fiveGC => .n3n9
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2.1-001	FiveGLean.TS29244.Atsss.activate	ba96dca032894da1	d8e85ff6a964db87	6e6425bc865b5f4b	mptcp := needed.contains .mptcp
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2.2-002	FiveGLean.TS29244.Atsss.addPmf	1530ac65e4690779	9f4d1918a711e69b	b26e175245bc13ef	{ c with pmfi := pmf
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2.3-006	FiveGLean.TS29244.Atsss.mptcpEntry	bb3425bd8cf71289	9e5db685b92eddf6	a88dc4a7d1cf04c3	remote := remote
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.3.1-002	FiveGLean.TS29244.Atsss.addPmf	1530ac65e4690779	9f4d1918a711e69b	b26e175245bc13ef	{ c with pmfi := pmf
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.3.1-003	FiveGLean.TS29244.Atsss.addPmf	31f2ac74888506bc	9f4d1918a711e69b	b26e175245bc13ef	{ c with pmfi := pmf
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.3.1-004	FiveGLean.TS29244.Atsss.addPmf	d2aaa687607a9fa4	9f4d1918a711e69b	b26e175245bc13ef	pqpm := pmf && !perFlowQfis.isEmpty, qfis := if pmf then perFlowQfis else []
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.3.1-009	FiveGLean.TS29244.Atsss.steeringModeValid	e86a6694a8ebf0cf	079b8920355c3b5c	05335ab0c008356f	!(redundant && s == .atsssLl)
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.4.1-001	FiveGLean.TS29244.Atsss.needsMar	7539147f35a0305e	5a9d445a43436dd9	5990014f2d026587	!p.gbr || redundant
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.4.1-002	FiveGLean.TS29244.Atsss.needsMar	929b2641e445fe21	5a9d445a43436dd9	5990014f2d026587	!p.gbr || redundant
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.4.2-002	FiveGLean.TS29244.Atsss.accessReport	2081559d53956d09	c6e0bb2d9172c006	bf0d048c1d6642cb	if instructed && a.get x != v then some (x, v) else none
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.5-003	FiveGLean.TS29244.Atsss.dlFar	7f9464db78765d3d	a6ab0309833827ba	b164144777f22e73	if a.get x then (match x with | .threeGpp => m.threeGppFar | .non3Gpp => m.non3GppFar) else none
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2A.1-001	FiveGLean.TS29244.Atsss.activate	e58df2bdbe8e7b56	d8e85ff6a964db87	6e6425bc865b5f4b	mpquic := needed.filter Steering.isMpquic
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2A.1-002	FiveGLean.TS29244.Atsss.usableFor	8ae701c94234f963	e5a712b00bb57610	0d7f832f88f49a23	| .ethernet, _ => false
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2A.1-003	FiveGLean.TS29244.Atsss.usableFor	b4e08b41a55b5f29	e5a712b00bb57610	0d7f832f88f49a23	| .ip, .mpquicE => false
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.20.2A.4-002	FiveGLean.TS29244.Atsss.connectionFor	e7509e1c410e23ad	5731e442f0a2a8eb	3c96aa7d5a824a5b	entries.find? (·.qfi == qfi)
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.27-001	FiveGLean.TS29244.Buffering.ipupsActive	82daf169b9f9123d	5aeeeff9f2b9ebee	dc580b3f3e16ba47	policy && n9 && interPlmn
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.27-003	FiveGLean.TS29244.Buffering.ipupsForward	6033fcbdeb9adf97	c799d0ca57f42ade	106895834e85574b	(rules.find? (·.1 == teid)).map (·.2)
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.28.1-003	FiveGLean.TS29244.Buffering.ddsAction	788b809be2702ef4	7e6d9a4c09ae138a	e3661474a23eeb9b	if ddds then some { buff := true, bdpn := buffered, ddpn := discarded } else none
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.28.1-004	FiveGLean.TS29244.Buffering.ddsAction	c33ee9ce6d30103a	7e6d9a4c09ae138a	e3661474a23eeb9b	if ddds then some { buff := true, bdpn := buffered, ddpn := discarded } else none
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.28.1-005	FiveGLean.TS29244.Buffering.onPacket	060f368c9a13ee5f	ee87b31b70d4e98d	0770e8671fbd15ab	else if a.buff && a.bdpn then some .buffered
+link	29244-1b252c14-226c61.a.k.f.c	ok	REQ-29244-5.28.1-009	FiveGLean.TS29244.Buffering.onPacket	fc568e05e4389a48	ee87b31b70d4e98d	0770e8671fbd15ab	if a.drop && a.ddpn then some .dropped
