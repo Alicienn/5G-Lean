@@ -202,7 +202,6 @@ def tauWhileAttachWaiting (s : MmeState) : MmeRes := deregister s [reply (.tauRe
 
 /-- Security mode control collides with the update: it is aborted and the UE's procedure goes
 on. -/
-@[req "REQ-24301-5.4.3.7-004"]
 def tauWhileSecuring (s : MmeState) (info : Nat) : MmeRes :=
   if s.known then ({ s with emm := .tauDeciding, info := info, known := false }, stopEmm, [])
   else deregister s [reply (.tauReject 10)]
