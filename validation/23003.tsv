@@ -2182,3 +2182,28 @@ link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.9-001	FiveGLean.TS23003.Slici
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.9-002	FiveGLean.TS23003.Slicing.InternalGroupConsistent	673ce742bab11c08	d0002dab06b8fd6d	d237c4911bab57ef	∀ i x, imsiGroup i x → internalGroup i x
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.10-001	FiveGLean.TS23003.Slicing.PraConfig.NoMixing	8a5e74e229757243	b5e3813b2ca8ea57	c340969ab72779c3	(c.cn p).isSome → c.ue u p = none
 link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.10-002	FiveGLean.TS23003.Slicing.PraConfig.overlap_possible	6eacb5b0a5d487b6	636316e3708ba2b4	ae6d6f7693e0d9b7	c.RangesRespected ∧ c.ue u₁ p = some a₁ ∧ c.ue u₂ p = some a₂
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.10-003	FiveGLean.TS23003.Slicing.PraId.kind	a9a8cf6289a9b407	1d011b360edeaa7d	de4bdc5e312aac83	if p.val < 8388608 then .ueDedicated else .cnPredefined
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.10-003	FiveGLean.TS23003.Slicing.PraConfig.RangesRespected	a9a8cf6289a9b407	6bbb4311fb53f144	59e5e57e692de123	(∀ p, (c.cn p).isSome → PraId.kind p = .cnPredefined) ∧
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.11-001	FiveGLean.TS23003.Slicing.CagId	6bf53b41d52d5c25	7b2b7fd94f9ecc1a	b9f53b98433a70ad	val : Fin (2 ^ 32)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-001	FiveGLean.TS23003.Slicing.NfSetId	a3f24f2cc72778ae	03072800a66f0d13	fb9f0a5070c633fc	nfType : NfType
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-002	FiveGLean.TS23003.Slicing.NfSetId.toChars	799cc1c01af97fb4	0dd8bf1b70b93313	19b125be376b988f	"set".toList ++ x.setId.val ++ '.' :: (x.nfType.val ++ "set".toList) ++
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-003	FiveGLean.TS23003.Slicing.NfSetId.toChars	2a38c1f9a4ebf98a	0dd8bf1b70b93313	19b125be376b988f	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-004	FiveGLean.TS23003.Slicing.NfSetId.toChars	16491653d35cb5fd	0dd8bf1b70b93313	19b125be376b988f	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-005	FiveGLean.TS23003.Slicing.NfSetId.toChars	56681a7f216b36e3	0dd8bf1b70b93313	19b125be376b988f	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-006	FiveGLean.TS23003.Slicing.NfSetId.toChars	9f038fc5790b31e9	0dd8bf1b70b93313	19b125be376b988f	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-007	FiveGLean.TS23003.Slicing.NfSetId.toChars	790437fe8de62b94	0dd8bf1b70b93313	19b125be376b988f	nidPart x.nid ++ x.plmn.labels
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-009	FiveGLean.TS23003.Slicing.SetId	081ae824c36a5b60	ba7424161b16d58d	16f8879ca34aabd1	valid : isSetIdChars val = true
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-010	FiveGLean.TS23003.Slicing.amfSetIdChars	5ec1f896cc1d2ce6	2afb059d107c2ba6	1fa77d986f0843d7	hexFixed 3 set.val ++ "-region".toList ++ hexFixed 2 region.val
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-011	FiveGLean.TS23003.Slicing.interpretAmfSetId?	6fc363c22180dc96	16e28940f35ef23c	c38f4000a11363cb	| none => parseAmfSetIdLegacy? cs
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-012	FiveGLean.TS23003.Slicing.interpretAmfSetId?	15e1e07ee5d8080b	16e28940f35ef23c	c38f4000a11363cb	| none => parseAmfSetIdLegacy? cs
+link	23003-4a2342a6-66c5e9.a.k.f.c	hollow	REQ-23003-28.12-012	FiveGLean.TS23003.Slicing.interpret_legacy_eq_current	15e1e07ee5d8080b	1388f3893c839a47	fc992e0fa7093ba3	the statement is only an equality of two readings, so it holds if neither encoding is read at all
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.12-013	FiveGLean.TS23003.Slicing.discoveryFromFormerBinding?	32cf39014e33bcc8	22efef4d407f76d8	2f38143fdbb57c17	(parseAmfSetIdLegacy? cs).map (fun p => amfDiscoveryParams p.1 p.2)
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-001	FiveGLean.TS23003.Slicing.NfServiceSetId	205dcca7fdc4169b	2a60df4faec8457a	f1b8e7f3e945abc7	nfInstance : Uuid
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-008	FiveGLean.TS23003.Slicing.NfServiceSetId	03f2ab774c871f49	2a60df4faec8457a	f1b8e7f3e945abc7	nfInstance : Uuid
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-009	FiveGLean.TS23003.Slicing.NfServiceSetId	88c9a4f75f9a5038	2a60df4faec8457a	f1b8e7f3e945abc7	serviceName : ServiceName
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-002	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	76d918390bc8d5f3	010e7dac1c116179	b02000756c40acc3	"set".toList ++ x.setId.val ++ '.' :: ("sn".toList ++ x.serviceName.val) ++
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-003	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	30a46b4b7d1b5bbc	010e7dac1c116179	b02000756c40acc3	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-004	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	16491653d35cb5fd	010e7dac1c116179	b02000756c40acc3	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-005	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	56681a7f216b36e3	010e7dac1c116179	b02000756c40acc3	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-006	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	9f038fc5790b31e9	010e7dac1c116179	b02000756c40acc3	("5gc.".toList ++ (nidPart x.nid ++ x.plmn.labels))
+link	23003-4a2342a6-66c5e9.a.k.f.c	ok	REQ-23003-28.13-007	FiveGLean.TS23003.Slicing.NfServiceSetId.toChars	790437fe8de62b94	010e7dac1c116179	b02000756c40acc3	nidPart x.nid ++ x.plmn.labels
