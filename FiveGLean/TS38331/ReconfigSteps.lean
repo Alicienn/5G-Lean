@@ -18,6 +18,9 @@ import FiveGLean.TS38331.ReleaseContent
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.Mbs
+import FiveGLean.TS38331.LinkFailure
+import FiveGLean.TS38331.SuccessHoContent
+import FiveGLean.TS38331.McgRlfActions
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -386,10 +389,11 @@ with their reporting configurations, and the objects that only they use. -/
 def suspendRemovesCondMeas (d : Reception.Config) : Reception.Config :=
   { d with meas := Reest.removeCondMeas d.meas, scgMeas := Reest.removeCondMeas d.scgMeas }
 
-/-- `RRCRelease` with `suspendConfig` stops a running T390 for every category in
-`running`; the alleviation actions of 5.3.14.4 then run for each of them. `st`
-is the barring state once the `waitTime` of the message has started T302. -/
-@[req "REQ-38331-5.3.8.3-094"]
+/-- `RRCRelease` with `suspendConfig` and `MobilityFromNRCommand` stop a running
+T390 for every category in `running`; the alleviation actions of 5.3.14.4 then
+run for each of them. `st` is the barring state at that point, with T302 already
+started if a release carried `waitTime`. -/
+@[req "REQ-38331-5.3.8.3-094" "REQ-38331-5.4.3.3-009"]
 def releaseAlleviates (st : Uac.State) (running : List Nat) (upperToldBarred : Nat → Bool)
     (multicast : Bool) : List (Nat × List Uac.Follow) :=
   (running.filter (Uac.alleviatedByT390 st)).map fun c =>
@@ -418,5 +422,106 @@ def releaseAppliesPtm (m : ReleaseContent.Multicast) (s : Mbs.Established)
       Mbs.establishMulticast
         { s with mrbs := Mbs.releaseEntities s.mrbs .multicast i.mrbId i.sessionId } i cell) s
   else s
+
+/-- The bearers of the source MCG whose transmission and reception a source RLF
+suspends: all DRBs and all multicast MRBs. -/
+@[req "REQ-38331-5.3.10.3-003"]
+def sourceRlfSuspends (sourceMcg : List ReleaseContent.Bearer) : List ReleaseContent.Bearer :=
+  sourceMcg.filter fun b =>
+    match b.kind with
+    | .drb | .multicastMrb _ => true
+    | _ => false
+
+inductive ScgDetection where
+  | ignored
+  | reportRlcFailure
+  | scgRlf (follow : List LinkFail.ScgFollow)
+  deriving Repr, DecidableEq
+
+/-- What an SCG trigger leads to: T310 or T312 expiry in the PSCell, a random
+access problem or a consistent uplink LBT failure from the SCG MAC, the maximum
+number of retransmissions from the SCG RLC, or a BH RLF indication from the SCG
+at an IAB node. `scellDuplication` says that CA duplication is configured and
+activated for the SCG and that the logical channel of an RLC indication may only
+use SCells. -/
+@[req "REQ-38331-5.3.10.3-015" "REQ-38331-5.3.10.3-016"]
+def detectScg (c : LinkFail.ScgCtx) (iabNode scellDuplication : Bool)
+    (t : LinkFail.Trigger) : ScgDetection :=
+  if t = .bhRlf ∧ iabNode = false then .ignored
+  else if t = .rlcMaxRetx ∧ scellDuplication = true then .reportRlcFailure
+  else .scgRlf (LinkFail.afterScgRlf { c with duplicationReportOnly := false })
+
+/-- The SCG failure cause of 5.7.3.5 for what the UE detected. -/
+def scgReportCause : LinkFail.Trigger → FailInfo.ScgCause
+  | .t310 => .t310Expiry
+  | .t312 => .t312Expiry
+  | .randomAccess true => .beamFailureRecovery
+  | .randomAccess false => .randomAccess
+  | .rlcMaxRetx => .rlcMaxRetx
+  | .lbt => .lbtFailure
+  | .bhRlf => .bhRlf
+
+/-- `scg-FailureCause` of the `VarRLF-Report` for an SCG failure that follows the
+MCG failure while T316 runs. -/
+@[req "REQ-38331-5.3.10.3-021"]
+def scgCauseAfterMcg (c : LinkFail.ScgCtx) (supported t316Running : Bool)
+    (pscell : RlfReport.CellId) (t : LinkFail.Trigger) (mcgAt scgAt : Nat) :
+    Option FailInfo.ScgCause :=
+  (LinkFail.scgAfterMcg c supported t316Running pscell 0 mcgAt scgAt).map fun _ =>
+    scgReportCause t
+
+/-- The successful handover report determination of 5.7.10.6 at an inter-RAT
+handover to E-UTRA, when it is due: the causes that make the UE store a report.
+There is no reconfiguration with sync, so T304 gives no cause. -/
+@[req "REQ-38331-5.4.3.4-002"]
+def interRatSuccessReport (s : MobNr.Source) (target : MobNr.Target) (t316WasRunning : Bool)
+    (timing : SuccessHoContent.Timing) : List SuccessHoContent.Cause :=
+  if MobNr.successReportDue s target t316WasRunning then
+    SuccessHoContent.causes { timing with syncReconfiguration := false }
+  else []
+
+/-- A failed mobility from NR towards E-UTRA makes a UE that supports the
+inter-RAT report store the handover failure information of 5.3.10.5. -/
+@[req "REQ-38331-5.4.3.5-002" "REQ-38331-5.4.3.5-008"]
+def mobilityFailureReport (c : MobNr.Command) (supportsReport : Bool)
+    (m : RlfReport.Mobility) : Option RlfReport.MobilityReport :=
+  if MobNr.storesHoFailure c supportsReport then
+    some (RlfReport.mobilityFailure
+      { m with toEutra := true, eutraReport := true,
+               voiceFallbackIndication := c.voiceFallback })
+  else none
+
+/-- After a fallback that did not connect, a selected E-UTRA cell makes the UE
+perform the actions of 5.3.11 with release cause 'RRC connection failure'. -/
+@[req "REQ-38331-5.4.3.5-003"]
+def fallbackFailureGoesIdle (ctx : FiveGLean.Core.TCtx T) (search : MobNr.CellSearch)
+    (sourceConfig : Nat) : Option Reaction :=
+  match MobNr.afterFallbackSearch search sourceConfig with
+  | .toIdle _ => some (goIdle ctx .rrcConnectionFailure none)
+  | .revertAndReestablish _ => none
+
+/-- At MCG radio link failure without AS security the UE performs the actions of
+5.3.11 with release cause 'other'; with AS security but without the bearers that
+`bearersSetUp` names, with release cause 'RRC connection failure'. -/
+@[req "REQ-38331-5.3.10.3-026" "REQ-38331-5.3.10.3-028"]
+def mcgRlfGoesIdle (ctx : FiveGLean.Core.TCtx T) (s : McgRlf.Situation) : Option Reaction :=
+  match McgRlf.action s with
+  | .idle _ =>
+    some (goIdle ctx (if s.securityActivated then .rrcConnectionFailure else .other) none)
+  | _ => none
+
+/-- `scg-FailureCause` of the `VarRLF-Report` when the SCG transmission was
+already suspended at the MCG failure: the cause of 5.7.3.5 for what the UE
+detected on the SCG. -/
+@[req "REQ-38331-5.3.10.3-035"]
+def scgCauseBeforeMcg (s : McgRlf.Situation) (scgTrigger : LinkFail.Trigger) :
+    Option FailInfo.ScgCause :=
+  (McgRlf.report s).scgFailureCause.map fun _ => scgReportCause scgTrigger
+
+/-- `elapsedTimeSCG-Failure`: the time from the SCG failure at `scgAt` to the
+MCG failure at `mcgAt`, reported when the SCG was suspended by that failure. -/
+@[req "REQ-38331-5.3.10.3-036"]
+def scgToMcgElapsed (s : McgRlf.Situation) (scgAt mcgAt : Nat) : Option Nat :=
+  (McgRlf.report s).elapsedScgFailure.map fun _ => mcgAt - scgAt
 
 end FiveGLean.TS38331.ReconfigSteps
