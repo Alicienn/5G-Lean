@@ -8990,3 +8990,29 @@ link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-014	FiveGLean.TS38321.lbt
 link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-015	FiveGLean.TS38321.lbtHandle_bwpActivated	787b85029c4da4e0	a48ed835f45d0753	f09e69cb98169c37	(lbtHandle cfg ctx r.1 (.input .lbtFailure)).1.counter = 1
 link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-020	FiveGLean.TS38321.bwpCsiReporting	cb6685d742d5da95	e97e1633d468217b	802766394699242f	{ onTheBwp := c.isActive, forTheBwp := bwpCsiReport c aperiodicOrModeAUeInitiated }
 link	38321-ec1b10cb-dcfcfb.a.k.f.c	ok	REQ-38321-5.15.1-028	FiveGLean.TS38321.bwpMonitorsMultiCellDci	9776c967b492b5f1	862f6cbfbf3dd84a	05673c38a87d7087	!(c.isDormant && scheduledInSet && sameSearchSpaceId)
+batch	38321-ec1b10cb-1b5aec.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-036	FiveGLean.TS38321.behavior_dlSch_iff_active	2aba51a1c06baecb	83a80f054fb0c6d1	e207bccdd9be5113	(bwpBehaviorOfCond c r p s l o).dlSch = c.isActive
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-039	FiveGLean.TS38321.uiReportIndications	84ac0d75f30219cc	f7a6d29af930f7fe	efd5f4a476f44ab7	|| !(type1GrantOnDeactivatedBwpOrScg.all id) then
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-041	FiveGLean.TS38321.ra_initiated_switches_ul_to_redCap	7544684ae820122c	2168c32120363376	4210a1ef0355b587	step.1.activeUl = u ∧ .switchUl u ∈ step.2.2
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-042	FiveGLean.TS38321.ra_initiated_switches_ul_to_initial	558fbf31cc27a400	845ee3109a3a52cb	e2daecf9dee59fcb	step.1.activeUl = cfg.initialUl
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-043	FiveGLean.TS38321.ra_initiated_switches_dl_to_redCap	16bfa0e11a1a68bb	9bd927e8edb8b033	b8a3a074e390d54b	step.1.activeDl = d ∧ .switchDl d ∈ step.2.2
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-044	FiveGLean.TS38321.ra_initiated_switches_dl_to_initial	679588e54c723d24	f074e67b230f84a5	02fb75840dfbac2f	step.1.activeDl = cfg.initialDl
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-045	FiveGLean.TS38321.ra_initiated_aligns_dl_with_ul	e96c9fd4ce26c82a	fc3b0a73e6874036	940272a7596fbc17	step.1.activeDl = s.activeUl
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-046	FiveGLean.TS38321.ra_initiated_stops_inactivity_timer	82fb55e8c64bfa26	5bba3efae2e8bb0b	59a76f94331339b7	[.stop .bwpInactivityTimer]
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-047	FiveGLean.TS38321.ra_initiated_on_scell_stops_spcell_timer	0db00c316a413530	571f14856f411119	845c10a46433240f	.stopSpCellInactivityTimer ∈
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-050	FiveGLean.TS38321.pdcch_switch_cancels_lbt_failure	f599c996f707713c	05e3cfb64308b686	b911f2a724d05c83	.cancelConsistentLbtFailure ∈
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-051	FiveGLean.TS38321.pdcch_switch_switches_to_indicated	a434417821c6006c	490d068e72c32ec9	84d928cba9d6fc33	.switchDl target ∈ out
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-053	FiveGLean.TS38321.pdcch_switch_during_ra_restarts_ra	2238fee7516c1867	98fb1fd47f820981	1e9bee0e3fecd3eb	.stopRandomAccess :: (bwpSwitchTo cfg s dir target).2.2 ++ [.initiateRandomAccess]
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-054	FiveGLean.TS38321.rrc_switch_during_ra_restarts_ra	f7dfe01cda744ab3	3d1220a1e2633406	5a3417558b1468c7	= .stopRandomAccess :: ([.cancelConsistentLbtFailure, .switchDl dl, .switchUl ul] ++
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-057	FiveGLean.TS38321.expiry_switches_when_applicable	fc00e5aa490ca763	0440595b74970d6f	ec5baa8d1e40abef	cfg.defaultDl = some d → r.1.activeDl = d
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-058	FiveGLean.TS38321.expiry_switches_when_applicable	0f947544edce5562	0440595b74970d6f	ec5baa8d1e40abef	cfg.initialDlRedCap = some b →
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-059	FiveGLean.TS38321.expiry_switches_when_applicable	fdba10efdf31f0e2	0440595b74970d6f	ec5baa8d1e40abef	r.1.activeDl = cfg.initialDl
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-061	FiveGLean.TS38321.redCapIdleUlBwp	c8019bcc50b810bf	642b466f7b656704	3de37248332433a3	if redCap && idleOrInactive && !sib1Request then some (initialUlRedCap.getD initialUl)
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-062	FiveGLean.TS38321.redCapIdleUlBwp	6719ecae3afde26b	642b466f7b656704	3de37248332433a3	some (initialUlRedCap.getD initialUl)
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-063	FiveGLean.TS38321.redCapIdleDlBwp	4a800f2ae8f1fa63	8d1115e60293f082	d37b6a1a0633c42f	if siRequest && explicitSiResources && sulCarrier then initialDl else r
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-064	FiveGLean.TS38321.redCapIdleDlBwp	314ae0544d9f5779	8d1115e60293f082	d37b6a1a0633c42f	then initialDl else r
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.1-065	FiveGLean.TS38321.redCapIdleDlBwp	4a800f2ae8f1fa63	8d1115e60293f082	d37b6a1a0633c42f	| none => initialDl)
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.2-002	FiveGLean.TS38321.slBwp_activate_broadcast	3d981484c171636a	1296a85b55dee8f6	10717deae73e05c7	SlBwpAction.transmit .slBch ∈ slBwpActions c true
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.2-003	FiveGLean.TS38321.slBwp_activate_broadcast	5197a7baa0b9ddc9	1296a85b55dee8f6	10717deae73e05c7	SlBwpAction.transmit .spssSsss ∈ slBwpActions c true
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.2-004	FiveGLean.TS38321.slBwp_activate_control_tx	e18cea6469d5a743	b8f3c690fa20ed73	3d704a2d29c50907	SlBwpAction.transmit .pscch ∈ slBwpActions c true
+link	38321-ec1b10cb-1b5aec.a.k.f.c	ok	REQ-38321-5.15.2-005	FiveGLean.TS38321.slBwp_activate_control_tx	70efa91b7c50c3cc	b8f3c690fa20ed73	3d704a2d29c50907	SlBwpAction.transmit .slPrs ∈ slBwpActions c true
