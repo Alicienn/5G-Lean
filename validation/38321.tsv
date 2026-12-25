@@ -8485,3 +8485,29 @@ link	38321-ec1b10cb-cf1bfb.a.k.f.c	ok	REQ-38321-5.1.5-041	FiveGLean.TS38321.swit
 link	38321-ec1b10cb-cf1bfb.a.k.f.c	ok	REQ-38321-5.1.5-034	FiveGLean.TS38321.switchSets_roSwitch_reinit	c3918c13cc879f03	7c973ce6c169a2dc	6226c54b2e39d60f	(switchSets cfg s).v.scalingFactorBi = w.scalingFactorBi
 link	38321-ec1b10cb-cf1bfb.a.k.f.c	ok	REQ-38321-5.1.5-040	FiveGLean.TS38321.switchSets_roSwitch_reinit	c3918c13cc879f03	7c973ce6c169a2dc	6226c54b2e39d60f	(switchSets cfg s).v.powerRampingStep = w.powerRampingStep
 link	38321-ec1b10cb-cf1bfb.a.k.f.c	ok	REQ-38321-5.1.5-042	FiveGLean.TS38321.switchSets	27894fd768f21295	e35dece3584801e9	554c969c38792673	match repSwitch cfg.preambleTransMaxMsg1Repetition s.v.preambleTransmissionCounter
+batch	38321-ec1b10cb-ddf42e.a.k.f.c	aud-ec1b10cb	2026-12-25
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-044	FiveGLean.TS38321.afterFailureCore	d0d495c4d61fa94e	f4bc0258586083b8	ed5c8943399fe133	let d := backoffTicks (randomBackoff s.v.backoff s.facts.backoffDraw)
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-048	FiveGLean.TS38321.afterFailureCore	64b50060983649e7	f4bc0258586083b8	ed5c8943399fe133	if fallback then fallbackTo4Step cfg s
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-051	FiveGLean.TS38321.afterFailureCore	7fad145089233d71	f4bc0258586083b8	ed5c8943399fe133	decide (s.v.preambleTransmissionCounter = m + 1)
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-046	FiveGLean.TS38321.raHandle	db6be6faab35c921	f6979479797ed2ac	c4c26e711933a7d7	if s.phase == .backoff then startSelection cfg s
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-054	FiveGLean.TS38321.raHandle	66e408e03fa4603a	f6979479797ed2ac	c4c26e711933a7d7	| .expiry .backoffWait =>
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-049	FiveGLean.TS38321.afterFailureCore_fallback_cleanup	1012a277ed3b279a	8c3648adb6338f17	272c84e0372f2d97	RaOutput.flushHarqMsgA ∈ (afterFailureCore cfg s useBackoff).2.2
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-050	FiveGLean.TS38321.afterFailureCore_fallback_cleanup	6d55fe155dbef370	8c3648adb6338f17	272c84e0372f2d97	RaOutput.discardCfra2Step ∈ (afterFailureCore cfg s useBackoff).2.2
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.1.5-052	FiveGLean.TS38321.afterFailureCore_twoStep_backoff	d0d495c4d61fa94e	6ca608497a947b1e	e491bf93f6b52407	[.start .backoffWait (backoffTicks (randomBackoff s.v.backoff s.facts.backoffDraw))]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-002	FiveGLean.TS38321.taHandle_tacMacCe_apply	6b329929d0b2acae	ad4c3cab08aecaf2	c38d224f5ecdcb07	[.applyTimingAdvance g cmd]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-003	FiveGLean.TS38321.onTacMacCe	232fb80d1a88b121	cd0707bc70db8c44	78004561795e3f07	| some (s', out) => (s', tacTimers cfg s g, [out])
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-004	FiveGLean.TS38321.onTacMacCe	e6462353ab953923	cd0707bc70db8c44	78004561795e3f07	| some (s', out) => (s', tacTimers cfg s g, [out])
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-005	FiveGLean.TS38321.onTacMacCe	7280ed62465b319f	cd0707bc70db8c44	78004561795e3f07	| some (s', out) => (s', tacTimers cfg s g, [out])
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-006	FiveGLean.TS38321.onTacMacCe	e02659ac2c4c6ddf	cd0707bc70db8c44	78004561795e3f07	| some (s', out) => (s', tacTimers cfg s g, [out])
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-007	FiveGLean.TS38321.taHandle_rar_twoTags_cfra	ca4c977663f62191	8d05bfbd6fa84446	4bcf60f8e63dc3b7	[.applyTimingAdvance g cmd]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-008	FiveGLean.TS38321.taHandle_rar_twoTags_cfra	b2afbcb86c7aa72a	8d05bfbd6fa84446	4bcf60f8e63dc3b7	({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-009	FiveGLean.TS38321.taHandle_rar_twoTags_cb	c20a9c1923b44ff9	d3dbbbeaabd90a53	10da37e9b6520e13	[.applyTimingAdvance g cmd]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-010	FiveGLean.TS38321.taHandle_rar_twoTags_cb	534085517ed52362	d3dbbbeaabd90a53	10da37e9b6520e13	[tatStart cfg g]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-012	FiveGLean.TS38321.taHandle_rar_twoTags_cb	0737416a6bfb9641	d3dbbbeaabd90a53	10da37e9b6520e13	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-011	FiveGLean.TS38321.taHandle_rar_twoTags_cr_failed	35b28d56047ef250	e26a8e90cbef2fd1	30b1c91bf7e9645b	= [.stop (.timeAlignmentTimer g)]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-013	FiveGLean.TS38321.taHandle_rar_oneTag_cfra	c20a9c1923b44ff9	4ab1dd01ec169bdc	c342647f35945faf	[.applyTimingAdvance g cmd]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-014	FiveGLean.TS38321.taHandle_rar_oneTag_cfra	5958191c219e241b	4ab1dd01ec169bdc	c342647f35945faf	({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-015	FiveGLean.TS38321.taHandle_rar_oneTag_cb	c20a9c1923b44ff9	32559748174dcd01	fdacc89ca05bfdf3	[.applyTimingAdvance g cmd]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-016	FiveGLean.TS38321.taHandle_rar_oneTag_cb	534085517ed52362	32559748174dcd01	fdacc89ca05bfdf3	[tatStart cfg g]
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-017	FiveGLean.TS38321.taHandle_cr_stops_timer	c397406c86203482	14822d16be4d032c	3ab0b8571d7b2443	TimerCmd.stop (TaTimer.timeAlignmentTimer g)
+link	38321-ec1b10cb-ddf42e.a.k.f.c	ok	REQ-38321-5.2-018	FiveGLean.TS38321.onCrFailed	82e6885b57285b8a	128eb86aa5620328	281eed93e3141d53	onCrFailedRestoreNta cfg s g
