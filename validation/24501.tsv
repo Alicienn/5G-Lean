@@ -16144,3 +16144,19 @@ link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3B.1-016	FiveGLean.TS245
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-002	FiveGLean.TS24501.MM.Eap.amfHandle	5517af9f676cb679	4aef305317dfdee3	0b330c1437b02937	if ksiAllowed s k then
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-011	FiveGLean.TS24501.MM.Eap.onReject	ede7b40319ab3fd2	1560fdc5b7bd50ee	8f80ba9e612b3feb	if cfg.t3247Running then [] else [.inr (.startT3247 acfg.t3247)]
 link	24501-a2d4644a-59ad76.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-013	FiveGLean.TS24501.MM.Eap.onReject	09b5b613c47abf50	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r1 := Aka.rejectUnprotected acfg tc d.1
+batch	24501-a2d4644a-4d0b79.a.k.f.c	aud-a2d4644a	2026-12-25
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-014	FiveGLean.TS24501.MM.Eap.onReject	8449f60c590b633d	1560fdc5b7bd50ee	8f80ba9e612b3feb	let r' := eapRejectTail cfg d.1 r
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-015	FiveGLean.TS24501.MM.Eap.onSuccess	354dc010bcfc8677	3e035d24a6d7faef	b9aac6fafeda435b	(r.1, r.2.1, .inr (.complete .success) :: r.2.2)
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-019	FiveGLean.TS24501.MM.Eap.onSuccess	f13b7840fcd7ad75	3e035d24a6d7faef	b9aac6fafeda435b	| .rg, some k => some (cfg.keys.pmk k)
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.2.3C.1-020	FiveGLean.TS24501.MM.Eap.ueHandle	55c279340bd5fd9a	33856180f6daa347	6ab7cb8040368c33	(dropExchange cfg s.1 s.2, [], [.inr (.complete .failure)])
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.1-001	FiveGLean.TS24501.MM.Aka.amfHandle	4f403e2a76f3c530	1b016c7648afc808	52113d96c58beda3	let c : Challenge := ⟨k, abbaThisRelease, v.rand, v.autn⟩
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.1-003	FiveGLean.TS24501.MM.Aka.amfHandle	d3eab4453e0e7477	1b016c7648afc808	52113d96c58beda3	.inr .initiateSecurityModeControl
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.1-002	FiveGLean.TS24501.MM.Aka.ueHandle	f4d5b7550fd426d0	248c05ad140ebbba	33468708e52f4dc7	if cfg.usimPresent then onRequest cfg tc s.1 s.2 c else (s, [], [])
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.2-002	FiveGLean.TS24501.MM.Aka.amfHandle	58dd1f46989159df	1b016c7648afc808	52113d96c58beda3	let c : Challenge := ⟨k, abbaThisRelease, v.rand, v.autn⟩
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.2-003	FiveGLean.TS24501.MM.Aka.amfHandle	acb0d2c3bf6e2f6a	1b016c7648afc808	52113d96c58beda3	s.store.afterAuthentication p.challenge.ksi.value p.vector.kamf
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.2-004	FiveGLean.TS24501.MM.Aka.amfHandle	f8fcb9e1dd5cb090	1b016c7648afc808	52113d96c58beda3	let c : Challenge := ⟨k, abbaThisRelease, v.rand, v.autn⟩
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.2-005	FiveGLean.TS24501.MM.Aka.amfHandle	422d3c2a087a5258	1b016c7648afc808	52113d96c58beda3	let c : Challenge := ⟨k, abbaThisRelease, v.rand, v.autn⟩
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.3-013	FiveGLean.TS24501.MM.Aka.ueHandle	852151457051afdc	248c05ad140ebbba	33468708e52f4dc7	((s.1, { s.2 with stored := none, suspended := [] }), [.stop .t3516], [])
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.3-014	FiveGLean.TS24501.MM.Aka.ueHandle	67a35576ee606127	248c05ad140ebbba	33468708e52f4dc7	else if m = .securityModeCommand then ((s.1, a), [.stop .t3516], [])
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.3-015	FiveGLean.TS24501.MM.Aka.ueHandle	146758d52d38c8f3	248c05ad140ebbba	33468708e52f4dc7	else ((s.1, { a with suspended := [] }), [.stop .t3516], [])
+link	24501-a2d4644a-4d0b79.a.k.f.c	ok	REQ-24501-5.4.1.3.3-016	FiveGLean.TS24501.MM.Aka.ueHandle	490325766a453b93	248c05ad140ebbba	33468708e52f4dc7	else ((s.1, { a with suspended := [] }), [.stop .t3516], [])
