@@ -22,6 +22,8 @@ open FiveGLean.TS29501
 #guard groupLinks [("a", ⟨"/1"⟩), ("b", ⟨"/2"⟩), ("a", ⟨"/3"⟩)] ==
   [("a", [⟨"/1"⟩, ⟨"/3"⟩]), ("b", [⟨"/2"⟩])]
 #guard uniqueRelations (groupLinks [("a", ⟨"/1"⟩), ("b", ⟨"/2"⟩), ("a", ⟨"/3"⟩)])
+#guard advertiseTransitions [("id", "1")] [("a", ⟨"/1"⟩), ("a", ⟨"/3"⟩)] ==
+  basicDoc [("id", "1")] [("a", [⟨"/1"⟩, ⟨"/3"⟩])]
 #guard withSelf true "/r" [] == [("self", [⟨"/r"⟩])] && withSelf false "/r" [] == []
 #guard linksFor (basicDoc [] [("item", [{ href := "/x/1" }])]) "item" == [{ href := "/x/1" }]
 #guard chooseRelType (some "next") "x" == .registered "next" && chooseRelType none "https://ex/rel" == .extension "https://ex/rel"
