@@ -412,20 +412,15 @@ def sib7Adopt (s : Sib7) (w : Warning) (now : Nat) : Sib7 :=
   if s.current = some w then s else { current := some w, buffer := [], since := now }
 
 /-- Store a segment and go on receiving SIB7. -/
-@[req "REQ-38331-5.2.2.4.8-010" "REQ-38331-5.2.2.4.8-011" "REQ-38331-5.2.2.4.8-012"]
 def sib7Keep (s : Sib7) (buffer : List Segment) : Sib7 := { s with buffer, receiving := true }
 
 /-- Assemble the message and the coordinates, for upper layers, with the
 `dataCodingScheme` of the segments. -/
-@[req "REQ-38331-5.2.2.4.8-005" "REQ-38331-5.2.2.4.8-006" "REQ-38331-5.2.2.4.8-007"
-  "REQ-38331-5.2.2.4.8-013"]
 def sib7Deliver (w : Warning) (buffer : List Segment) : Delivery :=
   ⟨w, assemblePart (·.message) buffer, assemblePart (·.coordinates) buffer,
     buffer.findSome? (·.dataCodingScheme)⟩
 
 /-- Stop receiving SIB7 and forget the current identifiers. -/
-@[req "REQ-38331-5.2.2.4.8-008" "REQ-38331-5.2.2.4.8-009" "REQ-38331-5.2.2.4.8-016"
-  "REQ-38331-5.2.2.4.8-017"]
 def sib7Stop : Sib7 := {}
 
 /-- Reception of one segment of SIB7. -/
@@ -503,20 +498,15 @@ def Sib8.forget (s : Sib8) (w : Warning) : Sib8 := s.filter (·.1 != w)
 def sib8Whole (seg : Segment) : Bool := seg.number == 0 && seg.last
 
 /-- Add a segment to a running assembly. -/
-@[req "REQ-38331-5.2.2.4.9-004" "REQ-38331-5.2.2.4.9-005"]
 def sib8Store (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 :=
   (w, segments) :: s.forget w
 
 /-- Assemble and deliver a completed message, and delete everything held for
 it. -/
-@[req "REQ-38331-5.2.2.4.9-006" "REQ-38331-5.2.2.4.9-007" "REQ-38331-5.2.2.4.9-008"
-  "REQ-38331-5.2.2.4.9-009"]
 def sib8Finish (s : Sib8) (w : Warning) (segments : List Segment) : Sib8 × Option Delivery :=
   (s.forget w, some (sib7Deliver w segments))
 
 /-- Start assembling a new pair of identifiers. -/
-@[req "REQ-38331-5.2.2.4.9-011" "REQ-38331-5.2.2.4.9-012" "REQ-38331-5.2.2.4.9-013"
-  "REQ-38331-5.2.2.4.9-014"]
 def sib8Start (s : Sib8) (seg : Segment) : Sib8 := sib8Store s seg.warning [seg]
 
 /-- Reception of one segment of SIB8: a SIB8 that carries the whole message is
