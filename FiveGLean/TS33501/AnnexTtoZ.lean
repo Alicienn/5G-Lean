@@ -99,7 +99,7 @@ def measurementUsable (p : MeasurementProtocol) (sensitive : Bool) : Bool :=
   p.authentication && p.integrity && p.antiReplay && (!sensitive || p.confidentiality) &&
     !p.disclosedVulnerability && !p.blockedByOperator
 
-@[req "REQ-33501-T.5-005" "REQ-33501-T.5-006" "REQ-33501-T.5-007"]
+@[req "REQ-33501-T.5-006" "REQ-33501-T.5-007"]
 theorem usable_measurement_protected (p : MeasurementProtocol) (s : Bool)
     (h : measurementUsable p s = true) :
     (s = true → p.confidentiality = true) ∧
@@ -111,6 +111,14 @@ theorem usable_measurement_protected (p : MeasurementProtocol) (s : Bool)
   rcases hc with hc | hc
   · simp [hs] at hc
   · exact hc
+
+/-- A protocol that does not protect confidentiality is not used when sensitive information is
+exchanged. -/
+@[req "REQ-33501-T.5-005"]
+theorem sensitive_measurement_needs_confidentiality (protocol : MeasurementProtocol)
+    (usable : measurementUsable protocol (sensitive := true) = true) :
+    protocol.confidentiality = true :=
+  (usable_measurement_protected protocol true usable).1 rfl
 
 /-! ## User consent (annex V) -/
 
