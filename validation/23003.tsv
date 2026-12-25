@@ -1500,3 +1500,28 @@ link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-005	FiveGLean.TS23003.Ims.I
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-006	FiveGLean.TS23003.Ims.SipUri.toChars	4151a4102e115c91	afa01ba581fc5bce	74e5fe6cd166d2cb	sipScheme ++ u.user ++ '@' :: u.host
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-007	FiveGLean.TS23003.Ims.SipUri.Equiv	80f4d7f3aee12c57	23bf794290f141fa	f9c9c667fa1c18c3	pctNormalize a.user = pctNormalize b.user ∧ Apn.lower a.host = Apn.lower b.host
 link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-008	FiveGLean.TS23003.Ims.canonicalTelChars	d9a7790a54b279df	36db8e6182262727	665123ba8856230f	telUriChars (.global d)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.4-009	FiveGLean.TS23003.Ims.TelNumber.Equiv	53364d6555aece6f	90936ed0d5808e09	dd66b099eb56bd8f	| .global a, .global b => a = b
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.5-001	FiveGLean.TS23003.Ims.PublicServiceId	1ef9a54f0f6009ed	b8b6a3b3b9f82862	2881151061cc1c31	| tel (t : TelNumber)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.5-003	FiveGLean.TS23003.Ims.WildcardedUserinfo.toChars	36e509e85e83009d	4898dba7a0854afe	8d4b4bec160b5b1b	w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.5-004	FiveGLean.TS23003.Ims.WildcardedUserinfo.toChars	0b60c42b6bf46f8d	4898dba7a0854afe	8d4b4bec160b5b1b	w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.5-006	FiveGLean.TS23003.Ims.PsiForIiNni	55447d1b14433286	6f8d3333c73c8503	6579bfb1b5f5bc07	| .sip u => hasPort u.host = false
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.6-001	FiveGLean.TS23003.Ims.anonymousUser	3112296af030bf58	49c7cc213e2ee7b1	d084b46d51e1e7a3	def anonymousUser : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.6-002	FiveGLean.TS23003.Ims.anonymousUser	1fe12803f94b8abd	49c7cc213e2ee7b1	d084b46d51e1e7a3	def anonymousUser : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.6-003	FiveGLean.TS23003.Ims.anonymousUser	bfff15cb0550fada	49c7cc213e2ee7b1	d084b46d51e1e7a3	⟨"anonymous".toList, "anonymous.invalid".toList⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.7-001	FiveGLean.TS23003.Ims.unavailableUser	89d139d805c2648f	ecba709b7e16c966	f1f585248747366f	def unavailableUser : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.7-002	FiveGLean.TS23003.Ims.unavailableUser	af18d96b80738e30	ecba709b7e16c966	f1f585248747366f	def unavailableUser : SipUri
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.7-003	FiveGLean.TS23003.Ims.unavailableUser	083030e6c416a4bb	ecba709b7e16c966	f1f585248747366f	⟨"unavailable".toList, "unknown.invalid".toList⟩
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.8-001	FiveGLean.TS23003.Ims.InstanceId.choose	842e186b3ad62212	85a12d337ac6cf8a	7ca7c9c5dcbb7b23	| some v => .imei v
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.8-004	FiveGLean.TS23003.Ims.InstanceId.choose	342eb96996edad57	85a12d337ac6cf8a	7ca7c9c5dcbb7b23	| none => .uuid uuid
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.8-002	FiveGLean.TS23003.Ims.InstanceId.toChars	d2fb09af76b55f1d	8cefc7b8e22e9b41	0200f7209f30f797	| .imei v => imeiUrnPrefix ++ v.toChars
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.8-003	FiveGLean.TS23003.Ims.InstanceId.toChars	5f1d141d5502a511	8cefc7b8e22e9b41	0200f7209f30f797	| .imei v => imeiUrnPrefix ++ v.toChars
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-001	FiveGLean.TS23003.Ims.xcapRootUri	85685ffdd97da19e	8873ae1935816fa2	3ea228bb22748137	serviceUri xcapLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-002	FiveGLean.TS23003.Ims.xcapRootUri	472599ba4cbc46a9	8873ae1935816fa2	3ea228bb22748137	serviceUri xcapLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-003	FiveGLean.TS23003.Ims.xcapRootUri	dac7fb867ec6395e	8873ae1935816fa2	3ea228bb22748137	serviceUri xcapLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-004	FiveGLean.TS23003.Ims.xcapRootUri	5ae5b22b3d347d27	8873ae1935816fa2	3ea228bb22748137	serviceUri xcapLabel preconfigured impi imsi
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-005	FiveGLean.TS23003.Ims.serviceHostLabels	ae32b9098f9cb313	c75e1d1c75829337	522fb829d09a910f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-006	FiveGLean.TS23003.Ims.homeNetworkLabels	2a9615f39655fc41	e1fe8865743fa213	f212f3db7b90e50f	| some n => serviceDomainOfImpi (impiDomain n)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-010	FiveGLean.TS23003.Ims.homeNetworkLabels	89f9e423237b4ce2	e1fe8865743fa213	f212f3db7b90e50f	| none => usimOnlyDomain imsi.plmn
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-007	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f3a27918897de0f7	b3f880ca79a143cc	b528566d09bc2907	impiDomain.take (impiDomain.length - 2)
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-008	FiveGLean.TS23003.Ims.serviceDomainOfImpi	f52077e2e6bcdad9	b3f880ca79a143cc	b528566d09bc2907	[pubLabel, l3gppLabel, orgLabel]
+link	23003-4a2342a6-3f3ad2.a.k.f.c	ok	REQ-23003-13.9.1.2-009	FiveGLean.TS23003.Ims.serviceDomainOfImpi	8a4ede79f071cc5b	b3f880ca79a143cc	b528566d09bc2907	else impiDomain
