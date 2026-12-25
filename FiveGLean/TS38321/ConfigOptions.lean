@@ -261,7 +261,7 @@ of the selected candidate, indicated to upper layers when the event triggers (5.
 event the MAC entity acquires it from upper layers, if any, only when the MAC reset operation of
 clause 5.12 is performed as requested by upper layers due to the execution of the conditional LTM
 cell switch (`macReset`). -/
-@[req "REQ-38321-5.36.3-003" "REQ-38321-5.36.3-002"]
+@[req "REQ-38321-5.36.3-003"]
 def cltmTargetConfig (t : CltmTrigger) (es : List CltmL1Entry) (pick : Nat) (macReset : Bool)
     (fromUpper : Option Nat) : Option Nat :=
   match t with
@@ -280,6 +280,28 @@ theorem cltmTargetConfig_l1 (es : List CltmL1Entry) (pick c : Nat) (r : Bool) (u
     (h : cltmSelect es pick = some c) :
     cltmTargetConfig .l1 es pick r u = some (c - 1) := by
   simp [cltmTargetConfig, h, targetConfigId]
+
+/-- What the MAC entity indicates to upper layers in the conditional LTM execution. -/
+inductive CltmUpperIndication where
+  /-- The event for the LTM cell switch procedure is triggered, for this Target Configuration ID. -/
+  | ltmEventTriggered (targetConfigurationId : Nat)
+  deriving Repr, DecidableEq
+
+/-- The indication to upper layers when the conditional LTM event is satisfied based on L1
+measurements (clause 5.36.3); nothing is indicated for an L3 event. -/
+def cltmIndicateToUpperLayers (t : CltmTrigger) (es : List CltmL1Entry) (pick : Nat) :
+    Option CltmUpperIndication :=
+  match t with
+  | .l1 => (cltmSelect es pick).map fun c => .ltmEventTriggered (targetConfigId c)
+  | .l3 => none
+
+/-- If the event is satisfied based on L1 measurements, the MAC entity indicates to upper layers
+that the event for the LTM cell switch procedure is triggered, with the Target Configuration ID
+equal to the `ltm-CandidateId` of the satisfied candidate minus 1 (clause 5.36.3). -/
+@[req "REQ-38321-5.36.3-002"]
+theorem cltmIndicate_l1_event (es : List CltmL1Entry) (pick : Nat) (h : pick ∈ cltmFulfilled es) :
+    cltmIndicateToUpperLayers .l1 es pick = some (.ltmEventTriggered (pick - 1)) := by
+  simp [cltmIndicateToUpperLayers, cltmSelect, h, targetConfigId]
 
 /-! ## Examples -/
 
