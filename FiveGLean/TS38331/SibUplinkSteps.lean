@@ -143,4 +143,11 @@ theorem sib4_applies_supplementary (h : (bandEntry supported aerialUe b).isSome 
     · simp [sib4Supplementary, c]
     · simp [sib4Supplementary, uplinkPower, hs, hn]
 
+/-- Without a supported value in either list, only `p-Max` applies. -/
+@[req "REQ-38331-5.2.2.4.5-010"]
+theorem sib4_applies_pmax_only (h : bandEntry supported aerialUe b = none) :
+    sib4CarrierOn mode kind redcap eredcap xr supported aerialUe false b sul =
+      some (⟨none, b.pMax⟩, none) := by
+  simp [sib4CarrierOn, sib4Carrier, hm, hc, h, sib2Normal, appliedPmax]
+
 end FiveGLean.TS38331.SibRx

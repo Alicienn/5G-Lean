@@ -337,7 +337,6 @@ def entryConsidered (u : InterFreqUe) (redcapAllowed eredcapAllowed xrAllowed : 
 /-- One considered inter-frequency carrier of SIB4. A downlink only band gives
 no uplink values, and the supplementary uplink values are applied only with an
 emission value supported on the normal uplink. -/
-@[req "REQ-38331-5.2.2.4.5-010"]
 def sib4Carrier (supported : List Nat) (aerialUe considered downlinkOnly : Bool)
     (b : BandEmissions) (sul : Option BandEmissions) : Option (UlPower × Option UlPower) :=
   if !considered || downlinkOnly then none
