@@ -101,8 +101,7 @@ theorem abort_establishment (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- The stored UE Inactive AS context, the AS security context and the radio
 bearers other than those of `radioBearerConfig` are released. -/
-@[req "REQ-38331-5.3.3.4-008" "REQ-38331-5.3.3.4-009" "REQ-38331-5.3.3.4-010"
-  "REQ-38331-5.3.3.4-019"]
+@[req "REQ-38331-5.3.3.4-008" "REQ-38331-5.3.3.4-009" "REQ-38331-5.3.3.4-010"]
 theorem rrcSetup_discards (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) :
     (onRrcSetup ctx s rb).1.inactive = none ∧ (onRrcSetup ctx s rb).1.security = false ∧
       (onRrcSetup ctx s rb).1.bearers = ({ srb1 := true } : Bearers).apply rb :=
