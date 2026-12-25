@@ -16,6 +16,10 @@ namespace FiveGLean.TS24301
 #guard EmmExtra.toS1 false false = some ⟨.deregistered, .deregistered, .attach⟩
 #guard EmmExtra.toS1 false true = some ⟨.normalService, .noCell, .trackingAreaUpdate⟩
 #guard (EmmExtra.Reg.mk false .normal .deregistered).consistent = false
+#guard EmmExtra.csPsProcedure true true true = some .combinedDetach
+#guard EmmExtra.csPsProcedure false false false = none
+#guard EmmExtra.usesMmTimer true true false = false
+#guard EmmExtra.reactsToMmTimer false true false
 #guard (EmmExtra.tauMessage 1 2).updateType = "TA updating"
 #guard EmmExtra.onStatus 3 97 = 3
 

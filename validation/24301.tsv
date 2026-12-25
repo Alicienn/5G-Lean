@@ -5443,3 +5443,29 @@ link	24301-429346d7-be127f.a.k.f.c	ok	REQ-24301-5.1.4-003	FiveGLean.TS24301.EmmE
 link	24301-429346d7-be127f.a.k.f.c	ok	REQ-24301-5.1.4-004	FiveGLean.TS24301.EmmExtra.afterAttach	fba7f32533280264	cca5d8462ba424e6	0ef400ab1c87b85b	else ⟨true, .normal, .noCellAvailable⟩
 link	24301-429346d7-be127f.a.k.f.c	ok	REQ-24301-5.1.4-005	FiveGLean.TS24301.EmmExtra.toS1	ae0194f673d984c7	de19841d44924b26	4ae412799ce6db8f	else some (if withoutPdnSupportedByBoth then .registeredAndUpdate else .deregisterBothAndAttach)
 link	24301-429346d7-be127f.a.k.f.c	hollow	REQ-24301-5.1.4-006	FiveGLean.TS24301.EmmExtra.toS1	d069b43c349aa038	de19841d44924b26	4ae412799ce6db8f	the constructor names neither NORMAL-SERVICE nor NO-CELL-AVAILABLE
+batch	24301-429346d7-49f480.a.k.f.c	aud-429346d7	2026-12-25
+link	24301-429346d7-49f480.a.k.f.c	hollow	REQ-24301-5.1.5-001	FiveGLean.TS24301.EmmExtra.csPsProcedure	de5e7284e96a796b	3b3aea8fc9bf25ff	526c77db0d6be447	the condition of CS/PS mode 1 or 2 is only in the name of the function
+link	24301-429346d7-49f480.a.k.f.c	hollow	REQ-24301-5.1.5-002	FiveGLean.TS24301.EmmExtra.csPsProcedure	9f5f84086d32f880	3b3aea8fc9bf25ff	526c77db0d6be447	the condition of CS/PS mode 1 or 2 is only in the name of the function
+link	24301-429346d7-49f480.a.k.f.c	hollow	REQ-24301-5.1.5-003	FiveGLean.TS24301.EmmExtra.csPsProcedure	b958835d092f9518	3b3aea8fc9bf25ff	526c77db0d6be447	the condition of CS/PS mode 1 or 2 is only in the name of the function
+link	24301-429346d7-49f480.a.k.f.c	hollow	REQ-24301-5.1.5-004	FiveGLean.TS24301.EmmExtra.usesMmTimer	6a452ce113c5e42e	98edaf294a3e1c89	103ac27118d7d623	the condition of CS/PS mode 1 or 2 is left out
+link	24301-429346d7-49f480.a.k.f.c	hollow	REQ-24301-5.1.5-005	FiveGLean.TS24301.EmmExtra.reactsToMmTimer	a834252574850381	3e479924fc786459	3a92be19a6e2305b	the condition of CS/PS mode 1 or 2 is left out
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-001	FiveGLean.TS24301.States.substateAtSwitchOn	b47aa5c2ed5a75da	700e7ebc6776317b	8bbedea7ddb6e42f	if s.usimPresent && s.usimValid then some .plmnSearch else none
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-002	FiveGLean.TS24301.States.noCellAfterSearch	8ce982a331faf994	9bce3e920fa511e2	2f84f2a0daeb398f	if !s.cellSelectable
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-006	FiveGLean.TS24301.States.noCellAfterSearch	0b4ed7e1a82acb29	9bce3e920fa511e2	2f84f2a0daeb398f	(s.manualSelection && !s.cellOfSelectedPlmnFound)
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-007	FiveGLean.TS24301.States.noCellAfterSearch	804c3641b821d002	9bce3e920fa511e2	2f84f2a0daeb398f	s.non3gppCell then
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-003	FiveGLean.TS24301.States.noImsiAfterSearch	0f74f0e3a885b5cd	7997bbf903c99e59	f17c001ea945e513	if !s.usimPresent then some .noImsi else none
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-004	FiveGLean.TS24301.States.serviceAfterSearch	6b65a05d24c62ad8	107f95f5b248b6d4	1f65e189c34bdd9b	else if s.suitableCell && !s.plmnOrTaiForbidden then some .normalService
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-005	FiveGLean.TS24301.States.serviceAfterSearch	7d7393daac8a0bc7	107f95f5b248b6d4	1f65e189c34bdd9b	if s.knownLimited then some .limitedService
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.2.1-008	FiveGLean.TS24301.States.ecallAfterSearch	2fe8a2539843eaff	09ec15ac3bbb7d24	f706cda59911c1c7	if s.ecallOnly then some .ecallInactive else none
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.1-001	FiveGLean.TS24301.States.normalServiceAttachDue	eddff3ebed580337	50e7d4183e19cf1a	b669b7a9571bc05b	s == .normalService && t3346 != .running
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.1-002	FiveGLean.TS24301.States.normalServiceAttachDue	9578b60a747da041	50e7d4183e19cf1a	b669b7a9571bc05b	t3346 != .running
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.1-003	FiveGLean.TS24301.States.mayEmergencyAttachInNormalService	7ee55c2e69497d52	e88fde79e0b93cf2	bf42d1e2f7651fc3	s == .normalService
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.2-001	FiveGLean.TS24301.States.limitedServiceAttachDue	b0f458271e7cf055	ced2911075f3fb48	644f0aad81f6fb0f	s == .limitedService && entersCellWithNormalService
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.2-002	FiveGLean.TS24301.States.mayAttachInLimitedService	984ab979a78c6068	af9e21c0d07e8f7f	87e4232521c353f3	s == .limitedService && (k == .emergency
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.2-003	FiveGLean.TS24301.States.mayAttachInLimitedService	7fc7a726b9cbdf82	af9e21c0d07e8f7f	87e4232521c353f3	k == .rlos
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.3-001	FiveGLean.TS24301.States.attachOnTimerExpiry	ee7d6f3fc8acb69e	fbd11b1823b26960	6bb3b13690c1885b	s == .attemptingToAttach && expired.isSome
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.3-002	FiveGLean.TS24301.States.mayIgnoreTimerToAttach	24916e9d215fe47e	f21305707835c2f3	8a1a22290240ac47	(t == .t3346 && k == .emergency)
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.3-003	FiveGLean.TS24301.States.mayIgnoreTimerToAttach	02e125a62e84d23c	f21305707835c2f3	8a1a22290240ac47	(ac11to15 && (t == .t3402 || t == .t3346 || t == .t3447))
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.3-004	FiveGLean.TS24301.States.attachOnCellChange	4594667f47c80036	0038cd242ee2b3e1	188b6b46d05ab78f	s == .attemptingToAttach && cellChangeTriggers c
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.3-005	FiveGLean.TS24301.States.attachOnCellChange	df60ceec6c70a80d	0038cd242ee2b3e1	188b6b46d05ab78f	s == .attemptingToAttach && cellChangeTriggers c
+link	24301-429346d7-49f480.a.k.f.c	ok	REQ-24301-5.2.2.3.3-006	FiveGLean.TS24301.States.mayAttachOnShortEvent	e16e64477dd6f356	1ead84d3ff7a4245	b16d94e621a1cbef	if s == .attemptingToAttach && f.shortEligible then some (f.shortAttempts + 1) else none
