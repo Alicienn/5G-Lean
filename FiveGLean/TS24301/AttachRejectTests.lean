@@ -44,6 +44,7 @@ open AttachReject
 #guard (c368Counters 8 { singleReg := true }).fiveGHandled == false
 #guard (c8FiveGs 8 true).map (·.updateStatus) == some 3
 #guard c8FiveGs 3 true == none
+#guard (c8FiveGs 8 true).map (·.state) == some .deregistered
 #guard (c7State 7 {}).state == .dereg
 #guard c7State 3 {} == {}
 #guard c7Delegated 3 { singleReg := true } == {}

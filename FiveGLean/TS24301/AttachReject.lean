@@ -301,9 +301,15 @@ def c368UsimInvalidity (cause : Nat) : Option UsimInvalidity :=
 def c7UsimInvalidity (cause : Nat) : Option UsimInvalidity :=
   if cause == 7 then some { eps := true, nonEps := false } else none
 
-/-- The explicit 5GMM handling of a cause by a single-registration UE, which also enters
-5GMM-DEREGISTERED. -/
+/-- The 5GMM state a single-registration UE enters with the explicit 5GMM handling of a cause. -/
+inductive FiveGmmState where
+  | deregistered
+  deriving DecidableEq, Repr
+
+/-- The explicit 5GMM handling of a cause by a single-registration UE. -/
 structure FiveGmmSet where
+  /-- The 5GMM state: every cause handled this way enters 5GMM-DEREGISTERED. -/
+  state : FiveGmmState := .deregistered
   /-- The 5GS update status: 2 for 5U2 NOT UPDATED, 3 for 5U3 ROAMING NOT ALLOWED. -/
   updateStatus : Nat
   /-- 5G-GUTI, last visited registered TAI, TAI list and ngKSI. -/
