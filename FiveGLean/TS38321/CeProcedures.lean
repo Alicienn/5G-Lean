@@ -103,8 +103,8 @@ def CeKind.clause518 : CeKind → Option String
 
 /-- Configuration the receiver rules of clause 5.18 depend on. -/
 structure CeRxConfig where
-  /-- `discardTimerForLowImportance` is configured for the DRB with this identity (0 to 7 for
-  the bits `D_i` of the PSI-Based SDU Discard CE). -/
+  /-- `discardTimerForLowImportance` is configured for the DRB with this identity (1 to 32) and
+  an RLC entity of the DRB is associated with this MAC entity. -/
   psiDrbConfigured : Nat → Bool := fun _ => false
 
 /-- An `IAB-ResourceConfig` entry (TS 38.331) used by clauses 5.18.26, 5.18.27 and 5.18.29. -/
@@ -156,22 +156,23 @@ structure NcrForwardingResourceCfg where
   beamIndices : List Nat
   deriving Repr, DecidableEq
 
-/-- What the NCR-Fwd is operated with: the forwarding resource lists and the beam indices. -/
-structure NcrFwdOperatingConfiguration where
-  forwardingResourceLists : List NcrForwardingResourceCfg
-  beamIndexIds : List Nat
-  deriving Repr, DecidableEq
-
 /-- Apply the access link beam indication received by the NCR-MT to the forwarding resource
-list(s) indicated via RRC, giving the configuration that operates the NCR-Fwd (clause
-5.18.32). -/
+lists indicated via RRC, giving the lists (with their beam indices) that the NCR-Fwd is operated
+with after it (clause 5.18.32). A/D = 1 activates the list named by the Resource set ID, with the
+beam indices of the MAC CE when C = 1 (the i-th index for the i-th forwarding resource) and the
+RRC ones otherwise; A/D = 0 deactivates it. The other operated lists are unchanged
+(clause 6.1.3.68). -/
 @[req "REQ-38321-5.18.32-002"]
-def ncrAccessLinkApply (rrcForwardingResourceLists : List NcrForwardingResourceCfg)
-    (receivedByNcrMt : NcrAccessLinkBeamIndication) : NcrFwdOperatingConfiguration :=
-  { forwardingResourceLists :=
-      rrcForwardingResourceLists.filter
-        (fun c => c.resourceSetId == receivedByNcrMt.resourceSetId)
-    beamIndexIds := receivedByNcrMt.items.map (·.beamIndexId) }
+def ncrAccessLinkApply (rrcForwardingResourceLists operated : List NcrForwardingResourceCfg)
+    (receivedByNcrMt : NcrAccessLinkBeamIndication) : List NcrForwardingResourceCfg :=
+  let others := operated.filter fun l => l.resourceSetId != receivedByNcrMt.resourceSetId
+  if receivedByNcrMt.activate == 1 then
+    others ++ (rrcForwardingResourceLists.filter
+        fun l => l.resourceSetId == receivedByNcrMt.resourceSetId).map fun l =>
+      if receivedByNcrMt.c == 1 then
+        { l with beamIndices := receivedByNcrMt.items.map (·.beamIndexId) }
+      else l
+  else others
 
 /-- Recommended bit rate entries carried by a UL Rate Control MAC CE (clause 5.18.40). -/
 def ulRateControlBitRates (x : UlRateControl) : List Nat :=
@@ -183,12 +184,14 @@ inductive PsiEffect where
   | indicateDiscardToUpperLayers (drb : Nat) (activated : Bool)
   deriving Repr, DecidableEq
 
-/-- Clause 5.18.34: one effect per configured DRB (`D_i`, `0 ≤ i ≤ 7`). -/
+/-- Clause 5.18.34: one effect per DRB configured with `discardTimerForLowImportance`. `D_i`
+(`0 ≤ i ≤ 7`) belongs to the `i`-th of these DRBs in ascending order of DRB identity
+(clause 6.1.3.73). -/
 @[req "REQ-38321-5.18.34-002" "REQ-38321-5.18.34-003"]
 def psiEffects (cfg : CeRxConfig) (received : PsiBasedSduDiscardActivationDeactivation) :
     List PsiEffect :=
-  ((List.range 8).filter cfg.psiDrbConfigured).map fun i =>
-    .indicateDiscardToUpperLayers i (received.activated i)
+  (((List.range' 1 32).filter cfg.psiDrbConfigured).take 8).zipIdx.map fun p =>
+    .indicateDiscardToUpperLayers p.1 (received.activated p.2)
 
 /-! ## Per-sub-clause reception handlers (clauses 5.18.2 to 5.18.42) -/
 
@@ -643,28 +646,29 @@ theorem onCe_ncrAccessLinkBeam (x : NcrAccessLinkBeamIndication) :
     onCe (.ncrAccessLinkBeamIndication x) =
       [.ncrFwdApply (.ncrAccessLinkBeamIndication x)] := rfl
 
-theorem ncrAccessLinkApply_filters_id (cfgs : List NcrForwardingResourceCfg)
-    (x : NcrAccessLinkBeamIndication) (c : NcrForwardingResourceCfg)
-    (hc : c ∈ (ncrAccessLinkApply cfgs x).forwardingResourceLists) : c.resourceSetId = x.resourceSetId := by
-  simp only [ncrAccessLinkApply, List.mem_filter, beq_iff_eq] at hc
+theorem ncrAccessLinkApply_deactivates (rrc operated : List NcrForwardingResourceCfg)
+    (x : NcrAccessLinkBeamIndication) (c : NcrForwardingResourceCfg) (h : x.activate ≠ 1)
+    (hc : c ∈ ncrAccessLinkApply rrc operated x) : c.resourceSetId ≠ x.resourceSetId := by
+  simp only [ncrAccessLinkApply, beq_iff_eq, ite_eq_right h, List.mem_filter, bne_iff_ne] at hc
   exact hc.2
 
 theorem onCe_enhancedUnifiedTci (x : EnhancedUnifiedTciJoint) :
     onCe (.enhancedUnifiedTciJoint x) = [.lower (.enhancedUnifiedTciJoint x)] := rfl
 
-/-- `psiEffects` emits an effect for a DRB `i` if and only if `i < 8` and
-`discardTimerForLowImportance` is configured for `i`. -/
+/-- `psiEffects` emits an effect for a DRB if and only if it is the `i`-th configured DRB in
+ascending order of identity, `i < 8`, and the effect then carries `D_i`. -/
 theorem psiEffects_mem_iff (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation)
-    (i : Nat) (b : Bool) :
-    PsiEffect.indicateDiscardToUpperLayers i b ∈ psiEffects cfg x ↔
-      i < 8 ∧ cfg.psiDrbConfigured i = true ∧ b = x.activated i := by
-  simp only [psiEffects, List.mem_map, List.mem_filter, List.mem_range]
+    (drb : Nat) (b : Bool) :
+    PsiEffect.indicateDiscardToUpperLayers drb b ∈ psiEffects cfg x ↔
+      ∃ i, (((List.range' 1 32).filter cfg.psiDrbConfigured).take 8)[i]? = some drb ∧
+        b = x.activated i := by
+  simp only [psiEffects, List.mem_map]
   constructor
-  · rintro ⟨j, ⟨hj, hc⟩, heq⟩
+  · rintro ⟨⟨d, i⟩, hm, heq⟩
     cases heq
-    exact ⟨hj, hc, rfl⟩
-  · rintro ⟨hi, hc, rfl⟩
-    exact ⟨i, ⟨hi, hc⟩, rfl⟩
+    exact ⟨i, List.mem_zipIdx_iff_getElem?.1 hm, rfl⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨(drb, i), List.mem_zipIdx_iff_getElem?.2 hi, rfl⟩
 
 theorem onCe_candidateCellTciStates (x : CandidateCellTciStatesActivationDeactivation) :
     onCe (.candidateCellTciStatesActivationDeactivation x) =
@@ -714,12 +718,19 @@ example :
       some { servingCellId := 3, scs := 2, guardSymbols := [1, 2, 3, 4] } := by decide
 
 example :
-    (ncrAccessLinkApply
-      [{ resourceSetId := 4, beamIndices := [1, 2] },
-       { resourceSetId := 9, beamIndices := [3] }]
-      { c := 0, activate := 1, resourceSetId := 4, items := [{ beamIndexId := 7 }] }) =
-      { forwardingResourceLists := [{ resourceSetId := 4, beamIndices := [1, 2] }]
-        beamIndexIds := [7] } := by decide
+    ncrAccessLinkApply
+      [{ resourceSetId := 4, beamIndices := [1, 2] }, { resourceSetId := 9, beamIndices := [3] }]
+      [{ resourceSetId := 9, beamIndices := [3] }]
+      { c := 1, activate := 1, resourceSetId := 4,
+        items := [{ beamIndexId := 7 }, { beamIndexId := 8 }] } =
+      [{ resourceSetId := 9, beamIndices := [3] }, { resourceSetId := 4, beamIndices := [7, 8] }] := by
+  decide
+
+example :
+    ncrAccessLinkApply
+      [{ resourceSetId := 4, beamIndices := [1, 2] }]
+      [{ resourceSetId := 4, beamIndices := [1, 2] }]
+      { c := 0, activate := 0, resourceSetId := 4 } = [] := by decide
 
 example :
     ulRateControlBitRates { f7to0 := 1, f15to8 := 0, items := [{ bitRate := 12 }, { bitRate := 20 }] } =
