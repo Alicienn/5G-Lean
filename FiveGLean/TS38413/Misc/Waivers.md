@@ -1,6 +1,6 @@
 # Waivers for TS 38.413 clauses 8.9 to 8.20 (Misc group)
 
-All requirements of the group but one (8.12.1.2-004, below) are linked with `@[req]`.
+All requirements of the group but two (8.12.1.2-004 and 8.17.2.2-003, below) are linked with `@[req]`.
 The sentences below are linked to the field or check that carries them, but their
 behavioural content lies outside the NG interface and is abstracted as follows.
 
@@ -21,6 +21,9 @@ behavioural content lies outside the NG interface and is abstracted as follows.
 - 8.12.1.2-004 (report also on every PSCell change, and when Dual Connectivity is activated): the
   model does not tell these triggers apart from any other new location, and Dual Connectivity is
   not represented. A change-of-serving-cell request is reported on every new location.
+- 8.17.2.2-003 (replace the previously provided MBS session information with the received Session
+  Modification Request Transfer): the node model keeps no MBS session information beyond its
+  state flags, so nothing is replaced. The received transfer is only signalled as used.
 
 ## Review triage
 
