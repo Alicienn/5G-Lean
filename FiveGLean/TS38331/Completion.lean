@@ -739,10 +739,12 @@ def objectOrphan (used : List Nat) (v : MeasCfg.VarMeas) (o : Nat) : Bool :=
     v.measIds.all fun m => m.obj != o || (isCondReport v m.report && !used.contains m.id)
 
 /-- Removal of what only served the conditional triggers: the identities, their
-report configurations and their objects. -/
+report configurations and their objects. A report configuration that no identity
+refers to stays. -/
 def pruneMeas (used : List Nat) (v : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   { v.dropWhere (fun m => isCondReport v m.report && !used.contains m.id) with
-    reports := v.reports.filter fun r => !(r.type == .condTrigger && !reportUsed used v r.id)
+    reports := v.reports.filter fun r => !(r.type == .condTrigger &&
+      v.measIds.any (·.report == r.id) && !reportUsed used v r.id)
     objects := v.objects.filter fun o => !objectOrphan used v o.id }
 
 /-- Identities that are used, or not conditional, stay. -/
@@ -1008,8 +1010,7 @@ structure Mcg where
 /-- After an MCG reconfiguration with sync, T390 stops for all access
 categories and the barring actions follow, T350 stops, and SIB1 of the target
 is acquired when it was not given and can be read. -/
-@[req "REQ-38331-5.3.5.3-174" "REQ-38331-5.3.5.3-175" "REQ-38331-5.3.5.3-176"
-  "REQ-38331-5.3.5.3-177"]
+@[req "REQ-38331-5.3.5.3-174" "REQ-38331-5.3.5.3-176" "REQ-38331-5.3.5.3-177"]
 def mcgSyncDone (m : Mcg) : List Done :=
   if m.sync then
     (if m.t390 then [.stopTimer "T390 for all access categories", .apply "5.3.14.4"] else [])

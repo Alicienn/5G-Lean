@@ -5,6 +5,7 @@ import FiveGLean.TS38331.ScgActivation
 import FiveGLean.TS38331.IabAndPosInfo
 import FiveGLean.TS38331.Completion
 import FiveGLean.TS38331.UeInformation
+import FiveGLean.TS38331.SetupSteps
 
 /-!
 # TS 38.331 clause 5.3.5.3: procedures run on the contents of an RRCReconfiguration
@@ -156,5 +157,15 @@ def pscellReportAfterRandomAccess (c : Completion.Ctx) (m : Reception.Message)
   false false false {}).1.activated
 #guard !(scgAfterCompletion { path := .eutraSrb3Transfer, scgState := true } {} false false
   false false false {}).1.activated
+
+/-- After an MCG reconfiguration with sync, every running T390 stops and the
+actions of 5.3.14.4 are performed for the categories it alleviates. -/
+@[req "REQ-38331-5.3.5.3-175"]
+def mcgSyncAlleviation (mcgSync : Bool) (st : Uac.State) (told : Nat → Bool)
+    (multicast : Bool) : Uac.State × List Uac.Follow :=
+  if mcgSync then SetupSteps.setupStopsT390 st told multicast else (st, [])
+
+#guard (mcgSyncAlleviation true { t390 := [(3, 4000)] } (fun _ => true) false).2 =
+  [.informUpperLayers 3]
 
 end FiveGLean.TS38331.ReconfigSteps
