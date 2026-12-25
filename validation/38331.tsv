@@ -13691,3 +13691,8 @@ link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-188	FiveGLean.TS38331.Ua
 link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-189	FiveGLean.TS38331.UaiPrefs.statuses	9eebacaf14f75334	74a42519dd164793	12f0441b7e00d91b	{ id := c.id, applicable := c.applicable, release := !c.applicable && c.preferRelease }
 link	38331-3c61655a-f508de.a.k.f.c	ok	REQ-38331-5.7.4.3-184	FiveGLean.TS38331.UaiPrefs.applicabilityReport	95dbc03996dd29b5	aa707d22f8a2807a	809c3d432ff6b76f	preferenceIe initiated
 link	38331-3c61655a-f508de.a.k.f.c	hollow	REQ-38331-5.7.4.3-185	FiveGLean.TS38331.UaiPrefs.applicabilityReport	95919d1eed4f47b8	aa707d22f8a2807a	809c3d432ff6b76f	The serving cell index is an unnamed first component of a pair; only the comment says it is the applicabilityCellId.
+batch	38331-3c61655a-4a4b36.a.k.f.c	aud-3c61655a	2026-12-25
+link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-190	FiveGLean.TS38331.UaiPrefs.startDataCollection	594a0be83391a82d	09681b4fb6ab1eb8	538e32c1f7d8f197	preferenceIe initiated
+link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-191	FiveGLean.TS38331.UaiPrefs.startDataCollection	d6036946b45f4cad	09681b4fb6ab1eb8	538e32c1f7d8f197	else if cells.all (·.candidates.isEmpty) then { request := true }
+link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-192	FiveGLean.TS38331.UaiPrefs.startDataCollection	6783dd3369efe3ac	09681b4fb6ab1eb8	538e32c1f7d8f197	fun c => (c.index, c.preferred.filter c.candidates.contains) })
+link	38331-3c61655a-4a4b36.a.k.f.c	ok	REQ-38331-5.7.4.3-193	FiveGLean.TS38331.UaiPrefs.startDataCollection	fb1467630691ecf9	09681b4fb6ab1eb8	538e32c1f7d8f197	fun c => (c.index, c.preferred.filter c.candidates.contains) })
