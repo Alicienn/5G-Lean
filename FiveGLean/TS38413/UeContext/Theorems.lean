@@ -644,4 +644,41 @@ theorem authFailure_releases_both (cfg : GnbCfg) (g : GnbState) (s : AmfState) (
         idDLCPSecurityInformation = false := rfl
     simp [recvCei, h1, h2, h3, hg]
 
+/-- A CONNECTION ESTABLISHMENT INDICATION without UE Radio Capability and UE Radio Capability ID,
+at a node that supports the request: the node asks the UE for its radio capability, and sends it to
+the AMF in a UE RADIO CAPABILITY INFO INDICATION once it is obtained. -/
+@[req "REQ-38413-8.3.6.2-017"]
+theorem cei_radio_cap_requested_then_sent (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat)
+    (cap : Val) (forPaging : Option Val) (ha : m.amfUeId = some a) (hr : m.ranUeId = some r)
+    (hcp : (s.ranCpReq && !(m.has idDLCPSecurityInformation)) = false) (hn : nssaiBad m = false)
+    (h1 : m.has idUERadioCapability = false) (h2 : m.has idUERadioCapabilityID = false)
+    (hs : cfg.params.supports (nodeK "ue-radio-capability-request") = true)
+    (hp : pagingCapOwed (recvCei cfg s m).1 = false ∨ forPaging.isSome = true) :
+    Sum.inr GnbOut.requestUeRadioCap ∈ (recvCei cfg s m).2.2 ∧
+      (ueRadioCapStep (recvCei cfg s m).1 cap forPaging).2.2 =
+        [Sum.inl (radioCapInfoIndication a r cap forPaging)] := by
+  have hw : (recvCei cfg s m).1.amfId = some a ∧ (recvCei cfg s m).1.ranId = some r ∧
+      (recvCei cfg s m).1.awaitRadioCap = true ∧
+      Sum.inr GnbOut.requestUeRadioCap ∈ (recvCei cfg s m).2.2 := by
+    simp [recvCei, ha, hr, hcp, hn, h1, h2, hs]
+  refine ⟨hw.2.2.2, ?_⟩
+  have hc : (pagingCapOwed (recvCei cfg s m).1 && forPaging.isNone) = false := by
+    rcases hp with hp | hp
+    · simp [hp]
+    · cases forPaging <;> simp_all
+  simp [ueRadioCapStep, hw.1, hw.2.1, hw.2.2.1, hc]
+
+/-- On a RAN CP RELOCATION INDICATION the AMF asks for the authentication of the UL CP Security
+Information, and on success it initiates the Connection Establishment Indication with the DL CP
+Security Information. -/
+@[req "REQ-38413-8.3.8.2-002"]
+theorem ranCpReloc_authenticated_then_established (s : AmfState) (m : NgMsg) (r fresh : Nat)
+    (ul dl : Val) (hr : m.ranUeId = some r) (hu : m.find? idULCPSecurityInformation = some ul)
+    (hs : s.ranCpIn = none) :
+    (recvRanCpReloc s m).2 = [Sum.inr (AmfOut.authenticate ul)] ∧
+      (authDecisionStep (recvRanCpReloc s m).1 true fresh dl).2 =
+        [Sum.inl (amfMsg .connectionEstablishmentIndication .initiating fresh r
+          [ie idDLCPSecurityInformation .ignore dl])] := by
+  simp [recvRanCpReloc, authDecisionStep, hr, hu, hs]
+
 end FiveGLean.TS38413.UeContext
