@@ -3752,3 +3752,7 @@ link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.1-006	FiveGLean.Crypto.Eci
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.1-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.2-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
 link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-C.3.4.2-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-017	FiveGLean.TS33501.UeAs.handover	954fb5dda907e111	dee14ccad949d73e	6d4ceeba31722eaf	{ u with current := { key := kngStar u.current.key t, ncc := received } }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-018	FiveGLean.TS33501.UeAs.handover	bde26e79a26bf25b	dee14ccad949d73e	6d4ceeba31722eaf	let nh' := ueSync u.asKamf u.nh received
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-019	FiveGLean.TS33501.UeAs.handover	862639c7c50f330d	dee14ccad949d73e	6d4ceeba31722eaf	{ u with current := { key := kngStar nh'.key t, ncc := received }, nh := nh' }
+link	33501-734ede52-7e7879.a.k.f.c	ok	REQ-33501-6.9.2.3.4-020	FiveGLean.TS33501.UeAs.handover	70467bf622d75687	dee14ccad949d73e	6d4ceeba31722eaf	current := { key := kngStar nh'.key t, ncc := received }
