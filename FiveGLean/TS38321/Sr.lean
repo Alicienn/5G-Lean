@@ -256,7 +256,6 @@ when the UL grants can accommodate all pending data, or when a MAC PDU with a Lo
 Short BSR MAC CE covering the last event that triggered a BSR before the assembly is transmitted.
 `bsrTriggeredSinceAssembly`: a BSR was triggered after that assembly, so an SR stays pending for
 it, while the `sr-ProhibitTimer` of the SR triggered before the assembly is stopped. -/
-@[req "REQ-38321-5.4.4-007" "REQ-38321-5.4.4-008"]
 def srCancelBsrStep (s : SrState) (pduBsr : Option BsrFormat)
     (coversLastTrigger bsrTriggeredSinceAssembly grantsFitAllData : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=

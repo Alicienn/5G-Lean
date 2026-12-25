@@ -615,13 +615,16 @@ theorem oi_not_niAllowed (p : PlmnId) : ¬ NiAllowed (oiShape.labels p) := by
 /-- A reserved service label table: label and the service it stands for. -/
 abbrev ReservedLabels := List (List Char × String)
 
+/-- Labels as they are compared: the case of HA-APN labels is not significant (clause 21.2.1). -/
+def foldCase (ni : List (List Char)) : List (List Char) := ni.map (List.map Char.toLower)
+
 /-- Clause 21.2.2: a Network Identifier of three or more labels starting with a Reserved
 Service Label, or a Reserved Service Label alone, indicates a HA by the nature of the
 requested service. -/
 @[req "REQ-23003-21.2.2-005"]
 def IndicatesHaByService (reserved : ReservedLabels) (ni : List (List Char)) : Prop :=
-  (3 ≤ ni.length ∧ ∃ r ∈ reserved, ni.head? = some r.1) ∨
-  (ni.length = 1 ∧ ∃ r ∈ reserved, ni = [r.1])
+  (3 ≤ ni.length ∧ ∃ r ∈ reserved, (foldCase ni).head? = some (r.1.map Char.toLower)) ∨
+  (∃ r ∈ reserved, foldCase ni = [r.1.map Char.toLower])
 
 /-- How a HA-APN Network Identifier gives access to a service associated with a HA
 (clause 21.2.2): either it corresponds to the FQDN of a HA which interprets it locally as a
@@ -629,7 +632,7 @@ request for a specific service, or it indicates the HA by a Reserved Service Lab
 @[req "REQ-23003-21.2.2-002" "REQ-23003-21.2.2-003" "REQ-23003-21.2.2-004"]
 inductive ServiceAccess (haFqdns : List (List (List Char))) (reserved : ReservedLabels) :
     List (List Char) → Prop where
-  | byHaFqdn (ni) (h : ni ∈ haFqdns) : ServiceAccess haFqdns reserved ni
+  | byHaFqdn (ni) (h : foldCase ni ∈ haFqdns.map foldCase) : ServiceAccess haFqdns reserved ni
   | byReservedLabel (ni) (h : IndicatesHaByService reserved ni) : ServiceAccess haFqdns reserved ni
 
 /-- Reserved Service Labels and the services they stand for are agreed between operators

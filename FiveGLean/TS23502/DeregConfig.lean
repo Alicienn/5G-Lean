@@ -688,10 +688,17 @@ def ueStep (s : UeState) : UeInput → UeState × List ProtocolMsg
       if ind.networkSlicingSubscriptionChange then [] else s.allPlmnSliceConfig
     let updatedSliceCfg :=
       if params.configuredNssai.isSome || params.allowedNssai.isSome then
+        -- TS 24.501 clause 4.6.2.2: a stored NSSAI stays until a new one is received. A new
+        -- Configured NSSAI with a registration request and no new Allowed NSSAI deletes the
+        -- stored Allowed NSSAI.
+        let stored := (baseSliceCfg.find? (fun e => e.plmnId == s.servingPlmn)).getD
+          { plmnId := s.servingPlmn, configuredNssai := [], allowedNssai := [] }
         let newEntry : PlmnSliceConfig :=
           { plmnId := s.servingPlmn
-            configuredNssai := params.configuredNssai.getD []
-            allowedNssai := params.allowedNssai.getD [] }
+            configuredNssai := params.configuredNssai.getD stored.configuredNssai
+            allowedNssai := params.allowedNssai.getD
+              (if params.configuredNssai.isSome && ind.registrationRequested then []
+               else stored.allowedNssai) }
         newEntry :: baseSliceCfg.filter (fun e => e.plmnId != s.servingPlmn)
       else baseSliceCfg
     -- Clause 4.2.4.2 step 2a: handle PLMN-assigned UE Radio Capability ID deletion.

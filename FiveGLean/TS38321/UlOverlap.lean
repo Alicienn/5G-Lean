@@ -487,7 +487,6 @@ transmission: the grant is in a MAC RAR (not a fallbackRAR, whose PDU is just
 obtained from the Msg3 buffer) or on the PDCCH of a beam failure recovery Random
 Access, the grant size does not match the Msg3 PDU and the Random Access procedure
 was successfully completed upon receiving the grant. -/
-@[req "REQ-38321-5.4.2.1-006"]
 def includeMsg3SubPdus (g : UlGrantIn) : Option MultiplexingIndication :=
   if g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
       && g.grantSizeMismatch && g.raCompleted
