@@ -2895,3 +2895,28 @@ link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.41-001	FiveGLean.TS29571.B
 link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.41-002	FiveGLean.TS29571.BufferedNotificationsAction.apply	f98fc01b2c5f5617	fbf2f02dcf62db12	5cb7a61f7c7428c7	| .discardAll => ([], [])
 link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.3.41-003	FiveGLean.TS29571.BufferedNotificationsAction.apply	a3512c11e5b3019b	fbf2f02dcf62db12	5cb7a61f7c7428c7	(combined.drop excess, [])
 link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.2-001	FiveGLean.TS29571.isValidSliceDifferentiator	2449b549bc2ef23b	8daa87e648f44391	3853f01ca61241a3	isHexDigitsLen 6 s
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.2-001	FiveGLean.TS29571.Snssai.valid	2449b549bc2ef23b	2eca2d3af2699ac8	45bdba77f317484b	| some d => isValidSliceDifferentiator d
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.2-002	FiveGLean.TS29571.Snssai.sdValue	bbd94351d89238d3	e20f3b02278330ac	c4773df5ad699173	s.sd.map hexStringValue
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.2-004	FiveGLean.TS29571.Snssai.ofKeyString?	1af10986d9e52478	36c621acbda0d883	26695b25c16552d7	if isValidSliceDifferentiator sdStr then some { sst := n, sd := some sdStr }
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.2-004	FiveGLean.TS29571.isValidSnssaiKeyString	1af10986d9e52478	a2431c0f256904cf	831aeeda32fdc4d3	(Snssai.ofKeyString? str).isSome
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.3-001	FiveGLean.TS29571.PlmnId.ofKeyString?	1e8fe90f370082a2	63283aead0c68ba5	915f9b48e22ba52f	if isValidMcc mcc && isValidMnc mnc then some { mcc, mnc } else none
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.3-001	FiveGLean.TS29571.isValidPlmnIdKeyString	1e8fe90f370082a2	ebf6a742025bfa8e	a32a996108fbeb93	(PlmnId.ofKeyString? str).isSome
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.4-001	FiveGLean.TS29571.Tai.validForNetwork	5d931f248a9aa0a6	c349a363d8251eb5	e168e106012c058f	if isSnpn then t.nid.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.6-001	FiveGLean.TS29571.Ncgi.validForNetwork	6d3c284b9be2edb4	d68fece9cd80bf2d	4c8aa054e9a05e9b	if isSnpn then n.nid.isSome else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-001	FiveGLean.TS29571.EutraLocation.validForTaiAvailability	01e1c77e95c82183	4d311ea439cf3233	dae76fb16e237517	if !taiAvailable then isReservedUnavailableTac e.tai.tac else true
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-002	FiveGLean.TS29571.EutraLocation.effectiveTai	b1f91be3f3ffd6f5	5d7785ed8a91c20a	b753c8243dbb470f	if e.ignoreTai.getD false then none else some e.tai
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-003	FiveGLean.TS29571.EutraLocation.effectiveTai	45604b19ffa7685d	5d7785ed8a91c20a	b753c8243dbb470f	if e.ignoreTai.getD false then none else some e.tai
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-004	FiveGLean.TS29571.EutraLocation.effectiveTai	58e21dd0c0a867e0	5d7785ed8a91c20a	b753c8243dbb470f	if e.ignoreTai.getD false then none
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-005	FiveGLean.TS29571.EutraLocation.effectiveTai	b0b531bf279fc1d6	5d7785ed8a91c20a	b753c8243dbb470f	else some e.tai
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-006	FiveGLean.TS29571.EutraLocation.effectiveEcgi	8e97241497d988cd	30aa99520379ce01	97eb9803ebf4d1cb	if e.ignoreEcgi.getD false then none else some e.ecgi
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-007	FiveGLean.TS29571.EutraLocation.effectiveEcgi	45604b19ffa7685d	30aa99520379ce01	97eb9803ebf4d1cb	if e.ignoreEcgi.getD false then none else some e.ecgi
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-008	FiveGLean.TS29571.EutraLocation.effectiveEcgi	714832d16ab8cffb	30aa99520379ce01	97eb9803ebf4d1cb	if e.ignoreEcgi.getD false then none
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.8-009	FiveGLean.TS29571.EutraLocation.effectiveEcgi	787ad49ca77d79d8	30aa99520379ce01	97eb9803ebf4d1cb	else some e.ecgi
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.9-002	FiveGLean.TS29571.NrLocation.effectiveNcgi	37f7f9440195cb3a	237e75cd3fc5d548	99c0c20b4d87635b	if n.ignoreNcgi.getD false then none else some n.ncgi
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.9-003	FiveGLean.TS29571.NrLocation.effectiveNcgi	45604b19ffa7685d	237e75cd3fc5d548	99c0c20b4d87635b	if n.ignoreNcgi.getD false then none else some n.ncgi
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.9-004	FiveGLean.TS29571.NrLocation.effectiveNcgi	ad71421c7956716c	237e75cd3fc5d548	99c0c20b4d87635b	if n.ignoreNcgi.getD false then none
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.9-005	FiveGLean.TS29571.NrLocation.effectiveNcgi	897539ddb83604eb	237e75cd3fc5d548	99c0c20b4d87635b	else some n.ncgi
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.9-006	FiveGLean.TS29571.NrLocation.effectiveTai	75d284eee96086f2	422cf6a1e5302a09	e43721944585409b	if supportsNtnTaiInfo && n.ntnTaiInfo.isSome then none else some n.tai
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.10-001	FiveGLean.TS29571.N3gaLocation.n3gppTaiContextOk	f20470c81bd27098	dac46dfed04fc2f1	35cf52c7d9bb2f33	else if ctx.iface == .n5 || ctx.iface == .n7N40EpcInterworking then l.n3gppTai.isNone
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.10-004	FiveGLean.TS29571.N3gaLocation.n3IwfIdValid	2449b549bc2ef23b	d7b77647d4b8bd5e	ceb0a078b00dcb83	| none => true | some x => isValidN3IwfId x
+link	29571-4a2342a6-c36703.a.k.f.c	ok	REQ-29571-5.4.4.10-007	FiveGLean.TS29571.N3gaLocation.n3IwfIdContextOk	dbfa5e3a8bc0ecd9	b609cbab7b852246	9c7781744ffc021b	if ctx.iface == .plmnInternal && ctx.scenario == .untrustedN3ga then l.n3IwfId.isSome
