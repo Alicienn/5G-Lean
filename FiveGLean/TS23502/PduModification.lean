@@ -1285,13 +1285,21 @@ structure ModAmfToRanMsg where
   deriving DecidableEq, Repr
 
 /-- AMF step forwarding N2/N1 to (R)AN; buffers N1 when UE is CM-IDLE with ATC activated. -/
-@[req "REQ-23502-4.3.3.2-045" "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-070"]
+@[req "REQ-23502-4.3.3.2-045" "REQ-23502-4.3.3.2-050"]
 def modAmfForwardToRan (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
     (n1 : ModN1SmCommand) : Option ModAmfToRanMsg × Option ModN1SmCommand :=
   if ctx.cmState == .idle && ctx.atcActive then
     (none, some n1)
   else
     (some { pduSessionId := ctx.pduSessionId, n2Info := n2, n1Command := n1 }, none)
+
+/-- The AMF may send (`sends`) to the (R)AN the N2 message of step 4, with the N2 SM information
+received from the SMF and the NAS message carrying the PDU Session Modification Command. No message
+is built for a UE in CM-IDLE with ATC activated. -/
+@[req "REQ-23502-4.3.3.2-070"]
+def modAmfMaySendToRan (sends : Bool) (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
+    (n1 : ModN1SmCommand) : Option ModAmfToRanMsg :=
+  if sends then (modAmfForwardToRan ctx n2 n1).1 else none
 
 /-- N2 PDU Session Ack returned by (R)AN to AMF in step 6. -/
 structure ModN2Ack where
@@ -1328,7 +1336,7 @@ def modRanN1OnlyAck (pduSessionId : Nat) (uli : ModUserLocationInfo)
 
 /-- Partition requested QoS flows into accepted and rejected QFIs based on (R)AN checks. A
 release cannot fail: TS 38.413 clause 8.2.3.2 reports failures only for flows to add or modify. -/
-@[req "REQ-23502-4.3.3.2-077" "REQ-23502-4.3.3.2-079"]
+@[req "REQ-23502-4.3.3.2-079"]
 def modRanPartitionFlows (flows : List ModN2FlowRequest)
     (rejectFn : Nat → Option ModQfiRejectReason) : List Nat × List (Nat × ModQfiRejectReason) :=
   let verdict := fun (f : ModN2FlowRequest) =>
@@ -1525,13 +1533,18 @@ def modSmfHandleN2Ack (ctx : ModSessionContext) (ueTriggered : Bool)
       scheduleUeSyncMod := !rejQfis.isEmpty
       rejectedQfis := rejQfis }
 
-/-- SMF step 8: update UPF N4 session unless already performed in step 2a; always sends the
-flow-level ECN marking for L4S indicator when enabled at the PSA UPF. -/
+/-- SMF step 8: the SMF may update (`updates`) the UPF with the rules of the new, modified or
+removed QoS flows. The rules of new and modified flows are not sent again if step 2a already did
+it. The flow-level ECN marking for L4S indicator is sent whenever marking at the PSA UPF is
+enabled. -/
 @[req "REQ-23502-4.3.3.2-085" "REQ-23502-4.3.3.2-086" "REQ-23502-4.3.3.2-087"]
-def modSmfStep8N4 (pduSessionId : Nat) (alreadyUpdatedIn2a : Bool)
+def modSmfStep8N4 (pduSessionId : Nat) (updates alreadyUpdatedIn2a : Bool)
     (rules : List ModN4Rule) (enableEcnL4sAtUpf : Bool) (l4sQfi : Nat)
     (ack : ModN2Ack) (portMgmtInfo : Option Nat) : Option ModN4Request :=
-  let baseRules := if alreadyUpdatedIn2a then [] else rules
+  let baseRules :=
+    if !updates then []
+    else if alreadyUpdatedIn2a then rules.filter (fun r => r.op == .delete)
+    else rules
   let finalRules :=
     if enableEcnL4sAtUpf then
       { qfi := l4sQfi, op := .modify, ecnL4sUpf := true } :: baseRules
@@ -2016,9 +2029,9 @@ theorem mod_whole_n2_fail_rejects_ue (ctx : ModSessionContext)
 /-- When ECN marking for L4S at PSA UPF is enabled in step 8, a flow-level indicator rule is
 sent over N4. -/
 @[req "REQ-23502-4.3.3.2-087"]
-theorem mod_n4_ecn_l4s_indicator (pduId : Nat) (already : Bool) (rules : List ModN4Rule)
+theorem mod_n4_ecn_l4s_indicator (pduId : Nat) (updates already : Bool) (rules : List ModN4Rule)
     (l4sQfi : Nat) (ack : ModN2Ack) (pmi : Option Nat) :
-    ∃ req, modSmfStep8N4 pduId already rules true l4sQfi ack pmi = some req ∧
+    ∃ req, modSmfStep8N4 pduId updates already rules true l4sQfi ack pmi = some req ∧
       ∃ r ∈ req.rules, r.qfi = l4sQfi ∧ r.ecnL4sUpf = true := by
   unfold modSmfStep8N4
   dsimp only

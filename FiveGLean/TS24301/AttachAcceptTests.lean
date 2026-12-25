@@ -15,16 +15,17 @@ open FiveGLean.TS24301.Attach
 #guard mmeChecksRestrictions false false false
 #guard !appliesApnCongestionControl true true && appliesApnCongestionControl false true
 #guard mmeAcceptStart true == { sendsAccept := true, t3450Running := true }
-#guard mayAcceptWithoutPdn true true false false
-#guard !mayAcceptWithoutPdn true true true false
+#guard (answerToPdnRequest true true true false false).esm = .esmDummyMessage
+#guard !(answerToPdnRequest true true true true false).discardsRequestContainer
 #guard mayActivateDedicatedBearers true false
 #guard !mayActivateDedicatedBearers false true
 #guard !emcBsBit true true
 #guard storedCapabilityOctets [1, 2, 3, 4] 2 == [1, 2]
-#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 true == ⟨some 3, some 3⟩
-#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 false == ⟨none, some 1⟩
-#guard taiListAssignable [true, true]
-#guard !taiListAssignable [true, false]
+#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 true == ⟨some 3, some 3, some 3⟩
+#guard mmeNegotiatedNbDrx (some 1) (some 2) 3 false == ⟨none, some 1, none⟩
+#guard taiListAssignable [.nbS1, .nbS1]
+#guard !taiListAssignable [.nbS1, .wbS1]
+#guard (mmeStoredDrx (some 1) (some 2) true).usedForDownlink = some 2
 #guard mayIncludeT3412Extended true true && !mayIncludeT3412Extended false true
 #guard includesT3324 true true && !includesT3324 false true
 #guard (setEpco {} true true).epco
@@ -44,6 +45,10 @@ open FiveGLean.TS24301.Attach
 #guard ueT3412 (some 5) (some 3) == some 5
 #guard ueEplmnList (some [1, 2, 3]) [2] 5 false == [1, 3, 5]
 #guard ueEplmnList none [] 5 false == []
+#guard ueEplmnWithoutForbidden [1, 2] [2] false false false == [1]
+#guard ueEplmnWithoutForbidden [1, 2] [2] false false true == [1, 2]
+#guard sfMonitoringProvided true true none true = some .deletePrevious
+#guard sfParamsProvided true false true (some 1) none none = none
 #guard (mmeForbiddenTaiReport true [1, 2, 3] (· == 2) (fun _ => false)).isSome
 #guard (mmeForbiddenTaiReport true [1, 2] (fun _ => true) (fun _ => false)).isNone
 #guard forbiddenPlmnsAfterAccept [1, 2] 2 false == [1]
