@@ -357,4 +357,29 @@ actions of 5.7.8.3 release `VarMeasIdleConfig`. -/
 def releaseIdleConfig {α : Type} (t331Running : Bool) (config : Option α) : Option α :=
   IdleMeas.configAfterT331 t331Running config
 
+/-- On `RRCRelease` with `suspendConfig` the preconfigured positioning SRS of
+the validity areas is stored, and the actions of 5.7.20 apply the one of the
+camped cell after a resume for SRS positioning. -/
+@[req "REQ-38331-5.3.8.3-041"]
+def storeSrsAreas (releaseAfterPosResume : Bool) (received : List (List Nat × Nat))
+    (cell : Nat) : List (List Nat × Nat) × List IabPos.SrsAction :=
+  (received, IabPos.srsForCell releaseAfterPosResume received cell)
+
+/-- The LTM configuration release procedure of 5.3.5.18.7 for the MCG and then
+for the SCG. -/
+@[req "REQ-38331-5.3.8.3-043"]
+def suspendReleasesLtm : Reest.Stage := Reest.releaseLtm
+
+/-- Every entry of the MCG and of the SCG `VarConditionalReconfig` is removed. -/
+@[req "REQ-38331-5.3.8.3-044"]
+def suspendRemovesConditional (d : Reception.Config) : Reception.Config :=
+  { d with cond := { d.cond with entries := [] },
+           scgCond := { d.scgCond with entries := [] } }
+
+/-- The conditional measurement identities of the MCG and of the SCG are removed
+with their reporting configurations, and the objects that only they use. -/
+@[req "REQ-38331-5.3.8.3-046" "REQ-38331-5.3.8.3-047" "REQ-38331-5.3.8.3-048"]
+def suspendRemovesCondMeas (d : Reception.Config) : Reception.Config :=
+  { d with meas := Reest.removeCondMeas d.meas, scgMeas := Reest.removeCondMeas d.scgMeas }
+
 end FiveGLean.TS38331.ReconfigSteps

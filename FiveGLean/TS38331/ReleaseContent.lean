@@ -133,13 +133,15 @@ theorem present_field_stored (c : IdleConfig) (f : String) (h : c.setup = true)
   unfold idleMeasurements when_
   simp [h, k, p]
 
+/-- Each of the two validity durations that the message contains is stored. -/
 @[req "REQ-38331-5.3.8.3-029" "REQ-38331-5.3.8.3-030"]
-theorem validity_durations_stored (c : IdleConfig) (h : c.setup = true)
-    (p : "measReselectionValidityDuration" ∈ c.fields)
-    (q : "measIdleValidityDuration" ∈ c.fields) :
-    .store "measReselectionValidityDuration" ∈ idleMeasurements c ∧
-      .store "measIdleValidityDuration" ∈ idleMeasurements c :=
-  ⟨present_field_stored c _ h (by decide) p, present_field_stored c _ h (by decide) q⟩
+theorem validity_durations_stored (c : IdleConfig) (h : c.setup = true) :
+    ("measReselectionValidityDuration" ∈ c.fields →
+      .store "measReselectionValidityDuration" ∈ idleMeasurements c) ∧
+    ("measIdleValidityDuration" ∈ c.fields →
+      .store "measIdleValidityDuration" ∈ idleMeasurements c) :=
+  ⟨fun p => present_field_stored c _ h (by decide) p,
+    fun q => present_field_stored c _ h (by decide) q⟩
 
 theorem nothing_stored_without_setup (c : IdleConfig) (f : String) (h : c.setup = false) :
     .store f ∉ idleMeasurements c := by
@@ -213,14 +215,14 @@ def resources (s : Suspend) : List Act :=
       | .release => [.release "validity area SRS"]
       | .absent => [])
 
-@[req "REQ-38331-5.3.8.3-041" "REQ-38331-5.3.8.3-042"]
+@[req "REQ-38331-5.3.8.3-042"]
 def preconfiguredAreas (s : Suspend) : List Act :=
   match s.srsValidityPreconfig with
   | .setup => [.store "preconfigured SRS validity areas", .apply "5.7.20"]
   | .release => [.remove "preconfigured SRS validity areas"]
   | .absent => []
 
-@[req "REQ-38331-5.3.8.3-043" "REQ-38331-5.3.8.3-044" "REQ-38331-5.3.8.3-045"]
+@[req "REQ-38331-5.3.8.3-045"]
 def mobilityCleanup (h : Held) : List Act :=
   .apply "LTM configuration release (5.3.5.18.7)" ::
     when_ h.condReconfig [.remove "VarConditionalReconfig entries"]
@@ -237,13 +239,10 @@ structure MeasId where
 
 /-- Measurement identities for conditional triggers go with their report
 configurations, and with objects nothing else uses. -/
-@[req "REQ-38331-5.3.8.3-048"]
 def keptIds (ids : List MeasId) : List MeasId := ids.filter (!·.condTrigger)
 
-@[req "REQ-38331-5.3.8.3-046"]
 def removedReports (ids : List MeasId) : List Nat := (ids.filter (·.condTrigger)).map (·.report)
 
-@[req "REQ-38331-5.3.8.3-047"]
 def removedObjects (ids : List MeasId) : List Nat :=
   (ids.filter fun m => m.condTrigger &&
     ids.all fun k => k.object != m.object || k.condTrigger).map (·.object)
