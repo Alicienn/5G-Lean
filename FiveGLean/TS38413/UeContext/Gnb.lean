@@ -261,7 +261,6 @@ def requestReleaseStep (s : GnbState) (cause : Cause) (pdus : List (Nat × List 
   | _, _ => (s, [], [.inr (.notApplicable "release request")])
 
 /-- Receive a UE CONTEXT RELEASE COMMAND. -/
-@[req "REQ-38413-8.3.3.2-002"]
 def recvRelCmd (s : GnbState) (m : NgMsg) : GRes :=
   let ok := match (m.find? idUENGAPIDs).bind Val.toUeIds? with
     | some (.pair a r) => s.up && s.amfId == some a && s.ranId == some r
