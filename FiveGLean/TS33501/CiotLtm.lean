@@ -689,10 +689,23 @@ structure LtmSnKeys where
 
 /-- At the cell switch the UE activates, with the SN, the ciphering and integrity keys of the
 chosen algorithms derived from the K_SN. -/
-@[req "REQ-33501-6.17.2-003"]
 def ueActivateSnKeys (s : LtmSnActivation) (ciphering integrity : UInt8) : LtmSnKeys :=
   { kRrcEnc := algKey s.ksn .rrcEnc ciphering 128, kRrcInt := algKey s.ksn .rrcInt integrity 128,
     kUpEnc := algKey s.ksn .upEnc ciphering 128, kUpInt := algKey s.ksn .upInt integrity 128 }
+
+/-- What the UE does on an inter-MN LTM cell switch with an SN, after it derived K_SN. -/
+inductive UeLtmStep where
+  | sendReconfigurationCompleteToMn
+  | activateKeysWithSn (keys : LtmSnKeys)
+  deriving DecidableEq, Repr
+
+/-- The UE sends the RRC Reconfiguration Complete to the MN and at that point activates with the
+SN the ciphering and integrity keys of the chosen algorithms. -/
+@[req "REQ-33501-6.17.2-003"]
+def ueCompleteLtmSwitch (s : LtmSnActivation) (chosenCiphering chosenIntegrity : UInt8) :
+    List UeLtmStep :=
+  [.sendReconfigurationCompleteToMn,
+   .activateKeysWithSn (ueActivateSnKeys s chosenCiphering chosenIntegrity)]
 
 /-- The MN delivers K_SN once K_gNB is available. -/
 def mnDeliverKsn (kgnb : Option Octets) (snCounter : Nat) : Option Octets :=
