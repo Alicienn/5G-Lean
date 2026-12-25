@@ -385,8 +385,13 @@ theorem deconcealment_at_udm (h : HomeSidf) (r : Bool) (f : SuciFields) :
       ∀ node, node ≠ .udm → deconcealAt h node r f = none :=
   ⟨rfl, fun node hn => by cases node <;> first | rfl | exact absurd rfl hn⟩
 
+/-- The SIDF serves a request only from a network element of the home network: any other
+requester gets nothing. -/
 @[req "REQ-33501-6.12.5-003"]
-theorem sidf_refuses_outsiders (h : HomeSidf) (f : SuciFields) : udmDeconceal h false f = none :=
+theorem sidf_refuses_requesters_outside_home_network (h : HomeSidf) (f : SuciFields)
+    (requesterInHomeNetwork : Bool) (outside : requesterInHomeNetwork = false) :
+    udmDeconceal h requesterInHomeNetwork f = none := by
+  subst outside
   rfl
 
 /-- A SUCI under a non-null scheme is decrypted with the stored home network private key

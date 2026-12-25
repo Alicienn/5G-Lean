@@ -235,16 +235,30 @@ def amfReleaseSteps (newGutiDue newGutiSent : Bool) : List N1Step :=
 
 /-- A new I-RNTI only with AS security active; the gNB assigns one when it sends
 the UE back to RRC_INACTIVE. -/
-@[req "REQ-33501-6.12.3-009" "REQ-33501-6.12.3-010"]
+@[req "REQ-33501-6.12.3-009"]
 def assignIRnti (asSecurityActive : Bool) (old fresh spare : Nat) : Option Nat :=
   if asSecurityActive then some (nextIRnti old fresh spare) else none
 
-/-- On the move to RRC_INACTIVE the gNB, whose AS security is then active, assigns an
-I-RNTI different from the previous one. -/
+/-- The procedures during which the gNB may move the UE back to RRC_INACTIVE. -/
+inductive InactiveTransition where
+  | rrcResume
+  | rnaUpdate
+  deriving DecidableEq, Repr
+
+/-- The I-RNTI that the gNB assigns when it moves the UE to RRC_INACTIVE during one of these
+procedures. -/
+def gnbIRntiOnInactive (procedure : InactiveTransition) (old fresh spare : Nat) : Nat :=
+  match procedure with
+  | .rrcResume => nextIRnti old fresh spare
+  | .rnaUpdate => nextIRnti old fresh spare
+
+/-- On a move to RRC_INACTIVE that the gNB requests during an RRC Resume procedure or an RNA
+Update procedure, it assigns an I-RNTI different from the previous one. -/
 @[req "REQ-33501-6.12.3-010"]
-theorem inactive_gets_new_irnti (old fresh spare : Nat) :
-    ∃ v, assignIRnti true old fresh spare = some v ∧ v ≠ old :=
-  ⟨_, rfl, iRnti_changes old fresh spare⟩
+theorem inactive_transition_gets_new_irnti (old fresh spare : Nat) :
+    gnbIRntiOnInactive .rrcResume old fresh spare ≠ old ∧
+      gnbIRntiOnInactive .rnaUpdate old fresh spare ≠ old :=
+  ⟨iRnti_changes old fresh spare, iRnti_changes old fresh spare⟩
 
 /-! ## Identification and de-concealment (clauses 6.12.4 and 6.12.5) -/
 
@@ -265,12 +279,18 @@ def ueIdentityResponse (minInterval now : Nat) (emergency : Bool) (chosen : Sche
     | none => true
   if allowed then (some (if emergency then 0 else chosen), ⟨some now⟩) else (none, s)
 
+/-- A UE that registers for Emergency Services and receives an Identity Request generates the
+SUCI of its Identity Response with the null scheme (identifier 0). -/
 @[req "REQ-33501-6.12.4-006"]
-theorem emergency_uses_null (m n : Nat) (c k : SchemeId) (s : IdentityLimiter)
-    (h : (ueIdentityResponse m n true c s).1 = some k) : k = 0 := by
+theorem emergency_identity_response_uses_null (minInterval now : Nat) (chosen k : SchemeId)
+    (s : IdentityLimiter) (registersForEmergency : Bool)
+    (emergency : registersForEmergency = true)
+    (h : (ueIdentityResponse minInterval now registersForEmergency chosen s).1 = some k) :
+    k = 0 := by
+  subst emergency
   unfold ueIdentityResponse at h
   generalize (match s.lastSent with
-    | some t => decide (t + m ≤ n)
+    | some t => decide (t + minInterval ≤ now)
     | none => true) = allowed at h
   cases allowed <;> simp at h
   exact h.symm
