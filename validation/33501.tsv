@@ -5454,3 +5454,29 @@ link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-013	FiveGLean.TS33501.mb
 link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-014	FiveGLean.TS33501.mtkUpdateDue	2d00215964cdee94	1208ab8c48560463	3706d44598c8edaf	authorizationChanged || (expiry.map fun e => decide (e ≤ now)).getD false
 link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.2-018	FiveGLean.TS33501.ueOnMtk	370e22c1212de793	015715d4df79563a	a4820ce9dbcdf823	| none => (c, none)
 link	33501-734ede52-705c80.a.k.f.c	ok	REQ-33501-W.4.1.3-001	FiveGLean.TS33501.mbssfAuthorize	a865dfec48d2ae8d	0bdcfa88244ec37c	a57d9ea232f80353	services.all (allowed userFromAanf)
+batch	33501-734ede52-f183fe.a.k.f.c	aud-734ede52	2026-12-25
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-W.4.1.3-002	FiveGLean.TS33501.mbssfAuthorize	802216dc8336f956	0bdcfa88244ec37c	a57d9ea232f80353	services.all (allowed userFromAanf)
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-W.4.1.3-003	FiveGLean.TS33501.mbssfAuthorize	a568fc9ab5d15cde	0bdcfa88244ec37c	a57d9ea232f80353	| none => askUdm ⟨userFromAanf, services⟩
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.1-001	FiveGLean.TS33501.dccfTokenRequest	de8cf5d1f986412f	9d230cbfe0d12a78	d00507e73cae6e47	{ consumerId, consumerType, scope := [service], producerType := "DCCF" }
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.1-004	FiveGLean.TS33501.serveRequest	9a8b59ac0d5ab270	ec9798b6180ae497	c5d6725ec5d98d37	tokenValid { e with integrityOk := fun t => p.verify t r.token.value } r.token.claims then
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.1-005	FiveGLean.TS33501.nrfAuthorizeProxy	7fe0a88cc351c5e3	e499da7d571074e3	9b6f8bd05693f913	mayActFor dccf.consumerId consumer.consumerId
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.1-008	FiveGLean.TS33501.dccfMfafConfigure	ed22860386d36273	c70a946fcf6cd8ac	2fb7ce7fa31793eb	MfafConfigure := ⟨accessTokenDccf⟩
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.1-010	FiveGLean.TS33501.mfaf_protected_as_sba	23e44602a772f7ff	1487552ba704655d	10be1b87d3548cd3	Confidentiality, integrity and replay protection are hidden behind the constant full.
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.1-011	FiveGLean.TS33501.mfaf_protected_as_sba	d57b3ff4a44dedf6	1487552ba704655d	10be1b87d3548cd3	Confidentiality, integrity and replay protection are hidden behind the constant full.
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.1-014	FiveGLean.TS33501.useTlsInPlmn	7ed33dc13a47353e	bd18a5b2e4dcd900	ff7858a8e9458e1b	!otherwiseSecured
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.7-002	FiveGLean.TS33501.nwdafAnalyses	19d618ca5ab87c5f	b2877ef6d5340dab	61716e65401e52cb	if sameRegulation then enforceConsent now udm subscriber (some purpose) (fun _ => none)
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.1-001	FiveGLean.TS33501.analyticsGrant	19293825d607400b	d0f065dc35e3cddf	b7a779f313810da3	(nrfGrant nrf now lifetime authorized cert q.base).map fun t => ⟨t, q.scope⟩
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.1-001	FiveGLean.TS33501.roamingNwdafServe	05cc6877a7838f86	61864a4cc45e1549	c5a8fa7848e838af	p.allowed.contains (visitedPlmn, analyticsId)
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.1-003	FiveGLean.TS33501.roamingNwdafServe	90ac90c91b7cc5bb	61864a4cc45e1549	c5a8fa7848e838af	if tokenValid env t.base && t.base.consumerPlmn == some visitedPlmn &&
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.1-004	FiveGLean.TS33501.roamingNwdafServe	6df138d68a0ca120	61864a4cc45e1549	c5a8fa7848e838af	some (p.handling visitedPlmn analyticsId)
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.2-001	FiveGLean.TS33501.analyticsGrant	c7f049bffd4ad25d	d0f065dc35e3cddf	b7a779f313810da3	q.scope.analyticsIds.all (allowed q.base.consumerPlmn)
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.2-002	FiveGLean.TS33501.analyticsGrant	2633589a22b1a6a5	d0f065dc35e3cddf	b7a779f313810da3	if q.scope.analyticsIds.all (allowed q.base.consumerPlmn) then
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.2-003	FiveGLean.TS33501.analyticsGrant	d332e8e97e2dea5e	d0f065dc35e3cddf	b7a779f313810da3	⟨t, q.scope⟩
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.8.2.2-004	FiveGLean.TS33501.roaming_served_by_policy	44e4571c316f9bb4	3a2574d19bb8a09d	b41c5e780d68b0d7	r = p.handling v i
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.9-001	FiveGLean.TS33501.analytics_claims	c3e4454373ef0e70	9c75d9c140fee9af	abc6259cbdeba05b	t.scope = q.scope
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.9-002	FiveGLean.TS33501.analytics_claims	a65cb90fdf59f46a	9c75d9c140fee9af	abc6259cbdeba05b	t.scope = q.scope
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.10-001	FiveGLean.TS33501.mlModelTokenRequest	073950e7d4fab0d5	2322dfa627a7b081	3df43dd147151d5b	The NF instance ID and the Vendor ID of the model consumer are hidden in the type of other.
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.11.3-001	FiveGLean.TS33501.lmfModelAccess	205347e1db46e3d4	b63047eb6c123324	a8b79c1a69aa620f	serveRequest p e r == .executed &&
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.12.2.1-001	FiveGLean.TS33501.vflScope_af	0f88856153304d0d	97411e51a56a574a	3f14843c9ed3511b	Only the AF ID is stated, not the interoperability indicator or the Analytics ID.
+link	33501-734ede52-f183fe.a.k.f.c	hollow	REQ-33501-X.12.2.1-002	FiveGLean.TS33501.vflScope_af	7542811ca0c5472c	97411e51a56a574a	3f14843c9ed3511b	The claim of an NWDAF or internal AF client is only said to lack an AF ID.
+link	33501-734ede52-f183fe.a.k.f.c	ok	REQ-33501-X.12.2.1-003	FiveGLean.TS33501.vflServerRequest	28d9ad61971c1749	4e38c300caf7a887	c8d7ab94395fbfa3	| .externalAf _ => .nef
