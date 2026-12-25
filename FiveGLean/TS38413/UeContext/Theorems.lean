@@ -681,4 +681,22 @@ theorem ranCpReloc_authenticated_then_established (s : AmfState) (m : NgMsg) (r 
           [ie idDLCPSecurityInformation .ignore dl])] := by
   simp [recvRanCpReloc, authDecisionStep, hr, hu, hs]
 
+/-- On a UE CONTEXT RESUME REQUEST for a suspended UE context the AMF starts the actions of
+TS 23.502, and once they succeed it responds with a UE CONTEXT RESUME RESPONSE. -/
+@[req "REQ-38413-8.3.12.2-003"]
+theorem resume_request_acted_and_answered (cfg : Params) (s : AmfState) (m : NgMsg)
+    (d : ResumeDecision) (a r : Nat) (hm : s.idsMatch m = true) (hi : s.resumeIn = false)
+    (hsu : s.suspended = true) (ha : s.amfId = some a) (hr : s.ranId = some r) (hd : d.ok = true) :
+    Sum.inr (AmfOut.act .ueContextResume) ∈ (recvResumeReq cfg s m).2 ∧
+      ∃ ies, (resumeDecisionStep (recvResumeReq cfg s m).1 d).2 =
+        [Sum.inl (resumeResponse a r ies)] := by
+  have hw : (recvResumeReq cfg s m).1.amfId = some a ∧ (recvResumeReq cfg s m).1.ranId = some r ∧
+      (recvResumeReq cfg s m).1.resumeIn = true ∧
+      Sum.inr (AmfOut.act .ueContextResume) ∈ (recvResumeReq cfg s m).2 := by
+    simp [recvResumeReq, hm, hi, hsu, ha, hr]
+  refine ⟨hw.2.2.2, ?_⟩
+  unfold resumeDecisionStep
+  simp only [hw.1, hw.2.1, hw.2.2.1, hd, ite_true]
+  exact ⟨_, rfl⟩
+
 end FiveGLean.TS38413.UeContext

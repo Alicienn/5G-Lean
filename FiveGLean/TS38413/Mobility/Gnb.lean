@@ -416,14 +416,30 @@ def psDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ GnbOut)
 the Mobility Restriction List is absent (except for the PNI-NPN mobility), none when one of the
 QoS flows includes the particular ARP value; roaming or access to CAG cells is allowed only
 if the Allowed PNI-NPN List is present. -/
-@[req "REQ-38413-8.4.2.2-034" "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-036"]
+@[req "REQ-38413-8.4.2.2-034"]
 def accessRestrictionsOf (cfg : Cfg) (m : NgMsg) : Bool × Bool :=
   (m.has idMobilityRestrictionList && !cfg.arpExempt m, cfg.allowedPniNpn m)
+
+/-- One QoS flow of a PDU session requested in a HANDOVER REQUEST has an ARP priority level that
+`particular` marks as the particular ARP value (TS 23.501). -/
+def hasParticularArp (cd : Codec) (particular : Nat → Bool) (m : NgMsg) : Bool :=
+  (m.pduList idPDUSessionResourceSetupListHOReq).any fun p =>
+    (cd.dec "PDUSessionResourceSetupRequestTransfer" p.2).any fun rv =>
+      (Step.follow cd (.ie idQosFlowSetupRequestList) rv).any fun l =>
+        (Step.follow cd .item l).any fun it =>
+          -- QoS Flow Level QoS Parameters, Allocation and Retention Priority, priority level
+          (followAll cd [.root 1, .root 1, .root 0] [it]).any fun v => v.nat?.any particular
+
+/-- The restrictions of a node whose exemption is the particular ARP value: none when one of the
+requested QoS flows includes it (8.4.2.2-035, -036). -/
+@[req "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-036"]
+def accessRestrictionsByArp (cfg : Cfg) (particular : Nat → Bool) (m : NgMsg) : Bool × Bool :=
+  accessRestrictionsOf { cfg with arpExempt := hasParticularArp cfg.codec particular } m
 
 /-- HANDOVER REQUEST received: reject with HANDOVER FAILURE if one of the conditions of the
 abnormal-conditions clause holds, otherwise apply the IE handling rules and run the admission
 control. -/
-@[req "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-068" "REQ-38413-8.4.2.4-001"
+@[req "REQ-38413-8.4.2.2-068" "REQ-38413-8.4.2.4-001"
   "REQ-38413-8.4.2.4-002"]
 def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt, m.amfUeId with
@@ -505,8 +521,7 @@ the conditions being the decisions `fwd` of the node:
   accepted (intra-system);
 * 8.4.2.2-027: a DRB of the Data Forwarding Response DRB List has the DL Forwarding UP TNL
   Information when the forwarding of a DRB is accepted (intra-system). -/
-@[req "REQ-38413-8.4.2.2-008" "REQ-38413-8.4.2.2-011" "REQ-38413-8.4.2.2-020"
-  "REQ-38413-8.4.2.2-030"]
+@[req "REQ-38413-8.4.2.2-008" "REQ-38413-8.4.2.2-011"]
 def fwdOk (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (i : Nat) (v : Val) : Bool :=
   let cd := cfg.codec
   let rd := cfg.readings

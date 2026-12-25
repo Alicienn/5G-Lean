@@ -52,9 +52,11 @@ Fixed:
 
 Contested readings (both implemented, selected by `Cfg.readings`, see `ambiguities.md` AMB-6201 to
 AMB-6208). The disputed items are no longer waived: the machine implements the strict and the
-relaxed reading of each sentence, every `@[req]` ID is linked to the declaration (`fwdOk`,
-`tgtAllocation`) that implements both, and the safety theorems hold for every value of the
-parameter (they are proved for every `Cfg`).
+relaxed reading of each sentence, and the safety theorems hold for every value of the parameter
+(they are proved for every `Cfg`). `fwdOk` carries the `@[req]` links of 8.4.2.2-008 and -011.
+8.4.2.2-020 and -030 are checked but not linked: the model never reads their condition (the PDU
+Session Type "ethernet", the use of indirect data forwarding), which the caller folds into
+`FwdChoice.secondary` and `FwdChoice.dlFwd`.
 
 | ID | REQ | Sentence | `strict` | `relaxed` (default, former behaviour) |
 |---|---|---|---|---|
