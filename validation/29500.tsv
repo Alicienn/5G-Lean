@@ -4470,3 +4470,12 @@ link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-010	FiveGLean.TS29500.eva
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-6.14.3-009	FiveGLean.TS29500.evaluatePurpose_not_allowed	a3ad564bdd8117a1	ae52dee96a085887	ae297292dd52e397	.reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-B-001	FiveGLean.TS29500.callbackValue	5c1433e62a62b1c6	3272bb8185cae446	3d80fb1133ae00d3	serviceName ++ "_" ++ operation
 link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-B-002	FiveGLean.TS29500.callbackValueEq	215c4b87e4593ac2	00f4d2c591b8d980	41a174cb190b2173	a.toLower == b.toLower
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-4.3.2-002	FiveGLean.TS29500.discoveriesFromAdvertisements	b59c9a442e403f06	c63c0d6e33ad0607	00d319bb7bdad423	(storeAdvertisements policy stored received).map
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-4.3.2-003	FiveGLean.TS29500.OperationRequest.advertise	cc1c5ff23025113f	1f985ba0448e5371	983ea98936a19f97	r.bodyAdvertisements ++ advertisementBody r.method policy expectsConsumption uris
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkRequest	0f1f320b5aa1b0e7	5eb11aba463a93f3	0ef43cc8024c91c7	if req.version.isHttp2 then [] else [.notHttp2 req.version]
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkResponse	0f1f320b5aa1b0e7	3f6b06a9bc3bb09e	90433567d5cc491b	if resp.version.isHttp2 then [] else [.notHttp2 resp.version]
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.2.2-006	FiveGLean.TS29500.checkScpForwardedRequest	f2134353098cda16	8064ab0f6d1b8b97	4efab2bf887f83af	incoming.headerValue "user-agent" == forwarded.headerValue "user-agent"
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.2.2-007	FiveGLean.TS29500.checkRequestUserAgent	27536d42ab571086	7017ea4db9300624	00766a0ac8b557ab	| .scpToNrf, none => [.missingUserAgent]
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.checkRequestWarnings	df47db77ebe2372d	4b69d2984c76b7f5	5b9edffde679128f	hasValidUserAgentPattern ua ctx.allowedNfTypes (ctx.role == .scpToNrf)
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.2.2-010	FiveGLean.TS29500.HttpRequest.conditionalGet	38eed3d89a7b26aa	ff445a61c544a633	1113ebfeca128a5b	validatorHeader cached "last-modified" "if-modified-since"
+link	29500-4a2342a6-60a24d.a.k.f.c	ok	REQ-29500-5.2.2.2-011	FiveGLean.TS29500.HttpRequest.conditionalGet	40df10ab701ad79c	ff445a61c544a633	1113ebfeca128a5b	validatorHeader cached "etag" "if-none-match"
