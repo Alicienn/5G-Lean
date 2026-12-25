@@ -617,13 +617,14 @@ def onCaseHEvent (item : Case) (bearersSetUp otherSignalling : Bool) : Action :=
 @[req "REQ-24301-5.3.1.2.1-056"]
 def mayUseDataTransport (item : Case) (t3440Running : Bool) : Bool := !(item == .h && t3440Running)
 
-/-- b, h, i, k: a request for exceptional event data may stop T3440 and release, if exception
-reporting is allowed. -/
+/-- b, h, i, k: on a request for exceptional event data, with exception reporting allowed, the UE
+may stop T3440 and release the connection locally; `takesOption` is the UE's choice to do so. -/
 @[req "REQ-24301-5.3.1.2.1-057"]
-def mayStopForException (item : Case) (exceptionDataRequested exceptionReportingAllowed : Bool) :
-    Bool :=
-  exceptionDataRequested && exceptionReportingAllowed &&
+def mayStopForException (item : Case)
+    (exceptionDataRequested exceptionReportingAllowed takesOption : Bool) : Action :=
+  let permitted := exceptionDataRequested && exceptionReportingAllowed &&
     (item == .b || item == .h || item == .i || item == .k)
+  if permitted && takesOption then { stopT3440 := true, localRelease := true } else {}
 
 /-- In connected mode, a CS SERVICE NOTIFICATION that starts a service request stops T3440. -/
 @[req "REQ-24301-5.3.1.2.1-058"]
@@ -666,14 +667,16 @@ structure Side where
 
 /-- With user plane CIoT EPS optimization, suspension keeps the connection and the secure
 exchange, in the UE and in the network. -/
+@[req "REQ-24301-5.3.1.3-001", req "REQ-24301-5.3.1.3-011"]
 def suspend (userPlaneCiot : Bool) (s : Side) : Side :=
   if userPlaneCiot then { s with mode := .idleSuspended } else s
 
-/-- Resumption from the suspended state. -/
+/-- On resumption from EMM-IDLE mode with suspend indication, the UE and the network enter
+EMM-CONNECTED mode. -/
+@[req "REQ-24301-5.3.1.3-005", req "REQ-24301-5.3.1.3-012"]
 def resume (s : Side) : Side :=
   if s.mode = .idleSuspended then { s with mode := .connected } else s
 
-@[req "REQ-24301-5.3.1.3-001", req "REQ-24301-5.3.1.3-011"]
 theorem suspend_keeps (userPlaneCiot : Bool) (s : Side) (h : userPlaneCiot = true) :
     (suspend userPlaneCiot s).mode = .idleSuspended ∧
       (suspend userPlaneCiot s).connectionEstablished = s.connectionEstablished ∧
@@ -681,17 +684,18 @@ theorem suspend_keeps (userPlaneCiot : Bool) (s : Side) (h : userPlaneCiot = tru
   subst h
   exact ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-24301-5.3.1.3-005", req "REQ-24301-5.3.1.3-012"]
 theorem resume_connects (s : Side) (h : s.mode = .idleSuspended) :
     (resume s).mode = .connected := by
   simp [resume, h]
 
-/-- Further indications of the lower layers update the suspend indication. -/
+/-- With user plane CIoT EPS optimization, further indications of the lower layers update the
+suspend indication of EMM-IDLE mode. -/
 @[req "REQ-24301-5.3.1.3-002"]
-def updateSuspendIndication (suspended : Bool) (m : Mode) : Mode :=
-  match m with
-  | .connected => .connected
-  | _ => if suspended then .idleSuspended else .idle
+def updateSuspendIndication (userPlaneCiot suspended : Bool) (m : Mode) : Mode :=
+  match userPlaneCiot, m with
+  | false, _ => m
+  | true, .connected => .connected
+  | true, _ => if suspended then .idleSuspended else .idle
 
 /-- Action for a procedure triggered while suspended. -/
 inductive SuspendedTrigger where
@@ -699,13 +703,15 @@ inductive SuspendedTrigger where
   | requestResume (selection : Selection)
   deriving DecidableEq, Repr
 
-/-- A TAU with a UE radio capability information update needed leaves the suspension; any other
-initial message asks for resumption with the cause and call type of annex D. -/
+/-- In EMM-IDLE mode with suspend indication, a TAU with a UE radio capability information update
+needed leaves the suspension; any other initial message asks for resumption with the cause and
+call type of annex D. Nothing of this applies in another mode. -/
 @[req "REQ-24301-5.3.1.3-003", req "REQ-24301-5.3.1.3-004"]
-def triggerWhileSuspended (p : Procedure) (tauWithRadioCapabilityUpdate : Bool) :
-    SuspendedTrigger :=
-  if tauWithRadioCapabilityUpdate then .leaveSuspendAndUpdate
-  else .requestResume (RrcCause.select p)
+def triggerWhileSuspended (mode : Mode) (p : Procedure) (tauWithRadioCapabilityUpdate : Bool) :
+    Option SuspendedTrigger :=
+  if mode ≠ .idleSuspended then none
+  else if tauWithRadioCapabilityUpdate then some .leaveSuspendAndUpdate
+  else some (.requestResume (RrcCause.select p))
 
 /-- The pending message at resumption, with the information elements it carries. -/
 structure Pending where
@@ -756,10 +762,17 @@ def onFallback (mode : Mode) (pending : Option InitialMessage) : Fallback :=
     { mode := .idle, send := pending, asEstablishmentRequested := true }
   else { mode := mode }
 
+/-- After a failed resumption: the mode, and whether the ongoing NAS procedure is restarted. -/
+structure ResumeFailure where
+  mode : Mode
+  restartOngoingProcedure : Bool
+  deriving DecidableEq, Repr
+
 /-- Failed resumption: stay suspended or not as the lower layers say, and restart the ongoing
-procedure if needed. -/
+procedure if required. -/
 @[req "REQ-24301-5.3.1.3-009", req "REQ-24301-5.3.1.3-010"]
-def onResumeFailure (stillSuspended restartNeeded : Bool) : Mode × Bool :=
-  (if stillSuspended then .idleSuspended else .idle, restartNeeded)
+def onResumeFailure (stillSuspended restartRequired : Bool) : ResumeFailure :=
+  { mode := if stillSuspended then .idleSuspended else .idle
+    restartOngoingProcedure := restartRequired }
 
 end FiveGLean.TS24301.Conn

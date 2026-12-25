@@ -44,4 +44,15 @@ namespace FiveGLean.TS24301.Conn
 #guard mayStopForMoRequest .a1 .moSms false true = { stopT3440 := true, localRelease := true }
 #guard mayStopForMoRequest .a1 .moSms true true = {}
 
+#guard mayStopForException .h true true true = { stopT3440 := true, localRelease := true }
+#guard mayStopForException .h true true false = {}
+#guard mayStopForException .a true true true = {}
+#guard suspend true {} = { mode := .idleSuspended }
+#guard suspend false {} = {}
+#guard updateSuspendIndication true false .idleSuspended = .idle
+#guard updateSuspendIndication false false .idleSuspended = .idleSuspended
+#guard triggerWhileSuspended .idle .detach false = none
+#guard triggerWhileSuspended .idleSuspended .detach true = some .leaveSuspendAndUpdate
+#guard onResumeFailure true true = { mode := .idleSuspended, restartOngoingProcedure := true }
+
 end FiveGLean.TS24301.Conn
