@@ -4202,3 +4202,28 @@ link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-001	FiveGLean.TS29500.serv
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-002	FiveGLean.TS29500.proxyShedsFirst	d7ad4777fb971626	af87daca4989db0e	e9c53f7cbcd371c7	def proxyShedsFirst (a b : Option SmpValue) : Bool := !serveFirst a b
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-003	FiveGLean.TS29500.processPriority	f73398ce735e559f	1b5db2ab8381027b	bdd1ca23b34dfa43	def processPriority (_streamWeight : Option Nat) (header : Option SmpValue) : SmpValue :=
 link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.6-004	FiveGLean.TS29500.responseHeader	a3835ac5d576cb03	93baf9c54436cb59	66f2f388076a2123	if wanted = requestPriority request then none else some wanted
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.7-001	FiveGLean.TS29500.proxyForward	43990aa2f8191b81	b30302e376a947d1	612776844b6a74c3	header.map (fun p => (override p).getD p)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.7-002	FiveGLean.TS29500.proxyForward	b9cf5840f556c348	b30302e376a947d1	612776844b6a74c3	header.map (fun p => (override p).getD p)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.7-003	FiveGLean.TS29500.proxyForward	a815cd0632e7cc09	b30302e376a947d1	612776844b6a74c3	header.map (fun p => (override p).getD p)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.7-004	FiveGLean.TS29500.proxyShedsFirst_messages	e8b0c64eea30c489	d6cb211cd63d51f2	e7ad8f1937fe02af	(proxyShedsFirst reqA reqB = true ↔ (requestPriority reqB).val < (requestPriority reqA).val)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.8-001	FiveGLean.TS29500.selectConnection	e4813aa1937e1518	8599b4f689126e85	313d7cc7514b149b	(conns.find? (·.1 == classOf p)).map (·.2)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.8.8-002	FiveGLean.TS29500.selectConnection	7de368d41303cbcb	8599b4f689126e85	313d7cc7514b149b	(conns.find? (·.1 == classOf p)).map (·.2)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.9.1-001	FiveGLean.TS29500.learnedEncodings	129a2c3449dcc2a5	458c2d2cf8111c55	9e72754598f86f5b	(options.orElse fun _ => response).getD []
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.9.2.1-002	FiveGLean.TS29500.requestEncoding	21e618bee3d9c95a	5614e86ef36d2be2	94b9501b2810c7ef	if threshold < size ∧ supported.contains "gzip" then some "gzip" else none
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.9.2.1-006	FiveGLean.TS29500.optionsResponse	34f1fa28580c86f3	1e4809aee980e245	6550d38b1060d54b	(200, if supported.isEmpty then none else some supported)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.9.2.2-004	FiveGLean.TS29500.responseEncoding	fa3aa755479b461b	1f7c77c0a500e441	99c885c922c0a11b	(accept.getD []).find? supported.contains
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-003	FiveGLean.TS29500.configureScp_isSome	7bcf18e5eb783c4e	93ee3510a48e3433	e3655d93539433af	(r.scheme = some "http" ∨ r.scheme = some "https") ∧ r.host.isSome
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-004	FiveGLean.TS29500.configureScp_isSome	50f9969608a6c440	93ee3510a48e3433	e3655d93539433af	(r.scheme = some "http" ∨ r.scheme = some "https") ∧ r.host.isSome
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-007	FiveGLean.TS29500.configureScp_isSome	477228e1b08a4e6c	93ee3510a48e3433	e3655d93539433af	(∀ c, configureScp r = some c → c.port = r.port)
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-005	FiveGLean.TS29500.ScpConfig.valid	3f353cc0d5c01a75	446b305274fbc529	7571b066e8e5185b	| .https, .ipLiteral _ => false
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-006	FiveGLean.TS29500.ScpConfig.valid	dcb627b0fe9b5ed3	446b305274fbc529	7571b066e8e5185b	| _, _ => true
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-008	FiveGLean.TS29500.configureScp_default_prefix	fec4e9bfbbedd960	cf73ad213ee3e183	fe89f425cba9f087	c.prefixPath = ""
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-011	FiveGLean.TS29500.scpHopOk	724f5f743d0703e8	43c6e4931762b1f6	00be7fe82e45c1cb	tls || protectedOtherwise || colocated
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-012	FiveGLean.TS29500.scpHopOk	494879d8ec3a06d4	43c6e4931762b1f6	00be7fe82e45c1cb	tls || protectedOtherwise || colocated
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.1-013	FiveGLean.TS29500.hopConnections	6b3ebf10d4c08e41	287c2436856adc6d	d2c495dbea66ad6f	(client :: scps).zip (scps ++ [server])
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.1-002	FiveGLean.TS29500.tls_needs_explicit_routing	3d29ad478123cf5a	a386cf18adfbda10	bfe9b78d3786c537	m = .explicit
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.1-003	FiveGLean.TS29500.ScpRouting.usable	33cce40d7992968a	0c50fff4c6cc6d30	cdb6b5684e4c5a47	| .explicit => true
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.2-001	FiveGLean.TS29500.hopConnections	c206545dbd2730ad	287c2436856adc6d	d2c495dbea66ad6f	(client :: scps).zip (scps ++ [server])
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.2-002	FiveGLean.TS29500.methodAllowedViaScp	803108cf4cc4baa2	390d69a9f7e4247a	f2b9e80fdc669e5b	method != "CONNECT"
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.3-001	FiveGLean.TS29500.nextHop	abf1a572cb374857	f8dd543299af5592	983ab50881229083	if cacheHit then .cache
+link	29500-4a2342a6-b360df.a.k.f.c	ok	REQ-29500-6.10.2.3-002	FiveGLean.TS29500.nextHop	8f893d82d206fd55	f8dd543299af5592	983ab50881229083	| some s => .scp s
