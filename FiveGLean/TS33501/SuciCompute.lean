@@ -185,7 +185,6 @@ structure UePolicy where
   supported : List SchemeId
 
 /-- The scheme chosen by the ME. -/
-@[req "REQ-33501-6.12.2-019"]
 def UePolicy.scheme (p : UePolicy) : Option SchemeId :=
   if p.unauthEmergencyNoGuti || p.homeConfiguredNull then some 0
   else meScheme p.supported p.info
