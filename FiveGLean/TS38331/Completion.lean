@@ -664,7 +664,7 @@ theorem first_after_reestablishment (c : Ctx) (m : Message) (p : c.path = .srb1)
 unless the message comes from a conditional or LTM execution upon cell selection
 while T311 ran, and also whenever it was not received while T316 ran; received
 while T316 ran, the configurations are released. -/
-@[req "REQ-38331-5.3.5.3-096" "REQ-38331-5.3.5.3-097" "REQ-38331-5.3.5.3-099"]
+@[req "REQ-38331-5.3.5.3-097" "REQ-38331-5.3.5.3-099"]
 def successHandover (c : Ctx) (m : Message) : List Step :=
   if mcgSync m then
     when_ (c.successHoConfigured &&
