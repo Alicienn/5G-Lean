@@ -38,7 +38,7 @@ def ContextResponse.keyAmfHDerivationInd : ContextResponse → Bool
 passes the integrity check gets its SUPI and either the current context or,
 under the horizontal policy, only the new K_AMF, the new ngKSI and the
 capabilities, never the old K_AMF or a non-current context. -/
-@[req "REQ-33501-6.9.3-002" "REQ-33501-6.9.3-003" "REQ-33501-6.9.3-004" "REQ-33501-6.9.3-012"]
+@[req "REQ-33501-6.9.3-012"]
 def sourceContextRequest (found : Option HeldContext) (integrityOk horizontal : Bool)
     (ulCount : UInt32) (newKsi : Ksi) (caps : UeSecurityCapabilities) : ContextResponse :=
   match found with
@@ -53,7 +53,6 @@ def sourceContextRequest (found : Option HeldContext) (integrityOk horizontal : 
 
 /-- A UE that the source AMF cannot identify, or whose request fails the integrity check,
 gets the answer that its 5G-GUTI cannot be retrieved. -/
-@[req "REQ-33501-6.9.3-008"]
 theorem unidentified_or_tampered (h : Option HeldContext) (integrityOk hz : Bool) (u : UInt32)
     (k : Ksi) (c : UeSecurityCapabilities) (hf : h = none ∨ integrityOk = false) :
     sourceContextRequest h integrityOk hz u k c = .notRetrievable := by
@@ -62,7 +61,6 @@ theorem unidentified_or_tampered (h : Option HeldContext) (integrityOk hz : Bool
   · cases h <;> rfl
 
 /-- With a horizontal derivation nothing of the old context travels. -/
-@[req "REQ-33501-6.9.3-006" "REQ-33501-6.9.3-007"]
 theorem horizontal_sends_only_new (h : HeldContext) (x : SecCtx) (u : UInt32) (k : Ksi)
     (c : UeSecurityCapabilities) (hc : h.current = some x) :
     sourceContextRequest (some h) true true u k c =
@@ -72,7 +70,7 @@ theorem horizontal_sends_only_new (h : HeldContext) (x : SecCtx) (u : UInt32) (k
 /-- A found UE whose request passes the integrity check, with a local policy that changes
 K_AMF: the response carries a K_AMF derived from the current one and the uplink NAS COUNT of
 the Registration Request. -/
-@[req "REQ-33501-6.9.3-005" "REQ-33501-6.9.3-013"]
+@[req "REQ-33501-6.9.3-013"]
 theorem horizontal_policy_derives_new_kamf (h : HeldContext) (x : SecCtx) (ulCount : UInt32)
     (k : Ksi) (c : UeSecurityCapabilities) (hc : h.current = some x) :
     sourceContextRequest (some h) (integrityOk := true) (horizontal := true) ulCount k c =
@@ -500,10 +498,25 @@ theorem gnb_basis_is_received_kgnb (kamf : Octets) (smcCount : UInt32) (t : Targ
 
 /-- A new K_gNB from the current K_AMF needs a fresh uplink NAS COUNT, from a NAS SMC run
 first (`freshSmcCount`). -/
-@[req "REQ-33501-6.9.4.4-005" "REQ-33501-6.9.4.4-006"]
+@[req "REQ-33501-6.9.4.4-005"]
 def amfKgnbFromCurrentKamf (kamf : Octets) (freshSmcCount : Option UInt32) :
     Option InitialContextSetupKey :=
   freshSmcCount.map (amfSendKgnb kamf)
+
+/-- What the AMF does next to create a new K_gNB from the current K_AMF. -/
+inductive KgnbRenewalStep where
+  | runNasSecurityModeProcedure
+  | modifyUeContext (message : InitialContextSetupKey)
+  deriving DecidableEq, Repr
+
+/-- To create a new K_gNB from the current K_AMF, the AMF first runs a NAS security mode
+command procedure when that has not yet given it a fresh uplink NAS COUNT, and only then sends
+the new key. -/
+@[req "REQ-33501-6.9.4.4-006"]
+def amfRenewKgnb (kamf : Octets) (freshSmcCount : Option UInt32) : KgnbRenewalStep :=
+  match amfKgnbFromCurrentKamf kamf freshSmcCount with
+  | some message => .modifyUeContext message
+  | none => .runNasSecurityModeProcedure
 
 /-- The temporary K_gNB of the UE after a handover with a NASC is processed as in a key
 change on the fly. -/
@@ -843,7 +856,7 @@ theorem gnb_and_ue_use_fresh_kng_ran (kamf : Octets) (count : UInt32) (cell : Ta
 
 /-- In a conditional handover the UE derives with the parameters of the cell it selects, and
 processes a NASC of the Handover Command to update its NAS security context. -/
-@[req "REQ-33501-6.9.2.3.4-002" "REQ-33501-6.9.2.3.4-003"]
+@[req "REQ-33501-6.9.2.3.4-002"]
 def conditionalHandoverKey (valid : Octets → Nasc → Bool) (key : Octets)
     (selected : TargetCell) (nasc : Option Nasc) (s : UeNas) : Octets × Option UeNas :=
   (kngStar key selected,

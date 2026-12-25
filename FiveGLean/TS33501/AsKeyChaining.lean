@@ -102,6 +102,24 @@ def UeAs.handover (u : UeAs) (received : Fin 8) (ksci : Bool) (t : TargetCell) :
     let nh' := ueSync u.asKamf u.nh received
     { u with current := { key := kngStar nh'.key t, ncc := received }, nh := nh' }
 
+/-- The UE handles a Handover Command that carries a NASC. When the check of the NASC fails the
+handover is aborted: the NAS security context derived for it is discarded, and the UE keeps
+using its NAS and AS security contexts. After a successful check the AS keys follow from the
+new NAS context; with keySetChangeIndicator and a new K_AMF the temporary K_gNB takes the
+COUNT `2^32 - 1`. -/
+@[req "REQ-33501-6.9.2.3.4-013"]
+def ueOnHandoverWithNasc (valid : Octets → Nasc → Bool) (n : Nasc) (nas : UeNas) (u : UeAs)
+    (received : Fin 8) (ksci : Bool) (t : TargetCell) : UeNas × UeAs :=
+  match ueOnNasc valid n nas with
+  | none => (nas, u)
+  | some s =>
+    let u' := { u with kamf := s.kamf }
+    (s, if ksci && n.kamfChangeFlag then
+          let tmp := kgnb s.kamf reservedCount .threeGpp
+          { u' with asKamf := s.kamf, current := { key := kngStar tmp t, ncc := received },
+                    nh := initialChain tmp }
+        else u'.handover received ksci t)
+
 /-- The AMF's answer to a Path Switch Request (clause 6.9.2.3.2): the next fresh NH
 with NCC increased by one, or, when a new K_AMF is pending, the new initial K_gNB
 at NCC 0 with the NSCI. The target gNB stores the pair as its unused pair. -/
