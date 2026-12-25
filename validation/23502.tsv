@@ -6395,3 +6395,28 @@ link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.2.3.2-005	FiveGLean.TS23502.
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.2.3.3-001	FiveGLean.TS23502.udmStep	43beb3289db005f6	f91dfdf76f5186a5	fd10b5f21016ea4b	[.nudmUecmDeregNotification s.supi target .subscriptionWithdrawn]
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.2.3.3-002	FiveGLean.TS23502.AccessTarget	88347e2d420c0deb	5be35a993360c35a	47e3bcbebda01a62	inductive AccessTarget where
 link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.2.3.3-005	FiveGLean.TS23502.amfHandleNetworkDeregTrigger	853a86c24d533333	f79c505389989361	852eb346bdb1c8af	if hasEmergencySession s.sessions then
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.2.3.3-005	FiveGLean.TS23502.networkDereg_blocked_by_emergency	853a86c24d533333	e114fba4e59d4e28	2d59db58c303620f	.2.all
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.2.3.3-006	FiveGLean.TS23502.networkDeregCauseForTrigger	a7a04116f22db6fb	558642bd66318acb	52d2d9c3c76b2087	| .plmnNotAllowedInLocation => (some .plmnNotAllowedInLocation, none)
+link	23502-03cb0485-bc99ab.a.k.f.c	hollow	REQ-23502-4.2.2.3.3-007	FiveGLean.TS23502.networkDeregCauseForTrigger	eeea60e5c1ad3fca	558642bd66318acb	52d2d9c3c76b2087	the Deregistration Request never appears: a bare pair of cause and number is returned, and the message is built by the caller
+link	23502-03cb0485-bc99ab.a.k.f.c	hollow	REQ-23502-4.2.2.3.3-007	FiveGLean.TS23502.networkDereg_disaster_cause_and_wait_range	eeea60e5c1ad3fca	d068d1dee70dc9f2	e97b11fe3f8a6247	the theorem is about the cause function only: no Deregistration Request contains the cause or the wait range
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-001	FiveGLean.TS23502.ueMayInitiate	b99382fa101ff582	5abfe474a777b1fb	5394cf665ae8d98f	!(ue.cm == .idle && ue.serviceGapRunning)
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-004	FiveGLean.TS23502.ueMayInitiate	e655268bdfb6c830	5abfe474a777b1fb	5394cf665ae8d98f	(ue.multiUsim && !ue.regulatoryOngoing && !ue.emergencyCallbackWindow)
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-005	FiveGLean.TS23502.ueMayInitiate	5f380fbb9107d77b	5abfe474a777b1fb	5394cf665ae8d98f	!ue.emergencyCallbackWindow
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-001	FiveGLean.TS23502.noInitiate_during_gap	b99382fa101ff582	6e809b14594ac97b	c915dd12e244738f	ueMayInitiate ue r = false
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-003	FiveGLean.TS23502.canSendNas	7860b0299b1c62f1	8e4981fb51fab678	1bc47c381900e8c3	def canSendNas (s : CmState) : Bool := s != .idle
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-004	FiveGLean.TS23502.release_needs_conditions	e655268bdfb6c830	9750d13fc4e03ae7	b4fd7f1977eb132f	ue.regulatoryOngoing = false
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-005	FiveGLean.TS23502.release_needs_conditions	5f380fbb9107d77b	9750d13fc4e03ae7	b4fd7f1977eb132f	ue.emergencyCallbackWindow = false
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-006	FiveGLean.TS23502.serviceRequest	7286f923ef6c5e59	33bf5a6ca258097c	d7bb3b9b0a725d37	if m.releaseRequest || m.rejectPaging then
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-006	FiveGLean.TS23502.rejectPaging_no_up	7286f923ef6c5e59	c4084e2cec7a6323	d7647cc35b30e30f	(serviceRequest ue a m).ueCm = .idle ∧ (serviceRequest ue a m).activated = []
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-007	FiveGLean.TS23502.ueRejectPagingIndication	e26d5f6d7e7bde16	a739ceee66dbd259	89e1198db926b16f	def ueRejectPagingIndication (able wants : Bool) : Bool := able && wants
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-008	FiveGLean.TS23502.amfDecide	6fb19f81bad7a913	b9ff72a1fd29a063	7b12fe6774f3661b	else if steeringPermitted a = true then some .steering
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-012	FiveGLean.TS23502.activateSet	f0a8ad2c100af758	49089d90fd6971d2	3f8eed0db5bd8843	(ueIdle && m.access == .threeGpp && s.redundant && s.access == .threeGpp)
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-013	FiveGLean.TS23502.nasContainerRequired	7da156ec30dbf5c7	6bd73fd01e852362	6b5f0a11cabc75b7	initialNas && needsNonCleartext
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-013	FiveGLean.TS23502.ueBuildMsg	7da156ec30dbf5c7	556d312d59e72a72	3bd292a396795faf	nasContainer := nasContainerRequired initialNas needsNonCleartext
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueBuildMsg	274555928c22570f	556d312d59e72a72	3bd292a396795faf	toActivate := (ueSelect ue t acc).map (·.id)
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-017	FiveGLean.TS23502.AnParams	9835511c8fbd954c	5983521aefa985fd	7f028f43aec2e93f	structure AnParams where
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueSelect	274555928c22570f	c929ef3853c181e8	e8c049a778456bd7	s.access == acc && s.eligible
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-019	FiveGLean.TS23502.ueSelect	59d1d8b478d3732c	c929ef3853c181e8	e8c049a778456bd7	(s.pendingData || (s.alwaysOn && s.acceptedByNetwork))
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueSelect_sound	274555928c22570f	294c93d76930e6e6	410db2ed701a0123	s.access = acc ∧ s.eligible = true
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-019	FiveGLean.TS23502.ueSelect_alwaysOn	59d1d8b478d3732c	cdc186d3bf8fe1a2	6410c69e38da28b7	s ∈ ueSelect ue t acc
+link	23502-03cb0485-bc99ab.a.k.f.c	ok	REQ-23502-4.2.3.2-020	FiveGLean.TS23502.ueAllowedList	2e9dd27ed31c3be5	4ebfddcf1f39c5e1	4e83e3d9ebaa7823	ue.sessions.filter fun s => s.access == .nonThreeGpp && s.eligible
