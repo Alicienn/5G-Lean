@@ -425,7 +425,6 @@ def smfDlInstruction (controlPlaneBuffering : Bool) : DlHandling :=
   if controlPlaneBuffering then .forwardToSmf else .buffer
 
 /-- Control plane buffering makes the UPF forward downlink data to the SMF. -/
-@[req "REQ-23502-4.2.3.3-018"]
 theorem cp_buffering_forwards : smfDlInstruction true = .forwardToSmf := rfl
 
 /-- With Extended Buffering the SMF may not stop buffering for an unreachable UE. -/
@@ -464,13 +463,11 @@ def smfGuardStep : SmfGuard → SmfGuardEvent → SmfGuard × Option SmfGuardOut
   | s, _ => (s, none)
 
 /-- The re-invocation goes to the AMF that sent the message. -/
-@[req "REQ-23502-4.2.3.3-017"]
 theorem reinvoke_same_amf (s : SmfGuard) (a : Nat) (s' : SmfGuard) (o : SmfGuardOut)
     (h : smfGuardStep s (.amfMessage a) = (s', some o)) : o = .reinvoke a := by
   cases s <;> simp_all [smfGuardStep]
 
 /-- A temporary rejection starts the guard timer. -/
-@[req "REQ-23502-4.2.3.3-016"]
 theorem temp_reject_starts_guard :
     smfGuardStep .ready .tempRejected = (.guardRunning, some .startGuardTimer) := rfl
 
@@ -696,13 +693,19 @@ def pagingWithRecommendedCells (conveys : Bool) (p : PagingInputs) : List (Nat �
 
 /-- The N2 Paging messages, one per node selected from the recommended information, each
 with the recommended cells of that node. -/
-@[req "REQ-23502-4.2.3.3-047" "REQ-23502-4.2.3.3-051"
-  "REQ-23502-4.2.3.3-053"]
+@[req "REQ-23502-4.2.3.3-047" "REQ-23502-4.2.3.3-051"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
     ⟨n, cellsFor p n, some p.attemptCount,
       if p.ecRestricted then none else p.ceAssistance,
       p.peips, p.lpwusps, p.wus, p.cag, p.drx, p.voice, p.priority⟩
+
+/-- The N2 Paging messages when the AMF may include (`includes`) the WUS Assistance
+Information it has available. -/
+@[req "REQ-23502-4.2.3.3-053"]
+def amfPagingWithWus (includes : Bool) (available : Option Nat) (p : PagingInputs) :
+    List NgapPaging :=
+  buildPaging { p with wus := if includes then available else none }
 
 /-- The AMF may include the paging attempt count in the N2 Paging messages. -/
 @[req "REQ-23502-4.2.3.3-050"]
