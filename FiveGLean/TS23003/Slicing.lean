@@ -171,9 +171,14 @@ instance (s : Sst) : Decidable s.IsStandardized := inferInstanceAs (Decidable (s
 instance (s : Sst) : Decidable s.IsOperatorSpecific := inferInstanceAs (Decidable (128 ≤ s.val))
 
 /-- Every SST is standardized or operator-specific, never both. -/
-@[req "REQ-23003-28.4.2-002"]
 theorem Sst.standardized_xor (s : Sst) : s.IsStandardized ↔ ¬ s.IsOperatorSpecific := by
   simp [Sst.IsStandardized, Sst.IsOperatorSpecific]
+
+/-- The SST field has both standardized and non-standardized values. -/
+@[req "REQ-23003-28.4.2-002"]
+theorem Sst.both_kinds :
+    (∃ s : Sst, s.IsStandardized) ∧ ∃ s : Sst, ¬ s.IsStandardized :=
+  ⟨⟨(0 : Fin 256), by decide⟩, ⟨(128 : Fin 256), by decide⟩⟩
 
 /-- Slice Differentiator: 24 bits. -/
 abbrev Sd := Fin (2 ^ 24)
@@ -347,9 +352,9 @@ def policyFor (t : SliceSupport Policy) (n : Snssai) : Option Policy :=
 policy: the policy of the entry. -/
 @[req "REQ-23003-28.4.3-002"]
 theorem policyFor_common (x : SnssaiSet) (p : Policy) (rest : List (SnssaiSet × Policy))
-    (n₁ n₂ : Snssai) (h₁ : x.covers n₁ = true) (h₂ : x.covers n₂ = true) :
-    policyFor ⟨(x, p) :: rest⟩ n₁ = policyFor ⟨(x, p) :: rest⟩ n₂ := by
-  simp [policyFor, List.find?, h₁, h₂]
+    (n : Snssai) (h : x.covers n = true) :
+    policyFor ⟨(x, p) :: rest⟩ n = some p := by
+  simp [policyFor, List.find?, h]
 
 end SliceSupport
 

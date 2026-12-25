@@ -1382,4 +1382,21 @@ example : String.ofList (emergencyRealm exampleImsi) = "sos.wlan.mnc015.mcc234.3
   "mac4445535400AB@sos.wlan.mnc012.mcc345.3gppnetwork.org".toList).isSome
 #guard (parseEmergencyIdNai? true
   "imei21955128888888@sos.wlan.mnc012.mcc345.3gppnetwork.org".toList).isNone
+/-! ## NAI form of the 5GS NAIs (clauses 28.7.2, 28.7.3 and 28.7.5) -/
+
+/-- The NAI of a SUPI containing a network specific identifier takes the form
+`username@realm` of a NAI. -/
+@[req "REQ-23003-28.7.2-001" "REQ-23003-28.7.2-002"]
+def SupiNaiConforms (n : Nai.SupiNai) : Prop := IsNaiForm (Nai.SupiNai.toChars n)
+
+/-- The SUCI of a network specific identifier SUPI `s` takes the form `username@realm` of a
+NAI, with the realm part of `s`. -/
+@[req "REQ-23003-28.7.3-001" "REQ-23003-28.7.3-002"]
+def SuciNaiOfNsiConforms (s : Nai.SupiNai) (n : Nai.SuciNai) : Prop :=
+  IsNaiForm (Nai.UserRealm.toChars n) ∧ n.realm = s.realm
+
+/-- The Alternative NAI takes the form of a NAI. -/
+@[req "REQ-23003-28.7.5-001"]
+def AlternativeNaiConforms (n : Nai.AlternativeNai) : Prop := IsNaiForm n.toNai.toChars
+
 end FiveGLean.TS23003.Wlan

@@ -1702,8 +1702,15 @@ def SeppLabelReplacement (replace : List Char → List Char) : Prop :=
 
 /-- The Telescopic FQDN `<label representing FQDN from other PLMN>.<FQDN of the SEPP in
 the request initiating PLMN>`. -/
-@[req "REQ-23003-28.5.2-001" "REQ-23003-28.5.2-002"]
+@[req "REQ-23003-28.5.2-002"]
 def telescopic (label sepp : List Char) : List Char := label ++ '.' :: sepp
+
+/-- The Telescopic FQDN ends with the PLMN Network Domain of the request initiating PLMN,
+the trailing part of the FQDN of its SEPP. -/
+@[req "REQ-23003-28.5.2-001"]
+theorem telescopic_trailing (label sepp dom : List Char) (h : HasTrailing dom sepp) :
+    HasTrailing dom (telescopic label sepp) :=
+  h.trans ((List.suffix_cons '.' sepp).trans (List.suffix_append label ('.' :: sepp)))
 
 /-- The Telescopic FQDN built from the FQDN of the other PLMN (possibly rewritten by the
 other PLMN SEPP for topology hiding). -/

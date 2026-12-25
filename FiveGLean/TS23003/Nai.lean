@@ -890,7 +890,6 @@ end GutiUsername
 abbrev SupiNai := UserRealm Username
 
 /-- The printed SUPI NAI, `username@realm`. -/
-@[req "REQ-23003-28.7.2-001" "REQ-23003-28.7.2-002"]
 def SupiNai.toChars (n : SupiNai) : List Char := n.user.val ++ '@' :: n.realm
 
 theorem SupiNai.parse?_toChars (n : SupiNai) :
@@ -907,7 +906,6 @@ abbrev SuciNai := UserRealm SuciUsername
 
 /-- The SUCI of a network specific identifier SUPI (SUPI type 1) is a NAI whose
 realm part is identical to the realm of the SUPI. -/
-@[req "REQ-23003-28.7.3-001" "REQ-23003-28.7.3-002"]
 def SuciNai.ofNsi (s : SupiNai) (rid : DigitString 1 4) (schid : DigitString 1 2)
     (output : SchemeOutput) : SuciNai :=
   ⟨⟨1, rid, schid, output⟩, s.realm⟩
@@ -1042,7 +1040,7 @@ structure AlternativeNai where
 namespace AlternativeNai
 
 /-- The Alternative NAI as a NAI `any_username@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-28.7.5-001" "REQ-23003-28.7.5-004" "REQ-23003-28.7.5-005"]
+@[req "REQ-23003-28.7.5-004" "REQ-23003-28.7.5-005"]
 def toNai (n : AlternativeNai) : Nai := ⟨n.user.val, kUnreachable⟩
 
 /-- `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
