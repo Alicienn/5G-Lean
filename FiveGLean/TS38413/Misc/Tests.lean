@@ -419,6 +419,14 @@ def m8 := run cfgG cfgA [.envA (.initiate btr), .deliverAB,
   .envB (.decide (pendOf btr) (.accept [(idBroadcastTransportResponseTransfer, .octets [1])])), .deliverBA]
 #guard (aE m8).any (fun | .mbSmf _ "downlinkTermination" u => u == tnlU | _ => false)
 #guard (gE m8).any fun | .outcome _ r => accepted r | _ => false
+-- Location dependent: every item of the list reaches the MB-SMF with its area.
+def tnlItem (area : Int) : Val := .seq [some (.int area), some tnlU, none] []
+def btrL := mkMsg .broadcastSessionTransport .initiating
+  [(idMBSSessionID, sess), (idBroadcastTransportRequestTransfer,
+    .seq [some sess, some (.choice 1 (.seqOf [tnlItem 1, tnlItem 2])), none] [])]
+def m8L := run cfgG cfgA [.envA (.initiate btrL), .deliverAB]
+#guard ((aE m8L).filterMap fun | .mbSmf _ "downlinkTermination" u => some u | _ => none) ==
+  [tnlItem 1, tnlItem 2]
 def m9 := run cfgG cfgA [.envA (.initiate btr), .deliverAB,
   .envB (.decide (pendOf btr)
     (.reject (.transport 0) [(idBroadcastTransportFailureTransfer, .octets [1])])), .deliverBA]

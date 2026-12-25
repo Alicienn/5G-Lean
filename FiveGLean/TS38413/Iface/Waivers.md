@@ -100,3 +100,7 @@ default values. Details in `ambiguities.md`.
 
 * 8.5.1.2-020 (NPN Paging Assistance Information): the paged cells are fixed by the TAI List for
   Paging alone. The IE is handed on with each page, but it cannot change which cells are paged.
+* 8.7.1.1-001 (NG Setup is the first NGAP procedure after the TNL association is operational):
+  only the triggers of the NG-RAN node are constrained; nothing is stated about the AMF.
+* 8.7.9.2-002 (removal of the TNL association at the NG-RAN node): only the associations added by
+  AMF CONFIGURATION UPDATE are tracked, so the initial association is never removed.
