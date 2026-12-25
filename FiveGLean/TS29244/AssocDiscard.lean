@@ -1,11 +1,13 @@
 import FiveGLean.TS29244.AssocMsg
 
 /-!
-# Unexpected IEs in PFCP association messages (TS 29.244 clauses 7.4.4 and 7.6.9)
+# Discarded IEs in PFCP association messages (TS 29.244 clauses 7.4.4, 7.6.8 and 7.6.9)
 
-A receiver discards an unexpected IE and processes the rest of the message. The request receivers
-of `AssocMsg` do so before they check a request. This module does the same for the two responses
-and proves that none of the four association messages is refused because of an unexpected IE.
+A receiver discards an unexpected IE, and an optional IE with an invalid value, and processes the
+rest of the message. The request receivers of `AssocMsg` do so before they check a request. This
+module does the same for the two responses. It proves that none of the four association messages
+is refused because of an unexpected IE, and that an invalid value refuses one only when it belongs
+to a mandatory or conditional IE.
 -/
 
 namespace FiveGLean.TS29244.AssocMsg
@@ -40,17 +42,49 @@ def discardUnexpectedUpdateResp (ctx : SenderContext) (resp : AssocUpdateRespons
       else []
     packetInspection := if ctx.role == .up then resp.packetInspection else none }
 
+/-- The Association Setup Response without its invalid optional IEs. -/
+def discardInvalidSetupResp (ctx : SenderContext) (resp : AssocSetupResponse) :
+    AssocSetupResponse :=
+  let mpas := match resp.cpFeatures with
+    | some f => f.mpas
+    | none => false
+  let un6dm := match resp.upFeatures with
+    | some f => f.un6dm
+    | none => false
+  { resp with
+    altSmfAddrs := resp.altSmfAddrs.filter (·.valid)
+    smfSetId :=
+      discardUnlessRequired (ctx.hasSufficientInfo && (ctx.role == .cp && mpas)) (!·.isEmpty)
+        resp.smfSetId
+    flags := resp.flags.filter (·.anySet)
+    ueIpPools := discardInvalidPools resp.ueIpPools
+    upfInstanceId :=
+      discardUnlessRequired
+        (ctx.hasSufficientInfo && (ctx.role == .up && ctx.is5gUp && ctx.upfInstanceIdAvailable))
+        (!·.isEmpty) resp.upfInstanceId
+    n6DelayCtrl := resp.n6DelayCtrl.map discardInvalidN6
+    n6DelayProtocols :=
+      discardUnlessRequired (ctx.hasSufficientInfo && (ctx.role == .up && un6dm && ctx.enforceShould))
+        (!·.isEmpty) resp.n6DelayProtocols }
+
+/-- The Association Update Response without its invalid optional IEs. -/
+def discardInvalidUpdateResp (ctx : SenderContext) (resp : AssocUpdateResponse) :
+    AssocUpdateResponse :=
+  { resp with
+    ueIpUsage := discardInvalidUsages ctx resp.ueIpUsage
+    n6DelayProtocols := resp.n6DelayProtocols.filter (!·.isEmpty) }
+
 /-- Receive an Association Setup Response: the message that is kept and the result of its check. -/
 def recvAssocSetupResponse (ctx : SenderContext) (received : AssocSetupResponse) :
     AssocSetupResponse × CheckResult :=
-  let resp := discardUnexpectedSetupResp ctx received
+  let resp := discardUnexpectedSetupResp ctx (discardInvalidSetupResp ctx received)
   (resp, checkAssocSetupResp ctx resp)
 
 /-- Receive an Association Update Response: the message that is kept and the result of its
 check. -/
 def recvAssocUpdateResponse (ctx : SenderContext) (received : AssocUpdateResponse) :
     AssocUpdateResponse × CheckResult :=
-  let resp := discardUnexpectedUpdateResp ctx received
+  let resp := discardUnexpectedUpdateResp ctx (discardInvalidUpdateResp ctx received)
   (resp, checkAssocUpdateResp ctx resp)
 
 /-! ## No refusal for an unexpected IE -/
@@ -358,10 +392,9 @@ theorem checkAssocUpdateReq_discard (ctx : SenderContext) (req : AssocUpdateRequ
     split <;> exact ok
 
 /-- An Association Setup Response is never found invalid because of an unexpected IE. -/
-theorem recvAssocSetupResponse_noUnexpectedIe (ctx : SenderContext)
-    (received : AssocSetupResponse) :
-    (recvAssocSetupResponse ctx received).2.NoUnexpectedIe := by
-  unfold recvAssocSetupResponse checkAssocSetupResp
+theorem checkAssocSetupResp_discard (ctx : SenderContext) (received : AssocSetupResponse) :
+    (checkAssocSetupResp ctx (discardUnexpectedSetupResp ctx received)).NoUnexpectedIe := by
+  unfold checkAssocSetupResp
   refine seq ?nodeId (seq ?cause (seq ?recovery (seq ?up (seq ?cp (seq ?alt (seq ?smfSet
     (seq ?flags (seq ?drift (seq ?pools (seq ?gtpu (seq ?upfId (seq ?n6 (seq ?n6p
     (seq ?caps ?inspection))))))))))))))
@@ -414,10 +447,9 @@ theorem recvAssocSetupResponse_noUnexpectedIe (ctx : SenderContext)
     split <;> exact ok
 
 /-- An Association Update Response is never found invalid because of an unexpected IE. -/
-theorem recvAssocUpdateResponse_noUnexpectedIe (ctx : SenderContext)
-    (received : AssocUpdateResponse) :
-    (recvAssocUpdateResponse ctx received).2.NoUnexpectedIe := by
-  unfold recvAssocUpdateResponse checkAssocUpdateResp
+theorem checkAssocUpdateResp_discard (ctx : SenderContext) (received : AssocUpdateResponse) :
+    (checkAssocUpdateResp ctx (discardUnexpectedUpdateResp ctx received)).NoUnexpectedIe := by
+  unfold checkAssocUpdateResp
   refine seq ?nodeId (seq ?cause (seq ?up (seq ?cp (seq ?usage (seq ?n6p
     (seq ?caps ?inspection))))))
   case nodeId => unfold checkUpdateRespNodeId; no_unexpected
@@ -442,5 +474,417 @@ theorem recvAssocUpdateResponse_noUnexpectedIe (ctx : SenderContext)
     unfold checkUpdateRespPacketInspection discardUnexpectedUpdateResp
     cases ctx.role <;> simp [ok]
     split <;> exact ok
+
+/-! ## Invalid values refuse only through mandatory and conditional IEs -/
+
+/-- The check reports an invalid value only for one of the IE types of the list. -/
+def CheckResult.InvalidOnly (types : List Nat) (r : CheckResult) : Prop :=
+  ∀ t, r = .err (.invalidValue t) → t ∈ types
+
+namespace CheckResult.InvalidOnly
+
+variable {types : List Nat}
+
+theorem ok : CheckResult.InvalidOnly types .ok := nofun
+
+theorem missingMandatory (t : Nat) :
+    CheckResult.InvalidOnly types (.err (.missingMandatory t)) := nofun
+
+theorem missingConditional (t : Nat) :
+    CheckResult.InvalidOnly types (.err (.missingConditional t)) := nofun
+
+theorem unexpectedIe (t : Nat) : CheckResult.InvalidOnly types (.err (.unexpectedIe t)) := nofun
+
+theorem invalidLength (t : Nat) : CheckResult.InvalidOnly types (.err (.invalidLength t)) := nofun
+
+theorem invalidValue {t : Nat} (h : t ∈ types) :
+    CheckResult.InvalidOnly types (.err (.invalidValue t)) := by
+  intro u hu
+  cases hu
+  exact h
+
+theorem of_not_reports {r : CheckResult} (h : r.reportsInvalidValue = false) :
+    CheckResult.InvalidOnly types r := by
+  intro t ht
+  subst ht
+  cases h
+
+theorem seq {a b : CheckResult} (ha : a.InvalidOnly types) (hb : b.InvalidOnly types) :
+    (seqCheck a b).InvalidOnly types := by
+  cases a with
+  | ok => exact hb
+  | err e => exact ha
+
+theorem all {α : Type} {f : α → CheckResult} {l : List α}
+    (h : ∀ x ∈ l, (f x).InvalidOnly types) : (checkAll f l).InvalidOnly types := by
+  induction l with
+  | nil => exact ok
+  | cons x xs ih =>
+    exact seq (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
+
+theorem presence (t : Nat) (p : Presence) (s c i : Bool) :
+    (presenceToCheck t p s c i).InvalidOnly types := by
+  unfold presenceToCheck
+  split
+  · exact ok
+  · exact missingMandatory _
+  · exact missingConditional _
+
+end CheckResult.InvalidOnly
+
+section InvalidOnly
+
+open CheckResult (InvalidOnly)
+open CheckResult.InvalidOnly
+
+theorem mem_discardInvalidPools {pools : List UeIpPoolInfo} {x : UeIpPoolInfo}
+    (h : x ∈ discardInvalidPools pools) : (checkUeIpPoolInfo x).reportsInvalidValue = false := by
+  simpa using (List.mem_filter.1 h).2
+
+/-- Closes a goal about a check whose invalid values all belong to the listed IE types. -/
+local macro "invalid_only" : tactic =>
+  `(tactic| (repeat' (first
+    | exact ok
+    | exact missingMandatory _
+    | exact missingConditional _
+    | exact unexpectedIe _
+    | exact invalidLength _
+    | (with_reducible refine invalidValue ?_; decide)
+    | exact presence _ _ _ _ _
+    | split
+    | dsimp only
+    | with_reducible refine seq ?_ ?_)))
+
+/-- The IEs whose invalid value may refuse an association message: the Node ID, the conditional
+IEs, and the IEs that are mandatory or conditional inside a conditional grouped IE. -/
+def refusingIeTypes : List Nat :=
+  [ieTypeNodeId, ieTypeCause, ieTypeSmfSetId, ieTypeNfInstanceId, ieTypeN6DelayMeasProtocols,
+    ieTypeRemoteGtpuPeer, ieTypeTransportLevelMarking, ieTypeMeasurementPeriod,
+    ieTypeMeasEndpointAddr, ieTypeNetworkInstance]
+
+theorem checkGtpuPathQosControlInfo_invalidOnly (info : GtpuPathQosControlInfo) :
+    (checkGtpuPathQosControlInfo info).InvalidOnly refusingIeTypes := by
+  unfold checkGtpuPathQosControlInfo checkGtpuPeerAndInterface checkGtpuReportTrigger
+    checkGtpuDscps checkGtpuMeasurementPeriod checkGtpuThresholds
+  invalid_only
+
+theorem checkClockDriftControlInfo_invalidOnly (info : ClockDriftControlInfo) :
+    (checkClockDriftControlInfo info).InvalidOnly refusingIeTypes := by
+  unfold checkClockDriftControlInfo checkClockDriftMandatory checkClockDriftTimeDomainNumber
+    checkClockDriftConfiguredDomain checkClockDriftTimeOffset checkClockDriftRateRatio
+  invalid_only
+
+theorem checkProtocolSpecificConfig_invalidOnly (p : ProtocolSpecificConfigParams) :
+    (checkProtocolSpecificConfig (discardOwampTwampIes (discardStampIes
+      { p with
+        endpointPort := p.endpointPort.filter (fun port => port ≤ 65535)
+        owampTwampKeyPairs := p.owampTwampKeyPairs.filter fun kp =>
+          !kp.keyId.isEmpty && !kp.sharedSecret.isEmpty }))).InvalidOnly refusingIeTypes := by
+  obtain ⟨protocol, port, securityMode, key, reflector, owampMode, pairs⟩ := p
+  have hport : ∀ n, port.filter (fun port => port ≤ 65535) = some n → n ≤ 65535 := by
+    intro n hn
+    simpa using (Option.filter_eq_some_iff.1 hn).2
+  have hpairs : (pairs.filter fun kp => !kp.keyId.isEmpty && !kp.sharedSecret.isEmpty).any
+      (fun kp => kp.keyId.isEmpty || kp.sharedSecret.isEmpty) = false := by
+    refine List.any_eq_false.2 fun kp hkp => ?_
+    have h := (List.mem_filter.1 hkp).2
+    simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+    simp [h.1, h.2]
+  unfold checkProtocolSpecificConfig
+  refine seq ?_ (seq ?port (seq ?_ (seq ?_ (seq ?_ (seq ?_ ?pairs)))))
+  case port =>
+    have hp : (discardOwampTwampIes (discardStampIes
+        ⟨protocol, port.filter (fun port => port ≤ 65535), securityMode, key, reflector, owampMode,
+          pairs.filter fun kp => !kp.keyId.isEmpty && !kp.sharedSecret.isEmpty⟩)).endpointPort =
+        port.filter (fun port => port ≤ 65535) := by
+      rcases protocol with _ | protocol <;> try cases protocol
+      all_goals rfl
+    unfold checkProtoConfigPort
+    rw [hp]
+    split
+    · exact ok
+    · rename_i n hn
+      rw [ite_eq_left (hport n hn)]
+      exact ok
+  all_goals
+    rcases protocol with _ | protocol <;> try cases protocol
+    all_goals
+      dsimp only [discardStampIes, discardOwampTwampIes]
+      simp only [checkProtoConfigMandatory, checkProtoConfigStampSecurity,
+        checkProtoConfigStampHmacKey, checkProtoConfigStampReflector,
+        checkProtoConfigOwampSecurity, checkProtoConfigOwampKeyPairs, List.isEmpty_nil,
+        ↓reduceIte, hpairs, Bool.false_eq_true]
+      invalid_only
+
+/-- After the invalid optional sub-IEs are dropped, the port and the key pairs of an N6 Delay
+Measurement Control Information IE are never found invalid. -/
+theorem checkN6DelayMeasControlInfo_invalidOnly (info : N6DelayMeasControlInfo) :
+    (checkN6DelayMeasControlInfo (discardN6Unexpected (discardInvalidN6 info))).InvalidOnly
+      refusingIeTypes := by
+  have h : (discardN6Unexpected (discardInvalidN6 info)).protocolParams =
+      (discardInvalidN6 info).protocolParams.map
+        (fun p => discardOwampTwampIes (discardStampIes p)) := by
+    unfold discardN6Unexpected discardN6Thresholds
+    cases (discardInvalidN6 info).reportingType with
+    | none => rfl
+    | some t => cases t <;> rfl
+  have hparams : (checkN6ProtoParamsField
+      (discardN6Unexpected (discardInvalidN6 info))).InvalidOnly refusingIeTypes := by
+    unfold checkN6ProtoParamsField
+    rw [h]
+    unfold discardInvalidN6
+    cases info.protocolParams with
+    | none => exact ok
+    | some p => exact checkProtocolSpecificConfig_invalidOnly p
+  unfold checkN6DelayMeasControlInfo
+  refine seq ?_ (seq ?_ (seq ?_ (seq ?_ (seq hparams (seq ?_ (seq ?_ ?_))))))
+  all_goals
+    try unfold checkN6CtrlId
+    try unfold checkN6EndpointAddrs
+    try unfold checkN6NetworkInstance
+    try unfold checkN6MeasProtocols
+    try unfold checkN6ReportingType
+    try unfold checkN6MeasPeriod
+    try unfold checkN6EventThresholds
+    invalid_only
+
+/-- The checks of an Association Setup Request report an invalid value only for a mandatory or
+conditional IE when the five optional IEs that can hold one do not report it. -/
+private theorem invalidOnly_setupReq (ctx : SenderContext) (r : AssocSetupRequest)
+    (alt : (checkSetupReqAltSmfAddrs r).InvalidOnly refusingIeTypes)
+    (retention : (checkSetupReqSessionRetention r).InvalidOnly refusingIeTypes)
+    (pools : (checkSetupReqUeIpPools ctx r).InvalidOnly refusingIeTypes)
+    (flags : (checkSetupReqFlags ctx r).InvalidOnly refusingIeTypes)
+    (n6 : (checkSetupReqN6DelayCtrl ctx r).InvalidOnly refusingIeTypes) :
+    (checkAssocSetupReq ctx r).InvalidOnly refusingIeTypes := by
+  unfold checkAssocSetupReq
+  refine seq ?nodeId (seq ?recovery (seq ?up (seq ?cp (seq alt (seq ?smfSet (seq retention
+    (seq pools (seq ?gtpu (seq ?drift (seq ?upfId (seq flags (seq n6 (seq ?n6p
+    (seq ?caps ?inspection))))))))))))))
+  case nodeId => unfold checkSetupReqNodeId; invalid_only
+  case recovery => unfold checkSetupReqRecoveryTs; invalid_only
+  case up => unfold checkSetupReqUpFeatures; invalid_only
+  case cp => unfold checkSetupReqCpFeatures; invalid_only
+  case smfSet => unfold checkSetupReqSmfSetId; invalid_only
+  case upfId => unfold checkSetupReqUpfInstanceId; invalid_only
+  case n6p => unfold checkSetupReqN6Protocols; invalid_only
+  case caps => unfold checkSetupReqOpConfigCaps; invalid_only
+  case inspection => unfold checkSetupReqPacketInspection; invalid_only
+  case gtpu =>
+    unfold checkSetupReqGtpuPathQos
+    split
+    · exact ok
+    · split
+      · exact unexpectedIe _
+      · exact all fun x _ => checkGtpuPathQosControlInfo_invalidOnly x
+  case drift =>
+    unfold checkSetupReqClockDrift
+    split
+    · exact ok
+    · split
+      · exact unexpectedIe _
+      · exact all fun x _ => checkClockDriftControlInfo_invalidOnly x
+
+/-- An Association Setup Request is refused for an invalid value only of a mandatory or
+conditional IE. -/
+theorem checkAssocSetupReq_invalidOnly (ctx : SenderContext) (req : AssocSetupRequest) :
+    (checkAssocSetupReq ctx
+      (discardUnexpectedSetupReq ctx (discardInvalidSetupReq ctx req))).InvalidOnly
+      refusingIeTypes := by
+  refine invalidOnly_setupReq ctx _ ?alt ?retention ?pools ?flags ?n6
+  case alt =>
+    unfold checkSetupReqAltSmfAddrs
+    have hvalid : (discardUnexpectedSetupReq ctx (discardInvalidSetupReq ctx req)).altSmfAddrs.any
+        (fun a => !a.valid) = false := by
+      refine List.any_eq_false.2 fun a ha => ?_
+      have hmem : a ∈ (discardInvalidSetupReq ctx req).altSmfAddrs := by
+        unfold discardUnexpectedSetupReq at ha
+        dsimp only at ha
+        split at ha <;> split at ha <;> first | exact ha | cases ha
+      simp [(List.mem_filter.1 hmem).2]
+    simp only [hvalid]
+    invalid_only
+  case retention =>
+    unfold checkSetupReqSessionRetention discardUnexpectedSetupReq discardInvalidSetupReq
+    dsimp only
+    cases req.sessionRetention with
+    | none => exact InvalidOnly.ok
+    | some info => simp [InvalidOnly.ok]
+  case pools =>
+    unfold checkSetupReqUeIpPools
+    split
+    · exact InvalidOnly.ok
+    · split
+      · exact unexpectedIe _
+      · refine all fun x hx => ?_
+        have hmem : x ∈ discardInvalidPools req.ueIpPools := by
+          unfold discardUnexpectedSetupReq at hx
+          dsimp only at hx
+          split at hx
+          · exact hx
+          · cases hx
+        exact of_not_reports (mem_discardInvalidPools hmem)
+  case flags =>
+    unfold checkSetupReqFlags discardUnexpectedSetupReq discardInvalidSetupReq
+    dsimp only
+    rcases req.flags with _ | ⟨⟨uupsi⟩⟩
+    · exact InvalidOnly.ok
+    · cases uupsi <;> cases ctx.role <;>
+        simp [Option.filter, PfcpAsReqFlags.anySet, InvalidOnly.ok]
+  case n6 =>
+    unfold checkSetupReqN6DelayCtrl
+    split
+    · exact InvalidOnly.ok
+    · split
+      · exact unexpectedIe _
+      · refine all fun x hx => ?_
+        unfold discardUnexpectedSetupReq discardInvalidSetupReq at hx
+        dsimp only at hx
+        split at hx
+        · obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+          obtain ⟨z, -, rfl⟩ := List.mem_map.1 hy
+          exact checkN6DelayMeasControlInfo_invalidOnly z
+        · cases hx
+
+/-- The checks of an Association Update Request report an invalid value only for a mandatory or
+conditional IE when the six optional or nested fields that can hold one do not report it. -/
+private theorem invalidOnly_updateReq (ctx : SenderContext) (r : AssocUpdateRequest)
+    (flags : (checkUpdateReqFlags ctx r).InvalidOnly refusingIeTypes)
+    (alt : (checkUpdateReqAltSmfAddrs r).InvalidOnly refusingIeTypes)
+    (smfSet : (checkUpdateReqSmfSetId ctx r).InvalidOnly refusingIeTypes)
+    (pools : (checkUpdateReqUeIpPools ctx r).InvalidOnly refusingIeTypes)
+    (usage : (checkUpdateReqUeIpUsage ctx r).InvalidOnly refusingIeTypes)
+    (n6 : (checkUpdateReqN6DelayCtrl ctx r).InvalidOnly refusingIeTypes) :
+    (checkAssocUpdateReq ctx r).InvalidOnly refusingIeTypes := by
+  unfold checkAssocUpdateReq
+  refine seq ?nodeId (seq ?up (seq ?cp (seq ?release (seq ?graceful (seq flags (seq alt
+    (seq smfSet (seq ?drift (seq pools (seq ?gtpu (seq usage (seq n6 (seq ?n6p
+    (seq ?caps ?inspection))))))))))))))
+  case nodeId => unfold checkUpdateReqNodeId; invalid_only
+  case up => unfold checkUpdateReqUpFeatures; invalid_only
+  case cp => unfold checkUpdateReqCpFeatures; invalid_only
+  case release => unfold checkUpdateReqReleaseFlag; invalid_only
+  case graceful => unfold checkUpdateReqGracefulRelease; invalid_only
+  case n6p => unfold checkUpdateReqN6Protocols; invalid_only
+  case caps => unfold checkUpdateReqOpConfigCaps; invalid_only
+  case inspection => unfold checkUpdateReqPacketInspection; invalid_only
+  case drift =>
+    unfold checkUpdateReqClockDrift
+    dsimp only
+    refine seq (presence _ _ _ _ _) ?_
+    split
+    · exact InvalidOnly.ok
+    · exact InvalidOnly.ok
+    · exact all fun x _ => checkClockDriftControlInfo_invalidOnly x
+  case gtpu =>
+    unfold checkUpdateReqGtpuPathQos
+    dsimp only
+    refine seq (presence _ _ _ _ _) ?_
+    split
+    · exact InvalidOnly.ok
+    · exact InvalidOnly.ok
+    · exact all fun x _ => checkGtpuPathQosControlInfo_invalidOnly x
+
+/-- An Association Update Request is refused for an invalid value only of a mandatory or
+conditional IE. -/
+theorem checkAssocUpdateReq_invalidOnly (ctx : SenderContext) (req : AssocUpdateRequest) :
+    (checkAssocUpdateReq ctx
+      (discardUnexpectedUpdateReq ctx (discardInvalidUpdateReq ctx req))).InvalidOnly
+      refusingIeTypes := by
+  refine invalidOnly_updateReq ctx _ ?flags ?alt ?smfSet ?pools ?usage ?n6
+  case flags =>
+    have hset : ∀ fl, (discardUnexpectedUpdateReq ctx (discardInvalidUpdateReq ctx req)).flags =
+        some fl → fl.anySet = true := by
+      intro fl h
+      exact (Option.filter_eq_some_iff.1 (Option.filter_eq_some_iff.1 h).1).2
+    unfold checkUpdateReqFlags
+    split
+    · exact InvalidOnly.ok
+    · rename_i fl h
+      simp only [hset fl h, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      invalid_only
+  case alt =>
+    have hvalid : (discardUnexpectedUpdateReq ctx (discardInvalidUpdateReq ctx req)).altSmfAddrs.any
+        (fun a => !a.valid) = false := by
+      refine List.any_eq_false.2 fun a ha => ?_
+      have hmem : a ∈ (discardInvalidUpdateReq ctx req).altSmfAddrs := by
+        unfold discardUnexpectedUpdateReq at ha
+        dsimp only at ha
+        split at ha <;> split at ha <;> first | exact ha | cases ha
+      simp [(List.mem_filter.1 hmem).2]
+    unfold checkUpdateReqAltSmfAddrs
+    simp only [hvalid]
+    invalid_only
+  case smfSet =>
+    have hid : ∀ fqdn, (discardUnexpectedUpdateReq ctx (discardInvalidUpdateReq ctx req)).smfSetId =
+        some fqdn → fqdn.isEmpty = false := by
+      intro fqdn h
+      have h' : (discardInvalidUpdateReq ctx req).smfSetId = some fqdn := by
+        unfold discardUnexpectedUpdateReq at h
+        dsimp only at h
+        split at h <;> split at h <;> first | exact h | cases h
+      simpa using (Option.filter_eq_some_iff.1 h').2
+    unfold checkUpdateReqSmfSetId
+    split
+    · exact InvalidOnly.ok
+    · rename_i fqdn h
+      simp only [hid fqdn h]
+      invalid_only
+  case pools =>
+    unfold checkUpdateReqUeIpPools
+    split
+    · exact InvalidOnly.ok
+    · split
+      · exact unexpectedIe _
+      · refine all fun x hx => ?_
+        have hmem : x ∈ discardInvalidPools req.ueIpPools := by
+          unfold discardUnexpectedUpdateReq at hx
+          dsimp only at hx
+          split at hx
+          · exact hx
+          · cases hx
+        exact of_not_reports (mem_discardInvalidPools hmem)
+  case usage =>
+    unfold checkUpdateReqUeIpUsage
+    split
+    · exact InvalidOnly.ok
+    · split
+      · exact unexpectedIe _
+      · refine all fun x hx => ?_
+        unfold discardUnexpectedUpdateReq discardInvalidUpdateReq at hx
+        dsimp only at hx
+        split at hx
+        · obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+          exact of_not_reports (by simpa using (List.mem_filter.1 hy).2)
+        · cases hx
+  case n6 =>
+    have hitems : ∀ items, (discardUnexpectedUpdateReq ctx
+        (discardInvalidUpdateReq ctx req)).n6DelayUpdate = some (.replace items) →
+        ∀ x ∈ items, (checkN6DelayMeasControlInfo x).InvalidOnly refusingIeTypes := by
+      intro items h x hx
+      unfold discardUnexpectedUpdateReq discardInvalidUpdateReq at h
+      dsimp only at h
+      cases hu : req.n6DelayUpdate with
+      | none => simp [hu] at h
+      | some update =>
+        cases update with
+        | stopAll => simp [hu] at h
+        | replace received =>
+          simp only [hu, Option.map_some, Option.some.injEq,
+            N6DelayMeasUpdate.replace.injEq] at h
+          subst h
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+          obtain ⟨z, -, rfl⟩ := List.mem_map.1 hy
+          exact checkN6DelayMeasControlInfo_invalidOnly z
+    unfold checkUpdateReqN6DelayCtrl
+    dsimp only
+    refine seq (presence _ _ _ _ _) ?_
+    split
+    · exact InvalidOnly.ok
+    · exact InvalidOnly.ok
+    · rename_i items h
+      exact all (hitems items h)
+
+end InvalidOnly
 
 end FiveGLean.TS29244.AssocMsg
