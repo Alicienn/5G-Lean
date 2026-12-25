@@ -154,8 +154,6 @@ inductive Outcome where
 /-! ## Connected mode -/
 
 /-- The identities forwarded by a connected UE. -/
-@[req "REQ-38331-5.2.2.4.2-025" "REQ-38331-5.2.2.4.2-026" "REQ-38331-5.2.2.4.2-027"
-  "REQ-38331-5.2.2.4.2-028"]
 def forwardedConnected (s : Sib1) : List Act :=
   .forwardCellIdentity s.cellIdentity
     :: ((s.trackingAreaCode.map fun t => Act.forwardTrackingAreaCode (some t)).toList
@@ -390,6 +388,12 @@ def useSib1 (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
     (needed neededPos : List Needed) : Outcome :=
   if mode.camping then camping mode u s i needed neededPos
   else .used (connected s needed neededPos)
+
+/-- A UE in RRC_CONNECTED while T311 is not running forwards these identities. -/
+@[req "REQ-38331-5.2.2.4.2-025" "REQ-38331-5.2.2.4.2-026" "REQ-38331-5.2.2.4.2-027"
+  "REQ-38331-5.2.2.4.2-028"]
+def forwardedOnSib1 (mode : Mode) (s : Sib1) : List Act :=
+  if mode.camping then [] else forwardedConnected s
 
 /-- On reception the acquired SIB1 replaces the stored one, then it is used. -/
 @[req "REQ-38331-5.2.2.4.2-002"]

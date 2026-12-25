@@ -239,7 +239,7 @@ theorem node_chooses_from_configured_lists (cfg : NodeConfig) (caps : UeSecurity
 /-- The gNB or ng-eNB takes for ciphering the algorithm of highest priority of its operator
 ordered ciphering list that the UE supports: it is in the UE security capabilities and no
 algorithm listed before it is. -/
-@[req "REQ-33501-6.7.3.0-005" "REQ-33501-6.7.3.0-003"]
+@[req "REQ-33501-6.7.3.0-005"]
 theorem node_takes_priority_ciphering (cfg : NodeConfig) (caps : UeSecurityCapabilities)
     (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
     r.ciphering ∈ caps.ciphering ∧ ∃ before after,
@@ -252,7 +252,7 @@ theorem node_takes_priority_ciphering (cfg : NodeConfig) (caps : UeSecurityCapab
   exact ⟨(selectAlg_mem hs).2, selectAlg_first hs⟩
 
 /-- The same for integrity, from the operator ordered integrity list. -/
-@[req "REQ-33501-6.7.3.0-006" "REQ-33501-6.7.3.0-003"]
+@[req "REQ-33501-6.7.3.0-006"]
 theorem node_takes_priority_integrity (cfg : NodeConfig) (caps : UeSecurityCapabilities)
     (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
     r.integrity ∈ caps.integrity ∧ ∃ before after,
@@ -263,6 +263,17 @@ theorem node_takes_priority_integrity (cfg : NodeConfig) (caps : UeSecurityCapab
     cases hi : selectAlg cfg.as.integrity caps.integrity <;> simp [hi] at h
     rw [← h]
   exact ⟨(selectAlg_mem hs).2, selectAlg_first hs⟩
+
+/-- Both configured lists are read in the priority order that the operator gave them: in each,
+no algorithm that the UE supports comes before the chosen one. -/
+@[req "REQ-33501-6.7.3.0-003"]
+theorem node_follows_operator_priority (cfg : NodeConfig) (caps : UeSecurityCapabilities)
+    (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
+    (∃ before after,
+      cfg.as.ciphering = before ++ r.ciphering :: after ∧ ∀ a ∈ before, a ∉ caps.ciphering) ∧
+    (∃ before after,
+      cfg.as.integrity = before ++ r.integrity :: after ∧ ∀ a ∈ before, a ∉ caps.integrity) :=
+  ⟨(node_takes_priority_ciphering cfg caps r h).2, (node_takes_priority_integrity cfg caps r h).2⟩
 
 /-- Kind of the node, for the signalling rule between gNB and ng-eNB. -/
 inductive NodeKind where

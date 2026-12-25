@@ -246,6 +246,8 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard (pduEstUeStoreAndLimit tUe (some 3) 3).2 == false
 #guard (pduEstUeStoreAndLimit tUe (some 3) 2).2 == true
 #guard pduEstAmfNssfRequest [tSlice] tSlice "00101" 1 .homeRouted == none
+#guard pduEstAmfNssfStep true [tSlice] tSlice "00101" 1 .nonRoaming == none
+#guard (pduEstAmfNssfStep false [tSlice] tSlice "00101" 1 .nonRoaming).isSome
 #guard (pduEstNssfSelect [(tSlice, "nrf-1", none)]
   { servingSNssai := tSlice, supiPlmn := "00101", tai := 1, roamMode := .nonRoaming }) ==
   some { nrfId := "nrf-1" }
@@ -254,6 +256,11 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard pduEstAmfCheckMovedSession [tSlice] tSlice "v" "v" "h" == none
 #guard pduEstAmfCheckMovedSession [tSlice] tSlice "x" "v" "h" == some .smfSelectionFailed
 #guard pduEstAmfCheckMovedSession [] tSlice "v" "v" "h" == some .smfSelectionFailed
+#guard match pduEstAmfHandleMovedRequest tAmf
+  { nasRequest := { pduId := 5, requestType := .existingPduSession, dnn := some tDnn },
+    userLocationInfo := none, accessType := some .threeGpp } true tSlice "x" "v" "h" with
+  | .reject .smfSelectionFailed _ => true
+  | _ => false
 #guard pduEstSmfRanQosRequest .threeGpp true true true == .l4sEcnInRan
 #guard pduEstSmfRanQosRequest .nonThreeGpp true true true == .none
 #guard pduEstSmfNon3gppQosRequest .nonThreeGpp true == .l4sEcnInNon3gpp

@@ -2661,7 +2661,7 @@ def jsonStringText (s : String) : String :=
     else [c]) ++ "\""
 
 /-- The claims of Table 5.2.3.2.11-1 encoded as a JSON object. -/
-@[req "REQ-29500-5.2.3.2.11-002"]
+@[req "REQ-29500-5.2.3.2.11-003"]
 def ClientCredentialsAssertion.claimsJson (cca : ClientCredentialsAssertion) : String :=
   "{\"sub\":" ++ jsonStringText cca.sub ++ ",\"iat\":" ++ toString cca.iat ++
   ",\"exp\":" ++ toString cca.exp ++

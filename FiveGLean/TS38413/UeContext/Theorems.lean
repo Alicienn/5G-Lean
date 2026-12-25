@@ -699,4 +699,31 @@ theorem resume_request_acted_and_answered (cfg : Params) (s : AmfState) (m : NgM
   simp only [hw.1, hw.2.1, hw.2.2.1, hd, ite_true]
   exact ⟨_, rfl⟩
 
+/-! ## UE radio capability (clause 8.3.1.2) -/
+
+/-- An INITIAL CONTEXT SETUP REQUEST with neither the UE Radio Capability nor the UE Radio
+Capability ID makes a supporting node request the capability from the UE, and the capability
+then received is sent to the AMF in a UE RADIO CAPABILITY INFO INDICATION. When the node also
+owes a completed capability for paging, the indication waits until it is available. -/
+@[req "REQ-38413-8.3.1.2-069"]
+theorem ue_radio_capability_requested_then_sent (cfg : GnbCfg) (s : GnbState) (m : NgMsg)
+    (a r : Nat) (cap : Val) (forPaging : Option Val)
+    (h1 : m.has idUERadioCapability = false) (h2 : m.has idUERadioCapabilityID = false)
+    (h3 : cfg.params.supports (nodeK "ue-radio-capability-request") = true)
+    (hp : forPaging.isSome = true ∨ pagingCapOwed (icsAccept cfg s m a r).1 = false) :
+    GnbOut.requestUeRadioCap ∈ (icsAccept cfg s m a r).2 ∧
+      (ueRadioCapStep (icsAccept cfg s m a r).1 cap forPaging).2.2 =
+        [.inl (radioCapInfoIndication a r cap forPaging)] := by
+  have ha : (icsAccept cfg s m a r).1.amfId = some a := rfl
+  have hr : (icsAccept cfg s m a r).1.ranId = some r := rfl
+  have hw : (icsAccept cfg s m a r).1.awaitRadioCap = true := by
+    simp [icsAccept, h1, h2, h3]
+  have hc : (pagingCapOwed (icsAccept cfg s m a r).1 && forPaging.isNone) = false := by
+    rcases hp with hp | hp
+    · cases forPaging <;> simp_all
+    · simp [hp]
+  refine ⟨?_, ?_⟩
+  · simp [icsAccept, h1, h2, h3]
+  · simp [ueRadioCapStep, ha, hr, hw, hc]
+
 end FiveGLean.TS38413.UeContext

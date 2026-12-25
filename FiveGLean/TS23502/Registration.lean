@@ -574,7 +574,7 @@ structure RegUeBuildInput where
 
 /-- Build AN parameters for step 1, carrying IAB-Indication and MBSR Indication
 when indicated by the UE. -/
-@[req "REQ-23502-4.2.2.2.2-001" "REQ-23502-4.2.2.2.2-002"]
+@[req "REQ-23502-4.2.2.2.2-001"]
 def buildRegAnParams (regType : RegType) (ueId : RegUeId) (inp : RegUeBuildInput) :
     RegAnParams := {
   guami := selectAnGuami regType ueId
@@ -583,6 +583,14 @@ def buildRegAnParams (regType : RegType) (ueId : RegUeId) (inp : RegUeBuildInput
   iabIndication := inp.isIabNode
   mbsrIndication := inp.isMbsrNode
 }
+
+/-- AN parameters of step 1 for a UE that may be part of an MBSR node: the MBSR Indication is
+included only when that node is also attempting MBSR operation in the PLMN. -/
+@[req "REQ-23502-4.2.2.2.2-002"]
+def buildRegAnParamsMbsr (regType : RegType) (ueId : RegUeId) (inp : RegUeBuildInput)
+    (attemptsMbsrOperation : Bool) : RegAnParams :=
+  buildRegAnParams regType ueId
+    { inp with isMbsrNode := inp.isMbsrNode && attemptsMbsrOperation }
 
 /-- Include Preferred Network Behaviour for Initial Registration or Mobility
 Registration Update when CIoT 5GS Optimisations are supported. -/

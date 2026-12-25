@@ -485,9 +485,19 @@ structure UeStateAtNodes where
 
 /-- The gNB/ng-eNB releases the RRC connection: it and the UE drop their AS keys and radio
 bearers. The UE and the AMF keep the NAS context. -/
-@[req "REQ-33501-6.8.1.2.1-007" "REQ-33501-6.8.1.2.4-001" "REQ-33501-6.8.1.2.4-002"]
 def baseStationReleasesRrc (s : UeStateAtNodes) : UeStateAtNodes :=
   { ue := releaseToIdle s.ue, baseStation := none, amfNas := s.amfNas }
+
+/-- After the release the base station holds nothing for the UE, the UE has deleted its AS
+keys and released all radio bearers, and the UE and the AMF still hold their NAS context. -/
+@[req "REQ-33501-6.8.1.2.1-007" "REQ-33501-6.8.1.2.4-001" "REQ-33501-6.8.1.2.4-002"]
+theorem rrc_release_leaves_only_nas_context (s : UeStateAtNodes) :
+    (baseStationReleasesRrc s).baseStation = none ∧
+      (baseStationReleasesRrc s).ue.asKeys = none ∧
+      (baseStationReleasesRrc s).ue.radioBearers = [] ∧
+      (baseStationReleasesRrc s).ue.nasContext = s.ue.nasContext ∧
+      (baseStationReleasesRrc s).amfNas = s.amfNas :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-! ## RRC_INACTIVE (clause 6.8.2) -/
 

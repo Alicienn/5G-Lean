@@ -839,7 +839,7 @@ def GnbState.conn? (s : GnbState) : Option (Nat × Nat) :=
 reporting in force asks for it (8.4.2.2-127, 8.4.4.2-105 to 8.4.4.2-107): "subsequent state
 transition report" at each entry or exit of RRC_INACTIVE; the single report pending on the
 return to RRC_CONNECTED once. -/
-@[req "REQ-38413-8.4.2.2-127" "REQ-38413-8.4.4.2-106" "REQ-38413-8.4.4.2-107"]
+@[req "REQ-38413-8.4.2.2-127"]
 def rrcStateChange (s : GnbState) (inactive : Bool) (uli : Val) : Res :=
   let s1 := { s with rrcInactive := inactive, uli := uli }
   match s.conn? with

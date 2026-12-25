@@ -319,7 +319,6 @@ theorem dlTx_stops_retx (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h 
 /-- At the first symbol after the DL HARQ feedback the RTT timer of the process starts: in a cell
 with `downlinkHARQ-FeedbackDisabled`, `HARQ-RTT-TimerDL-NTN` for a process with HARQ feedback
 enabled, else `drx-HARQ-RTT-TimerDL`. -/
-@[req "REQ-38321-5.7-010" "REQ-38321-5.7-011" "REQ-38321-5.7-012"]
 theorem dl_rtt_starts_after_harq_feedback (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState)
     (h : DrxHarqId) (cellFeedbackDisabled procFeedbackEnabled : Bool) (ueGnbRtt : Nat) :
     (drxHandle c ctx s (.input (.firstSymbolAfterDlHarqFeedback h cellFeedbackDisabled

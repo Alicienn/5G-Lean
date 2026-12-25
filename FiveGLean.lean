@@ -1370,6 +1370,7 @@ import FiveGLean.TS38321.Sr
 import FiveGLean.TS38321.BsrTables
 import FiveGLean.TS38321.Bsr
 import FiveGLean.TS38321.UlReports
+import FiveGLean.TS38321.PreemptiveBsrPermission
 import FiveGLean.TS38321.Phr
 import FiveGLean.TS38321.Drx
 import FiveGLean.TS38321.DrxExact
@@ -1431,6 +1432,8 @@ import FiveGLean.TS38321.CellEnergySaving
 import FiveGLean.TS38321.L1Meas
 import FiveGLean.TS38321.RestTests
 import FiveGLean.TS38321.DrxMbs
+import FiveGLean.TS38321.DrxMbsTiming
+import FiveGLean.TS38321.DrxStarts
 import FiveGLean.TS38321.LcpRestrictions
 import FiveGLean.TS38321.LcpRules
 import FiveGLean.TS38321.PhrElse
