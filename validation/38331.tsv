@@ -11875,3 +11875,28 @@ link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.13.8-046	FiveGLean.TS38331
 link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.13.8-047	FiveGLean.TS38331.SubsequentCpac.snSrb	37e8afa15808a2e6	9a2b11e94f736bc3	48cf73e2783b6bd7	++ [.reestablishSrbRlc srb]
 link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.13.8-048	FiveGLean.TS38331.SubsequentCpac.baseConfiguration	3bcd92b65bb3099b	8d97747564466396	dd79df07a775a55b	if complete then [] else [.useReferenceConfiguration st]
 link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.13.8-049	FiveGLean.TS38331.SubsequentCpac.baseConfiguration	5bcec4d9f86f1f8a	8d97747564466396	dd79df07a775a55b	if complete then [] else [.useReferenceConfiguration st]
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-005	FiveGLean.TS38331.Ltm.storeIds	cc9ba7d21a63330c	611680a792b6e4f9	ffb8b3c98e3e8dc3	noResetId := noReset <|> s.noResetId
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-006	FiveGLean.TS38331.Ltm.storeIds	cb607860117da2bb	611680a792b6e4f9	ffb8b3c98e3e8dc3	noResetId := noReset <|> s.noResetId
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-007	FiveGLean.TS38331.Ltm.storeIds	85ce8b94345ab82c	611680a792b6e4f9	ffb8b3c98e3e8dc3	taId := ta <|> s.taId
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-008	FiveGLean.TS38331.Ltm.storeIds	07d695e3f37a5681	611680a792b6e4f9	ffb8b3c98e3e8dc3	taId := ta <|> s.taId
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-009	FiveGLean.TS38331.Ltm.storeSecurityId	91ce55fc99160137	35a62263bf873307	9fdd66ed01e0be1b	noSecurityChangeId := id <|> s.noSecurityChangeId
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-010	FiveGLean.TS38331.Ltm.storeSecurityId	cf0efa0074adab14	35a62263bf873307	9fdd66ed01e0be1b	noSecurityChangeId := id <|> s.noSecurityChangeId
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-011	FiveGLean.TS38331.Ltm.receiveConfig	9287a7abda11b761	af1813b594341773	05bd2527784c2b5b	releaseCandidates release
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-012	FiveGLean.TS38331.Ltm.receiveConfig	04cca824acb3bf37	af1813b594341773	05bd2527784c2b5b	(fun st c => let x := addModCandidate st.1 c
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-013	FiveGLean.TS38331.Ltm.receiveConfig	1c585b3028edc103	af1813b594341773	05bd2527784c2b5b	| some f => modifyExecutionConditions (.configuration (some f)) r.1
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-014	FiveGLean.TS38331.Ltm.receiveConfig	451320b506603736	af1813b594341773	05bd2527784c2b5b	r.2 ++ m.2 ++ [.applyOtherFields]
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-016	FiveGLean.TS38331.Ltm.stopEvaluations	c19f07f869ef8e44	a8618daf05a34657	e22eed6436898083	executionConditions := []
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-017	FiveGLean.TS38331.Ltm.stopEvaluations	57f51f03236deaa0	a8618daf05a34657	e22eed6436898083	(if s.evaluatingL1 then [.stopL1Evaluation] else [])
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-018	FiveGLean.TS38331.Ltm.stopEvaluations	7b9f127e9ece14f3	a8618daf05a34657	e22eed6436898083	(if s.evaluatingL3 then [.stopL3Evaluation] else [])
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-019	FiveGLean.TS38331.Ltm.storeConditions	32eda8929db72dce	08a46a9a2e3c6e32	754f4ccb443afd53	| some (.setup l) => ({ s with executionConditions := l }, [.storeExecutionCondition true])
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-020	FiveGLean.TS38331.Ltm.storeConditions	d8a2ae69cf481a09	08a46a9a2e3c6e32	754f4ccb443afd53	({ s with executionConditions := l }, [.storeExecutionCondition false])
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-021	FiveGLean.TS38331.Ltm.startEvaluations	8cd4ed15e34c2344	4aa11262f50dc2da	f8b75c30a7e21c43	s.executionConditions.filterMap evaluationOf
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.1-022	FiveGLean.TS38331.Ltm.startEvaluations	a33dbfd52b423969	4aa11262f50dc2da	f8b75c30a7e21c43	s.executionConditions.filterMap evaluationOf
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.2-002	FiveGLean.TS38331.Ltm.releaseCandidates	5e23be86aede91d2	a3adbcbbb3fe2a57	104820012006f123	candidates := s.candidates.filter (fun c => c.id ∉ ids)
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-002	FiveGLean.TS38331.Ltm.addModCandidate	bbd3c45b67cca5f5	5e7f6c517aa5c351	ae5708516c5a9cd7	s.candidates.map (fun d => if d.id = c.id then received s c else d)
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-003	FiveGLean.TS38331.Ltm.addModCandidate	a395ecd8108313a3	5e7f6c517aa5c351	ae5708516c5a9cd7	else s.candidates ++ [c]
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-004	FiveGLean.TS38331.Ltm.informTa	b2dc84ea240c420e	08ea87eebceda051	5e449a9d47a48cd3	| some t => servingTa = some t
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-005	FiveGLean.TS38331.Ltm.informTa	662f2235bf566993	08ea87eebceda051	5e449a9d47a48cd3	| some t => servingTa = some t
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.3-006	FiveGLean.TS38331.Ltm.informTa	98cb57fb2fc58cc2	08ea87eebceda051	5e449a9d47a48cd3	| none => false)
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.7-002	FiveGLean.TS38331.Ltm.releaseConfigVariables	bfc8eb1b8c338248	fe889232fdcf9aea	9e86d9c8489b9617	noResetId := none
+link	38331-3c61655a-64e1ef.a.k.f.c	ok	REQ-38331-5.3.5.18.7-003	FiveGLean.TS38331.Ltm.releaseConfigVariables	39fef99468f87d02	fe889232fdcf9aea	9e86d9c8489b9617	taId := none
