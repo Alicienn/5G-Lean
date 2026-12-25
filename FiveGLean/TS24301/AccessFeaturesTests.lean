@@ -56,4 +56,23 @@ namespace FiveGLean.TS24301
 #guard Satellite.removes ⟨7, 0, 9⟩ (some ⟨7, true⟩) false
 #guard Satellite.removes ⟨7, 0, 9⟩ (some ⟨7, false⟩) false = false
 
+#guard (Coverage.scheduleUnavailabilityUpdate 100 (some 9) 7).map (·.sendAt) = some 93
+#guard Coverage.updateOnReturn false true true none
+#guard Coverage.updateOnReturn false true true (some false) = false
+#guard (Coverage.onActivation true [(.t3412, "periodic TAU"), (.other, "attach")]).map (·.aborted) =
+  some ["attach"]
+
+#guard Coverage.onLeavingPeriod true false = [.activateAccessStratum]
+#guard Coverage.onLeavingPeriod false true = [.trackingAreaUpdate]
+#guard (Coverage.mmeStep true false [] (.uplink .emmTransport true)).stored = [.emmTransport]
+#guard (Coverage.mmeStep true true [.emmTransport] .feederAvailable).proceeded = [.emmTransport]
+#guard Coverage.afterAttempts 2 2 (some .plmnSelection) = some .plmnSelection
+#guard Coverage.afterAttempts 1 2 (some .plmnSelection) = none
+#guard (Coverage.storeParameters ⟨some [1], none⟩ (.present [2]) none false true).monitoringList = none
+#guard (Coverage.storeParameters ⟨none, some 5⟩ .unchanged (some 7) true false).deliveryTime = none
+
+#guard Disaster.onReturnExpiry true true = .registerAfterEmergencySessionRelease
+#guard Disaster.detachAndSelect true true = [.initiateDetach, .selectPlmn]
+#guard Disaster.detachAndSelect false true = []
+
 end FiveGLean.TS24301

@@ -52,12 +52,23 @@ REQUEST. -/
 def periodStart (reported : Option Nat) (requestReceivedAt : Nat) : Nat :=
   reported.getD requestReceivedAt
 
-/-- With a stored maximum time offset, the time at which the UE sends the TRACKING AREA UPDATE
-REQUEST indicating the start of unavailability: a random offset up to the maximum before the
-coverage is lost. -/
+/-- What a UE with a stored maximum time offset schedules before it loses coverage: the offset
+value that it takes, and the time at which it sends the message that indicates the start of
+unavailability. -/
+structure OffsetSend where
+  offsetValue : Nat
+  sendAt : Nat
+  message : String
+  deriving DecidableEq, Repr
+
+/-- With a stored maximum time offset the UE takes a random offset up to that maximum and sends the
+TRACKING AREA UPDATE REQUEST that much before the coverage is lost. -/
 @[req "REQ-24301-4.11.4-007"]
-def sendTime (lossTime : Nat) (storedMaximum : Option Nat) (random : Nat) : Option Nat :=
-  storedMaximum.map fun maximum => lossTime - random % (maximum + 1)
+def scheduleUnavailabilityUpdate (lossTime : Nat) (storedMaximum : Option Nat) (random : Nat) :
+    Option OffsetSend :=
+  storedMaximum.map fun maximum =>
+    let value := random % (maximum + 1)
+    ⟨value, lossTime - value, "TRACKING AREA UPDATE REQUEST"⟩
 
 /-- While the offset timer runs the UE attempts to update and sends no NAS signalling. -/
 def signallingBlocked (offsetRunning : Bool) : Bool := offsetRunning
@@ -120,10 +131,12 @@ def onOffsetExpiry (expired : Bool) : Option String :=
   if expired then some "TRACKING AREA UPDATE REQUEST" else none
 
 /-- Whether the UE must report the end of the unavailability period: not when the EUPR bit says
-it need not. -/
+it need not, and, if an offset timer was started (`offsetTimerExpired` is then `some`), only once
+it has expired. -/
 @[req "REQ-24301-4.11.4-020"]
-def updateOnReturn (euprNotNeeded periodEnded inRegistrationArea offsetExpired : Bool) : Bool :=
-  !euprNotNeeded && periodEnded && inRegistrationArea && offsetExpired
+def updateOnReturn (euprNotNeeded periodEnded inRegistrationArea : Bool)
+    (offsetTimerExpired : Option Bool) : Bool :=
+  !euprNotNeeded && periodEnded && inRegistrationArea && offsetTimerExpired.all id
 
 /-- What a UE that need not report the end of the period does on its return to coverage. -/
 structure SilentReturn where
@@ -138,15 +151,16 @@ def returnWithoutReport (euprNotNeeded inTaiList : Bool) : Option SilentReturn :
   if euprNotNeeded && inTaiList then some ⟨true, false⟩ else none
 
 /-- What the UE does when it comes out of the unavailability period. -/
-structure Leaving where
-  activatesAs : Bool
-  updatesTrackingArea : Bool
+inductive LeavingAction where
+  | activateAccessStratum
+  | trackingAreaUpdate
   deriving DecidableEq, Repr
 
 /-- It activates a deactivated AS layer and may update the tracking area. -/
 @[req "REQ-24301-4.11.4-025"]
-def onLeavingPeriod (asDeactivated choosesUpdate : Bool) : Leaving :=
-  ⟨asDeactivated, choosesUpdate⟩
+def onLeavingPeriod (asDeactivated choosesUpdate : Bool) : List LeavingAction :=
+  (if asDeactivated then [.activateAccessStratum] else []) ++
+    (if choosesUpdate then [.trackingAreaUpdate] else [])
 
 /-- The NAS timers of clause 4.11.4: those named as kept, and all others. -/
 inductive NasTimer where
@@ -170,22 +184,25 @@ def keptInUnavailability : NasTimer → Bool
 /-- The effect of activating the unavailability period. -/
 structure Activation where
   running : List NasTimer
-  /-- Stopped timers, whose procedures are aborted. -/
   stopped : List NasTimer
+  /-- The procedures of the stopped timers. -/
+  aborted : List String
   attachAttemptCounter : Nat
   trackingAreaUpdatingAttemptCounter : Nat
   serviceRequestAttemptCounter : Nat
   mayDeactivateAs : Bool
   deriving DecidableEq, Repr
 
-/-- When the period is activated due to discontinuous coverage, the timers not named stop, their
-procedures are aborted, the three attempt counters are reset and the AS may be deactivated. -/
+/-- When the period is activated due to discontinuous coverage, the timers not named stop and their
+procedures are aborted, the three attempt counters are reset and the AS may be deactivated. Each
+running timer comes with the procedure that it belongs to. -/
 @[req "REQ-24301-4.11.4-021"]
-def onActivation (dueToDiscontinuousCoverage : Bool) (running : List NasTimer) :
+def onActivation (dueToDiscontinuousCoverage : Bool) (running : List (NasTimer × String)) :
     Option Activation :=
   if dueToDiscontinuousCoverage then
-    some ⟨running.filter keptInUnavailability, running.filter (!keptInUnavailability ·), 0, 0, 0,
-      true⟩
+    let timers := running.map Prod.fst
+    let ended := running.filter (!keptInUnavailability ·.1)
+    some ⟨timers.filter keptInUnavailability, ended.map Prod.fst, ended.map Prod.snd, 0, 0, 0, true⟩
   else none
 
 /-- After the successful update, the UE may deactivate the AS and enter
@@ -217,10 +234,26 @@ inductive Uplink where
   | other
   deriving DecidableEq, Repr
 
-/-- Store the message, to proceed when the feeder link becomes available. -/
+/-- What happens at the MME: an uplink message arrives, or the feeder link becomes available. -/
+inductive SfEvent where
+  | uplink (m : Uplink) (needsFeeder : Bool)
+  | feederAvailable
+  deriving DecidableEq, Repr
+
+/-- The messages the MME proceeds with now and those it keeps stored. -/
+structure SfStep where
+  proceeded : List Uplink
+  stored : List Uplink
+  deriving DecidableEq, Repr
+
+/-- In S&F mode a listed message that needs the absent feeder link is stored; the stored messages
+proceed when the feeder link becomes available. -/
 @[req "REQ-24301-4.11.5.1-003"]
-def mmeStores (sfMode needsFeeder feederAvailable : Bool) (m : Uplink) : Bool :=
-  sfMode && needsFeeder && !feederAvailable && m != .other
+def mmeStep (sfMode feederUp : Bool) (stored : List Uplink) : SfEvent → SfStep
+  | .uplink m needsFeeder =>
+    if sfMode && needsFeeder && !feederUp && m != .other then ⟨[], stored ++ [m]⟩
+    else ⟨[m], stored⟩
+  | .feederAvailable => ⟨stored, []⟩
 
 /-- The two wait timers. -/
 structure Timers where
@@ -258,9 +291,17 @@ def onReject (integrityProtected : Bool) (cause : Nat) (waitTime : Option Nat) (
   | some v => if !integrityProtected && cause = 83 then ⟨none, some v⟩ else t
   | none => t
 
-/-- After enough attempts the UE may look elsewhere. -/
+/-- Where the UE may look after repeated rejects. -/
+inductive Elsewhere where
+  | searchCellOfAnotherTrackingArea
+  | plmnSelection
+  deriving DecidableEq, Repr
+
+/-- After an implementation-specific number of attempts, at least one, the UE may search for a
+cell of another tracking area or select a PLMN. -/
 @[req "REQ-24301-4.11.5.2-006"]
-def mayLeave (attempts threshold : Nat) : Bool := 1 ≤ threshold && threshold ≤ attempts
+def afterAttempts (attempts threshold : Nat) (choice : Option Elsewhere) : Option Elsewhere :=
+  if 1 ≤ threshold && threshold ≤ attempts then choice else none
 
 /-- The facts about an S&F cell where the UE would start a procedure. -/
 structure Cell where
@@ -318,15 +359,17 @@ inductive Sfmli where
   | unchanged
   deriving DecidableEq, Repr
 
-/-- Store the parameters of the current PLMN. -/
+/-- Store the parameters of the current PLMN. The UE may or may not keep a provided list or
+delivery time; the previous value is deleted in both cases. -/
 @[req "REQ-24301-4.11.5.3-001", req "REQ-24301-4.11.5.3-002", req "REQ-24301-4.11.5.3-003"]
-def storeParameters (s : Stored) (f : Sfmli) (delivery : Option Nat) : Stored :=
+def storeParameters (s : Stored) (f : Sfmli) (delivery : Option Nat)
+    (keepsList keepsDelivery : Bool) : Stored :=
   { monitoringList := match f with
-      | .present l => some l
+      | .present l => if keepsList then some l else none
       | .deleteStored => none
       | .unchanged => s.monitoringList
     deliveryTime := match delivery with
-      | some d => some d
+      | some d => if keepsDelivery then some d else none
       | none => s.deliveryTime }
 
 end FiveGLean.TS24301.Coverage

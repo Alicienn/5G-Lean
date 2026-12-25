@@ -68,21 +68,41 @@ structure Situation where
   deriving DecidableEq, Repr
 
 /-- Exceptions common to all low priority UEs. -/
-@[req "REQ-24301-4.2A-002", req "REQ-24301-4.2A-003", req "REQ-24301-4.2A-007",
-  req "REQ-24301-4.2A-008"]
 def commonException (s : Situation) : Bool :=
   s.emergencyAttach || s.emergencyPdnDuringEmm || s.establishingEmergencyPdn || s.csfbEmergency ||
     s.ac11to15
 
 /-- Exceptions of dual priority UEs. -/
-@[req "REQ-24301-4.2A-004", req "REQ-24301-4.2A-005", req "REQ-24301-4.2A-006"]
 def dualException (s : Situation) : Bool :=
   s.dualPriority && (s.upperLayersNotLow || s.esmForNotLowPdn || s.emmWithNotLowPdn)
 
-/-- The value of the low priority indicator of a UE configured for low priority. -/
+/-- The content of the Device properties IE. -/
+structure DeviceProperties where
+  /-- "MS is configured for NAS signalling low priority". -/
+  lowPriority : Bool
+  deriving DecidableEq, Repr
+
+/-- A UE configured for low priority includes the Device properties IE; the indicator is set
+except in the listed cases. -/
 @[req "REQ-24301-4.2A-001", req "REQ-24301-4.2A-009"]
-def lowPriorityIndicator (configured : Bool) (s : Situation) : Bool :=
-  configured && !(commonException s || dualException s || s.paging)
+def lowPriorityIndicator (configured : Bool) (s : Situation) : Option DeviceProperties :=
+  if configured then some ⟨!(commonException s || dualException s || s.paging)⟩ else none
+
+/-- In the cases common to all low priority UEs the indicator says "not configured". -/
+@[req "REQ-24301-4.2A-002", req "REQ-24301-4.2A-003", req "REQ-24301-4.2A-007",
+  req "REQ-24301-4.2A-008"]
+theorem common_case_not_low (s : Situation)
+    (h : s.emergencyAttach = true ∨ s.emergencyPdnDuringEmm = true ∨
+      s.establishingEmergencyPdn = true ∨ s.csfbEmergency = true ∨ s.ac11to15 = true) :
+    lowPriorityIndicator true s = some ⟨false⟩ := by
+  rcases h with h | h | h | h | h <;> simp [lowPriorityIndicator, commonException, h]
+
+/-- In the cases of a dual priority UE the indicator says "not configured". -/
+@[req "REQ-24301-4.2A-004", req "REQ-24301-4.2A-005", req "REQ-24301-4.2A-006"]
+theorem dual_case_not_low (s : Situation) (hd : s.dualPriority = true)
+    (h : s.upperLayersNotLow = true ∨ s.esmForNotLowPdn = true ∨ s.emmWithNotLowPdn = true) :
+    lowPriorityIndicator true s = some ⟨false⟩ := by
+  rcases h with h | h | h <;> simp [lowPriorityIndicator, dualException, hd, h]
 
 /-- The network may use the indication for congestion control. -/
 @[req "REQ-24301-4.2A-010"]
