@@ -2740,9 +2740,9 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **TS / clause**: TS 38.321, clauses 5.4.1, 5.4.3, 5.4.4, 5.4.6, 5.7, 5.8
 - **Version**: 19.5.0
 - **Kind**: modelling
-- **Issue**: the text tests "this MAC entity" and "the MAC entity this Serving Cell belongs to" separately; lists the C-RNTI MAC CE and the UL CCCH SDU as one priority item; leaves the symbol offsets of the additional PUSCH allocations to TS 38.214; and compares overlapping transmissions without saying which ones are considered.
-- **Interpretation chosen**: both MAC-entity flags are inputs of the cell context; the C-RNTI MAC CE and UL CCCH SDU share one item placed with the MAC CEs in the PDU layout; the additional PUSCH offsets are an input; the overlapping transmissions are the list given to the evaluation (same BWP for grants), with `none` the lowest priority.
-- **Alternatives**: model TS 38.214 clause 6.1.2.3 and the physical layer.
+- **Issue**: the text tests "this MAC entity" and "the MAC entity this Serving Cell belongs to" separately; lists the C-RNTI MAC CE and the UL CCCH SDU as one priority item; refers to TS 38.214 for the additional PUSCH allocations; and compares overlapping transmissions without saying which ones are considered.
+- **Interpretation chosen**: both MAC-entity flags are inputs of the cell context; the C-RNTI MAC CE and UL CCCH SDU share one item placed with the MAC CEs in the PDU layout; the additional PUSCH allocations are computed from `cg-nrofSlots`, `cg-nrofPUSCH-InSlot` and the length of the first allocation as clause 6.1.2.3 of TS 38.214 describes them; the overlapping transmissions are the list given to the evaluation (same BWP for grants), with `none` the lowest priority.
+- **Alternatives**: model the physical layer.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.evalGrantOverlap`, `FiveGLean.TS38321.phrMultiQueries`, `FiveGLean.TS38321.cgGrantSymbols`, `FiveGLean.TS38321.UlItem`
 - **Status**: open

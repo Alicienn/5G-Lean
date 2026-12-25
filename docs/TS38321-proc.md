@@ -38,7 +38,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.3.2.1, 5.3.2.2 | 17/17 | `DlHarqEntity.receive`, `harqReceive`, `isNewTx`, `generateFeedback` |
 | 5.3.3, 5.13 | 11/11 | `disassembleKeep`, `slDisassembleKeep` |
 | 5.5, 5.6 | 6/6 | `pchReceive`, `bchReceive` |
-| 5.9 | 36/36 | `activate`, `deactivate`, `scellHandle`, `scellBehavior` |
+| 5.9 | 35/36 | `activate`, `deactivate`, `scellHandle`, `scellBehavior`, `scellReinitCgType1`, `scellTrsToLowerLayers` |
 | 5.10 | 7/7 | `dupIndicate` |
 | 5.11 | 6/6 | `reconfEffect` |
 | 5.12 | 65/65 | `resetActions`, `slResetActions` |
@@ -55,6 +55,7 @@ Not modelled (unlinked requirements):
 - 5.1.2 to 5.1.5 (rest): PRACH occasion determination rules of TS 38.213 (the occasion is an input), switching of the RO type after `preambleTransMaxRO-Type`, Msg1 repetition switching, NTN start offsets of the response window and contention resolution timer, eRedCap bandwidth case.
 - 5.2: the LTM and CLTM timers of 5.2b, the stored-TA application for conditional LTM, TCI-state based clearing (modelled as one action), clearing of the configured grant Type 1 of a CSI report.
 - 5.3.1: the SPS activation timing (clause 5.8, UL/DL configured assignments are in another worker's scope), the BCCH, MCCH and MTCH reading may-rules.
+- 5.9: the activation timing of TS 38.213 and TS 38.133 at which `sCellDeactivationTimer` is started (REQ-38321-5.9-012 is not linked; `activate` starts the timer at once).
 - 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).
 - 5.13: the sidelink LCID rules (SL-SCH).
 - 5.15.1 (rest): REQ-38321-5.15.1-003, 040, 048, 049, 055, 060 and 066; 5.15.2 (sidelink BWP) entirely.

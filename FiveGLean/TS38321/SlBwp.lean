@@ -330,8 +330,27 @@ def slCgType1InitDetail (dedicatedPrsPool : Bool) : SlCgInitDetail :=
   else
     { pscchDurations := true, psschDurations := true, slPrsOccasions := true, usesPrsPeriod := false }
 
-/-- Store and initialise a configured sidelink grant Type 1 on configuration. -/
+/-- A configured sidelink grant Type 1 as RRC provides it. -/
+structure SlType1Grant where
+  /-- `sl-ConfigIndexCG` or `sl-PRS-ConfigIndexCG`. -/
+  configIndex : Nat
+  /-- On a Dedicated SL-PRS resource pool. -/
+  prs : Bool := false
+  /-- `sl-TimeOffsetCG-Type1`. -/
+  timeOffset : Nat
+  /-- `sl-TimeResourceCG-Type1`. -/
+  timeResource : Nat
+  /-- `sl-PeriodCG` or `sl-PRS-PeriodCG`. -/
+  period : Nat
+  deriving Repr, DecidableEq
+
+/-- Upon configuration of configured grants Type 1: each sidelink grant that RRC provides is stored
+as a configured sidelink grant. -/
 @[req "REQ-38321-5.8.3-002"]
+def storeSlType1Grants (stored providedByRrc : List SlType1Grant) : List SlType1Grant :=
+  providedByRrc ++ stored
+
+/-- Store and initialise a configured sidelink grant Type 1 on configuration. -/
 def slCgConfigureType1 (s : SlCgState) (prs : Bool) : SlCgState × List SlCgOutput :=
   ({ s with kind := some .type1, prs, stored := true, suspended := false }, [.initialise prs])
 

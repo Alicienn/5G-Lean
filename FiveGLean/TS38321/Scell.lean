@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.Bwp
+import FiveGLean.TS38321.Cg
 
 /-!
 # TS 38.321 clause 5.9: activation and deactivation of SCells
@@ -157,8 +158,7 @@ SCell was deactivated before (or is activated at configuration); the
 grants Type 1 and the PHR trigger are done at every activation as long as the
 active DL BWP is not the dormant BWP. The activation indication to upper layers
 is given only for a MAC CE that activates a deactivated SCell. -/
-@[req "REQ-38321-5.9-003" "REQ-38321-5.9-010" "REQ-38321-5.9-011" "REQ-38321-5.9-012"
-  "REQ-38321-5.9-013" "REQ-38321-5.9-014" "REQ-38321-5.9-006"]
+@[req "REQ-38321-5.9-010" "REQ-38321-5.9-011" "REQ-38321-5.9-014" "REQ-38321-5.9-006"]
 def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe : Bool) :
     ScellStep :=
   let timer : List (TimerCmd ScellTimer) :=
@@ -177,6 +177,18 @@ def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe :
    (if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr]) ++
    (if viaMacCe && wasDeactivated && s.fastReporting then [.indicateActivationToUpperLayers]
     else []))
+
+/-- On an SCell activation, the suspended configured uplink grants of configured grant Type 1 of
+SCell `cell` are (re-)initialized from their stored configuration, with the first symbol and the
+recurrence of clause 5.8.2 (`type1Init`), provided the activation asks for it: the active DL BWP is
+not the dormant BWP (`activate`). -/
+@[req "REQ-38321-5.9-013"]
+def scellReinitCgType1 (p : FrameParams) (cfg : ScellConfig) (s : ScellState)
+    (wasDeactivated trs viaMacCe : Bool) (cell : Nat) (stored : List StoredType1Grant) :
+    List (Nat × Nat) :=
+  if ScellOutput.reinitSuspendedCgType1 ∈ (activate cfg s wasDeactivated trs viaMacCe).2.2 then
+    (stored.filter fun g => g.servingCell == cell).map fun g => type1Init p g.grant
+  else []
 
 /-- Restart of `sCellDeactivationTimer`, for an activated SCell that has one. -/
 def restartDeactivationTimer (cfg : ScellConfig) (s : ScellState) :
