@@ -390,6 +390,13 @@ def plmnCodec {β : Type} (pre : β → List Label) (parsePre : List Label → O
     simp [List.append_assoc, hpre, parseTail?_plmnLabels]
   wf x := DF_wf _ (by simp [plmnLabels]) (by simp [hdf, DF_plmnLabels, hsuf])
 
+/-- Two values written with the same MNC length have different names. -/
+theorem Codec.labels_inj {α : Type} (c : Codec α) (x y : α) (ht : c.twoDigit x = c.twoDigit y)
+    (h : c.labels x = c.labels y) : x = y := by
+  have hx := c.roundtrip x
+  rw [ht, h, c.roundtrip y] at hx
+  exact (Option.some.inj hx).symm
+
 /-! ## 19.2 Home Network Realm/Domain -/
 
 /-- Home Network Realm/Domain `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
@@ -838,8 +845,7 @@ theorem epdgTaiParsePre_pre (x : Bool × Tac) (r : List Label) :
 /-- The 'Tracking Area Identity based ePDG FQDN' using a 2 octet TAC (clause
 19.4.2.9.3) and its emergency variant (clause 19.4.2.9A.3):
 `tac-lb<lb>.tac-hb<hb>.tac.[sos.]epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.3-002" "REQ-23003-19.4.2.9.3-003"
-  "REQ-23003-19.4.2.9.3-004" "REQ-23003-19.4.2.9.3-005" "REQ-23003-19.4.2.9A.3-001"
+@[req "REQ-23003-19.4.2.9A.3-001"
   "REQ-23003-19.4.2.9A.3-002"]
 def epdgTaiFqdn : Codec (At (Bool × Tac)) :=
   plmnCodec epdgTaiPre epdgTaiParsePre epdgTaiParsePre_pre
@@ -869,8 +875,7 @@ theorem epdgLaiParsePre_pre (x : Bool × Lac) (r : List Label) :
 /-- The 'Location Area Identity based ePDG FQDN' (clause 19.4.2.9.3) and its
 emergency variant (clause 19.4.2.9A.3):
 `lac<LAC>.[sos.]epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.3-006" "REQ-23003-19.4.2.9.3-007" "REQ-23003-19.4.2.9.3-001"
-  "REQ-23003-19.4.2.9A.3-001" "REQ-23003-19.4.2.9A.3-002"]
+@[req "REQ-23003-19.4.2.9A.3-001" "REQ-23003-19.4.2.9A.3-002"]
 def epdgLaiFqdn : Codec (At (Bool × Lac)) :=
   plmnCodec epdgLaiPre epdgLaiParsePre epdgLaiParsePre_pre
     (by intro x
@@ -889,6 +894,57 @@ theorem epdgTaiLaiFqdn_form (p : PlmnId) (t : Tac) (l : Lac) :
         "epdg".toList, "epc".toList, "mnc".toList ++ p.mnc.toChars3,
         "mcc".toList ++ p.mcc.toChars, "pub".toList, "3gppnetwork".toList, "org".toList] :=
   ⟨rfl, rfl⟩
+
+/-- The LAC, together with the MCC and MNC, identifies the Location Area
+Identity: two LAI based names are equal only for the same PLMN and LAC. -/
+@[req "REQ-23003-19.4.2.9.3-006"]
+theorem epdgLaiFqdn_identifies (p p' : PlmnId) (l l' : Lac) (hlen : p.mnc.length = p'.mnc.length)
+    (h : epdgLaiFqdn.labels ⟨p, false, l⟩ = epdgLaiFqdn.labels ⟨p', false, l'⟩) :
+    p = p' ∧ l = l' := by
+  have e := Codec.labels_inj epdgLaiFqdn ⟨p, false, l⟩ ⟨p', false, l'⟩
+    (show decide (p.mnc.length = 2) = decide (p'.mnc.length = 2) by rw [hlen]) h
+  exact ⟨congrArg At.plmn e, congrArg (fun a => a.data.2) e⟩
+
+/-- The LAC is written as hex digits, filled with `0` on the left up to 4 digits. -/
+@[req "REQ-23003-19.4.2.9.3-007"]
+theorem epdgLaiFqdn_lac (p : PlmnId) (l : Lac) :
+    (epdgLaiFqdn.labels ⟨p, false, l⟩)[0]? = some ("lac".toList ++ hexFixed 4 l.val) ∧
+      (l.val < 16 ^ 3 → hexFixed 4 l.val = '0' :: hexFixed 3 l.val) :=
+  ⟨rfl, fun h => hexFixed_succ_of_lt 3 _ h⟩
+
+/-- The MNC and MCC of the name identify the PLMN of the ePDG, both on 3 digits. -/
+@[req "REQ-23003-19.4.2.9.3-002"]
+theorem epdgTaiFqdn_digits (p : PlmnId) (t : Tac) :
+    ((epdgTaiFqdn.labels ⟨p, false, t⟩).drop 5).take 2 =
+        ["mnc".toList ++ p.mnc.toChars3, "mcc".toList ++ p.mcc.toChars] ∧
+      p.mnc.toChars3.length = 3 ∧ p.mcc.toChars.length = 3 := by
+  obtain ⟨mcc, mnc⟩ := p
+  cases mnc <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- A two digit MNC gets one `0` on the left in the TAI based ePDG FQDN. -/
+@[req "REQ-23003-19.4.2.9.3-003"]
+theorem epdgTaiFqdn_pads_mnc (mcc : Mcc) (d1 d2 : Digit) (t : Tac) :
+    (epdgTaiFqdn.labels ⟨⟨mcc, .two d1 d2⟩, false, t⟩)[5]? =
+      some ("mnc".toList ++ ['0', d1.toChar, d2.toChar]) := rfl
+
+/-- The TAC, together with the MCC and MNC, identifies the Tracking Area
+Identity: two TAI based names are equal only for the same PLMN and TAC. -/
+@[req "REQ-23003-19.4.2.9.3-004"]
+theorem epdgTaiFqdn_identifies (p p' : PlmnId) (t t' : Tac) (hlen : p.mnc.length = p'.mnc.length)
+    (h : epdgTaiFqdn.labels ⟨p, false, t⟩ = epdgTaiFqdn.labels ⟨p', false, t'⟩) :
+    p = p' ∧ t = t' := by
+  have e := Codec.labels_inj epdgTaiFqdn ⟨p, false, t⟩ ⟨p', false, t'⟩
+    (show decide (p.mnc.length = 2) = decide (p'.mnc.length = 2) by rw [hlen]) h
+  exact ⟨congrArg At.plmn e, congrArg (fun a => a.data.2) e⟩
+
+/-- A TAC byte with fewer than 2 significant hex digits gets a `0` on the left. -/
+@[req "REQ-23003-19.4.2.9.3-005"]
+theorem epdgTaiFqdn_pads_tac (p : PlmnId) (t : Tac) :
+    (t.lo.val < 16 → (epdgTaiFqdn.labels ⟨p, false, t⟩)[0]? =
+        some ("tac-lb".toList ++ '0' :: hexFixed 1 t.lo.val)) ∧
+      (t.hi.val < 16 → (epdgTaiFqdn.labels ⟨p, false, t⟩)[1]? =
+        some ("tac-hb".toList ++ '0' :: hexFixed 1 t.hi.val)) := by
+  constructor <;> intro h <;> rw [← hexFixed_succ_of_lt 1 _ (by simpa using h)] <;> rfl
 
 /-- Labels before the PLMN of the 5GS TAI based ePDG FQDN (3 octet TAC). -/
 def epdgTai5gPre (x : Bool × Tac3) : List Label :=
@@ -917,8 +973,8 @@ theorem epdgTai5gParsePre_pre (x : Bool × Tac3) (r : List Label) :
 /-- The '5GS Tracking Area Identity based ePDG FQDN' using a 3 octet TAC
 (clause 19.4.2.9.3) and its emergency variant (clause 19.4.2.9A.3):
 `tac-lb<lb>.tac-mb<mb>.tac-hb<hb>.5gstac.[sos.]epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.3-008" "REQ-23003-19.4.2.9.3-009" "REQ-23003-19.4.2.9.3-010"
-  "REQ-23003-19.4.2.9.3-011" "REQ-23003-19.4.2.9.3-012" "REQ-23003-19.4.2.9A.3-003"
+@[req "REQ-23003-19.4.2.9.3-009" "REQ-23003-19.4.2.9.3-010"
+  "REQ-23003-19.4.2.9A.3-003"
   "REQ-23003-19.4.2.9A.3-004"]
 def epdgTai5gFqdn : Codec (At (Bool × Tac3)) :=
   plmnCodec epdgTai5gPre epdgTai5gParsePre epdgTai5gParsePre_pre
@@ -927,6 +983,36 @@ def epdgTai5gFqdn : Codec (At (Bool × Tac3)) :=
         simp only [DF_cons, DF_nil, and_true]
         exact ⟨hexLabel_dotFree _ (by decide) _ _, hexLabel_dotFree _ (by decide) _ _,
           hexLabel_dotFree _ (by decide) _ _, by decide⟩) spub DF_spub
+
+/-- `tac-lb<lb>.tac-mb<mb>.tac-hb<hb>.5gstac.epdg.epc.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
+@[req "REQ-23003-19.4.2.9.3-008"]
+theorem epdgTai5gFqdn_form (p : PlmnId) (t : Tac3) :
+    epdgTai5gFqdn.labels ⟨p, false, t⟩ = ["tac-lb".toList ++ hexFixed 2 t.lo.val,
+      "tac-mb".toList ++ hexFixed 2 t.mid.val, "tac-hb".toList ++ hexFixed 2 t.hi.val,
+      "5gstac".toList, "epdg".toList, "epc".toList, "mnc".toList ++ p.mnc.toChars3,
+      "mcc".toList ++ p.mcc.toChars, "pub".toList, "3gppnetwork".toList, "org".toList] := rfl
+
+/-- The 5GS TAC, together with the MCC and MNC, identifies the 5GS Tracking Area
+Identity: two such names are equal only for the same PLMN and TAC. -/
+@[req "REQ-23003-19.4.2.9.3-011"]
+theorem epdgTai5gFqdn_identifies (p p' : PlmnId) (t t' : Tac3)
+    (hlen : p.mnc.length = p'.mnc.length)
+    (h : epdgTai5gFqdn.labels ⟨p, false, t⟩ = epdgTai5gFqdn.labels ⟨p', false, t'⟩) :
+    p = p' ∧ t = t' := by
+  have e := Codec.labels_inj epdgTai5gFqdn ⟨p, false, t⟩ ⟨p', false, t'⟩
+    (show decide (p.mnc.length = 2) = decide (p'.mnc.length = 2) by rw [hlen]) h
+  exact ⟨congrArg At.plmn e, congrArg (fun a => a.data.2) e⟩
+
+/-- A 5GS TAC byte with fewer than 2 significant hex digits gets a `0` on the left. -/
+@[req "REQ-23003-19.4.2.9.3-012"]
+theorem epdgTai5gFqdn_pads_tac (p : PlmnId) (t : Tac3) :
+    (t.lo.val < 16 → (epdgTai5gFqdn.labels ⟨p, false, t⟩)[0]? =
+        some ("tac-lb".toList ++ '0' :: hexFixed 1 t.lo.val)) ∧
+      (t.mid.val < 16 → (epdgTai5gFqdn.labels ⟨p, false, t⟩)[1]? =
+        some ("tac-mb".toList ++ '0' :: hexFixed 1 t.mid.val)) ∧
+      (t.hi.val < 16 → (epdgTai5gFqdn.labels ⟨p, false, t⟩)[2]? =
+        some ("tac-hb".toList ++ '0' :: hexFixed 1 t.hi.val)) := by
+  refine ⟨?_, ?_, ?_⟩ <;> intro h <;> rw [← hexFixed_succ_of_lt 1 _ (by simpa using h)] <;> rfl
 
 /-! ## 19.4.2.9.4 and 19.4.2.9A.4 Visited Country FQDN -/
 
@@ -961,10 +1047,7 @@ def visitedParse (_two : Bool) (ls : List Label) : Option (Bool × Mcc) :=
 
 /-- The Visited Country FQDN (clause 19.4.2.9.4) and its emergency variant
 (clause 19.4.2.9A.4): `[sos.]epdg.epc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.4-001" "REQ-23003-19.4.2.9.4-002" "REQ-23003-19.4.2.9.4-003"
-  "REQ-23003-19.4.2.9.4-004" "REQ-23003-19.4.2.9.4-005" "REQ-23003-19.4.2.9.4-006"
-  "REQ-23003-19.4.2.9.4-007" "REQ-23003-19.4.2.9.4-008" "REQ-23003-19.4.2.9.4-009"
-  "REQ-23003-19.4.2.9A.4-001" "REQ-23003-19.4.2.9A.4-002"
+@[req "REQ-23003-19.4.2.9A.4-001" "REQ-23003-19.4.2.9A.4-002"
   "REQ-23003-19.4.2.9A.1-005"]
 def visitedCountryFqdn : Codec (Bool × Mcc) where
   labels := visitedLabels
@@ -982,11 +1065,35 @@ def visitedCountryFqdn : Codec (Bool × Mcc) where
 
 /-- The Visited Country FQDN as constructed by clause 19.4.2.9.4:
 `epdg.epc.mcc<MCC>.visited-country.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-19.4.2.9.1-005"]
+@[req "REQ-23003-19.4.2.9.1-005" "REQ-23003-19.4.2.9.4-001" "REQ-23003-19.4.2.9.4-007"]
 theorem visitedCountryFqdn_form (m : Mcc) :
     visitedCountryFqdn.labels (false, m) = ["epdg".toList, "epc".toList,
       "mcc".toList ++ m.toChars, "visited-country".toList, "pub".toList,
       "3gppnetwork".toList, "org".toList] := rfl
+
+/-- The first two labels are `epdg.epc`, the fourth is `visited-country` and the
+last three are `pub.3gppnetwork.org`. -/
+@[req "REQ-23003-19.4.2.9.4-003" "REQ-23003-19.4.2.9.4-004" "REQ-23003-19.4.2.9.4-006"]
+theorem visitedCountryFqdn_fixed_labels (m : Mcc) :
+    (visitedCountryFqdn.labels (false, m)).take 2 = ["epdg".toList, "epc".toList] ∧
+      (visitedCountryFqdn.labels (false, m))[3]? = some "visited-country".toList ∧
+      (visitedCountryFqdn.labels (false, m)).drop 4 =
+        ["pub".toList, "3gppnetwork".toList, "org".toList] := ⟨rfl, rfl, rfl⟩
+
+/-- The third label holds the MCC of the visited country and identifies it: two
+names are equal only for the same MCC. -/
+@[req "REQ-23003-19.4.2.9.4-002" "REQ-23003-19.4.2.9.4-005"]
+theorem visitedCountryFqdn_identifies (m m' : Mcc) :
+    (visitedCountryFqdn.labels (false, m))[2]? = some ("mcc".toList ++ m.toChars) ∧
+      (visitedCountryFqdn.labels (false, m) = visitedCountryFqdn.labels (false, m') → m = m') :=
+  ⟨rfl, fun h => congrArg Prod.snd
+    (Codec.labels_inj visitedCountryFqdn (false, m) (false, m') rfl h)⟩
+
+/-- The MCC is written on 3 digits. -/
+@[req "REQ-23003-19.4.2.9.4-008" "REQ-23003-19.4.2.9.4-009"]
+theorem visitedCountryFqdn_mcc_digits (m : Mcc) :
+    (visitedCountryFqdn.labels (false, m))[2]? = some ("mcc".toList ++ m.toChars) ∧
+      m.toChars.length = 3 := ⟨rfl, rfl⟩
 
 /-! ## 19.4.2.9A.6 Country based Emergency Numbers FQDN -/
 
@@ -1291,13 +1398,32 @@ theorem enbParsePre_enbPre (x : EnbId) (r : List Label) :
 
 /-- Global eNodeB-ID FQDN `enb<eNodeB-ID>.enb.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`
 where the eNodeB-ID is printed with at least 4 hexadecimal digits. -/
-@[req "REQ-23003-19.4.2.10-001" "REQ-23003-19.4.2.10-002" "REQ-23003-19.4.2.10-003"
-  "REQ-23003-19.4.2.10-004"]
+@[req "REQ-23003-19.4.2.10-004"]
 def enbFqdn : Codec (At EnbId) :=
   plmnCodec enbPre enbParsePre enbParsePre_enbPre
     (by intro x; simp only [enbPre, DF_cons, DF_nil, and_true]
         exact ⟨dotFree_append (by decide) (hexToChars_dotFree _), by decide, by decide⟩)
     s3gpp DF_s3gpp
+
+/-- The eNodeB name is the Home Network Realm with `enb` added at the beginning,
+behind the eNodeB-ID label. -/
+@[req "REQ-23003-19.4.2.10-001"]
+theorem enbFqdn_subdomain (p : PlmnId) (e : EnbId) :
+    (enbFqdn.labels ⟨p, e⟩).drop 1 = "enb".toList :: homeRealm.labels p := rfl
+
+/-- `enb<eNodeB-ID>.enb.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
+@[req "REQ-23003-19.4.2.10-002"]
+theorem enbFqdn_form (p : PlmnId) (e : EnbId) :
+    enbFqdn.labels ⟨p, e⟩ = ["enb".toList ++ hexToChars (hexSig e.val), "enb".toList,
+      "epc".toList, "mnc".toList ++ p.mnc.toChars3, "mcc".toList ++ p.mcc.toChars,
+      "3gppnetwork".toList, "org".toList] := rfl
+
+/-- The eNodeB-ID label is a full hexadecimal representation: its digits have the
+value of the identifier. -/
+@[req "REQ-23003-19.4.2.10-003"]
+theorem enbFqdn_full_hex (p : PlmnId) (e : EnbId) :
+    (enbFqdn.labels ⟨p, e⟩)[0]? = some ("enb".toList ++ hexToChars (hexSig e.val)) ∧
+      ofDigitsBE 16 (hexSig e.val) = e.val := ⟨rfl, ofDigitsBE_hexSig _ e.isLt⟩
 
 /-! ## 19.4.2.11 Local Home Network-ID FQDN and 19.4.2.13 PGW Set FQDN -/
 
